@@ -80,4 +80,11 @@
         <color>(1, 1, 0)</color>
         <suffix>Wd</suffix>
     </ColonyManagerRedux.ManagerJobHistoryChapterDef>
+    <ColonyManagerRedux.ManagerJobHistoryChapterDef>
+        <defName>CM_HistorySilverBalance</defName>
+        <historyLabel Class="ColonyManagerRedux.TranslationHistoryLabel">
+            <translationKey>ColonyManagerRedux.History.SilverBalance</translationKey>
+        </historyLabel>
+        <color>(1, 0.85, 0.2)</color>
+    </ColonyManagerRedux.ManagerJobHistoryChapterDef>
 </Defs>

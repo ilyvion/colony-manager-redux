@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+    <WorkGiverDef>
+        <defName>ManagerTrading</defName>
+        <label>trade with visitors</label>
+        <giverClass>ColonyManagerRedux.Managers.WorkGiver_Trading</giverClass>
+        <workType>ManagedTrading</workType>
+        <priorityInType>100</priorityInType>
+        <verb>trade</verb>
+        <gerund>trading</gerund>
+        <scanThings>true</scanThings>
+        <scanCells>false</scanCells>
+        <requiredCapacities>
+            <li>Talking</li>
+            <li>Manipulation</li>
+        </requiredCapacities>
+    </WorkGiverDef>
+</Defs>

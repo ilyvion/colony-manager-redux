@@ -1,0 +1,299 @@
+// JobDriver_Trading.cs
+// Copyright (c) 2026 Alexander Krivács Schrøder
+
+using Verse.AI;
+using Verse.AI.Group;
+
+namespace ColonyManagerRedux.Managers;
+
+/// <summary>
+/// Walks a pawn to a comms console or a visiting caravan's trader pawn and executes (or sets up)
+/// a trade on the colony's behalf, per <see cref="ManagerJob_Trading"/>'s entries.
+/// </summary>
+/// <remarks>
+/// Deliberately much simpler than <c>JobDriver_ManagingAtManagingStation</c>'s coroutine-driven
+/// phase state machine: unlike Power's periodic all-map scan (throttled across many ticks
+/// because it's a large passive background scan), this job's trade computation only ever runs
+/// once a pawn is already standing at a live trader, is fast (iterating this job's own small
+/// entry list), and so runs synchronously in a single toil.
+/// </remarks>
+[HotSwappable]
+internal sealed class JobDriver_Trading : JobDriver
+{
+    public override bool TryMakePreToilReservations(bool errorOnFailed) =>
+        pawn.Reserve(job.targetA, job, errorOnFailed: errorOnFailed);
+
+    protected override IEnumerable<Toil> MakeNewToils()
+    {
+        _ = this.FailOnDespawnedNullOrForbidden(TargetIndex.A);
+
+        if (TargetThingA is Building_CommsConsole)
+        {
+            _ = this.FailOn(() =>
+                TargetThingA is not Building_CommsConsole console || !console.CanUseCommsNow
+            );
+            yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.InteractionCell);
+        }
+        else
+        {
+            _ = this.FailOn(() =>
+                TargetThingA is not Pawn traderPawn
+                || !traderPawn.CanTradeNow
+                || traderPawn.mindState.traderDismissed
+                || traderPawn.GetLord() is not { } lord
+                || !ManagerJob_Trading.IsAvailableToTrade(lord)
+            );
+            yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.Touch);
+        }
+
+        var trade = new Toil
+        {
+            defaultCompleteMode = ToilCompleteMode.Instant,
+            initAction = DoTrade,
+        };
+        yield return trade;
+    }
+
+    private void DoTrade()
+    {
+        if (
+            Manager.For(pawn.Map).JobTracker.JobsOfType<ManagerJob_Trading>().FirstOrDefault()
+            is not { } tradingJob
+        )
+        {
+            return;
+        }
+
+        switch (TargetThingA)
+        {
+            case Building_CommsConsole commsConsole when commsConsole.CanUseCommsNow:
+                TradeWithOrbital(tradingJob);
+                break;
+            case Pawn { CanTradeNow: true, mindState.traderDismissed: false } traderPawn
+                when traderPawn.GetLord() is { } lord
+                    && ManagerJob_Trading.IsAvailableToTrade(lord):
+                TradeWithCaravan(tradingJob, traderPawn);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void TradeWithOrbital(ManagerJob_Trading tradingJob)
+    {
+        var tradeShip = tradingJob
+            .CandidateTradeShips()
+            .FirstOrDefault(ts => tradingJob.ComputeDesiredTrade(ts, pawn).Count > 0);
+        if (tradeShip == null)
+        {
+            return;
+        }
+
+        var desired = tradingJob.ComputeDesiredTrade(tradeShip, pawn);
+
+        if (tradingJob.Mode == TradeMode.PreTrade)
+        {
+            // Matches vanilla's own comms-console flow exactly (JobDriver_UseCommsConsole), so
+            // any third-party Harmony patch on TryOpenComms engages normally.
+            tradeShip.TryOpenComms(pawn);
+            if (
+                !ReferenceEquals(TradeSession.trader, tradeShip)
+                || TradeSession.deal is not { } deal
+            )
+            {
+                // The ship departed (or otherwise declined) between our check and this call;
+                // nothing was actually engaged, so don't suppress it.
+                return;
+            }
+            ApplyDesiredQuantities(tradingJob, deal, desired);
+        }
+        else
+        {
+            TradeSession.SetupWith(tradeShip, pawn, false);
+            ApplyDesiredQuantities(tradingJob, TradeSession.deal, desired);
+            TryCommitTrade(tradingJob, tradeShip.TraderName);
+        }
+
+        tradingJob.MarkSuppressed(tradeShip);
+    }
+
+    private void TradeWithCaravan(ManagerJob_Trading tradingJob, Pawn traderPawn)
+    {
+        var desired = tradingJob.ComputeDesiredTrade(traderPawn, pawn);
+
+        if (tradingJob.Mode == TradeMode.PreTrade)
+        {
+            // Matches vanilla's own face-to-face flow exactly (JobDriver_TradeWithPawn).
+            Find.WindowStack.Add(new Dialog_Trade(pawn, traderPawn));
+            if (
+                !ReferenceEquals(TradeSession.trader, traderPawn)
+                || TradeSession.deal is not { } deal
+            )
+            {
+                return;
+            }
+            ApplyDesiredQuantities(tradingJob, deal, desired);
+        }
+        else
+        {
+            TradeSession.SetupWith(traderPawn, pawn, false);
+            ApplyDesiredQuantities(tradingJob, TradeSession.deal, desired);
+            TryCommitTrade(tradingJob, traderPawn.TraderName);
+        }
+
+        tradingJob.MarkSuppressed(traderPawn);
+    }
+
+    private static void ApplyDesiredQuantities(
+        ManagerJob_Trading tradingJob,
+        TradeDeal deal,
+        List<(ThingDef Def, int SignedCount)> desired
+    )
+    {
+        // ComputeDesiredTrade's own sign convention (positive = sell) is the opposite of
+        // vanilla Tradeable.CountToTransfer's (negative = sell, positive = buy, in non-gift
+        // mode - see Tradeable.ActionToDo/PositiveCountDirection) - negate when applying.
+        var buys = new List<Tradeable>();
+        var sells = new List<Tradeable>();
+        foreach (var (def, signedCount) in desired)
+        {
+            var tradeable = deal.AllTradeables.FirstOrDefault(t => t.ThingDef == def);
+            if (tradeable == null)
+            {
+                continue;
+            }
+            tradeable.ForceTo(-signedCount);
+            (signedCount < 0 ? buys : sells).Add(tradeable);
+        }
+
+        if (TradeSession.giftMode || deal.CurrencyTradeable is not { } currency)
+        {
+            return;
+        }
+
+        // Everything below uses the deal's own prices, which is what the trade will be
+        // executed with.
+        var buyCounts = ManagerJob_Trading.CapBuyQuantitiesBySilver(
+            [.. buys.Select(t => (t.CountToTransfer, t.GetPriceFor(TradeAction.PlayerBuys)))],
+            tradingJob.AvailableSilverForBuying
+        );
+        var buyCost = 0f;
+        for (var i = 0; i < buys.Count; i++)
+        {
+            buys[i].ForceTo(buyCounts[i]);
+            buyCost += buyCounts[i] * buys[i].GetPriceFor(TradeAction.PlayerBuys);
+        }
+
+        var sellCounts = ManagerJob_Trading.CapSellQuantitiesByTraderFunds(
+            [.. sells.Select(t => (-t.CountToTransfer, t.GetPriceFor(TradeAction.PlayerSells)))],
+            currency.CountHeldBy(Transactor.Trader),
+            buyCost
+        );
+        for (var i = 0; i < sells.Count; i++)
+        {
+            sells[i].ForceTo(-sellCounts[i]);
+        }
+
+        // Rounding of per-unit prices can leave the deal a unit short of what the trader holds.
+        deal.UpdateCurrencyCount();
+        foreach (var tradeable in Enumerable.Reverse(sells))
+        {
+            while (tradeable.CountToTransfer < 0 && !deal.DoesTraderHaveEnoughSilver())
+            {
+                tradeable.ForceTo(tradeable.CountToTransfer + 1);
+                deal.UpdateCurrencyCount();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Commits the currently set-up <see cref="TradeSession"/> deal, guarding against the real
+    /// NPE risk in vanilla's own <see cref="TradeDeal.TryExecute"/>: on its "can't afford"
+    /// branch, it calls <c>Find.WindowStack.WindowOfType&lt;Dialog_Trade&gt;().FlashSilver()</c>,
+    /// which throws when no dialog is open - exactly the headless Auto-trade case. Isolated into
+    /// its own method (see <see cref="ExecuteTradeDeal"/>) as a deliberate seam for future
+    /// cross-mod-compatibility work, not just style.
+    /// </summary>
+    private static void TryCommitTrade(ManagerJob_Trading tradingJob, string traderName)
+    {
+        var deal = TradeSession.deal;
+        if (
+            deal.CurrencyTradeable is not { } currencyTradeable
+            || currencyTradeable.CountPostDealFor(Transactor.Colony) < 0
+            || !deal.DoesTraderHaveEnoughSilver()
+        )
+        {
+            TradeSession.Close();
+            return;
+        }
+
+        var sold = deal
+            .AllTradeables.Where(t => t.ActionToDo == TradeAction.PlayerSells && t.ThingDef != null)
+            .Select(t => (t.ThingDef, -t.CountToTransfer, t.GetPriceFor(t.ActionToDo)))
+            .ToList();
+        var bought = deal
+            .AllTradeables.Where(t => t.ActionToDo == TradeAction.PlayerBuys && t.ThingDef != null)
+            .Select(t => (t.ThingDef, t.CountToTransfer, t.GetPriceFor(t.ActionToDo)))
+            .ToList();
+
+        if (!ExecuteTradeDeal(deal))
+        {
+            TradeSession.Close();
+            return;
+        }
+
+        LogCompletedTrade(tradingJob, traderName, sold, bought);
+        TradeSession.Close();
+    }
+
+    /// <summary>
+    /// Isolated single-purpose wrapper around <see cref="TradeDeal.TryExecute"/> - this is the
+    /// seam future cross-mod-compatibility work (e.g. recognizing other mods' trade realism
+    /// layers) would hook into, without reworking the surrounding job. Calls plain vanilla API
+    /// only; no third-party mod is special-cased here.
+    /// </summary>
+    private static bool ExecuteTradeDeal(TradeDeal deal) => deal.TryExecute(out _);
+
+    private static void LogCompletedTrade(
+        ManagerJob_Trading tradingJob,
+        string traderName,
+        List<(ThingDef Def, int Count, float Price)> sold,
+        List<(ThingDef Def, int Count, float Price)> bought
+    )
+    {
+        if (sold.Count == 0 && bought.Count == 0)
+        {
+            return;
+        }
+
+        var log = new ManagerLog(tradingJob)
+        {
+            LogLabel = "ColonyManagerRedux.Trading.Logs.TradeCompletedWith".Translate(traderName),
+        };
+        foreach (var (def, count, price) in sold)
+        {
+            log.AddDetail(
+                "ColonyManagerRedux.Trading.Logs.Sold".Translate(
+                    count,
+                    def.LabelCap,
+                    (price * count).ToStringMoney()
+                )
+            );
+        }
+        foreach (var (def, count, price) in bought)
+        {
+            log.AddDetail(
+                "ColonyManagerRedux.Trading.Logs.Bought".Translate(
+                    count,
+                    def.LabelCap,
+                    (price * count).ToStringMoney()
+                )
+            );
+        }
+
+        foreach (var jobLogger in tradingJob.Manager.CompsOfType<IJobLogger>())
+        {
+            jobLogger.AddLog(log);
+        }
+    }
+}

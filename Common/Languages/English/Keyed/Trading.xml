@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+    <ColonyManagerRedux.Trading.Mode>Mode</ColonyManagerRedux.Trading.Mode>
+    <ColonyManagerRedux.Trading.Mode.AutoTrade>Auto-trade</ColonyManagerRedux.Trading.Mode.AutoTrade>
+    <ColonyManagerRedux.Trading.Mode.AutoTrade.Tip>Trades are executed silently, without ever showing the trade dialog to you.</ColonyManagerRedux.Trading.Mode.AutoTrade.Tip>
+    <ColonyManagerRedux.Trading.Mode.PreTrade>Pre-trade</ColonyManagerRedux.Trading.Mode.PreTrade>
+    <ColonyManagerRedux.Trading.Mode.PreTrade.Tip>The trade dialog is opened, pre-filled with the desired trade, for you to review and accept (or cancel/edit) before it goes through.</ColonyManagerRedux.Trading.Mode.PreTrade.Tip>
+    <ColonyManagerRedux.Trading.ReserveSilver>Reserve silver: {0}</ColonyManagerRedux.Trading.ReserveSilver>
+    <ColonyManagerRedux.Trading.ReserveSilver.Tip>Auto-buying will never cause a trade that would leave the colony with less silver than this.</ColonyManagerRedux.Trading.ReserveSilver.Tip>
+    <ColonyManagerRedux.Trading.ExcludeImpairedPawns>Exclude pawns with diminished trading ability</ColonyManagerRedux.Trading.ExcludeImpairedPawns>
+    <ColonyManagerRedux.Trading.ExcludeImpairedPawns.Tip>Excludes pawns whose consciousness is reduced below a threshold (e.g. drunk, high, or recently anesthetized) from being assigned to trade with visitors.</ColonyManagerRedux.Trading.ExcludeImpairedPawns.Tip>
+    <ColonyManagerRedux.Trading.StockArea>Restrict stock to area</ColonyManagerRedux.Trading.StockArea>
+    <ColonyManagerRedux.Trading.SilverBalance>Silver balance</ColonyManagerRedux.Trading.SilverBalance>
+    <ColonyManagerRedux.Trading.TradeVolume>Stock of traded items</ColonyManagerRedux.Trading.TradeVolume>
+    <ColonyManagerRedux.Trading.SellOver>Sell over</ColonyManagerRedux.Trading.SellOver>
+    <ColonyManagerRedux.Trading.BuyUnder>Buy under</ColonyManagerRedux.Trading.BuyUnder>
+    <ColonyManagerRedux.Trading.OverlapWarning>Warning: {0} is also covered by a category entry above/below it.</ColonyManagerRedux.Trading.OverlapWarning>
+    <ColonyManagerRedux.Trading.SubLabel.TradePending>trader present, trade pending</ColonyManagerRedux.Trading.SubLabel.TradePending>
+    <ColonyManagerRedux.Trading.SubLabel.Idle>{0} entries</ColonyManagerRedux.Trading.SubLabel.Idle>
+    <ColonyManagerRedux.Trading.NoTargetsFound>No tradeable things or categories found.</ColonyManagerRedux.Trading.NoTargetsFound>
+    <!-- Logging -->
+    <ColonyManagerRedux.Trading.Logs.TradeCompletedWith>Completed a trade with {0}</ColonyManagerRedux.Trading.Logs.TradeCompletedWith>
+    <ColonyManagerRedux.Trading.Logs.Sold>Sold {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.Sold>
+    <ColonyManagerRedux.Trading.Logs.Bought>Bought {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.Bought>
+</LanguageData>

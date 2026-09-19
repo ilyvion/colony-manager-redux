@@ -1,0 +1,671 @@
+// ManagerJob_Trading.cs
+// Copyright (c) 2026 Alexander Krivács Schrøder
+
+using Verse.AI.Group;
+
+namespace ColonyManagerRedux.Managers;
+
+/// <summary>
+/// The mode <see cref="ManagerJob_Trading"/> uses when it engages a trader.
+/// </summary>
+public enum TradeMode
+{
+    /// <summary>Trades are executed silently, without ever showing the trade dialog.</summary>
+    AutoTrade,
+
+    /// <summary>The trade dialog is opened, pre-filled with the desired trade, for the player to review.</summary>
+    PreTrade,
+}
+
+[HotSwappable]
+[CoroutineSettingsType]
+internal sealed class ManagerJob_Trading
+    : ManagerJob<
+        ManagerSettings,
+        ManagerDefaultSettings_Trading,
+        ManagerJob_Trading.TradingWorkData
+    >
+{
+    /// <summary>
+    /// Carries the decision made by <see cref="GatherJobDataCoroutine"/> (which doesn't touch
+    /// the game) to <see cref="ExecuteJobDataCoroutine"/> (which only needs to report that work
+    /// was done - the bookkeeping this job does during its Managing-station visits is entirely
+    /// read-only, see the class remarks below).
+    /// </summary>
+    internal sealed class TradingWorkData;
+
+    /// <summary>
+    /// Records historical data for this job: a single "current colony silver" chapter (via the
+    /// normal <see cref="ManagerJobHistoryChapterDef"/>/<see cref="CompManagerJobHistory"/>
+    /// mechanism, mirroring <see cref="ManagerJob_Power"/>'s Production/Consumption/Batteries
+    /// chapters) plus a dynamically-grown per-<see cref="ThingDef"/> "current stock of traded
+    /// items" chapter set (via the custom <see cref="tradeVolumeHistory"/> field, mirroring
+    /// <see cref="ManagerJob_Power"/>'s own custom <c>tradingHistory</c> field).
+    /// </summary>
+    [HotSwappable]
+    [CoroutineSettingsType]
+    public sealed class HistoryWorker : HistoryWorker<ManagerJob_Trading>
+    {
+        public override Coroutine GetCountForHistoryChapterCoroutine(
+            ManagerJob_Trading managerJob,
+            int tick,
+            ManagerJobHistoryChapterDef chapterDef,
+            Boxed<int> count
+        )
+        {
+            count.Value =
+                chapterDef == ManagerJobHistoryChapterDefOf.CM_HistorySilverBalance
+                    ? managerJob.Manager.map.resourceCounter.GetCount(ThingDefOf.Silver)
+                    : throw new ArgumentException(
+                        $"Unexpected chapterDef value {chapterDef.defName}"
+                    );
+
+            yield break;
+        }
+
+        public override Coroutine GetTargetForHistoryChapterCoroutine(
+            ManagerJob_Trading managerJob,
+            int tick,
+            ManagerJobHistoryChapterDef chapterDef,
+            Boxed<int> target
+        )
+        {
+            target.Value = 0;
+            yield break;
+        }
+
+        [CoroutineSettingsMethod(HasOperationsPerTickSetting = false)]
+        public override Coroutine HistoryUpdateCoroutine(ManagerJob_Trading managerJob, int tick)
+        {
+            var resolvedDefs = managerJob.AllResolvedThingDefs;
+            managerJob.tradeVolumeHistory.UpdateThingDefs(resolvedDefs);
+            managerJob.tradeVolumeHistory.UpdateThingCountAndMax(
+                resolvedDefs.Select(def => (def, managerJob.ComputeColonyStock(def), 0))
+            );
+            managerJob.tradeVolumeHistory.Update(
+                tick,
+                [.. resolvedDefs.Select(def => (def, managerJob.ComputeColonyStock(def), 0))]
+            );
+            yield break;
+        }
+    }
+
+    private List<TradeEntry> _entries = [];
+
+    /// <summary>
+    /// This job's per-target entries, in priority order - list order is spending/selling
+    /// priority when a trade can't fully satisfy every entry (see <see cref="ComputeDesiredTrade"/>).
+    /// </summary>
+    public List<TradeEntry> Entries => _entries;
+
+    /// <summary>
+    /// Restricts stock counting (for every entry) to this area, or the whole map if
+    /// <see langword="null"/>. A plain field (matching <c>ManagerJob_Mining.MiningArea</c>'s
+    /// convention) rather than a property, so the tab can pass it by <see langword="ref"/> to
+    /// <c>AreaAllowedGUI.DoAllowedAreaSelectors</c>.
+    /// </summary>
+    public Area? StockArea;
+
+    /// <summary>The mode this job uses when it engages a trader.</summary>
+    public TradeMode Mode = TradeMode.PreTrade;
+
+    /// <summary>
+    /// Auto-buying will never cause a trade that would leave the colony with less silver than
+    /// this.
+    /// </summary>
+    public int ReserveSilver;
+
+    /// <summary>
+    /// Whether pawns with a temporarily diminished trading ability (e.g. drunk/high/anesthetized)
+    /// are excluded from being assigned to trade with visitors.
+    /// </summary>
+    public bool ExcludeImpairedPawns = true;
+
+    /// <summary>
+    /// Below this <see cref="PawnCapacityDefOf.Consciousness"/> level, a pawn is considered to
+    /// have a temporarily diminished trading ability (drunk/high/anesthetized-type hediffs) and
+    /// is excluded from <c>ManagedTrading</c> work when <see cref="ExcludeImpairedPawns"/> is on.
+    /// </summary>
+    internal const float ImpairedConsciousnessThreshold = 0.8f;
+
+    /// <summary>
+    /// Whether <paramref name="pawn"/>'s trading ability is temporarily diminished (e.g.
+    /// drunk/high/recently anesthetized) beyond what the <c>ManagedTrading</c> WorkTypeDef's own
+    /// Social-capability gate would already catch.
+    /// </summary>
+    internal static bool IsTradingAbilityImpaired(Pawn pawn) =>
+        pawn.health.capacities.GetLevel(PawnCapacityDefOf.Consciousness)
+        < ImpairedConsciousnessThreshold;
+
+    /// <summary>
+    /// Whether <paramref name="lord"/> is currently available to be traded with - true whenever
+    /// it isn't in one of vanilla's own travelling-in or leaving toils, rather than requiring one
+    /// specific "arrived" toil type, so a mod that swaps in a different toil for either state
+    /// doesn't silently disable trading.
+    /// </summary>
+    internal static bool IsAvailableToTrade(Lord lord) =>
+        lord.CurLordToil
+            is not (
+                LordToil_Travel
+                or LordToil_ExitMap
+                or LordToil_ExitMapAndEscortCarriers
+                or LordToil_ExitMapTraderFighting
+            );
+
+    private HashSet<Pawn> _suppressedTraders = [];
+    private HashSet<TradeShip> _suppressedTradeShips = [];
+
+    /// <summary>
+    /// Gets every <see cref="ThingDef"/> currently resolved to by this job's <see cref="Entries"/>
+    /// (Thing-entries directly, Category-entries expanded to their descendant defs), de-duplicated.
+    /// </summary>
+    internal List<ThingDef> AllResolvedThingDefs =>
+        [.. Entries.SelectMany(e => e.ResolvedThingDefs).Distinct()];
+
+    /// <summary>
+    /// Gets whether this trader is suppressed ("don't retry") for this visit. Tracked per trader
+    /// pawn, since a single visiting lord can have several pawns that each offer trades.
+    /// </summary>
+    internal bool IsSuppressed(Pawn trader) => _suppressedTraders.Contains(trader);
+
+    /// <inheritdoc cref="IsSuppressed(Pawn)"/>
+    internal bool IsSuppressed(TradeShip tradeShip) => _suppressedTradeShips.Contains(tradeShip);
+
+    /// <summary>
+    /// Marks <paramref name="trader"/> as suppressed for this visit - called unconditionally once
+    /// a <c>JobDriver_Trading</c> run has engaged this trader (opened the dialog for Pre-trade,
+    /// or attempted to commit the trade for Auto-trade).
+    /// </summary>
+    internal void MarkSuppressed(Pawn trader) => _suppressedTraders.Add(trader);
+
+    /// <inheritdoc cref="MarkSuppressed(Pawn)"/>
+    internal void MarkSuppressed(TradeShip tradeShip) => _suppressedTradeShips.Add(tradeShip);
+
+    /// <summary>
+    /// Removes every entry from <paramref name="suppressed"/> for which
+    /// <paramref name="stillPresent"/> returns <see langword="false"/> - used to drop suppression
+    /// entries for traders no longer on the map, which doubles as clearing the "don't retry this
+    /// trader" flag once a trader's visit ends, without a separate event hook.
+    /// </summary>
+    internal static void PruneSuppressed<T>(HashSet<T> suppressed, Func<T, bool> stillPresent)
+        where T : notnull
+    {
+        if (suppressed == null)
+        {
+            throw new ArgumentNullException(nameof(suppressed));
+        }
+        if (stillPresent == null)
+        {
+            throw new ArgumentNullException(nameof(stillPresent));
+        }
+
+        _ = suppressed.RemoveWhere(t => !stillPresent(t));
+    }
+
+    private void PruneSuppression()
+    {
+        PruneSuppressed(_suppressedTraders, p => p.Map == Manager.map && p.GetLord() != null);
+        PruneSuppressed(
+            _suppressedTradeShips,
+            Manager.map.passingShipManager.passingShips.Contains
+        );
+    }
+
+    /// <summary>
+    /// Historical data for the current colony stock of every <see cref="ThingDef"/> this job's
+    /// entries resolve to, one series per def - grows dynamically as entries are added, mirroring
+    /// <see cref="ManagerJob_Power"/>'s own custom <c>tradingHistory</c> field.
+    /// </summary>
+    internal History tradeVolumeHistory;
+
+    public override bool IsTransferable => Manager.ScribeSameGameData;
+
+    public ManagerJob_Trading(Manager manager)
+        : base(manager)
+    {
+        tradeVolumeHistory =
+            Scribe.mode == LoadSaveMode.Inactive
+                ? new History(Array.Empty<ThingDefCount>())
+                {
+                    DrawOptions = true,
+                    DrawInlineLegend = true,
+                    DrawTargetLine = false,
+                }
+                : null!;
+    }
+
+    public override void PostMake()
+    {
+        var defaults = ManagerDefaultSettings;
+        Mode = defaults.DefaultMode;
+        ReserveSilver = defaults.DefaultReserveSilver;
+        ExcludeImpairedPawns = defaults.DefaultExcludeImpairedPawns;
+    }
+
+    public override IEnumerable<string> Targets => [];
+
+    public override WorkTypeDef? WorkTypeDef => ManagerWorkTypeDefOf.Managing;
+
+    public override void CleanUp(ManagerLog? jobLog) =>
+        // The trading job is never removed/cleaned up - it's a map-wide singleton, like Power.
+        throw new NotImplementedException();
+
+    protected override void Notify_AreaRemoved(Area area)
+    {
+        if (StockArea == area)
+        {
+            StockArea = null;
+        }
+    }
+
+    /// <summary>
+    /// Computes the colony's current stock of <paramref name="def"/>, restricted to
+    /// <see cref="StockArea"/> if set. Deliberately its own scan (rather than
+    /// <see cref="Utilities.CountProducts"/>) since that helper only supports restricting to a
+    /// single <see cref="Zone_Stockpile"/>, not an arbitrary <see cref="Area"/>.
+    /// </summary>
+    internal int ComputeColonyStock(ThingDef def) =>
+        Manager
+            .map.listerThings.ThingsOfDef(def)
+            .Where(t =>
+                !t.IsForbidden(Faction.OfPlayer)
+                && !t.Position.Fogged(Manager.map)
+                && Utilities.IsInAllowedArea(StockArea, t.Position, invert: false)
+            )
+            .Sum(t => t.stackCount);
+
+    [CoroutineSettingsMethod(HasOperationsPerTickSetting = false)]
+    protected override Coroutine GatherJobDataCoroutine(
+        ManagerLog jobLog,
+        AnyBoxed<TradingWorkData?> data
+    )
+    {
+        if (!ColonyManagerReduxMod.Settings.RecordHistoricalData)
+        {
+            if (JobState != ManagerJobState.Completed)
+            {
+                JobState = ManagerJobState.Completed;
+            }
+            yield break;
+        }
+
+        JobState = ManagerJobState.Active;
+
+        // Pruning stale suppression entries is read-only bookkeeping, so it's safe to do while
+        // gathering (see ManagerJob_Power.GatherJobDataCoroutine for the template this
+        // mirrors). No trade decisions happen here - that's WorkGiver_Trading/JobDriver_Trading's
+        // job, entirely independently (see ComputeDesiredTrade below).
+        PruneSuppression();
+
+        data.Value = new TradingWorkData();
+    }
+
+    [CoroutineSettingsMethod(HasOperationsPerTickSetting = false)]
+    protected override Coroutine ExecuteJobDataCoroutine(
+        ManagerLog jobLog,
+        TradingWorkData data,
+        Boxed<bool> workDone
+    )
+    {
+        // All the actual work happened during gather; there's nothing left to apply.
+        workDone.Value = true;
+        yield break;
+    }
+
+    // ---- Pure trade-quantity math, unit-tested directly (see TradeMathTests) ----
+
+    /// <summary>
+    /// Computes the signed quantity this job wants to trade for a single target given its
+    /// current colony stock and thresholds: positive means "sell this much surplus", negative
+    /// means "buy this much shortfall", 0 means "do nothing".
+    /// </summary>
+    /// <remarks>
+    /// "Sell over X" means sell the surplus down to X; "buy under X" means buy so the stock goes
+    /// up to X. When both thresholds are set they're assumed valid (sell-over &gt;= buy-under, enforced by the tab UI via
+    /// <see cref="TradeEntry.IsValidThreshold"/>), so a given stock level triggers at most one of
+    /// the two branches.
+    /// </remarks>
+    internal static int ComputeDesiredSignedCount(
+        int currentStock,
+        int? sellOverCount,
+        int? buyUnderCount
+    ) =>
+        sellOverCount is int sellOver && currentStock > sellOver ? currentStock - sellOver
+        : buyUnderCount is int buyUnder && currentStock < buyUnder ? -(buyUnder - currentStock)
+        : 0;
+
+    /// <summary>
+    /// Distributes <paramref name="totalDesired"/> units across <paramref name="members"/> in
+    /// priority order (highest <c>UnitValue</c> first when <paramref name="highestValueFirst"/>
+    /// is <see langword="true"/> - used for selling a category's surplus; lowest first when
+    /// <see langword="false"/> - used for buying a category's shortfall), taking as much as each
+    /// member's <c>Available</c> allows before moving on to the next.
+    /// </summary>
+    internal static List<(ThingDef Def, int Count)> DistributeAcrossCategoryMembers(
+        IReadOnlyList<(ThingDef Def, int Available, float UnitValue)> members,
+        int totalDesired,
+        bool highestValueFirst
+    )
+    {
+        if (members == null)
+        {
+            throw new ArgumentNullException(nameof(members));
+        }
+
+        var ordered = highestValueFirst
+            ? members.OrderByDescending(m => m.UnitValue)
+            : members.OrderBy(m => m.UnitValue);
+
+        var result = new List<(ThingDef, int)>();
+        var remaining = totalDesired;
+        foreach (var member in ordered)
+        {
+            if (remaining <= 0)
+            {
+                break;
+            }
+
+            var take = Math.Min(remaining, Math.Max(0, member.Available));
+            if (take > 0)
+            {
+                result.Add((member.Def, take));
+                remaining -= take;
+            }
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Caps a set of desired buy quantities (each paired with its estimated per-unit silver
+    /// cost) against <paramref name="availableSilver"/>, spending greedily in
+    /// <paramref name="buyRequestsInPriorityOrder"/>'s given order (i.e. entry priority) so that
+    /// earlier requests aren't starved by later ones. Returns the capped count for each request,
+    /// in the same order.
+    /// </summary>
+    internal static int[] CapBuyQuantitiesBySilver(
+        IReadOnlyList<(int DesiredCount, float UnitValue)> buyRequestsInPriorityOrder,
+        int availableSilver
+    )
+    {
+        if (buyRequestsInPriorityOrder == null)
+        {
+            throw new ArgumentNullException(nameof(buyRequestsInPriorityOrder));
+        }
+
+        var result = new int[buyRequestsInPriorityOrder.Count];
+        var remainingSilver = availableSilver;
+        for (var i = 0; i < buyRequestsInPriorityOrder.Count; i++)
+        {
+            var (desired, unitValue) = buyRequestsInPriorityOrder[i];
+            if (desired <= 0 || unitValue <= 0f || remainingSilver <= 0)
+            {
+                continue;
+            }
+
+            var affordable = (int)(remainingSilver / unitValue);
+            var take = Math.Min(desired, affordable);
+            if (take <= 0)
+            {
+                continue;
+            }
+
+            result[i] = take;
+            remainingSilver -= (int)(take * unitValue);
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Caps desired sell quantities (each paired with its per-unit silver value) so the trader
+    /// can pay for them: its own <paramref name="traderSilver"/> plus <paramref name="buyCost"/>,
+    /// the silver we hand back for goods we buy from it. Spends greedily in the given (priority)
+    /// order. Takes the deal's real per-unit sale prices.
+    /// </summary>
+    internal static int[] CapSellQuantitiesByTraderFunds(
+        IReadOnlyList<(int DesiredCount, float UnitValue)> sellsInPriorityOrder,
+        float traderSilver,
+        float buyCost
+    )
+    {
+        if (sellsInPriorityOrder == null)
+        {
+            throw new ArgumentNullException(nameof(sellsInPriorityOrder));
+        }
+
+        var result = new int[sellsInPriorityOrder.Count];
+        var remaining = Math.Max(0f, traderSilver) + Math.Max(0f, buyCost);
+        for (var i = 0; i < sellsInPriorityOrder.Count; i++)
+        {
+            var (desired, unitValue) = sellsInPriorityOrder[i];
+            if (desired <= 0)
+            {
+                continue;
+            }
+            if (unitValue <= 0f)
+            {
+                result[i] = desired;
+                continue;
+            }
+
+            var take = Math.Min(desired, (int)(remaining / unitValue));
+            if (take <= 0)
+            {
+                continue;
+            }
+
+            result[i] = take;
+            remaining -= take * unitValue;
+        }
+        return result;
+    }
+
+    // ---- Orchestration: combines the pure math above with live game/trader state ----
+
+    /// <summary>
+    /// The colony silver this job may spend on purchases: current silver above
+    /// <see cref="ReserveSilver"/>.
+    /// </summary>
+    internal int AvailableSilverForBuying =>
+        Math.Max(
+            0,
+            Manager.map.resourceCounter.GetCount(ThingDefOf.Silver) - Math.Max(0, ReserveSilver)
+        );
+
+    /// <summary>
+    /// Whether a trader of <paramref name="kind"/> buys <paramref name="def"/> from the colony.
+    /// The game lets any sellable item be put on a deal, but traders only buy what they stock.
+    /// </summary>
+    internal static bool TraderBuysKind(TraderKindDef? kind, ThingDef def) =>
+        kind?.WillTrade(def) == true;
+
+    /// <summary>
+    /// Computes what this job wants to buy/sell against <paramref name="trader"/> right now:
+    /// one entry per <see cref="ThingDef"/>, positive count meaning "sell this many",
+    /// negative meaning "buy this many". Deliberately synchronous (not a coroutine) - unlike
+    /// Power's periodic all-map scan, this only ever runs once a <c>JobDriver_Trading</c> has a
+    /// live pawn standing at a trader, and only iterates this job's own (small) entry list.
+    /// </summary>
+    internal List<(ThingDef Def, int SignedCount)> ComputeDesiredTrade(
+        ITrader trader,
+        Pawn negotiator
+    )
+    {
+        if (trader == null)
+        {
+            throw new ArgumentNullException(nameof(trader));
+        }
+        if (negotiator == null)
+        {
+            throw new ArgumentNullException(nameof(negotiator));
+        }
+
+        var traderStock = trader
+            .Goods.GroupBy(t => t.def)
+            .ToDictionary(g => g.Key, g => g.Sum(t => t.stackCount));
+        var traderWillBuy = trader
+            .ColonyThingsWillingToBuy(negotiator)
+            .Select(t => t.def)
+            .Where(def => TraderBuysKind(trader.TraderKind, def))
+            .ToHashSet();
+
+        var sellPlan = new List<(ThingDef Def, int Count)>();
+        var buyRequests = new List<(ThingDef Def, int Desired, float UnitValue)>();
+
+        foreach (var entry in Entries)
+        {
+            if (!entry.HasTarget)
+            {
+                continue;
+            }
+
+            var resolvedDefs = entry.ResolvedThingDefs.ToList();
+            if (resolvedDefs.Count == 0)
+            {
+                continue;
+            }
+
+            var aggregateStock = resolvedDefs.Sum(ComputeColonyStock);
+            var desiredSigned = ComputeDesiredSignedCount(
+                aggregateStock,
+                entry.SellOverCount,
+                entry.BuyUnderCount
+            );
+            if (desiredSigned == 0)
+            {
+                continue;
+            }
+
+            if (desiredSigned > 0)
+            {
+                var members = resolvedDefs
+                    .Where(traderWillBuy.Contains)
+                    .Select(d =>
+                        (Def: d, Available: ComputeColonyStock(d), UnitValue: d.BaseMarketValue)
+                    )
+                    .Where(m => m.Available > 0)
+                    .ToList();
+                sellPlan.AddRange(
+                    DistributeAcrossCategoryMembers(members, desiredSigned, highestValueFirst: true)
+                );
+            }
+            else
+            {
+                var members = resolvedDefs
+                    .Where(traderStock.ContainsKey)
+                    .Select(d => (Def: d, Available: traderStock[d], UnitValue: d.BaseMarketValue))
+                    .Where(m => m.Available > 0 && m.UnitValue > 0f)
+                    .ToList();
+                var distributed = DistributeAcrossCategoryMembers(
+                    members,
+                    -desiredSigned,
+                    highestValueFirst: false
+                );
+                buyRequests.AddRange(
+                    distributed.Select(d => (d.Def, d.Count, d.Def.BaseMarketValue))
+                );
+            }
+        }
+
+        // Actual buy/sell prices depend on the live trade session (negotiator, trader, the items
+        // themselves), so how much can be afforded is settled against the real deal in
+        // JobDriver_Trading. Here we only skip trades that can't possibly be paid for at all.
+        var canBuy = buyRequests.Count > 0 && AvailableSilverForBuying > 0;
+        var traderCanPay =
+            trader.TraderKind?.tradeCurrency != TradeCurrency.Silver
+            || traderStock.GetValueOrDefault(ThingDefOf.Silver) > 0
+            || canBuy;
+
+        var result = new List<(ThingDef Def, int SignedCount)>();
+        if (traderCanPay)
+        {
+            result.AddRange(sellPlan.Select(s => (s.Def, s.Count)));
+        }
+        if (canBuy)
+        {
+            result.AddRange(buyRequests.Select(r => (r.Def, -r.Desired)));
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Orbital traders currently orbiting and able to trade, excluding any already suppressed
+    /// for this visit.
+    /// </summary>
+    internal IEnumerable<TradeShip> CandidateTradeShips() =>
+        Manager
+            .map.passingShipManager.passingShips.OfType<TradeShip>()
+            .Where(ts => ts.CanTradeNow && !IsSuppressed(ts));
+
+    /// <summary>
+    /// Visiting trader pawns (caravans and other visitors, possibly several per lord) that have fully arrived and settled (see
+    /// <see cref="IsAvailableToTrade"/>), haven't been dismissed by the player, and aren't
+    /// already suppressed for this visit.
+    /// </summary>
+    internal IEnumerable<Pawn> CandidateCaravanTraders() =>
+        Manager.map.mapPawns.AllPawnsSpawned.Where(p =>
+            p.CanTradeNow
+            && !p.mindState.traderDismissed
+            && p.GetLord() is { } lord
+            && IsAvailableToTrade(lord)
+            && !IsSuppressed(p)
+        );
+
+    /// <summary>
+    /// Whether there's currently any trader on the map this job would want to send a pawn to,
+    /// used for the Overview tab's at-a-glance status (see
+    /// <see cref="ManagerTab_Trading.GetSubLabel"/>).
+    /// </summary>
+    internal bool HasAnyCurrentTradeOpportunity() =>
+        Manager.map.mapPawns.FreeColonistsSpawned.FirstOrDefault() is { } probeNegotiator
+        && (
+            CandidateTradeShips().Any(ts => ComputeDesiredTrade(ts, probeNegotiator).Count > 0)
+            || CandidateCaravanTraders().Any(p => ComputeDesiredTrade(p, probeNegotiator).Count > 0)
+        );
+
+    public override void PostImport()
+    {
+        base.PostImport();
+
+        // Map-wide singleton, like Power: if this job got imported to a map that already has
+        // one (e.g. a gravship landing merge), the extras are redundant.
+        foreach (
+            var extraJob in Manager
+                .JobTracker.JobsOfType<ManagerJob_Trading>()
+                .Where(j => j != this)
+                .ToList()
+        )
+        {
+            Manager.JobTracker.Delete(extraJob, false);
+        }
+    }
+
+    public override void ExposeData()
+    {
+        base.ExposeData();
+
+        Scribe_Collections.Look(ref _entries, "entries", LookMode.Deep);
+        _entries ??= [];
+
+        Scribe_References.Look(ref StockArea, "stockArea");
+
+        Scribe_Values.Look(ref Mode, "mode", TradeMode.PreTrade);
+        Scribe_Values.Look(ref ReserveSilver, "reserveSilver");
+        Scribe_Values.Look(ref ExcludeImpairedPawns, "excludeImpairedPawns", true);
+
+        Scribe_Collections.Look(ref _suppressedTraders, "suppressedTraders", LookMode.Reference);
+        _suppressedTraders ??= [];
+        Scribe_Collections.Look(
+            ref _suppressedTradeShips,
+            "suppressedTradeShips",
+            LookMode.Reference
+        );
+        _suppressedTradeShips ??= [];
+
+        Scribe_Deep.Look(ref tradeVolumeHistory, "tradeVolumeHistory");
+
+        if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            tradeVolumeHistory.UpdateThingDefs(AllResolvedThingDefs);
+        }
+    }
+}

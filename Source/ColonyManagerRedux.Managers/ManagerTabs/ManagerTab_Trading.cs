@@ -1,0 +1,631 @@
+// ManagerTab_Trading.cs
+// Copyright (c) 2026 Alexander Krivács Schrøder
+
+using ilyvion.Laboratory.Extensions;
+using ilyvion.Laboratory.UI;
+using static ColonyManagerRedux.Constants;
+using TabRecord = ilyvion.Laboratory.UI.TabRecord;
+
+namespace ColonyManagerRedux.Managers;
+
+/// <summary>
+/// Manager tab for <see cref="ManagerJob_Trading"/> - a map-wide singleton job, like
+/// <see cref="ManagerTab_Power"/>, so this tab always shows and edits that one job directly
+/// rather than offering a job list/"new job" button.
+/// </summary>
+[HotSwappable]
+internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJob_Trading>(manager)
+{
+    protected override bool CreateNewSelectedJobOnMake => false;
+    protected override bool ShouldHaveNewJobButton => false;
+
+    private new ManagerJob_Trading SelectedJob
+    {
+        get
+        {
+            if (base.SelectedJob == null)
+            {
+                var job = Manager.JobTracker.JobsOfType<ManagerJob_Trading>().SingleOrDefault();
+                if (job == null)
+                {
+                    job = Manager.NewJob<ManagerJob_Trading>(Def);
+                    Manager.JobTracker.Add(job);
+                    job.IsManaged = true;
+                }
+                Selected = job;
+            }
+            // We've ensured that SelectedJob is never null by setting Selected above.
+            return base.SelectedJob!;
+        }
+    }
+
+    public override void PreOpen()
+    {
+        base.PreOpen();
+        Refresh();
+        _ = SelectedJob;
+    }
+
+    // Overview tab integration: at-a-glance status, since no dedicated alert exists for this job.
+    public override string GetSubLabel(ManagerJob job)
+    {
+        var tradingJob = (ManagerJob_Trading)job;
+        return tradingJob.HasAnyCurrentTradeOpportunity()
+            ? "ColonyManagerRedux.Trading.SubLabel.TradePending".Translate()
+            : "ColonyManagerRedux.Trading.SubLabel.Idle".Translate(tradingJob.Entries.Count);
+    }
+
+    private readonly record struct AvailableTarget(ThingDef? Thing, ThingCategoryDef? Category)
+    {
+        public string Label => Thing?.LabelCap.Resolve() ?? Category?.LabelCap.Resolve() ?? "?";
+    }
+
+    private readonly QuickSearchWidget _quickSearchWidget = new();
+    private readonly List<AvailableTarget> _availableTargets = [];
+    private List<AvailableTarget> _visibleTargets = [];
+    private readonly ScrollViewStatus _availableScrollViewStatus = new();
+    private readonly ScrollViewStatus _currentScrollViewStatus = new();
+
+    protected override void Refresh()
+    {
+        var job = SelectedJob;
+        var usedThings = job.Entries.Where(e => e.Thing != null).Select(e => e.Thing).ToHashSet();
+        var usedCategories = job
+            .Entries.Where(e => e.Category != null)
+            .Select(e => e.Category)
+            .ToHashSet();
+
+        _availableTargets.Clear();
+        _availableTargets.AddRange(
+            DefDatabase<ThingDef>
+                .AllDefsListForReading.Where(td =>
+                    td.tradeability != Tradeability.None && !usedThings.Contains(td)
+                )
+                .OrderBy(td => td.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
+                .Select(td => new AvailableTarget(td, null))
+        );
+        _availableTargets.AddRange(
+            DefDatabase<ThingCategoryDef>
+                .AllDefsListForReading.Where(c =>
+                    !usedCategories.Contains(c)
+                    && c.DescendantThingDefs.Any(td => td.tradeability != Tradeability.None)
+                )
+                .OrderBy(c => c.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
+                .Select(c => new AvailableTarget(null, c))
+        );
+        UpdateVisibleTargets();
+    }
+
+    private void UpdateVisibleTargets() =>
+        _visibleTargets = _quickSearchWidget.filter.Active
+            ? [.. _availableTargets.Where(t => _quickSearchWidget.filter.Matches(t.Label))]
+            : _availableTargets;
+
+    private Tab? _currentTab;
+    private List<TabRecord> TabList =>
+        field ??= [
+            new TabRecord(new AvailableTab(this), () => ref _currentTab!),
+            new TabRecord(new CurrentTab(this), () => ref _currentTab!),
+        ];
+
+    private sealed class AvailableTab(ManagerTab_Trading tab) : Tab
+    {
+        public override string Title => "ColonyManagerRedux.Thresholds.Available".Translate();
+
+        public override void DoTabContents(Rect inRect) => tab.DrawAvailableList(inRect);
+    }
+
+    private sealed class CurrentTab(ManagerTab_Trading tab) : Tab
+    {
+        public override string Title => "ColonyManagerRedux.Thresholds.Current".Translate();
+
+        public override void DoTabContents(Rect inRect) => tab.DrawCurrentList(inRect);
+    }
+
+    private void DrawEntriesPanel(Rect rect)
+    {
+        rect.yMin += 31f;
+        _currentTab ??= TabList[1].Tab;
+
+        using (GUIScope.WidgetGroup(rect))
+        {
+            _currentTab.DoTabContents(rect.AtZero());
+        }
+
+        _ = TabDrawer.DrawTabs(rect, TabList);
+    }
+
+    private void DrawAvailableList(Rect rect)
+    {
+        Widgets.DrawMenuSection(rect);
+
+        var searchRect = new Rect(
+            Margin,
+            Margin,
+            rect.width - (2 * Margin),
+            QuickSearchWidget.WidgetHeight
+        );
+        _quickSearchWidget.OnGUI(searchRect, UpdateVisibleTargets);
+
+        var listRect = new Rect(
+            0f,
+            searchRect.yMax + Margin,
+            rect.width,
+            rect.height - searchRect.yMax - Margin
+        );
+
+        using var scrollView = GUIScope.ScrollView(listRect, _availableScrollViewStatus);
+        var cur = Vector2.zero;
+
+        for (var i = 0; i < _visibleTargets.Count; i++)
+        {
+            DrawAvailableRow(scrollView, _visibleTargets[i], ref cur, i);
+        }
+
+        if (_visibleTargets.Count == 0)
+        {
+            Widgets.Label(
+                new Rect(Margin, cur.y, scrollView.ViewRect.width - (2 * Margin), ListEntryHeight),
+                "ColonyManagerRedux.Trading.NoTargetsFound".Translate()
+            );
+            cur.y += ListEntryHeight;
+        }
+
+        if (Event.current.type == EventType.Layout)
+        {
+            scrollView.Height = cur.y;
+        }
+    }
+
+    private void DrawAvailableRow(
+        ScrollViewScope scrollView,
+        AvailableTarget target,
+        ref Vector2 cur,
+        int index
+    )
+    {
+        var rowRect = new Rect(0f, cur.y, scrollView.ViewRect.width, ListEntryHeight);
+        if (!scrollView.CanCull(rowRect.height, rowRect.y))
+        {
+            if (index % 2 == 0)
+            {
+                Widgets.DrawAltRect(rowRect);
+            }
+            Widgets.DrawHighlightIfMouseover(rowRect);
+            IlyvionWidgets.Label(rowRect.TrimLeft(Margin), target.Label, TextAnchor.MiddleLeft);
+
+            if (Widgets.ButtonInvisible(rowRect))
+            {
+                SelectedJob.Entries.Add(
+                    target.Thing != null
+                        ? new TradeEntry(target.Thing)
+                        : new TradeEntry(target.Category!)
+                );
+                SelectedJob.Notify_TargetsChanged();
+                Refresh();
+                _currentTab = TabList[1].Tab;
+            }
+        }
+        cur.y += rowRect.height;
+    }
+
+    private readonly Dictionary<(TradeEntry Entry, bool IsSell), string> _thresholdInputBuffers =
+    [];
+
+    private void DrawCurrentList(Rect rect)
+    {
+        Widgets.DrawMenuSection(rect);
+
+        var job = SelectedJob;
+        var overlaps = TradeEntry.FindOverlaps(job.Entries).ToList();
+
+        using var scrollView = GUIScope.ScrollView(rect, _currentScrollViewStatus);
+        var cur = Vector2.zero;
+        (int From, int To)? swap = null;
+        var toRemove = -1;
+
+        for (var i = 0; i < job.Entries.Count; i++)
+        {
+            var entry = job.Entries[i];
+            var hasOverlap = overlaps.Any(o => o.ThingEntry == entry || o.CategoryEntry == entry);
+            var rowIndex = i;
+            DrawEntryRow(
+                entry,
+                i,
+                job.Entries.Count,
+                ref cur,
+                scrollView.ViewRect.width,
+                hasOverlap,
+                (from, to) => swap = (from, to),
+                () => toRemove = rowIndex
+            );
+        }
+
+        if (swap != null)
+        {
+            job.Entries.Swap(swap.Value.From, swap.Value.To);
+        }
+        if (toRemove >= 0)
+        {
+            job.Entries.RemoveAt(toRemove);
+            job.Notify_TargetsChanged();
+            Refresh();
+        }
+
+        if (job.Entries.Count == 0)
+        {
+            Widgets.Label(
+                new Rect(Margin, cur.y, scrollView.ViewRect.width - (2 * Margin), ListEntryHeight),
+                "ColonyManagerRedux.Common.None".Translate()
+            );
+            cur.y += ListEntryHeight;
+        }
+
+        if (Event.current.type == EventType.Layout)
+        {
+            scrollView.Height = cur.y;
+        }
+    }
+
+    private void DrawEntryRow(
+        TradeEntry entry,
+        int index,
+        int count,
+        ref Vector2 cur,
+        float width,
+        bool hasOverlap,
+        Action<int, int> requestSwap,
+        Action remove
+    )
+    {
+        const float ReorderButtonWidth = 22f;
+        const float ReorderButtonHeight = 22f;
+        const float RemoveButtonWidth = 24f;
+
+        var headerRect = new Rect(0f, cur.y, width, ListEntryHeight);
+        if (index % 2 == 1)
+        {
+            Widgets.DrawAltRect(headerRect);
+        }
+
+        var removeRect = new Rect(
+            headerRect.xMax - RemoveButtonWidth,
+            headerRect.y,
+            RemoveButtonWidth,
+            ListEntryHeight
+        );
+        var downRect = new Rect(
+            removeRect.xMin - ReorderButtonWidth - Margin,
+            headerRect.yMin + ((ListEntryHeight - ReorderButtonHeight) / 2) - 1,
+            ReorderButtonWidth,
+            ReorderButtonHeight
+        );
+        var upRect = new Rect(
+            downRect.xMin - ReorderButtonWidth,
+            headerRect.yMin + ((ListEntryHeight - ReorderButtonHeight) / 2) + 1,
+            ReorderButtonWidth,
+            ReorderButtonHeight
+        );
+        var labelRect = new Rect(
+            Margin,
+            headerRect.y,
+            upRect.xMin - Margin - Margin,
+            ListEntryHeight
+        );
+
+        Widgets.DefIcon(
+            new Rect(labelRect.x, labelRect.y, ListEntryHeight, ListEntryHeight),
+            entry.Thing != null ? entry.Thing : entry.Category
+        );
+        IlyvionWidgets.Label(
+            labelRect.TrimLeft(ListEntryHeight + Margin),
+            entry.Label,
+            TextAnchor.MiddleLeft
+        );
+
+        _ = Utilities.DrawReorderButton(
+            upRect,
+            Resources.ArrowUp,
+            "ColonyManagerRedux.Task.IncreasePriority".Translate(),
+            index == 0,
+            () => requestSwap(index, index - 1)
+        );
+        _ = Utilities.DrawReorderButton(
+            downRect,
+            Resources.ArrowDown,
+            "ColonyManagerRedux.Task.DecreasePriority".Translate(),
+            index == count - 1,
+            () => requestSwap(index, index + 1)
+        );
+
+        if (Widgets.ButtonText(removeRect, "x"))
+        {
+            remove();
+        }
+
+        cur.y += headerRect.height;
+
+        if (hasOverlap)
+        {
+            var warnRect = new Rect(Margin, cur.y, width - (2 * Margin), ListEntryHeight);
+            var oldColor = GUI.color;
+            GUI.color = Resources.Orange;
+            Widgets.Label(
+                warnRect,
+                "ColonyManagerRedux.Trading.OverlapWarning".Translate(entry.Label)
+            );
+            GUI.color = oldColor;
+            cur.y += ListEntryHeight;
+        }
+
+        var thresholdRect = new Rect(Margin, cur.y, width - (2 * Margin), ListEntryHeight);
+        var half = (thresholdRect.width - Margin) / 2f;
+        DrawOptionalIntField(
+            new Rect(thresholdRect.x, thresholdRect.y, half, thresholdRect.height),
+            "ColonyManagerRedux.Trading.SellOver".Translate(),
+            entry,
+            isSell: true
+        );
+        DrawOptionalIntField(
+            new Rect(thresholdRect.x + half + Margin, thresholdRect.y, half, thresholdRect.height),
+            "ColonyManagerRedux.Trading.BuyUnder".Translate(),
+            entry,
+            isSell: false
+        );
+        cur.y += ListEntryHeight + Margin;
+    }
+
+    private void DrawOptionalIntField(Rect rect, string label, TradeEntry entry, bool isSell)
+    {
+        const float CheckboxSize = 24f;
+        const float FieldWidth = 60f;
+
+        var checkboxRect = new Rect(
+            rect.x,
+            rect.y + ((rect.height - CheckboxSize) / 2f),
+            CheckboxSize,
+            CheckboxSize
+        );
+        var fieldRect = new Rect(rect.xMax - FieldWidth, rect.y, FieldWidth, rect.height);
+        var labelRect = new Rect(
+            checkboxRect.xMax + Margin,
+            rect.y,
+            fieldRect.xMin - checkboxRect.xMax - (2 * Margin),
+            rect.height
+        );
+
+        var current = isSell ? entry.SellOverCount : entry.BuyUnderCount;
+        var enabled = current.HasValue;
+        var wasEnabled = enabled;
+        Widgets.Checkbox(checkboxRect.position, ref enabled, CheckboxSize);
+        if (enabled != wasEnabled)
+        {
+            if (isSell)
+            {
+                entry.SellOverCount = enabled ? Math.Max(0, entry.BuyUnderCount ?? 0) : null;
+            }
+            else
+            {
+                entry.BuyUnderCount = enabled ? 0 : null;
+            }
+        }
+
+        IlyvionWidgets.Label(labelRect, label, TextAnchor.MiddleLeft);
+
+        if (!enabled)
+        {
+            return;
+        }
+
+        var bufferKey = (entry, isSell);
+        var controlName = $"ManagerTab_Trading_{entry.GetHashCode()}_{(isSell ? "sell" : "buy")}";
+        if (GUI.GetNameOfFocusedControl() != controlName)
+        {
+            _thresholdInputBuffers[bufferKey] =
+                (isSell ? entry.SellOverCount : entry.BuyUnderCount)?.ToString(
+                    CultureInfo.InvariantCulture
+                ) ?? "0";
+        }
+        if (!_thresholdInputBuffers.TryGetValue(bufferKey, out var buffer))
+        {
+            buffer = "0";
+        }
+
+        var oldColor = GUI.color;
+        if (int.TryParse(buffer, out var parsed) && parsed >= 0)
+        {
+            if (isSell)
+            {
+                entry.SellOverCount = parsed;
+            }
+            else
+            {
+                entry.BuyUnderCount = parsed;
+            }
+        }
+        else
+        {
+            GUI.color = new Color(1f, 0f, 0f);
+        }
+        if (!TradeEntry.IsValidThreshold(entry.SellOverCount, entry.BuyUnderCount))
+        {
+            GUI.color = new Color(1f, 0f, 0f);
+        }
+        buffer = Widgets_TextField.TextField(fieldRect, buffer, controlName);
+        _thresholdInputBuffers[bufferKey] = buffer;
+        GUI.color = oldColor;
+    }
+
+    private void DrawSidePanel(Rect rect)
+    {
+        Widgets_Section.BeginSectionColumn(rect, "Trading.Side", out var position, out var width);
+        Widgets_Section.Section(
+            ref position,
+            width,
+            DrawMode,
+            "ColonyManagerRedux.Trading.Mode".Translate()
+        );
+        Widgets_Section.Section(
+            ref position,
+            width,
+            DrawReserveSilver,
+            "ColonyManagerRedux.Trading.ReserveSilver".Translate()
+        );
+        Widgets_Section.Section(ref position, width, DrawExcludeImpairedPawns);
+        Widgets_Section.Section(
+            ref position,
+            width,
+            DrawStockArea,
+            "ColonyManagerRedux.Trading.StockArea".Translate()
+        );
+        Widgets_Section.Section(
+            ref position,
+            width,
+            DrawSilverHistory,
+            "ColonyManagerRedux.Trading.SilverBalance".Translate()
+        );
+        Widgets_Section.Section(
+            ref position,
+            width,
+            DrawTradeVolumeHistory,
+            "ColonyManagerRedux.Trading.TradeVolume".Translate()
+        );
+        Widgets_Section.EndSectionColumn("Trading.Side", position);
+    }
+
+    private float DrawMode(Vector2 pos, float width)
+    {
+        var start = pos;
+        var job = SelectedJob;
+
+        var modes = (TradeMode[])Enum.GetValues(typeof(TradeMode));
+        var cellWidth = width / modes.Length;
+        var cellRect = new Rect(pos.x, pos.y, cellWidth, ListEntryHeight);
+
+        foreach (var mode in modes)
+        {
+            Utilities.DrawToggle(
+                cellRect,
+                $"ColonyManagerRedux.Trading.Mode.{mode}".Translate(),
+                $"ColonyManagerRedux.Trading.Mode.{mode}.Tip".Translate(),
+                job.Mode == mode,
+                () => job.Mode = mode,
+                () => { },
+                wrap: false
+            );
+            cellRect.x += cellWidth;
+        }
+
+        pos.y += ListEntryHeight;
+        return pos.y - start.y;
+    }
+
+    private string _reserveSilverInput = "";
+
+    private float DrawReserveSilver(Vector2 pos, float width)
+    {
+        var start = pos;
+        var job = SelectedJob;
+
+        const float FieldWidth = 80f;
+        var labelRect = new Rect(pos.x, pos.y, width - FieldWidth - Margin, ListEntryHeight);
+        var fieldRect = new Rect(labelRect.xMax + Margin, pos.y, FieldWidth, ListEntryHeight);
+
+        IlyvionWidgets.Label(
+            labelRect,
+            "ColonyManagerRedux.Trading.ReserveSilver".Translate(job.ReserveSilver),
+            "ColonyManagerRedux.Trading.ReserveSilver.Tip".Translate(),
+            TextAnchor.MiddleLeft
+        );
+
+        if (GUI.GetNameOfFocusedControl() != "ManagerTab_Trading_ReserveSilver")
+        {
+            _reserveSilverInput = job.ReserveSilver.ToString(CultureInfo.InvariantCulture);
+        }
+        var oldColor = GUI.color;
+        if (int.TryParse(_reserveSilverInput, out var parsed) && parsed >= 0)
+        {
+            job.ReserveSilver = parsed;
+        }
+        else
+        {
+            GUI.color = new Color(1f, 0f, 0f);
+        }
+        _reserveSilverInput = Widgets_TextField.TextField(
+            fieldRect,
+            _reserveSilverInput,
+            "ManagerTab_Trading_ReserveSilver"
+        );
+        GUI.color = oldColor;
+
+        pos.y += ListEntryHeight;
+        return pos.y - start.y;
+    }
+
+    private float DrawExcludeImpairedPawns(Vector2 pos, float width)
+    {
+        var job = SelectedJob;
+        var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
+        Utilities.DrawToggle(
+            rowRect,
+            "ColonyManagerRedux.Trading.ExcludeImpairedPawns".Translate(),
+            "ColonyManagerRedux.Trading.ExcludeImpairedPawns.Tip".Translate(),
+            ref job.ExcludeImpairedPawns
+        );
+
+        return ListEntryHeight;
+    }
+
+    private float DrawStockArea(Vector2 pos, float width)
+    {
+        var start = pos;
+        AreaAllowedGUI.DoAllowedAreaSelectors(
+            ref pos,
+            width,
+            ref SelectedJob.StockArea,
+            5,
+            Manager
+        );
+        return pos.y - start.y;
+    }
+
+    private float DrawSilverHistory(Vector2 pos, float width)
+    {
+        const float PlotHeight = 150f;
+        var rect = new Rect(pos.x, pos.y, width, PlotHeight);
+        if (SelectedJob.CompOfType<CompManagerJobHistory>() is { } historyComp)
+        {
+            historyComp.History.DrawPlot(rect);
+        }
+        return PlotHeight;
+    }
+
+    private float DrawTradeVolumeHistory(Vector2 pos, float width)
+    {
+        // The inline legend lists one row per series (plus its header) and sits inside the plot
+        // rect, so the plot needs room for all of them and still leave space for the graph.
+        var legendHeight =
+            (SelectedJob.AllResolvedThingDefs.Count + 1) * Text.LineHeightOf(GameFont.Tiny);
+        var plotHeight = Mathf.Max(150f, legendHeight + 100f);
+        var rect = new Rect(pos.x, pos.y, width, plotHeight);
+        SelectedJob.tradeVolumeHistory.DrawPlot(rect);
+        return plotHeight;
+    }
+
+    protected override void DoTabContents(Rect canvas)
+    {
+        var entriesWidth = canvas.width * 3 / 5f;
+        var entriesRect = new Rect(0f, 0f, entriesWidth, canvas.height);
+        var sideRect = new Rect(
+            entriesRect.xMax + Margin,
+            0f,
+            canvas.width - entriesWidth - Margin,
+            canvas.height
+        );
+
+        Widgets.DrawMenuSection(sideRect);
+
+        DrawEntriesPanel(entriesRect);
+        DrawSidePanel(sideRect);
+    }
+}

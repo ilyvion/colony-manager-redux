@@ -33,6 +33,8 @@ internal static class ManagerJobHistoryChapterDefOf
     public static ManagerJobHistoryChapterDef CM_HistoryConsumption;
     public static ManagerJobHistoryChapterDef CM_HistoryBatteries;
 
+    public static ManagerJobHistoryChapterDef CM_HistorySilverBalance;
+
     static ManagerJobHistoryChapterDefOf()
     {
         DefOfHelper.EnsureInitializedInCtor(typeof(ManagerJobHistoryChapterDefOf));
@@ -107,5 +109,16 @@ internal static class ManagerWorkGiverDefOf
     static ManagerWorkGiverDefOf()
     {
         DefOfHelper.EnsureInitializedInCtor(typeof(ManagerWorkGiverDefOf));
+    }
+}
+
+[DefOf]
+internal static class TradingJobDefOf
+{
+    public static JobDef CMR_TradeWithVisitor;
+
+    static TradingJobDefOf()
+    {
+        DefOfHelper.EnsureInitializedInCtor(typeof(TradingJobDefOf));
     }
 }

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+    <ColonyManagerRedux.ManagerDef>
+        <defName>CM_TradingManager</defName>
+        <order>900</order>
+        <managerJobClass>ColonyManagerRedux.Managers.ManagerJob_Trading</managerJobClass>
+        <managerDefaultSettingsClass>ColonyManagerRedux.Managers.ManagerDefaultSettings_Trading</managerDefaultSettingsClass>
+        <managerTabClass>ColonyManagerRedux.Managers.ManagerTab_Trading</managerTabClass>
+        <iconPath>UI/Icons/CMR_Trading</iconPath>
+        <label>trading</label>
+        <jobComps>
+            <li Class="ColonyManagerRedux.CompProperties_ManagerJobHistory">
+                <workerClass>ColonyManagerRedux.Managers.ManagerJob_Trading+HistoryWorker</workerClass>
+                <chapters>
+                    <li>CM_HistorySilverBalance</li>
+                </chapters>
+                <yAxisSuffix> silver</yAxisSuffix>
+            </li>
+        </jobComps>
+    </ColonyManagerRedux.ManagerDef>
+</Defs>

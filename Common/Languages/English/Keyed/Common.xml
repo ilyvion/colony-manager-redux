@@ -100,6 +100,7 @@
     <ColonyManagerRedux.History.Production>production</ColonyManagerRedux.History.Production>
     <ColonyManagerRedux.History.Consumption>consumption</ColonyManagerRedux.History.Consumption>
     <ColonyManagerRedux.History.Batteries>batteries</ColonyManagerRedux.History.Batteries>
+    <ColonyManagerRedux.History.SilverBalance>silver balance</ColonyManagerRedux.History.SilverBalance>
     <!-- Extra info labels -->
     <ColonyManagerRedux.Info.Yield>Expected yield:</ColonyManagerRedux.Info.Yield>
     <ColonyManagerRedux.Info.Aggressiveness>Aggressiveness: {0}</ColonyManagerRedux.Info.Aggressiveness>

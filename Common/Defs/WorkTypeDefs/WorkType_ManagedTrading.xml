@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+    <WorkTypeDef>
+        <defName>ManagedTrading</defName>
+        <labelShort>trade</labelShort>
+        <pawnLabel>Trader</pawnLabel>
+        <gerundLabel>trading</gerundLabel>
+        <description>Colonists walk out to trade with visiting caravans and orbital traders on the colony's behalf.</description>
+        <verb>Trade with</verb>
+        <naturalPriority>1060</naturalPriority>
+        <relevantSkills>
+            <li>Social</li>
+        </relevantSkills>
+        <workTags>
+            <li>Social</li>
+            <li>AllWork</li>
+        </workTags>
+    </WorkTypeDef>
+</Defs>
