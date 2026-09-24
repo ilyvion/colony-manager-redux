@@ -569,13 +569,33 @@ internal sealed class ManagerJob_Trading
         // Actual buy/sell prices depend on the live trade session (negotiator, trader, the items
         // themselves), so how much can be afforded is settled against the real deal in
         // JobDriver_Trading. Here we only skip trades that can't possibly be paid for at all.
-        var canBuy = buyRequests.Count > 0 && AvailableSilverForBuying > 0;
-        var traderCanPay =
-            trader.TraderKind?.tradeCurrency != TradeCurrency.Silver
-            || traderStock.GetValueOrDefault(ThingDefOf.Silver) > 0
-            || canBuy;
+        return AssembleTrade(
+            sellPlan,
+            buyRequests,
+            AvailableSilverForBuying,
+            trader.TraderKind?.tradeCurrency == TradeCurrency.Silver,
+            traderStock.GetValueOrDefault(ThingDefOf.Silver)
+        );
+    }
 
-        var result = new List<(ThingDef Def, int SignedCount)>();
+    /// <summary>
+    /// Combines the planned sells and buys into the signed list <see cref="ComputeDesiredTrade"/>
+    /// returns (sells first, then buys negated). Buys are dropped when there's no silver to pay
+    /// with. Sells are dropped when the trader pays in silver but has none and there's no buy
+    /// to fund them with.
+    /// </summary>
+    internal static List<(TDef Def, int SignedCount)> AssembleTrade<TDef>(
+        List<(TDef Def, int Count)> sellPlan,
+        List<(TDef Def, int Desired, float UnitValue)> buyRequests,
+        int availableSilver,
+        bool traderCurrencyIsSilver,
+        int traderSilver
+    )
+    {
+        var canBuy = buyRequests.Count > 0 && availableSilver > 0;
+        var traderCanPay = !traderCurrencyIsSilver || traderSilver > 0 || canBuy;
+
+        var result = new List<(TDef Def, int SignedCount)>();
         if (traderCanPay)
         {
             result.AddRange(sellPlan.Select(s => (s.Def, s.Count)));
