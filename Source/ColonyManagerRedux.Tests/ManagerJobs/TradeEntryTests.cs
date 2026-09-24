@@ -2,37 +2,37 @@
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
 using ColonyManagerRedux.Managers;
-using RimTestRedux;
+using DevTools.Testing;
 
 namespace ColonyManagerRedux.Tests;
 
-[TestSuite]
-internal static class TradeEntryTests
+[TestFixture(TestType.MainMenu)]
+internal sealed class TradeEntryTests
 {
     // ---- IsValidThreshold: sell-over must not be lower than buy-under ----
 
     [Test]
     public static void BothThresholdsUnsetIsValid() =>
-        Assert.That(TradeEntry.IsValidThreshold(null, null)).Is.True();
+        Expect.IsTrue(TradeEntry.IsValidThreshold(null, null));
 
     [Test]
     public static void OnlySellOverSetIsValid() =>
-        Assert.That(TradeEntry.IsValidThreshold(500, null)).Is.True();
+        Expect.IsTrue(TradeEntry.IsValidThreshold(500, null));
 
     [Test]
     public static void OnlyBuyUnderSetIsValid() =>
-        Assert.That(TradeEntry.IsValidThreshold(null, 200)).Is.True();
+        Expect.IsTrue(TradeEntry.IsValidThreshold(null, 200));
 
     [Test]
     public static void SellOverAtOrAboveBuyUnderIsValid()
     {
-        Assert.That(TradeEntry.IsValidThreshold(500, 200)).Is.True();
-        Assert.That(TradeEntry.IsValidThreshold(200, 200)).Is.True();
+        Expect.IsTrue(TradeEntry.IsValidThreshold(500, 200));
+        Expect.IsTrue(TradeEntry.IsValidThreshold(200, 200));
     }
 
     [Test]
     public static void SellOverBelowBuyUnderIsInvalid() =>
-        Assert.That(TradeEntry.IsValidThreshold(100, 200)).Is.False();
+        Expect.IsFalse(TradeEntry.IsValidThreshold(100, 200));
 
     // ---- FindOverlaps: Thing/Category overlap-warning detection ----
 
@@ -55,7 +55,7 @@ internal static class TradeEntryTests
             .FindOverlaps([new TradeEntry(thing), new TradeEntry(category)])
             .ToList();
 
-        Assert.ThatCollection(overlaps).Is.Empty();
+        Expect.IsEmpty(overlaps);
     }
 
     [Test]
@@ -69,9 +69,9 @@ internal static class TradeEntryTests
 
         var overlaps = TradeEntry.FindOverlaps([thingEntry, categoryEntry]).ToList();
 
-        Assert.ThatCollection(overlaps).Has.Count(1);
-        Assert.That(overlaps[0].ThingEntry.Thing!.defName).Is.EqualTo(thing.defName);
-        Assert.That(overlaps[0].CategoryEntry.Category!.defName).Is.EqualTo(category.defName);
+        Expect.AreEqual(1, overlaps.Count);
+        Expect.AreEqual(thing.defName, overlaps[0].ThingEntry.Thing!.defName);
+        Expect.AreEqual(category.defName, overlaps[0].CategoryEntry.Category!.defName);
     }
 
     [Test]
@@ -92,7 +92,7 @@ internal static class TradeEntryTests
             .FindOverlaps([new TradeEntry(thing), new TradeEntry(parentCategory)])
             .ToList();
 
-        Assert.ThatCollection(overlaps).Has.Count(1);
+        Expect.AreEqual(1, overlaps.Count);
     }
 
     [Test]
@@ -105,6 +105,6 @@ internal static class TradeEntryTests
             .FindOverlaps([new TradeEntry(thingA), new TradeEntry(thingB)])
             .ToList();
 
-        Assert.ThatCollection(overlaps).Is.Empty();
+        Expect.IsEmpty(overlaps);
     }
 }

@@ -2,43 +2,43 @@
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
 using ColonyManagerRedux.Managers;
-using RimTestRedux;
+using DevTools.Testing;
 
 namespace ColonyManagerRedux.Tests;
 
-[TestSuite]
-internal static class ManagerJobTradingTests
+[TestFixture(TestType.MainMenu)]
+internal sealed class ManagerJobTradingTests
 {
     // ---- ComputeDesiredSignedCount: sell-over/buy-under semantics ----
 
     [Test]
     public static void NoThresholdsMeansNoTrade() =>
-        Assert.That(ManagerJob_Trading.ComputeDesiredSignedCount(500, null, null)).Is.EqualTo(0);
+        Expect.AreEqual(0, ManagerJob_Trading.ComputeDesiredSignedCount(500, null, null));
 
     [Test]
     public static void StockWithinBothThresholdsHolds() =>
         // Between buy-under and sell-over: neither buying nor selling is warranted.
-        Assert.That(ManagerJob_Trading.ComputeDesiredSignedCount(300, 500, 200)).Is.EqualTo(0);
+        Expect.AreEqual(0, ManagerJob_Trading.ComputeDesiredSignedCount(300, 500, 200));
 
     [Test]
     public static void StockAtSellOverExactlyDoesNotSell() =>
         // "Sell over 500" sells the surplus *down to* 500 - being exactly at 500 has no surplus.
-        Assert.That(ManagerJob_Trading.ComputeDesiredSignedCount(500, 500, null)).Is.EqualTo(0);
+        Expect.AreEqual(0, ManagerJob_Trading.ComputeDesiredSignedCount(500, 500, null));
 
     [Test]
     public static void StockAboveSellOverSellsTheSurplus() =>
         // "Sell over 500" with 620 in stock sells the 120 surplus, down to 500 - positive means sell.
-        Assert.That(ManagerJob_Trading.ComputeDesiredSignedCount(620, 500, null)).Is.EqualTo(120);
+        Expect.AreEqual(120, ManagerJob_Trading.ComputeDesiredSignedCount(620, 500, null));
 
     [Test]
     public static void StockAtBuyUnderExactlyDoesNotBuy() =>
         // "Buy under 200" buys up *to* 200 - being exactly at 200 needs nothing more.
-        Assert.That(ManagerJob_Trading.ComputeDesiredSignedCount(200, null, 200)).Is.EqualTo(0);
+        Expect.AreEqual(0, ManagerJob_Trading.ComputeDesiredSignedCount(200, null, 200));
 
     [Test]
     public static void StockBelowBuyUnderBuysTheShortfall() =>
         // "Buy under 200" with 50 in stock buys 150 to reach 200 - negative means buy.
-        Assert.That(ManagerJob_Trading.ComputeDesiredSignedCount(50, null, 200)).Is.EqualTo(-150);
+        Expect.AreEqual(-150, ManagerJob_Trading.ComputeDesiredSignedCount(50, null, 200));
 
     // ---- CapBuyQuantitiesBySilver: reserve-silver capping in priority order ----
 
@@ -46,14 +46,14 @@ internal static class ManagerJobTradingTests
     public static void SingleBuyRequestIsCappedByAvailableSilver()
     {
         var result = ManagerJob_Trading.CapBuyQuantitiesBySilver([(100, 10f)], 550);
-        Assert.That(result[0]).Is.EqualTo(55);
+        Expect.AreEqual(55, result[0]);
     }
 
     [Test]
     public static void BuyRequestNotCappedWhenAffordable()
     {
         var result = ManagerJob_Trading.CapBuyQuantitiesBySilver([(10, 10f)], 1000);
-        Assert.That(result[0]).Is.EqualTo(10);
+        Expect.AreEqual(10, result[0]);
     }
 
     [Test]
@@ -63,25 +63,25 @@ internal static class ManagerJobTradingTests
         // eat the entire budget and starve the rest, or the budget could get split evenly
         // instead of respecting entry order.
         var result = ManagerJob_Trading.CapBuyQuantitiesBySilver([(10, 10f), (10, 10f)], 120);
-        Assert.That(result[0]).Is.EqualTo(10);
-        Assert.That(result[1]).Is.EqualTo(2);
+        Expect.AreEqual(10, result[0]);
+        Expect.AreEqual(2, result[1]);
     }
 
     [Test]
     public static void LaterRequestGetsNothingWhenEarlierOnesExhaustTheBudget()
     {
         var result = ManagerJob_Trading.CapBuyQuantitiesBySilver([(50, 10f), (5, 10f)], 100);
-        Assert.That(result[0]).Is.EqualTo(10);
-        Assert.That(result[1]).Is.EqualTo(0);
+        Expect.AreEqual(10, result[0]);
+        Expect.AreEqual(0, result[1]);
     }
 
     [Test]
     public static void ZeroOrNegativeDesiredCountRequestsNothing() =>
-        Assert.That(ManagerJob_Trading.CapBuyQuantitiesBySilver([(0, 10f)], 1000)[0]).Is.EqualTo(0);
+        Expect.AreEqual(0, ManagerJob_Trading.CapBuyQuantitiesBySilver([(0, 10f)], 1000)[0]);
 
     [Test]
     public static void NoAvailableSilverBuysNothing() =>
-        Assert.That(ManagerJob_Trading.CapBuyQuantitiesBySilver([(10, 10f)], 0)[0]).Is.EqualTo(0);
+        Expect.AreEqual(0, ManagerJob_Trading.CapBuyQuantitiesBySilver([(10, 10f)], 0)[0]);
 
     // ---- CapSellQuantitiesByTraderFunds: trader can only pay what it holds ----
 
@@ -90,20 +90,22 @@ internal static class ManagerJobTradingTests
     {
         // 17 silver can't pay for a 2977-silver haul of 100-value goods.
         var result = ManagerJob_Trading.CapSellQuantitiesByTraderFunds([(30, 100f)], 17f, 0f);
-        Assert.That(result[0]).Is.EqualTo(0);
+        Expect.AreEqual(0, result[0]);
     }
 
     [Test]
     public static void SalesAreCappedToWhatTraderSilverCanPayFor() =>
-        Assert
-            .That(ManagerJob_Trading.CapSellQuantitiesByTraderFunds([(30, 100f)], 350f, 0f)[0])
-            .Is.EqualTo(3);
+        Expect.AreEqual(
+            3,
+            ManagerJob_Trading.CapSellQuantitiesByTraderFunds([(30, 100f)], 350f, 0f)[0]
+        );
 
     [Test]
     public static void SilverWeSpendOnPurchasesFundsSales() =>
-        Assert
-            .That(ManagerJob_Trading.CapSellQuantitiesByTraderFunds([(30, 100f)], 0f, 500f)[0])
-            .Is.EqualTo(5);
+        Expect.AreEqual(
+            5,
+            ManagerJob_Trading.CapSellQuantitiesByTraderFunds([(30, 100f)], 0f, 500f)[0]
+        );
 
     [Test]
     public static void EarlierSalesGetTraderSilverFirst()
@@ -113,39 +115,30 @@ internal static class ManagerJobTradingTests
             350f,
             0f
         );
-        Assert.That(result[0]).Is.EqualTo(2);
-        Assert.That(result[1]).Is.EqualTo(1);
+        Expect.AreEqual(2, result[0]);
+        Expect.AreEqual(1, result[1]);
     }
 
     [Test]
     public static void ZeroValueSalesNeedNoTraderSilver() =>
-        Assert
-            .That(ManagerJob_Trading.CapSellQuantitiesByTraderFunds([(5, 0f)], 0f, 0f)[0])
-            .Is.EqualTo(5);
+        Expect.AreEqual(5, ManagerJob_Trading.CapSellQuantitiesByTraderFunds([(5, 0f)], 0f, 0f)[0]);
 
     // ---- TraderBuysKind: traders only buy what they stock ----
 
     [Test]
     public static void TraderWithNoStockGeneratorsBuysNothing() =>
-        Assert
-            .That(
-                ManagerJob_Trading.TraderBuysKind(
-                    new TraderKindDef { defName = "CMR_TestTraderKind" },
-                    new ThingDef { defName = "CMR_TestSellable" }
-                )
+        Expect.IsFalse(
+            ManagerJob_Trading.TraderBuysKind(
+                new TraderKindDef { defName = "CMR_TestTraderKind" },
+                new ThingDef { defName = "CMR_TestSellable" }
             )
-            .Is.False();
+        );
 
     [Test]
     public static void MissingTraderKindBuysNothing() =>
-        Assert
-            .That(
-                ManagerJob_Trading.TraderBuysKind(
-                    null,
-                    new ThingDef { defName = "CMR_TestSellable2" }
-                )
-            )
-            .Is.False();
+        Expect.IsFalse(
+            ManagerJob_Trading.TraderBuysKind(null, new ThingDef { defName = "CMR_TestSellable2" })
+        );
 
     // ---- DistributeAcrossCategoryMembers: highest-value-first (sell) / cheapest-first (buy) ----
 
@@ -161,11 +154,11 @@ internal static class ManagerJobTradingTests
             highestValueFirst: true
         );
 
-        Assert.ThatCollection(result).Has.Count(2);
-        Assert.That(result[0].Def.defName).Is.EqualTo(expensive.defName);
-        Assert.That(result[0].Count).Is.EqualTo(100);
-        Assert.That(result[1].Def.defName).Is.EqualTo(cheap.defName);
-        Assert.That(result[1].Count).Is.EqualTo(50);
+        Expect.AreEqual(2, result.Count);
+        Expect.AreEqual(expensive.defName, result[0].Def.defName);
+        Expect.AreEqual(100, result[0].Count);
+        Expect.AreEqual(cheap.defName, result[1].Def.defName);
+        Expect.AreEqual(50, result[1].Count);
     }
 
     [Test]
@@ -180,11 +173,11 @@ internal static class ManagerJobTradingTests
             highestValueFirst: false
         );
 
-        Assert.ThatCollection(result).Has.Count(2);
-        Assert.That(result[0].Def.defName).Is.EqualTo(cheap.defName);
-        Assert.That(result[0].Count).Is.EqualTo(100);
-        Assert.That(result[1].Def.defName).Is.EqualTo(expensive.defName);
-        Assert.That(result[1].Count).Is.EqualTo(50);
+        Expect.AreEqual(2, result.Count);
+        Expect.AreEqual(cheap.defName, result[0].Def.defName);
+        Expect.AreEqual(100, result[0].Count);
+        Expect.AreEqual(expensive.defName, result[1].Def.defName);
+        Expect.AreEqual(50, result[1].Count);
     }
 
     [Test]
@@ -199,9 +192,9 @@ internal static class ManagerJobTradingTests
             highestValueFirst: true
         );
 
-        Assert.ThatCollection(result).Has.Count(1);
-        Assert.That(result[0].Def.defName).Is.EqualTo(a.defName);
-        Assert.That(result[0].Count).Is.EqualTo(50);
+        Expect.AreEqual(1, result.Count);
+        Expect.AreEqual(a.defName, result[0].Def.defName);
+        Expect.AreEqual(50, result[0].Count);
     }
 
     [Test]
@@ -216,9 +209,9 @@ internal static class ManagerJobTradingTests
             highestValueFirst: true
         );
 
-        Assert.ThatCollection(result).Has.Count(1);
-        Assert.That(result[0].Def.defName).Is.EqualTo(stocked.defName);
-        Assert.That(result[0].Count).Is.EqualTo(15);
+        Expect.AreEqual(1, result.Count);
+        Expect.AreEqual(stocked.defName, result[0].Def.defName);
+        Expect.AreEqual(15, result[0].Count);
     }
 
     // ---- PruneSuppressed: suppression-set pruning given fake presence checks ----
@@ -229,8 +222,8 @@ internal static class ManagerJobTradingTests
         HashSet<string> suppressed = ["stillHere", "goneNow"];
         ManagerJob_Trading.PruneSuppressed(suppressed, s => s == "stillHere");
 
-        Assert.ThatCollection(suppressed).Has.Count(1);
-        Assert.ThatCollection(suppressed).Does.Contain("stillHere");
+        Expect.AreEqual(1, suppressed.Count);
+        Expect.IsTrue(suppressed.Contains("stillHere"));
     }
 
     [Test]
@@ -239,7 +232,7 @@ internal static class ManagerJobTradingTests
         HashSet<int> suppressed = [1, 2, 3];
         ManagerJob_Trading.PruneSuppressed(suppressed, _ => true);
 
-        Assert.ThatCollection(suppressed).Has.Count(3);
+        Expect.AreEqual(3, suppressed.Count);
     }
 
     [Test]
@@ -248,6 +241,6 @@ internal static class ManagerJobTradingTests
         HashSet<int> suppressed = [1, 2, 3];
         ManagerJob_Trading.PruneSuppressed(suppressed, _ => false);
 
-        Assert.ThatCollection(suppressed).Is.Empty();
+        Expect.IsEmpty(suppressed);
     }
 }
