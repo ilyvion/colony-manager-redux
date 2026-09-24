@@ -246,9 +246,10 @@ internal sealed class ManagerJob_Trading
 
     public override WorkTypeDef? WorkTypeDef => ManagerWorkTypeDefOf.Managing;
 
-    public override void CleanUp(ManagerLog? jobLog) =>
-        // The trading job is never removed/cleaned up - it's a map-wide singleton, like Power.
-        throw new NotImplementedException();
+    public override void CleanUp(ManagerLog? jobLog)
+    {
+        // The trading job is a map-wide singleton with nothing to clean up.
+    }
 
     protected override void Notify_AreaRemoved(Area area)
     {

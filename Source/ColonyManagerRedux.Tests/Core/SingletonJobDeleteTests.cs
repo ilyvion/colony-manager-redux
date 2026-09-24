@@ -7,12 +7,23 @@ using DevTools.Testing;
 namespace ColonyManagerRedux.Tests;
 
 /// <summary>
-/// The Power job is a map-wide singleton; deleting it (as the gravship import does)
+/// The Trading and Power jobs are map-wide singletons; deleting one (as the gravship import does)
 /// must succeed without raising.
 /// </summary>
 [TestFixture(TestType.Playing)]
 internal sealed class SingletonJobDeleteTests
 {
+    [Test]
+    public static void DeletingTradingJobDirectlyRemovesIt()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Trading>("CM_TradingManager");
+
+        job.Delete();
+
+        Expect.IsFalse(scene.Manager.JobTracker.HasJob(job));
+    }
+
     [Test]
     public static void DeletingPowerJobDirectlyRemovesIt()
     {
@@ -28,7 +39,7 @@ internal sealed class SingletonJobDeleteTests
     public static void DeletingThroughTheTrackerLogsNoError()
     {
         using var scene = new ManagerScene();
-        var job = scene.AddJob<ManagerJob_Power>("CM_PowerManager");
+        var job = scene.AddJob<ManagerJob_Trading>("CM_TradingManager");
 
         scene.Manager.JobTracker.Delete(job);
 
