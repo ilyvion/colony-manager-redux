@@ -67,6 +67,14 @@ internal sealed class AreaRemovalTests
         );
 
     [Test]
+    public static void TradingStockAreaCleared() =>
+        ExpectSingleAreaCleared<ManagerJob_Trading>(
+            "CM_TradingManager",
+            j => j.StockArea,
+            (j, a) => j.StockArea = a
+        );
+
+    [Test]
     public static void ForestryLoggingAreaCleared() =>
         ExpectSingleAreaCleared<ManagerJob_Forestry>(
             "CM_ForestryManager",
