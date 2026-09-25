@@ -174,4 +174,46 @@ internal sealed class JobHistoryWorkerChapterSceneTests
 
         Expect.AreEqual(0, Target(job, ManagerJobHistoryChapterDefOf.CM_HistoryStock));
     }
+
+    [Test]
+    public static void TradingSilverBalanceChapterIsTheColonysSilver()
+    {
+        using var scene = new TradeScene();
+        var before = scene.Map.resourceCounter.GetCount(ThingDefOf.Silver);
+        _ = scene.Scene.SpawnThing(ThingDefOf.Silver, scene.StockCells[0], 50);
+        scene.Map.resourceCounter.UpdateResourceCounts();
+
+        var count = Count(scene.Job, ManagerJobHistoryChapterDefOf.CM_HistorySilverBalance);
+
+        Expect.AreEqual(before + 50, count);
+        Expect.AreEqual(
+            0,
+            Target(scene.Job, ManagerJobHistoryChapterDefOf.CM_HistorySilverBalance)
+        );
+        ExpectCountThrowsForForeignChapter(scene.Job);
+    }
+
+    [Test]
+    public static void TradingHistoryUpdateRecordsTheColonyStockOfEveryResolvedDef()
+    {
+        using var scene = new TradeScene();
+        scene.Job.Entries.Add(new TradeEntry(ThingDefOf.Steel));
+        _ = scene.Scene.SpawnThing(ThingDefOf.Steel, scene.StockCells[1], 40);
+        var expected = scene.Job.ComputeColonyStock(ThingDefOf.Steel);
+        Expect.IsTrue(expected >= 40);
+
+        ManagerScene.RunToCompletion(
+            new ManagerJob_Trading.HistoryWorker().HistoryUpdateCoroutine(scene.Job, 0)
+        );
+
+        var chapter = scene.Job.tradeVolumeHistory._chapters.SingleOrDefault(c =>
+            c.ThingDefCount.thingDef == ThingDefOf.Steel
+        );
+        Expect.IsNotNull(chapter);
+        if (chapter == null)
+        {
+            return;
+        }
+        Expect.AreEqual((expected, 0), chapter.Last(Period.Day));
+    }
 }
