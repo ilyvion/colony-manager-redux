@@ -3,6 +3,7 @@
 
 using ColonyManagerRedux.Managers;
 using DevTools.Testing;
+using Verse.AI.Group;
 
 namespace ColonyManagerRedux.Tests;
 
@@ -243,4 +244,55 @@ internal sealed class ManagerJobTradingTests
 
         Expect.IsEmpty(suppressed);
     }
+
+    // ---- IsBelowImpairedThreshold ----
+
+    [Test]
+    public static void ConsciousnessAtTheThresholdIsNotImpaired() =>
+        Expect.IsFalse(
+            ManagerJob_Trading.IsBelowImpairedThreshold(
+                ManagerJob_Trading.ImpairedConsciousnessThreshold
+            )
+        );
+
+    [Test]
+    public static void ConsciousnessJustBelowTheThresholdIsImpaired() =>
+        Expect.IsTrue(ManagerJob_Trading.IsBelowImpairedThreshold(0.79f));
+
+    [Test]
+    public static void FullConsciousnessIsNotImpaired() =>
+        Expect.IsFalse(ManagerJob_Trading.IsBelowImpairedThreshold(1f));
+
+    [Test]
+    public static void NoConsciousnessIsImpaired() =>
+        Expect.IsTrue(ManagerJob_Trading.IsBelowImpairedThreshold(0f));
+
+    // ---- IsAvailableToTrade ----
+
+    [Test]
+    public static void TravellingAndLeavingToilsAreNotAvailableToTrade()
+    {
+        using var travel = new LordToil_Travel(IntVec3.Zero);
+        using var exit = new LordToil_ExitMap();
+        using var exitAndEscort = new LordToil_ExitMapAndEscortCarriers();
+        using var exitFighting = new LordToil_ExitMapTraderFighting();
+
+        Expect.IsFalse(ManagerJob_Trading.IsAvailableToTrade(travel));
+        Expect.IsFalse(ManagerJob_Trading.IsAvailableToTrade(exit));
+        Expect.IsFalse(ManagerJob_Trading.IsAvailableToTrade(exitAndEscort));
+        Expect.IsFalse(ManagerJob_Trading.IsAvailableToTrade(exitFighting));
+    }
+
+    [Test]
+    public static void AnyOtherToilIsAvailableToTrade()
+    {
+        // Trading is not tied to one specific 'arrived' toil type.
+        using var defend = new LordToil_DefendPoint();
+
+        Expect.IsTrue(ManagerJob_Trading.IsAvailableToTrade(defend));
+    }
+
+    [Test]
+    public static void LordWithNoToilIsAvailableToTrade() =>
+        Expect.IsTrue(ManagerJob_Trading.IsAvailableToTrade((LordToil?)null));
 }

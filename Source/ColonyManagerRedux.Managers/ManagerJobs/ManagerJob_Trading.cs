@@ -134,8 +134,10 @@ internal sealed class ManagerJob_Trading
     /// Social-capability gate would already catch.
     /// </summary>
     internal static bool IsTradingAbilityImpaired(Pawn pawn) =>
-        pawn.health.capacities.GetLevel(PawnCapacityDefOf.Consciousness)
-        < ImpairedConsciousnessThreshold;
+        IsBelowImpairedThreshold(pawn.health.capacities.GetLevel(PawnCapacityDefOf.Consciousness));
+
+    internal static bool IsBelowImpairedThreshold(float consciousness) =>
+        consciousness < ImpairedConsciousnessThreshold;
 
     /// <summary>
     /// Whether <paramref name="lord"/> is currently available to be traded with - true whenever
@@ -143,8 +145,10 @@ internal sealed class ManagerJob_Trading
     /// specific "arrived" toil type, so a mod that swaps in a different toil for either state
     /// doesn't silently disable trading.
     /// </summary>
-    internal static bool IsAvailableToTrade(Lord lord) =>
-        lord.CurLordToil
+    internal static bool IsAvailableToTrade(Lord lord) => IsAvailableToTrade(lord.CurLordToil);
+
+    internal static bool IsAvailableToTrade(LordToil? toil) =>
+        toil
             is not (
                 LordToil_Travel
                 or LordToil_ExitMap
@@ -619,7 +623,7 @@ internal sealed class ManagerJob_Trading
 
     /// <summary>
     /// Visiting trader pawns (caravans and other visitors, possibly several per lord) that have fully arrived and settled (see
-    /// <see cref="IsAvailableToTrade"/>), haven't been dismissed by the player, and aren't
+    /// <see cref="IsAvailableToTrade(Lord)"/>), haven't been dismissed by the player, and aren't
     /// already suppressed for this visit.
     /// </summary>
     internal IEnumerable<Pawn> CandidateCaravanTraders() =>
