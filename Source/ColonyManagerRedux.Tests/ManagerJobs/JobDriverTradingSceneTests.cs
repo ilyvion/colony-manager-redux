@@ -148,7 +148,44 @@ internal sealed class JobDriverTradingSceneTests
         Expect.IsFalse(scene.Job.IsSuppressed(ship));
     }
 
+    [Test]
+    public static void AcceptingThePreTradeDealExecutesItAndKeepsTheTraderSuppressed()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.PreTrade;
+
+        DriverFor(scene).DoTrade();
+        // The dialog's Accept button executes the deal and closes the session.
+        Expect.IsTrue(TradeSession.deal.TryExecute(out var actuallyTraded));
+        TradeSession.Close();
+
+        Expect.IsTrue(actuallyTraded);
+        Expect.AreEqual(200, Held(ship, ThingDefOf.Steel));
+        Expect.IsTrue(OnMap(scene, ThingDefOf.Silver) < 2000, "The colony paid nothing.");
+        Expect.IsTrue(scene.Job.IsSuppressed(ship));
+    }
+
     // Applying quantities and committing
+
+    [Test]
+    public static void GiftModeAppliesTheDesiredQuantitiesWithoutTraderFundCaps()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Steel, 200);
+        var ship = scene.AddTradeShip((ThingDefOf.Silver, 5));
+        _ = scene.WantToSell(ThingDefOf.Steel, 50);
+        var desired = scene.Job.ComputeDesiredTrade(ship, scene.Negotiator);
+        TradeSession.SetupWith(ship, scene.Negotiator, true);
+
+        JobDriver_Trading.ApplyDesiredQuantities(scene.Job, TradeSession.deal, desired);
+
+        // Outside gift mode the trader's 5 silver would trim this down (see
+        // SellQuantityIsTrimmedUntilTheTraderCanAffordIt).
+        Expect.AreEqual(150, Math.Abs(TradeableFor(ThingDefOf.Steel).CountToTransfer));
+    }
 
     [Test]
     public static void BuyQuantityIsCappedByTheSilverTheColonyMaySpend()
