@@ -44,6 +44,7 @@
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._coroutineTicksBetweenOperations" />
         <Publicize Include="Assembly-CSharp:Verse.FogGrid.fogGrid" />
         <Publicize Include="Assembly-CSharp:Verse.ThingFilter.allowedDefs" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Trading.PruneSuppression" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Hunting.AddRelevantGameDesignations" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Forestry.PlanClearAreaDesignations" />
         <Publicize Include="Assembly-CSharp:RimWorld.CompFlickable.wantSwitchOn" />
@@ -90,6 +91,9 @@
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerDefaultSettings_Livestock._currentLivestockSettingsTab" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerDefaultSettings_Livestock.currentOverrideTab" />
         <Publicize Include="Assembly-CSharp:RimWorld.PawnColumnWorker_WorkPriority.IsIncapableOfWholeWorkType" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.JobDriver_Trading.DoTrade" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.JobDriver_Trading.ApplyDesiredQuantities" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.JobDriver_Trading.TryCommitTrade" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Power._traderBuildings" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Power._batteryBuildings" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Power._traders" />

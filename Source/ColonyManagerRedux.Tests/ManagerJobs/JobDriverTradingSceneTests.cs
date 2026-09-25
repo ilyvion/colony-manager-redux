@@ -1,0 +1,226 @@
+// JobDriverTradingSceneTests.cs
+// Copyright (c) 2026 Alexander Krivács Schrøder
+
+using ColonyManagerRedux.Managers;
+using DevTools.Testing;
+
+namespace ColonyManagerRedux.Tests;
+
+/// <summary>
+/// <see cref="JobDriver_Trading"/>'s trade set-up, commit and logging against a real trade
+/// session with an orbital trader.
+/// </summary>
+[TestFixture(TestType.Playing)]
+internal sealed class JobDriverTradingSceneTests
+{
+    private static JobDriver_Trading DriverFor(TradeScene scene)
+    {
+        var job = JobMaker.MakeJob(TradingJobDefOf.CMR_TradeWithVisitor, scene.Console);
+        return (JobDriver_Trading)job.MakeDriver(scene.Negotiator);
+    }
+
+    private static int Held(TradeShip ship, ThingDef def) =>
+        ship.Goods.Where(t => t.def == def).Sum(t => t.stackCount);
+
+    private static int OnMap(TradeScene scene, ThingDef def) =>
+        scene.Map.listerThings.ThingsOfDef(def).Sum(t => t.stackCount);
+
+    private static Tradeable TradeableFor(ThingDef def) =>
+        TradeSession.deal.AllTradeables.First(t => t.ThingDef == def);
+
+    private static bool MentionsDef(ManagerLog log, ThingDef def) =>
+        log.Details.Any(d => d.Text.Contains(def.LabelCap, StringComparison.Ordinal));
+
+    // Auto-trade
+
+    [Test]
+    public static void AutoTradeBuysWhatTheJobWantsAndLogsIt()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.AreEqual(200, Held(ship, ThingDefOf.Steel));
+        Expect.IsTrue(OnMap(scene, ThingDefOf.Silver) < 2000, "The colony paid nothing.");
+        Expect.IsTrue(scene.Job.IsSuppressed(ship));
+        Expect.IsFalse(TradeSession.Active);
+
+        var log = scene.Scene.NewLogs.Single();
+        Expect.IsTrue(
+            MentionsDef(log, ThingDefOf.Steel),
+            "The log does not mention the steel bought."
+        );
+        Expect.IsTrue(log.IsForJob(scene.Job));
+    }
+
+    [Test]
+    public static void AutoTradeSellsTheSurplusToTheTrader()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Steel, 200);
+        var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        _ = scene.WantToSell(ThingDefOf.Steel, 50);
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.AreEqual(150, Held(ship, ThingDefOf.Steel));
+        Expect.AreEqual(50, OnMap(scene, ThingDefOf.Steel));
+        Expect.IsTrue(Held(ship, ThingDefOf.Silver) < 5000, "The trader paid nothing.");
+        Expect.IsTrue(
+            MentionsDef(scene.Scene.NewLogs.Single(), ThingDefOf.Steel),
+            "The log does not mention the steel sold."
+        );
+    }
+
+    [Test]
+    public static void AutoTradeWithNothingToDoLogsNothingAndDoesNotSuppress()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 1000);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 300));
+
+        DriverFor(scene).DoTrade();
+
+        Expect.IsEmpty(scene.Scene.NewLogs);
+        Expect.IsFalse(scene.Job.IsSuppressed(ship));
+    }
+
+    // Pre-trade
+
+    [Test]
+    public static void PreTradeOpensTheDialogWithTheDesiredTradeFilledIn()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.PreTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.IsTrue(TradeSession.Active);
+        Expect.ReferencesAreEqual(ship, TradeSession.trader);
+        Expect.IsNotNull(Find.WindowStack.WindowOfType<Dialog_Trade>());
+        // Buying is a positive transfer count.
+        Expect.AreEqual(100, TradeableFor(ThingDefOf.Steel).CountToTransfer);
+        Expect.IsTrue(scene.Job.IsSuppressed(ship));
+        Expect.AreEqual(
+            300,
+            Held(ship, ThingDefOf.Steel),
+            "Nothing should execute until the player accepts."
+        );
+        Expect.IsEmpty(scene.Scene.NewLogs);
+    }
+
+    [Test]
+    public static void PreTradeFillsSellsInAsNegativeTransferCounts()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Steel, 200);
+        _ = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        _ = scene.WantToSell(ThingDefOf.Steel, 50);
+        scene.Job.Mode = TradeMode.PreTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.AreEqual(-150, TradeableFor(ThingDefOf.Steel).CountToTransfer);
+    }
+
+    [Test]
+    public static void PreTradeWithADepartedTraderEngagesNothingAndDoesNotSuppress()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.PreTrade;
+        ship.Depart();
+
+        DriverFor(scene).DoTrade();
+
+        Expect.IsFalse(TradeSession.Active);
+        Expect.IsNull(Find.WindowStack.WindowOfType<Dialog_Trade>());
+        Expect.IsFalse(scene.Job.IsSuppressed(ship));
+    }
+
+    // Applying quantities and committing
+
+    [Test]
+    public static void BuyQuantityIsCappedByTheSilverTheColonyMaySpend()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 30);
+        _ = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.PreTrade;
+
+        DriverFor(scene).DoTrade();
+
+        var steel = TradeableFor(ThingDefOf.Steel);
+        Expect.IsTrue(steel.CountToTransfer is > 0 and < 100, $"Bought {steel.CountToTransfer}.");
+        Expect.IsTrue(
+            steel.CountToTransfer * steel.GetPriceFor(TradeAction.PlayerBuys) <= 30f,
+            "The buy costs more than the colony can spend."
+        );
+    }
+
+    [Test]
+    public static void ADealTheColonyCannotAffordIsClosedWithoutExecuting()
+    {
+        using var scene = new TradeScene();
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 300), (ThingDefOf.Silver, 500));
+        TradeSession.SetupWith(ship, scene.Negotiator, false);
+        TradeableFor(ThingDefOf.Steel).ForceTo(50);
+        TradeSession.deal.UpdateCurrencyCount();
+
+        JobDriver_Trading.TryCommitTrade(scene.Job, ship.TraderName);
+
+        Expect.IsFalse(TradeSession.Active);
+        Expect.AreEqual(300, Held(ship, ThingDefOf.Steel));
+        Expect.AreEqual(500, Held(ship, ThingDefOf.Silver));
+        Expect.IsEmpty(scene.Scene.NewLogs);
+    }
+
+    [Test]
+    public static void ADealTheTraderCannotPayForIsClosedWithoutExecuting()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Steel, 500);
+        var ship = scene.AddTradeShip((ThingDefOf.Silver, 5));
+        TradeSession.SetupWith(ship, scene.Negotiator, false);
+        TradeableFor(ThingDefOf.Steel).ForceTo(-500);
+        TradeSession.deal.UpdateCurrencyCount();
+
+        JobDriver_Trading.TryCommitTrade(scene.Job, ship.TraderName);
+
+        Expect.IsFalse(TradeSession.Active);
+        Expect.AreEqual(500, OnMap(scene, ThingDefOf.Steel));
+        Expect.AreEqual(0, Held(ship, ThingDefOf.Steel));
+        Expect.IsEmpty(scene.Scene.NewLogs);
+    }
+
+    [Test]
+    public static void SellQuantityIsTrimmedUntilTheTraderCanAffordIt()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Steel, 500);
+        var ship = scene.AddTradeShip((ThingDefOf.Silver, 40));
+        _ = scene.WantToSell(ThingDefOf.Steel, 0);
+        scene.Job.Mode = TradeMode.PreTrade;
+
+        DriverFor(scene).DoTrade();
+
+        var steel = TradeableFor(ThingDefOf.Steel);
+        Expect.IsTrue(steel.CountToTransfer is < 0 and > -500, $"Sold {-steel.CountToTransfer}.");
+        Expect.IsTrue(
+            -steel.CountToTransfer * steel.GetPriceFor(TradeAction.PlayerSells) <= 40f,
+            "The sells cost the trader more than it holds."
+        );
+        Expect.IsTrue(TradeSession.deal.DoesTraderHaveEnoughSilver());
+    }
+}
