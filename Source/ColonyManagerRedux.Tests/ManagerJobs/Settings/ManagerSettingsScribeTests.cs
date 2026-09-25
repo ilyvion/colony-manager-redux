@@ -204,6 +204,10 @@ internal sealed class ManagerSettingsScribeTests
         ExpectSettingsRoundTrip<ManagerDefaultSettings_Mining>();
 
     [Test]
+    public static void TradingSettingsRoundTrip() =>
+        ExpectSettingsRoundTrip<ManagerDefaultSettings_Trading>();
+
+    [Test]
     public static void LogsSettingsRoundTrip() => ExpectSettingsRoundTrip<ManagerSettings_Logs>();
 
     [Test]
@@ -228,6 +232,10 @@ internal sealed class ManagerSettingsScribeTests
     [Test]
     public static void MiningSettingsLoadFreshDefaultsWhenNodesAreMissing() =>
         ExpectMissingNodesLoadFreshDefaults<ManagerDefaultSettings_Mining>();
+
+    [Test]
+    public static void TradingSettingsLoadFreshDefaultsWhenNodesAreMissing() =>
+        ExpectMissingNodesLoadFreshDefaults<ManagerDefaultSettings_Trading>();
 
     [Test]
     public static void LogsSettingsLoadFreshDefaultsWhenNodesAreMissing() =>
