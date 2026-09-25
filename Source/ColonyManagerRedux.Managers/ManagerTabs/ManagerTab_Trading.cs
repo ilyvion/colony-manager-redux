@@ -55,7 +55,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             : "ColonyManagerRedux.Trading.SubLabel.Idle".Translate(tradingJob.Entries.Count);
     }
 
-    private readonly record struct AvailableTarget(ThingDef? Thing, ThingCategoryDef? Category)
+    internal readonly record struct AvailableTarget(ThingDef? Thing, ThingCategoryDef? Category)
     {
         public string Label => Thing?.LabelCap.Resolve() ?? Category?.LabelCap.Resolve() ?? "?";
     }
@@ -77,24 +77,48 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
         _availableTargets.Clear();
         _availableTargets.AddRange(
-            DefDatabase<ThingDef>
-                .AllDefsListForReading.Where(td =>
-                    td.tradeability != Tradeability.None && !usedThings.Contains(td)
-                )
-                .OrderBy(td => td.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
-                .Select(td => new AvailableTarget(td, null))
+            ComputeAvailableTargets(
+                DefDatabase<ThingDef>.AllDefsListForReading,
+                DefDatabase<ThingCategoryDef>.AllDefsListForReading,
+                usedThings,
+                usedCategories
+            )
         );
-        _availableTargets.AddRange(
-            DefDatabase<ThingCategoryDef>
-                .AllDefsListForReading.Where(c =>
+        UpdateVisibleTargets();
+    }
+
+    /// <summary>
+    /// The tradeable things, then the categories with a tradeable descendant, that aren't used
+    /// yet; each group ordered by label ignoring case.
+    /// </summary>
+    internal static List<AvailableTarget> ComputeAvailableTargets(
+        IEnumerable<ThingDef> allThings,
+        IEnumerable<ThingCategoryDef> allCategories,
+        ISet<ThingDef?> usedThings,
+        ISet<ThingCategoryDef?> usedCategories
+    ) =>
+        [
+            .. allThings
+                .Where(td => td.tradeability != Tradeability.None && !usedThings.Contains(td))
+                .OrderBy(td => td.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
+                .Select(td => new AvailableTarget(td, null)),
+            .. allCategories
+                .Where(c =>
                     !usedCategories.Contains(c)
                     && c.DescendantThingDefs.Any(td => td.tradeability != Tradeability.None)
                 )
                 .OrderBy(c => c.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
-                .Select(c => new AvailableTarget(null, c))
-        );
-        UpdateVisibleTargets();
-    }
+                .Select(c => new AvailableTarget(null, c)),
+        ];
+
+    /// <summary>
+    /// The value a threshold takes when its checkbox is toggled: none when disabled; a sell
+    /// threshold starts at the buy threshold (or 0), and a buy threshold starts at 0.
+    /// </summary>
+    internal static int? NextThreshold(bool isSell, bool enabled, int? buyUnder) =>
+        !enabled ? null
+        : isSell ? Math.Max(0, buyUnder ?? 0)
+        : 0;
 
     private void UpdateVisibleTargets() =>
         _visibleTargets = _quickSearchWidget.filter.Active
@@ -400,13 +424,14 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         Widgets.Checkbox(checkboxRect.position, ref enabled, CheckboxSize);
         if (enabled != wasEnabled)
         {
+            var next = NextThreshold(isSell, enabled, entry.BuyUnderCount);
             if (isSell)
             {
-                entry.SellOverCount = enabled ? Math.Max(0, entry.BuyUnderCount ?? 0) : null;
+                entry.SellOverCount = next;
             }
             else
             {
-                entry.BuyUnderCount = enabled ? 0 : null;
+                entry.BuyUnderCount = next;
             }
         }
 

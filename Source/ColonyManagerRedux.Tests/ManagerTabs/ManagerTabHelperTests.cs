@@ -7,7 +7,7 @@ using DevTools.Testing;
 namespace ColonyManagerRedux.Tests;
 
 /// <summary>
-/// The list and threshold logic the Livestock and Logs tabs run before drawing.
+/// The list and threshold logic the Livestock, Trading and Logs tabs run before drawing.
 /// </summary>
 [TestFixture(TestType.MainMenu)]
 internal sealed class ManagerTabHelperTests
@@ -36,6 +36,103 @@ internal sealed class ManagerTabHelperTests
     [Test]
     public static void NoKindsGivesAnEmptyList() =>
         Expect.IsEmpty(Kinds([], [], []).Split(',', StringSplitOptions.RemoveEmptyEntries));
+
+    // Trading: available targets
+
+    private static ThingDef Thing(string name, Tradeability tradeability) =>
+        new()
+        {
+            defName = name,
+            label = name,
+            tradeability = tradeability,
+        };
+
+    private static ThingCategoryDef Category(string name, params ThingDef[] children) =>
+        new()
+        {
+            defName = name,
+            label = name,
+            childThingDefs = [.. children],
+        };
+
+    private static string Targets(
+        ThingDef[] things,
+        ThingCategoryDef[] categories,
+        HashSet<ThingDef?>? usedThings = null,
+        HashSet<ThingCategoryDef?>? usedCategories = null
+    ) =>
+        string.Join(
+            ",",
+            ManagerTab_Trading
+                .ComputeAvailableTargets(things, categories, usedThings ?? [], usedCategories ?? [])
+                .Select(t => t.Thing?.defName ?? ("cat:" + t.Category!.defName))
+        );
+
+    [Test]
+    public static void UntradeableThingsAreNotAvailable() =>
+        Expect.AreEqual(
+            "sell",
+            Targets([Thing("none", Tradeability.None), Thing("sell", Tradeability.Sellable)], [])
+        );
+
+    [Test]
+    public static void UsedThingsAndCategoriesAreNotAvailable()
+    {
+        var used = Thing("used", Tradeability.All);
+        var free = Thing("free", Tradeability.All);
+        var usedCategory = Category("usedCat", free);
+        var freeCategory = Category("freeCat", free);
+
+        Expect.AreEqual(
+            "free,cat:freeCat",
+            Targets([used, free], [usedCategory, freeCategory], [used], [usedCategory])
+        );
+    }
+
+    [Test]
+    public static void CategoryWithOnlyUntradeableThingsIsNotAvailable() =>
+        Expect.AreEqual(
+            "",
+            Targets([], [Category("empty"), Category("junk", Thing("j", Tradeability.None))])
+        );
+
+    [Test]
+    public static void ThingsComeBeforeCategoriesAndEachGroupIsOrderedIgnoringCase()
+    {
+        var b = Thing("b", Tradeability.All);
+        var a = Thing("A", Tradeability.All);
+        var c = Thing("c", Tradeability.All);
+
+        Expect.AreEqual(
+            "A,b,c,cat:Cats,cat:dogs",
+            Targets([b, c, a], [Category("dogs", a), Category("Cats", a)])
+        );
+    }
+
+    // Trading: threshold checkbox
+
+    [Test]
+    public static void DisablingAThresholdClearsIt()
+    {
+        Expect.IsFalse(ManagerTab_Trading.NextThreshold(true, false, 5).HasValue);
+        Expect.IsFalse(ManagerTab_Trading.NextThreshold(false, false, 5).HasValue);
+    }
+
+    [Test]
+    public static void EnablingTheBuyThresholdStartsAtZero() =>
+        Expect.AreEqual(0, ManagerTab_Trading.NextThreshold(false, true, 40));
+
+    [Test]
+    public static void EnablingTheSellThresholdStartsAtTheBuyThreshold() =>
+        Expect.AreEqual(40, ManagerTab_Trading.NextThreshold(true, true, 40));
+
+    [Test]
+    public static void EnablingTheSellThresholdWithoutABuyThresholdStartsAtZero() =>
+        Expect.AreEqual(0, ManagerTab_Trading.NextThreshold(true, true, null));
+
+    [Test]
+    public static void EnablingTheSellThresholdNeverStartsNegative() =>
+        Expect.AreEqual(0, ManagerTab_Trading.NextThreshold(true, true, -3));
 
     // Logs
 
