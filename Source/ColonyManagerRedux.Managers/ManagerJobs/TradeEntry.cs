@@ -57,7 +57,37 @@ public sealed class TradeEntry : IExposable
     }
 
     /// <summary>Gets a label describing this entry's target, for use in the tab UI.</summary>
-    public string Label => Thing?.LabelCap.Resolve() ?? Category?.LabelCap.Resolve() ?? "?";
+    public string Label => LabelFor(Thing, Category);
+
+    /// <summary>
+    /// Gets the label for a trade target: a thing's name, or a category's full path prefixed to
+    /// mark it as a category.
+    /// </summary>
+    public static string LabelFor(ThingDef? thing, ThingCategoryDef? category) =>
+        thing?.LabelCap.Resolve()
+        ?? (
+            category != null
+                ? "ColonyManagerRedux.Trading.CategoryLabel".Translate(CategoryPath(category))
+                : "?"
+        );
+
+    /// <summary>
+    /// Gets a category's names from the top-most category down to itself, separated by ' > '.
+    /// </summary>
+    public static string CategoryPath(ThingCategoryDef category)
+    {
+        var parts = new List<string>();
+        for (
+            var current = category;
+            current != null && current != ThingCategoryDefOf.Root;
+            current = current.parent
+        )
+        {
+            parts.Add(current.LabelCap.Resolve());
+        }
+        parts.Reverse();
+        return string.Join(" > ", parts);
+    }
 
     /// <summary>
     /// Gets whether exactly one of <see cref="Thing"/>/<see cref="Category"/> is set - a

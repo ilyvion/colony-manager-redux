@@ -57,7 +57,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
     internal readonly record struct AvailableTarget(ThingDef? Thing, ThingCategoryDef? Category)
     {
-        public string Label => Thing?.LabelCap.Resolve() ?? Category?.LabelCap.Resolve() ?? "?";
+        public string Label => TradeEntry.LabelFor(Thing, Category);
     }
 
     private readonly QuickSearchWidget _quickSearchWidget = new();
@@ -127,7 +127,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
                         td.tradeability != Tradeability.None && (isTradeGood?.Invoke(td) ?? true)
                     )
                 )
-                .OrderBy(c => c.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
+                .OrderBy(TradeEntry.CategoryPath, StringComparer.OrdinalIgnoreCase)
                 .Select(c => new AvailableTarget(null, c)),
         ];
 

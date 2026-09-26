@@ -17,6 +17,7 @@
     <ColonyManagerRedux.Trading.OverlapWarning>Warning: {0} is also covered by a category entry above/below it.</ColonyManagerRedux.Trading.OverlapWarning>
     <ColonyManagerRedux.Trading.SubLabel.TradePending>trader present, trade pending</ColonyManagerRedux.Trading.SubLabel.TradePending>
     <ColonyManagerRedux.Trading.SubLabel.Idle>{0} entries</ColonyManagerRedux.Trading.SubLabel.Idle>
+    <ColonyManagerRedux.Trading.CategoryLabel>Category: {0}</ColonyManagerRedux.Trading.CategoryLabel>
     <ColonyManagerRedux.Trading.NoTargetsFound>No tradeable things or categories found.</ColonyManagerRedux.Trading.NoTargetsFound>
     <!-- Logging -->
     <ColonyManagerRedux.Trading.Logs.TradeCompletedWith>Completed a trade with {0}</ColonyManagerRedux.Trading.Logs.TradeCompletedWith>

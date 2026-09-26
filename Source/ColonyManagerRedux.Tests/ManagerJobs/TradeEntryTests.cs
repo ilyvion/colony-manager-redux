@@ -107,4 +107,31 @@ internal sealed class TradeEntryTests
 
         Expect.IsEmpty(overlaps);
     }
+
+    [Test]
+    public static void CategoryPathListsAncestorsWithoutTheRootCategory()
+    {
+        var root = ThingCategoryDefOf.Root;
+        var food = new ThingCategoryDef
+        {
+            defName = "CMR_TestPathFood",
+            label = "food",
+            parent = root,
+        };
+        var raw = new ThingCategoryDef
+        {
+            defName = "CMR_TestPathRaw",
+            label = "raw food",
+            parent = food,
+        };
+        var veg = new ThingCategoryDef
+        {
+            defName = "CMR_TestPathVeg",
+            label = "vegetarian",
+            parent = raw,
+        };
+
+        Expect.AreEqual("Food > Raw food > Vegetarian", TradeEntry.CategoryPath(veg));
+        Expect.AreEqual("Food", TradeEntry.CategoryPath(food));
+    }
 }
