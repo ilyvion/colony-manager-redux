@@ -696,13 +696,17 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         return PlotHeight;
     }
 
+    // The inline legend lists one row per recorded series (plus its header) and sits inside the
+    // plot rect, so the plot needs room for all of them and still leave space for the graph.
+    internal static float TradeVolumePlotHeight(int seriesCount, float lineHeight) =>
+        Mathf.Max(150f, ((seriesCount + 1) * lineHeight) + 100f);
+
     private float DrawTradeVolumeHistory(Vector2 pos, float width)
     {
-        // The inline legend lists one row per series (plus its header) and sits inside the plot
-        // rect, so the plot needs room for all of them and still leave space for the graph.
-        var legendHeight =
-            (SelectedJob.AllResolvedThingDefs.Count + 1) * Text.LineHeightOf(GameFont.Tiny);
-        var plotHeight = Mathf.Max(150f, legendHeight + 100f);
+        var plotHeight = TradeVolumePlotHeight(
+            SelectedJob.tradeVolumeHistory.ChapterCount,
+            Text.LineHeightOf(GameFont.Tiny)
+        );
         var rect = new Rect(pos.x, pos.y, width, plotHeight);
         SelectedJob.tradeVolumeHistory.DrawPlot(rect);
         return plotHeight;

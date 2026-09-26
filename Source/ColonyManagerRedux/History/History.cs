@@ -99,6 +99,11 @@ public partial class History : IExposable
     // each chapter holds the history for all periods.
     internal List<Chapter> _chapters = [];
 
+    /// <summary>
+    /// The number of chapters (series) this history is currently recording.
+    /// </summary>
+    public int ChapterCount => _chapters.Count;
+
     // Lazily built lookup from ThingDef to chapter for Update/UpdateThingCountAndMax, so those
     // hot paths don't do an O(n) Find per value. Not scribed; rebuilt on first access after
     // being invalidated by anything that changes _chapters' contents.

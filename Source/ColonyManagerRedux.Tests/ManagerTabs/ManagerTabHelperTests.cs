@@ -160,6 +160,15 @@ internal sealed class ManagerTabHelperTests
         );
     }
 
+    // Trading: stock graph height
+
+    [Test]
+    public static void TradeVolumePlotFitsEveryRecordedSeriesLegendRow()
+    {
+        Expect.AreEqual(150f, ManagerTab_Trading.TradeVolumePlotHeight(2, 10f));
+        Expect.AreEqual(1100f, ManagerTab_Trading.TradeVolumePlotHeight(99, 10f));
+    }
+
     // Trading: threshold checkbox
 
     [Test]
