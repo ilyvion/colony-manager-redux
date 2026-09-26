@@ -448,20 +448,30 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         DrawOptionalIntField(
             new Rect(thresholdRect.x, thresholdRect.y, half, thresholdRect.height),
             "ColonyManagerRedux.Trading.SellOver".Translate(),
+            "ColonyManagerRedux.Trading.SellOver.Tip".Translate(),
             entry,
             isSell: true
         );
         DrawOptionalIntField(
             new Rect(thresholdRect.x + half + Margin, thresholdRect.y, half, thresholdRect.height),
             "ColonyManagerRedux.Trading.BuyUnder".Translate(),
+            "ColonyManagerRedux.Trading.BuyUnder.Tip".Translate(),
             entry,
             isSell: false
         );
         cur.y += ListEntryHeight + Margin;
     }
 
-    private void DrawOptionalIntField(Rect rect, string label, TradeEntry entry, bool isSell)
+    private void DrawOptionalIntField(
+        Rect rect,
+        string label,
+        string tip,
+        TradeEntry entry,
+        bool isSell
+    )
     {
+        TooltipHandler.TipRegion(rect, tip);
+
         const float CheckboxSize = 24f;
         const float FieldWidth = 60f;
 

@@ -13,7 +13,9 @@
     <ColonyManagerRedux.Trading.SilverBalance>Silver balance</ColonyManagerRedux.Trading.SilverBalance>
     <ColonyManagerRedux.Trading.TradeVolume>Stock of traded items</ColonyManagerRedux.Trading.TradeVolume>
     <ColonyManagerRedux.Trading.SellOver>Sell over</ColonyManagerRedux.Trading.SellOver>
+    <ColonyManagerRedux.Trading.SellOver.Tip>When enabled, the colony sells items until its stock of this entry is down to this amount. Anything above it is offered to traders. Leave unchecked to never sell this entry.</ColonyManagerRedux.Trading.SellOver.Tip>
     <ColonyManagerRedux.Trading.BuyUnder>Buy under</ColonyManagerRedux.Trading.BuyUnder>
+    <ColonyManagerRedux.Trading.BuyUnder.Tip>When enabled, the colony buys items until its stock of this entry is up to this amount. Anything short of it is bought from traders. Leave unchecked to never buy this entry. Must not be higher than the sell over amount.</ColonyManagerRedux.Trading.BuyUnder.Tip>
     <ColonyManagerRedux.Trading.OverlapWarning>Warning: {0} is also covered by a category entry.</ColonyManagerRedux.Trading.OverlapWarning>
     <ColonyManagerRedux.Trading.CategoryOverlapWarning>Warning: An item in {0} is already managed individually by an item entry.</ColonyManagerRedux.Trading.CategoryOverlapWarning>
     <ColonyManagerRedux.Trading.SubLabel.TradePending>trader present, trade pending</ColonyManagerRedux.Trading.SubLabel.TradePending>
