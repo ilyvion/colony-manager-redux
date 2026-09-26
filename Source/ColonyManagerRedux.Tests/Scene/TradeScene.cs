@@ -62,7 +62,8 @@ internal sealed class TradeScene : IDisposable
         Map.listerThings.ThingsOfDef(ThingDefOf.DropPodIncoming);
 
     // A random colonist can have TradePriceImprovement disabled, which logs an error and fails
-    // the test that trades with them.
+    // the test that trades with them. One whose Moving is already low is downed by the woozy
+    // anesthetic stage that Impair relies on, so it could never be impaired without being downed.
     private Pawn SpawnCapableColonist(IntVec3 cell)
     {
         Pawn pawn;
@@ -70,7 +71,10 @@ internal sealed class TradeScene : IDisposable
         do
         {
             pawn = Scene.SpawnColonist(cell);
-            if (StatDefOf.TradePriceImprovement.Worker.IsDisabledFor(pawn))
+            if (
+                StatDefOf.TradePriceImprovement.Worker.IsDisabledFor(pawn)
+                || pawn.health.capacities.GetLevel(PawnCapacityDefOf.Moving) < MinMovingLevel
+            )
             {
                 pawn.Destroy();
                 pawn = null!;
@@ -79,6 +83,8 @@ internal sealed class TradeScene : IDisposable
         Expect.IsNotNull(pawn, "Could not generate a colonist able to negotiate.");
         return pawn!;
     }
+
+    private const float MinMovingLevel = 0.5f;
 
     private int _nextStockCell;
 
@@ -173,7 +179,10 @@ internal sealed class TradeScene : IDisposable
             hediff.Severity = severity;
             pawn.health.capacities.Notify_CapacityLevelsDirty();
             var level = pawn.health.capacities.GetLevel(PawnCapacityDefOf.Consciousness);
-            if (level is > 0.4f and < ManagerJob_Trading.ImpairedConsciousnessThreshold - 0.01f)
+            if (
+                level is > 0.4f and < ManagerJob_Trading.ImpairedConsciousnessThreshold - 0.01f
+                && !pawn.Downed
+            )
             {
                 return;
             }
