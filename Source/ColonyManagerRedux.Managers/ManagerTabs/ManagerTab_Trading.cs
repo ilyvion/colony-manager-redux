@@ -355,10 +355,25 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         const float ReorderButtonHeight = 22f;
         const float RemoveButtonWidth = 24f;
 
+        var warnWidth = width - (2 * Margin);
+        string? warning = null;
+        var warnHeight = 0f;
+        if (hasOverlap)
+        {
+            warning = (
+                entry.Thing != null
+                    ? "ColonyManagerRedux.Trading.OverlapWarning"
+                    : "ColonyManagerRedux.Trading.CategoryOverlapWarning"
+            ).Translate(entry.Label);
+            warnHeight = Mathf.Max(ListEntryHeight, Text.CalcHeight(warning, warnWidth));
+        }
+
         var headerRect = new Rect(0f, cur.y, width, ListEntryHeight);
         if (index % 2 == 1)
         {
-            Widgets.DrawAltRect(headerRect);
+            Widgets.DrawAltRect(
+                new Rect(0f, cur.y, width, ListEntryHeight + warnHeight + ListEntryHeight + Margin)
+            );
         }
 
         var removeRect = new Rect(
@@ -418,15 +433,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
         cur.y += headerRect.height;
 
-        if (hasOverlap)
+        if (warning != null)
         {
-            var warning = (
-                entry.Thing != null
-                    ? "ColonyManagerRedux.Trading.OverlapWarning"
-                    : "ColonyManagerRedux.Trading.CategoryOverlapWarning"
-            ).Translate(entry.Label);
-            var warnWidth = width - (2 * Margin);
-            var warnHeight = Mathf.Max(ListEntryHeight, Text.CalcHeight(warning, warnWidth));
             var warnRect = new Rect(Margin, cur.y, warnWidth, warnHeight);
             var oldColor = GUI.color;
             GUI.color = Resources.Orange;
