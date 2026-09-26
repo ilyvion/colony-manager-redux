@@ -216,7 +216,26 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
                 Widgets.DrawAltRect(rowRect);
             }
             Widgets.DrawHighlightIfMouseover(rowRect);
-            IlyvionWidgets.Label(rowRect.TrimLeft(Margin), target.Label, TextAnchor.MiddleLeft);
+
+            var labelRect = rowRect.TrimLeft(Margin);
+            if (
+                target.Thing != null
+                && ColonyManagerReduxMod.Settings.ShowInfoCardButtonsWherePossible
+            )
+            {
+                // Drawn before the row's invisible button so it receives its own clicks.
+                _ = Widgets.InfoCardButton(
+                    new Rect(
+                        rowRect.xMin + Margin,
+                        rowRect.yMin + ((ListEntryHeight - SmallIconSize) / 2) - 2,
+                        SmallIconSize,
+                        SmallIconSize
+                    ),
+                    target.Thing
+                );
+                labelRect.xMin += SmallIconSize + Margin;
+            }
+            IlyvionWidgets.Label(labelRect, target.Label, TextAnchor.MiddleLeft);
 
             if (Widgets.ButtonInvisible(rowRect))
             {
