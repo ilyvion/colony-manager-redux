@@ -14,7 +14,8 @@
     <ColonyManagerRedux.Trading.TradeVolume>Stock of traded items</ColonyManagerRedux.Trading.TradeVolume>
     <ColonyManagerRedux.Trading.SellOver>Sell over</ColonyManagerRedux.Trading.SellOver>
     <ColonyManagerRedux.Trading.BuyUnder>Buy under</ColonyManagerRedux.Trading.BuyUnder>
-    <ColonyManagerRedux.Trading.OverlapWarning>Warning: {0} is also covered by a category entry above/below it.</ColonyManagerRedux.Trading.OverlapWarning>
+    <ColonyManagerRedux.Trading.OverlapWarning>Warning: {0} is also covered by a category entry.</ColonyManagerRedux.Trading.OverlapWarning>
+    <ColonyManagerRedux.Trading.CategoryOverlapWarning>Warning: An item in {0} is already managed individually by an item entry.</ColonyManagerRedux.Trading.CategoryOverlapWarning>
     <ColonyManagerRedux.Trading.SubLabel.TradePending>trader present, trade pending</ColonyManagerRedux.Trading.SubLabel.TradePending>
     <ColonyManagerRedux.Trading.SubLabel.Idle>{0} entries</ColonyManagerRedux.Trading.SubLabel.Idle>
     <ColonyManagerRedux.Trading.CategoryLabel>Category: {0}</ColonyManagerRedux.Trading.CategoryLabel>

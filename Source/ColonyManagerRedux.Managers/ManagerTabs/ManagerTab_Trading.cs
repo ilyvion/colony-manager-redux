@@ -420,15 +420,19 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
         if (hasOverlap)
         {
-            var warnRect = new Rect(Margin, cur.y, width - (2 * Margin), ListEntryHeight);
+            var warning = (
+                entry.Thing != null
+                    ? "ColonyManagerRedux.Trading.OverlapWarning"
+                    : "ColonyManagerRedux.Trading.CategoryOverlapWarning"
+            ).Translate(entry.Label);
+            var warnWidth = width - (2 * Margin);
+            var warnHeight = Mathf.Max(ListEntryHeight, Text.CalcHeight(warning, warnWidth));
+            var warnRect = new Rect(Margin, cur.y, warnWidth, warnHeight);
             var oldColor = GUI.color;
             GUI.color = Resources.Orange;
-            Widgets.Label(
-                warnRect,
-                "ColonyManagerRedux.Trading.OverlapWarning".Translate(entry.Label)
-            );
+            Widgets.Label(warnRect, warning);
             GUI.color = oldColor;
-            cur.y += ListEntryHeight;
+            cur.y += warnHeight;
         }
 
         var thresholdRect = new Rect(Margin, cur.y, width - (2 * Margin), ListEntryHeight);
