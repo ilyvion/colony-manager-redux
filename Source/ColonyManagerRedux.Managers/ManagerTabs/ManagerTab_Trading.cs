@@ -81,31 +81,51 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
                 DefDatabase<ThingDef>.AllDefsListForReading,
                 DefDatabase<ThingCategoryDef>.AllDefsListForReading,
                 usedThings,
-                usedCategories
+                usedCategories,
+                CanExistAsTradeGood
             )
         );
         UpdateVisibleTargets();
     }
 
     /// <summary>
+    /// Whether the def is something a colony can hold and trade: an item, a pawn or a minifiable
+    /// building (so not blueprints, frames, filth, plants, spots, etc.) that has a market value.
+    /// </summary>
+    internal static bool CanExistAsTradeGood(ThingDef def) =>
+        (
+            def.category is ThingCategory.Item or ThingCategory.Pawn
+            || (def.category == ThingCategory.Building && def.Minifiable)
+        )
+        && def.GetStatValueAbstract(StatDefOf.MarketValue) > 0f;
+
+    /// <summary>
     /// The tradeable things, then the categories with a tradeable descendant, that aren't used
-    /// yet; each group ordered by label ignoring case.
+    /// yet; each group ordered by label ignoring case. When given, <paramref name="isTradeGood"/>
+    /// must also accept a thing for it (or a category's descendant) to be included.
     /// </summary>
     internal static List<AvailableTarget> ComputeAvailableTargets(
         IEnumerable<ThingDef> allThings,
         IEnumerable<ThingCategoryDef> allCategories,
         ISet<ThingDef?> usedThings,
-        ISet<ThingCategoryDef?> usedCategories
+        ISet<ThingCategoryDef?> usedCategories,
+        Func<ThingDef, bool>? isTradeGood = null
     ) =>
         [
             .. allThings
-                .Where(td => td.tradeability != Tradeability.None && !usedThings.Contains(td))
+                .Where(td =>
+                    td.tradeability != Tradeability.None
+                    && !usedThings.Contains(td)
+                    && (isTradeGood?.Invoke(td) ?? true)
+                )
                 .OrderBy(td => td.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
                 .Select(td => new AvailableTarget(td, null)),
             .. allCategories
                 .Where(c =>
                     !usedCategories.Contains(c)
-                    && c.DescendantThingDefs.Any(td => td.tradeability != Tradeability.None)
+                    && c.DescendantThingDefs.Any(td =>
+                        td.tradeability != Tradeability.None && (isTradeGood?.Invoke(td) ?? true)
+                    )
                 )
                 .OrderBy(c => c.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
                 .Select(c => new AvailableTarget(null, c)),

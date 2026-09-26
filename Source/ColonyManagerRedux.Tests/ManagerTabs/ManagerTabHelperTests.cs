@@ -59,12 +59,19 @@ internal sealed class ManagerTabHelperTests
         ThingDef[] things,
         ThingCategoryDef[] categories,
         HashSet<ThingDef?>? usedThings = null,
-        HashSet<ThingCategoryDef?>? usedCategories = null
+        HashSet<ThingCategoryDef?>? usedCategories = null,
+        Func<ThingDef, bool>? isTradeGood = null
     ) =>
         string.Join(
             ",",
             ManagerTab_Trading
-                .ComputeAvailableTargets(things, categories, usedThings ?? [], usedCategories ?? [])
+                .ComputeAvailableTargets(
+                    things,
+                    categories,
+                    usedThings ?? [],
+                    usedCategories ?? [],
+                    isTradeGood
+                )
                 .Select(t => t.Thing?.defName ?? ("cat:" + t.Category!.defName))
         );
 
@@ -74,6 +81,41 @@ internal sealed class ManagerTabHelperTests
             "sell",
             Targets([Thing("none", Tradeability.None), Thing("sell", Tradeability.Sellable)], [])
         );
+
+    [Test]
+    public static void NonTradeGoodsAndCategoriesOnlyContainingThemAreNotAvailable()
+    {
+        var blueprint = Thing("blueprint", Tradeability.All);
+        var item = Thing("item", Tradeability.All);
+
+        Expect.AreEqual(
+            "item,cat:mixed",
+            Targets(
+                [blueprint, item],
+                [Category("onlyBlueprint", blueprint), Category("mixed", blueprint, item)],
+                isTradeGood: td => td == item
+            )
+        );
+    }
+
+    [Test]
+    public static void CanExistAsTradeGoodAcceptsItemsAndRejectsBlueprintsFilthAndPlants()
+    {
+        foreach (
+            var (def, expected) in new[]
+            {
+                (ThingDefOf.Silver, true),
+                (ThingDefOf.Filth_Blood, false),
+                (ThingDefOf.Plant_Grass, false),
+                (ThingDefOf.Wall, false),
+                (ThingDefOf.Wall.blueprintDef, false),
+                (ThingDefOf.Wall.frameDef, false),
+            }
+        )
+        {
+            Expect.AreEqual(expected, ManagerTab_Trading.CanExistAsTradeGood(def), def.defName);
+        }
+    }
 
     [Test]
     public static void UsedThingsAndCategoriesAreNotAvailable()
