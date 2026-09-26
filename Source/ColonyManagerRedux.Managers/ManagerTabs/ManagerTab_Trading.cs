@@ -235,6 +235,14 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
                 );
                 labelRect.xMin += SmallIconSize + Margin;
             }
+            if (target.Thing != null)
+            {
+                Widgets.DefIcon(
+                    new Rect(labelRect.xMin, labelRect.yMin, ListEntryHeight, ListEntryHeight),
+                    target.Thing
+                );
+                labelRect.xMin += ListEntryHeight + Margin;
+            }
             IlyvionWidgets.Label(labelRect, target.Label, TextAnchor.MiddleLeft);
 
             if (Widgets.ButtonInvisible(rowRect))
