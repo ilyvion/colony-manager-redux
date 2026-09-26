@@ -101,8 +101,9 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
     /// <summary>
     /// The tradeable things, then the categories with a tradeable descendant, that aren't used
-    /// yet; each group ordered by label ignoring case. When given, <paramref name="isTradeGood"/>
-    /// must also accept a thing for it (or a category's descendant) to be included.
+    /// yet (never the root category, which contains everything); each group ordered by label
+    /// ignoring case. When given, <paramref name="isTradeGood"/> must also accept a thing for it
+    /// (or a category's descendant) to be included.
     /// </summary>
     internal static List<AvailableTarget> ComputeAvailableTargets(
         IEnumerable<ThingDef> allThings,
@@ -122,7 +123,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
                 .Select(td => new AvailableTarget(td, null)),
             .. allCategories
                 .Where(c =>
-                    !usedCategories.Contains(c)
+                    c != ThingCategoryDefOf.Root
+                    && !usedCategories.Contains(c)
                     && c.DescendantThingDefs.Any(td =>
                         td.tradeability != Tradeability.None && (isTradeGood?.Invoke(td) ?? true)
                     )

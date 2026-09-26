@@ -118,6 +118,15 @@ internal sealed class ManagerTabHelperTests
     }
 
     [Test]
+    public static void RootCategoryIsNotAvailable()
+    {
+        var item = Thing("item", Tradeability.All);
+        var root = ThingCategoryDefOf.Root;
+
+        Expect.AreEqual("item,cat:cat", Targets([item], [root, Category("cat", item)]));
+    }
+
+    [Test]
     public static void UsedThingsAndCategoriesAreNotAvailable()
     {
         var used = Thing("used", Tradeability.All);
