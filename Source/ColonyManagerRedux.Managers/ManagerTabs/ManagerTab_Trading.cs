@@ -353,7 +353,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
     {
         const float ReorderButtonWidth = 22f;
         const float ReorderButtonHeight = 22f;
-        const float RemoveButtonWidth = 24f;
+        const float RemoveButtonSize = 24f;
 
         var warnWidth = width - (2 * Margin);
         string? warning = null;
@@ -377,10 +377,10 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         }
 
         var removeRect = new Rect(
-            headerRect.xMax - RemoveButtonWidth,
-            headerRect.y,
-            RemoveButtonWidth,
-            ListEntryHeight
+            headerRect.xMax - Margin - RemoveButtonSize,
+            headerRect.y + ((ListEntryHeight - RemoveButtonSize) / 2),
+            RemoveButtonSize,
+            RemoveButtonSize
         );
         var downRect = new Rect(
             removeRect.xMin - ReorderButtonWidth - Margin,
@@ -426,7 +426,14 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             () => requestSwap(index, index + 1)
         );
 
-        if (Widgets.ButtonText(removeRect, "x"))
+        if (
+            Widgets.ButtonImage(
+                removeRect,
+                TexButton.Delete,
+                Color.white,
+                GenUI.SubtleMouseoverColor
+            )
+        )
         {
             remove();
         }
