@@ -387,6 +387,29 @@ internal sealed class ManagerJob_Trading
     }
 
     /// <summary>
+    /// Spreads <paramref name="totalDesired"/> units across a trade deal's tradeables for a
+    /// single <see cref="ThingDef"/>, in the given order, taking no more from each than its
+    /// entry in <paramref name="available"/>. Returns the count for each tradeable, in the same
+    /// order.
+    /// </summary>
+    internal static int[] DistributeAcrossTradeables(IReadOnlyList<int> available, int totalDesired)
+    {
+        if (available == null)
+        {
+            throw new ArgumentNullException(nameof(available));
+        }
+
+        var result = new int[available.Count];
+        var remaining = totalDesired;
+        for (var i = 0; i < available.Count && remaining > 0; i++)
+        {
+            result[i] = Math.Min(remaining, Math.Max(0, available[i]));
+            remaining -= result[i];
+        }
+        return result;
+    }
+
+    /// <summary>
     /// Caps a set of desired buy quantities (each paired with its estimated per-unit silver
     /// cost) against <paramref name="availableSilver"/>, spending greedily in
     /// <paramref name="buyRequestsInPriorityOrder"/>'s given order (i.e. entry priority) so that

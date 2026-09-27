@@ -215,6 +215,36 @@ internal sealed class ManagerJobTradingTests
         Expect.AreEqual(15, result[0].Count);
     }
 
+    // ---- DistributeAcrossTradeables: a def's count spread over a deal's tradeables ----
+
+    [Test]
+    public static void TradeableDistributionNeverExceedsWhatEachTradeableHolds()
+    {
+        var result = ManagerJob_Trading.DistributeAcrossTradeables([30, 50], 200);
+
+        Expect.AreEqual(30, result[0]);
+        Expect.AreEqual(50, result[1]);
+    }
+
+    [Test]
+    public static void TradeableDistributionFillsInOrderAndStopsOnceMet()
+    {
+        var result = ManagerJob_Trading.DistributeAcrossTradeables([30, 50, 40], 60);
+
+        Expect.AreEqual(30, result[0]);
+        Expect.AreEqual(30, result[1]);
+        Expect.AreEqual(0, result[2]);
+    }
+
+    [Test]
+    public static void TradeableDistributionSkipsEmptyTradeables()
+    {
+        var result = ManagerJob_Trading.DistributeAcrossTradeables([0, 20], 15);
+
+        Expect.AreEqual(0, result[0]);
+        Expect.AreEqual(15, result[1]);
+    }
+
     // ---- PruneSuppressed: suppression-set pruning given fake presence checks ----
 
     [Test]

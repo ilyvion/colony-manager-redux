@@ -156,15 +156,29 @@ internal sealed class JobDriver_Trading : JobDriver
         // mode - see Tradeable.ActionToDo/PositiveCountDirection) - negate when applying.
         var buys = new List<Tradeable>();
         var sells = new List<Tradeable>();
+        // ForceTo doesn't clamp, and the deal can hold less of a def than desired (e.g. colony
+        // stock outside trade beacon range) or split it across several tradeables.
         foreach (var (def, signedCount) in desired)
         {
-            var tradeable = deal.AllTradeables.FirstOrDefault(t => t.ThingDef == def);
-            if (tradeable == null)
+            var selling = signedCount > 0;
+            var tradeables = deal.AllTradeables.Where(t => t.ThingDef == def).ToList();
+            var counts = ManagerJob_Trading.DistributeAcrossTradeables(
+                [
+                    .. tradeables.Select(t =>
+                        t.CountHeldBy(selling ? Transactor.Colony : Transactor.Trader)
+                    ),
+                ],
+                Math.Abs(signedCount)
+            );
+            for (var i = 0; i < tradeables.Count; i++)
             {
-                continue;
+                if (counts[i] <= 0)
+                {
+                    continue;
+                }
+                tradeables[i].ForceTo(selling ? -counts[i] : counts[i]);
+                (selling ? sells : buys).Add(tradeables[i]);
             }
-            tradeable.ForceTo(-signedCount);
-            (signedCount < 0 ? buys : sells).Add(tradeable);
         }
 
         if (TradeSession.giftMode || deal.CurrencyTradeable is not { } currency)

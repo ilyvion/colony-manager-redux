@@ -175,6 +175,22 @@ internal sealed class JobDriverTradingSceneTests
     }
 
     [Test]
+    public static void AutoTradeOnlySellsTheSurplusWithinTradeBeaconRange()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Steel, 100);
+        _ = scene.Scene.SpawnThing(ThingDefOf.Steel, scene.Scene.Cells(1, 1, 45, 20).First(), 75);
+        var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        _ = scene.WantToSell(ThingDefOf.Steel, 0);
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.AreEqual(100, Held(ship, ThingDefOf.Steel));
+        Expect.AreEqual(75, OnMap(scene, ThingDefOf.Steel));
+    }
+
+    [Test]
     public static void AutoTradeWithNothingToDoLogsNothingAndDoesNotSuppress()
     {
         using var scene = new TradeScene();
