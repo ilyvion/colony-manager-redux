@@ -54,7 +54,104 @@ internal sealed class JobDriverTradingSceneTests
             MentionsDef(log, ThingDefOf.Steel),
             "The log does not mention the steel bought."
         );
+        Expect.IsFalse(
+            MentionsDef(log, ThingDefOf.Silver),
+            "The log lists the silver paid as if it were a bought item."
+        );
         Expect.IsTrue(log.IsForJob(scene.Job));
+    }
+
+    [Test]
+    public static void AutoTradeAnnouncesItsTotalsInASingleLineMessage()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        _ = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.AutoTrade;
+        var messagesBefore = Messages.liveMessages.Count;
+
+        DriverFor(scene).DoTrade();
+
+        try
+        {
+            Expect.AreEqual(messagesBefore + 1, Messages.liveMessages.Count);
+            var message = Messages.liveMessages[^1];
+            Expect.IsFalse(
+                message.text.Contains('\n', StringComparison.Ordinal),
+                "The message spans several lines."
+            );
+            Expect.IsTrue(
+                message.text.Contains("100", StringComparison.Ordinal),
+                "The message does not mention how many items were bought."
+            );
+            Expect.IsFalse(
+                message.text.Contains(ThingDefOf.Silver.LabelCap, StringComparison.Ordinal),
+                "The message lists the silver paid as if it were a bought item."
+            );
+        }
+        finally
+        {
+            Messages.Clear();
+        }
+    }
+
+    [Test]
+    public static void AutoTradeSendsNoLetterWhenTheLetterOptionIsOff()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        _ = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.AutoTrade;
+        scene.Job.SendAutoTradeLetter = false;
+        var lettersBefore = Find.LetterStack.LettersListForReading.Count;
+
+        DriverFor(scene).DoTrade();
+
+        Messages.Clear();
+        Expect.AreEqual(lettersBefore, Find.LetterStack.LettersListForReading.Count);
+    }
+
+    [Test]
+    public static void AutoTradeSendsAnItemizedLetterWhenTheLetterOptionIsOn()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        _ = scene.StockColony(ThingDefOf.Steel, 500);
+        _ = scene.AddTradeShip((ThingDefOf.ComponentIndustrial, 30), (ThingDefOf.Silver, 5000));
+        _ = scene.WantToSell(ThingDefOf.Steel, 0);
+        _ = scene.WantToBuy(ThingDefOf.ComponentIndustrial, 10);
+        scene.Job.Mode = TradeMode.AutoTrade;
+        scene.Job.SendAutoTradeLetter = true;
+        var lettersBefore = Find.LetterStack.LettersListForReading.Count;
+
+        DriverFor(scene).DoTrade();
+
+        Messages.Clear();
+        var letters = Find.LetterStack.LettersListForReading;
+        Expect.AreEqual(lettersBefore + 1, letters.Count);
+        var letter = (ChoiceLetter)letters[^1];
+        try
+        {
+            string text = letter.Text;
+            Expect.IsTrue(
+                text.Contains(ThingDefOf.Steel.LabelCap, StringComparison.Ordinal),
+                "The letter does not list the steel sold."
+            );
+            Expect.IsTrue(
+                text.Contains(ThingDefOf.ComponentIndustrial.LabelCap, StringComparison.Ordinal),
+                "The letter does not list the components bought."
+            );
+            Expect.IsFalse(
+                text.Contains(ThingDefOf.Silver.LabelCap, StringComparison.Ordinal),
+                "The letter lists the silver exchanged as if it were a traded item."
+            );
+        }
+        finally
+        {
+            Find.LetterStack.RemoveLetter(letter);
+        }
     }
 
     [Test]
@@ -215,7 +312,7 @@ internal sealed class JobDriverTradingSceneTests
         TradeableFor(ThingDefOf.Steel).ForceTo(50);
         TradeSession.deal.UpdateCurrencyCount();
 
-        JobDriver_Trading.TryCommitTrade(scene.Job, ship.TraderName);
+        JobDriver_Trading.TryCommitTrade(scene.Job, ship.TraderName, scene.Negotiator);
 
         Expect.IsFalse(TradeSession.Active);
         Expect.AreEqual(300, Held(ship, ThingDefOf.Steel));
@@ -233,7 +330,7 @@ internal sealed class JobDriverTradingSceneTests
         TradeableFor(ThingDefOf.Steel).ForceTo(-500);
         TradeSession.deal.UpdateCurrencyCount();
 
-        JobDriver_Trading.TryCommitTrade(scene.Job, ship.TraderName);
+        JobDriver_Trading.TryCommitTrade(scene.Job, ship.TraderName, scene.Negotiator);
 
         Expect.IsFalse(TradeSession.Active);
         Expect.AreEqual(500, OnMap(scene, ThingDefOf.Steel));

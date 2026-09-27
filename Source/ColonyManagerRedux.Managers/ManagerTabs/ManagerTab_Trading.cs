@@ -575,6 +575,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             "ColonyManagerRedux.Trading.ReserveSilver".Translate()
         );
         Widgets_Section.Section(ref position, width, DrawExcludeImpairedPawns);
+        Widgets_Section.Section(ref position, width, DrawSendAutoTradeLetter);
         Widgets_Section.Section(
             ref position,
             width,
@@ -674,6 +675,20 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             "ColonyManagerRedux.Trading.ExcludeImpairedPawns".Translate(),
             "ColonyManagerRedux.Trading.ExcludeImpairedPawns.Tip".Translate(),
             ref job.ExcludeImpairedPawns
+        );
+
+        return ListEntryHeight;
+    }
+
+    private float DrawSendAutoTradeLetter(Vector2 pos, float width)
+    {
+        var job = SelectedJob;
+        var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
+        Utilities.DrawToggle(
+            rowRect,
+            "ColonyManagerRedux.Trading.SendAutoTradeLetter".Translate(),
+            "ColonyManagerRedux.Trading.SendAutoTradeLetter.Tip".Translate(),
+            ref job.SendAutoTradeLetter
         );
 
         return ListEntryHeight;

@@ -22,6 +22,18 @@
     <ColonyManagerRedux.Trading.SubLabel.Idle>{0} entries</ColonyManagerRedux.Trading.SubLabel.Idle>
     <ColonyManagerRedux.Trading.CategoryLabel>Category: {0}</ColonyManagerRedux.Trading.CategoryLabel>
     <ColonyManagerRedux.Trading.NoTargetsFound>No tradeable things or categories found.</ColonyManagerRedux.Trading.NoTargetsFound>
+    <ColonyManagerRedux.Trading.SendAutoTradeLetter>Send a letter for each auto-trade</ColonyManagerRedux.Trading.SendAutoTradeLetter>
+    <ColonyManagerRedux.Trading.SendAutoTradeLetter.Tip>In Auto-trade mode, also send a letter listing everything that was bought and sold in each trade.</ColonyManagerRedux.Trading.SendAutoTradeLetter.Tip>
+    <ColonyManagerRedux.Trading.Messages.AutoTradeSold>{0} automatically traded with {1}: sold {2} items for {3}.</ColonyManagerRedux.Trading.Messages.AutoTradeSold>
+    <ColonyManagerRedux.Trading.Messages.AutoTradeBought>{0} automatically traded with {1}: bought {2} items for {3}.</ColonyManagerRedux.Trading.Messages.AutoTradeBought>
+    <ColonyManagerRedux.Trading.Messages.AutoTradeSoldAndBought>{0} automatically traded with {1}: sold {2} items for {3} and bought {4} items for {5}.</ColonyManagerRedux.Trading.Messages.AutoTradeSoldAndBought>
+    <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Label>Auto-trade: {0}</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Label>
+    <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Text>{0} completed an automatic trade with {1}.</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Text>
+    <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Sold>Sold</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Sold>
+    <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Bought>Bought</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Bought>
+    <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Item>{0}x {1} for {2}</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Item>
+    <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalReceived>Total received: {0}</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalReceived>
+    <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalPaid>Total paid: {0}</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalPaid>
     <!-- Logging -->
     <ColonyManagerRedux.Trading.Logs.TradeCompletedWith>Completed a trade with {0}</ColonyManagerRedux.Trading.Logs.TradeCompletedWith>
     <ColonyManagerRedux.Trading.Logs.Sold>Sold {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.Sold>

@@ -1,6 +1,7 @@
 // JobDriver_Trading.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
+using System.Text;
 using Verse.AI;
 using Verse.AI.Group;
 
@@ -111,7 +112,7 @@ internal sealed class JobDriver_Trading : JobDriver
         {
             TradeSession.SetupWith(tradeShip, pawn, false);
             ApplyDesiredQuantities(tradingJob, TradeSession.deal, desired);
-            TryCommitTrade(tradingJob, tradeShip.TraderName);
+            TryCommitTrade(tradingJob, tradeShip.TraderName, pawn);
         }
 
         tradingJob.MarkSuppressed(tradeShip);
@@ -138,7 +139,7 @@ internal sealed class JobDriver_Trading : JobDriver
         {
             TradeSession.SetupWith(traderPawn, pawn, false);
             ApplyDesiredQuantities(tradingJob, TradeSession.deal, desired);
-            TryCommitTrade(tradingJob, traderPawn.TraderName);
+            TryCommitTrade(tradingJob, traderPawn.TraderName, pawn);
         }
 
         tradingJob.MarkSuppressed(traderPawn);
@@ -214,7 +215,11 @@ internal sealed class JobDriver_Trading : JobDriver
     /// its own method (see <see cref="ExecuteTradeDeal"/>) as a deliberate seam for future
     /// cross-mod-compatibility work, not just style.
     /// </summary>
-    private static void TryCommitTrade(ManagerJob_Trading tradingJob, string traderName)
+    private static void TryCommitTrade(
+        ManagerJob_Trading tradingJob,
+        string traderName,
+        Pawn tradingPawn
+    )
     {
         var deal = TradeSession.deal;
         if (
@@ -227,12 +232,23 @@ internal sealed class JobDriver_Trading : JobDriver
             return;
         }
 
+        // The currency tradeable itself (silver changing hands to pay for the deal) is not a
+        // bought/sold item in its own right, so it's excluded here the same way vanilla's own
+        // Dialog_Trade rows exclude it.
         var sold = deal
-            .AllTradeables.Where(t => t.ActionToDo == TradeAction.PlayerSells && t.ThingDef != null)
+            .AllTradeables.Where(t =>
+                t.ActionToDo == TradeAction.PlayerSells
+                && t.ThingDef != null
+                && t != deal.CurrencyTradeable
+            )
             .Select(t => (t.ThingDef, -t.CountToTransfer, t.GetPriceFor(t.ActionToDo)))
             .ToList();
         var bought = deal
-            .AllTradeables.Where(t => t.ActionToDo == TradeAction.PlayerBuys && t.ThingDef != null)
+            .AllTradeables.Where(t =>
+                t.ActionToDo == TradeAction.PlayerBuys
+                && t.ThingDef != null
+                && t != deal.CurrencyTradeable
+            )
             .Select(t => (t.ThingDef, t.CountToTransfer, t.GetPriceFor(t.ActionToDo)))
             .ToList();
 
@@ -243,6 +259,11 @@ internal sealed class JobDriver_Trading : JobDriver
         }
 
         LogCompletedTrade(tradingJob, traderName, sold, bought);
+        SendCompletedTradeMessage(tradingPawn, traderName, sold, bought);
+        if (tradingJob.SendAutoTradeLetter)
+        {
+            SendCompletedTradeLetter(tradingPawn, traderName, sold, bought);
+        }
         TradeSession.Close();
     }
 
@@ -253,6 +274,120 @@ internal sealed class JobDriver_Trading : JobDriver
     /// only; no third-party mod is special-cased here.
     /// </summary>
     private static bool ExecuteTradeDeal(TradeDeal deal) => deal.TryExecute(out _);
+
+    private static void SendCompletedTradeMessage(
+        Pawn tradingPawn,
+        string traderName,
+        List<(ThingDef Def, int Count, float Price)> sold,
+        List<(ThingDef Def, int Count, float Price)> bought
+    )
+    {
+        if (sold.Count == 0 && bought.Count == 0)
+        {
+            return;
+        }
+
+        var soldCount = sold.Sum(s => s.Count);
+        var soldValue = sold.Sum(s => s.Price * s.Count).ToStringMoney();
+        var boughtCount = bought.Sum(b => b.Count);
+        var boughtValue = bought.Sum(b => b.Price * b.Count).ToStringMoney();
+        var pawnLabel = tradingPawn.LabelShortCap;
+
+        // Messages are drawn as fixed-height single-line rows, so this must stay on one line.
+        var text =
+            bought.Count == 0
+                ? "ColonyManagerRedux.Trading.Messages.AutoTradeSold".Translate(
+                    pawnLabel,
+                    traderName,
+                    soldCount,
+                    soldValue
+                )
+            : sold.Count == 0
+                ? "ColonyManagerRedux.Trading.Messages.AutoTradeBought".Translate(
+                    pawnLabel,
+                    traderName,
+                    boughtCount,
+                    boughtValue
+                )
+            : "ColonyManagerRedux.Trading.Messages.AutoTradeSoldAndBought".Translate(
+                pawnLabel,
+                traderName,
+                soldCount,
+                soldValue,
+                boughtCount,
+                boughtValue
+            );
+
+        Messages.Message(text, tradingPawn, MessageTypeDefOf.TaskCompletion, false);
+    }
+
+    private static void SendCompletedTradeLetter(
+        Pawn tradingPawn,
+        string traderName,
+        List<(ThingDef Def, int Count, float Price)> sold,
+        List<(ThingDef Def, int Count, float Price)> bought
+    )
+    {
+        if (sold.Count == 0 && bought.Count == 0)
+        {
+            return;
+        }
+
+        var text = new StringBuilder(
+            "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Text".Translate(
+                tradingPawn.LabelShortCap,
+                traderName
+            )
+        );
+        AppendItemizedSection(
+            text,
+            "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Sold",
+            "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalReceived",
+            sold
+        );
+        AppendItemizedSection(
+            text,
+            "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Bought",
+            "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalPaid",
+            bought
+        );
+
+        Find.LetterStack.ReceiveLetter(
+            "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Label".Translate(traderName),
+            text.ToString(),
+            LetterDefOf.NeutralEvent,
+            tradingPawn
+        );
+    }
+
+    private static void AppendItemizedSection(
+        StringBuilder text,
+        string headerKey,
+        string totalKey,
+        List<(ThingDef Def, int Count, float Price)> items
+    )
+    {
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        _ = text.Append("\n\n")
+            .Append(headerKey.Translate().Colorize(ColoredText.TipSectionTitleColor));
+        foreach (var (def, count, price) in items)
+        {
+            _ = text.Append("\n  - ")
+                .Append(
+                    "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Item".Translate(
+                        count,
+                        def.LabelCap,
+                        (price * count).ToStringMoney()
+                    )
+                );
+        }
+        _ = text.Append('\n')
+            .Append(totalKey.Translate(items.Sum(i => i.Price * i.Count).ToStringMoney()));
+    }
 
     private static void LogCompletedTrade(
         ManagerJob_Trading tradingJob,

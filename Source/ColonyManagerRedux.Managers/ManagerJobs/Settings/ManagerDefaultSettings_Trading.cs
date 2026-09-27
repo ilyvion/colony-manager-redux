@@ -12,6 +12,7 @@ internal sealed class ManagerDefaultSettings_Trading : ManagerDefaultSettings
     public TradeMode DefaultMode = TradeMode.PreTrade;
     public int DefaultReserveSilver;
     public bool DefaultExcludeImpairedPawns = true;
+    public bool DefaultSendAutoTradeLetter;
 
     public override void DoTabContents(Rect rect)
     {
@@ -36,6 +37,7 @@ internal sealed class ManagerDefaultSettings_Trading : ManagerDefaultSettings
             "ColonyManagerRedux.Trading.ReserveSilver".Translate()
         );
         Widgets_Section.Section(ref position, width, DrawExcludeImpairedPawns);
+        Widgets_Section.Section(ref position, width, DrawSendAutoTradeLetter);
         Widgets_Section.EndSectionColumn("Trading.Settings", position);
     }
 
@@ -119,6 +121,19 @@ internal sealed class ManagerDefaultSettings_Trading : ManagerDefaultSettings
         return ListEntryHeight;
     }
 
+    public float DrawSendAutoTradeLetter(Vector2 pos, float width)
+    {
+        var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
+        Utilities.DrawToggle(
+            rowRect,
+            "ColonyManagerRedux.Trading.SendAutoTradeLetter".Translate(),
+            "ColonyManagerRedux.Trading.SendAutoTradeLetter.Tip".Translate(),
+            ref DefaultSendAutoTradeLetter
+        );
+
+        return ListEntryHeight;
+    }
+
     public override void ExposeData()
     {
         base.ExposeData();
@@ -126,5 +141,6 @@ internal sealed class ManagerDefaultSettings_Trading : ManagerDefaultSettings
         Scribe_Values.Look(ref DefaultMode, "defaultMode", TradeMode.PreTrade);
         Scribe_Values.Look(ref DefaultReserveSilver, "defaultReserveSilver");
         Scribe_Values.Look(ref DefaultExcludeImpairedPawns, "defaultExcludeImpairedPawns", true);
+        Scribe_Values.Look(ref DefaultSendAutoTradeLetter, "defaultSendAutoTradeLetter");
     }
 }

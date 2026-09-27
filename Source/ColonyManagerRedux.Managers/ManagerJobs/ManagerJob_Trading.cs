@@ -122,6 +122,11 @@ internal sealed class ManagerJob_Trading
     public bool ExcludeImpairedPawns = true;
 
     /// <summary>
+    /// Whether each completed Auto-trade also sends a letter itemizing everything bought and sold.
+    /// </summary>
+    public bool SendAutoTradeLetter;
+
+    /// <summary>
     /// Below this <see cref="PawnCapacityDefOf.Consciousness"/> level, a pawn is considered to
     /// have a temporarily diminished trading ability (drunk/high/anesthetized-type hediffs) and
     /// is excluded from <c>ManagedTrading</c> work when <see cref="ExcludeImpairedPawns"/> is on.
@@ -244,6 +249,7 @@ internal sealed class ManagerJob_Trading
         Mode = defaults.DefaultMode;
         ReserveSilver = defaults.DefaultReserveSilver;
         ExcludeImpairedPawns = defaults.DefaultExcludeImpairedPawns;
+        SendAutoTradeLetter = defaults.DefaultSendAutoTradeLetter;
     }
 
     public override IEnumerable<string> Targets => [];
@@ -676,6 +682,7 @@ internal sealed class ManagerJob_Trading
         Scribe_Values.Look(ref Mode, "mode", TradeMode.PreTrade);
         Scribe_Values.Look(ref ReserveSilver, "reserveSilver");
         Scribe_Values.Look(ref ExcludeImpairedPawns, "excludeImpairedPawns", true);
+        Scribe_Values.Look(ref SendAutoTradeLetter, "sendAutoTradeLetter");
 
         Scribe_Collections.Look(ref _suppressedTraders, "suppressedTraders", LookMode.Reference);
         _suppressedTraders ??= [];
