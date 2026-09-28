@@ -32,6 +32,13 @@ internal sealed class JobDriverTradingSceneTests
     private static bool MentionsDef(ManagerLog log, ThingDef def) =>
         log.Details.Any(d => d.Text.Contains(def.LabelCap, StringComparison.Ordinal));
 
+    // What a translation reads before the argument that follows the given ones, e.g. a price.
+    private static string TextBefore(string key, params NamedArgument[] args)
+    {
+        const char Sentinel = '\u0001';
+        return key.Translate([.. args, Sentinel.ToString()]).ToString().Split(Sentinel)[0];
+    }
+
     private static Toil NegotiationToil(List<Toil> toils) => toils[^2];
 
     private static bool AnyEndConditionFails(Toil toil) =>
@@ -216,6 +223,95 @@ internal sealed class JobDriverTradingSceneTests
     }
 
     [Test]
+    public static void AutoTradeWithAnOrbitalTraderIsWrappedByTheOrbitalTradeIntegration()
+    {
+        using var scene = new TradeScene();
+        using var integration = new FakeOrbitalTradeIntegration();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        _ = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Messages.Clear();
+        Expect.AreEqual(2, integration.Calls.Count);
+        Expect.AreEqual(("Begin", 300), integration.Calls.FirstOrDefault());
+        Expect.AreEqual(("End", 200), integration.Calls.LastOrDefault());
+    }
+
+    [Test]
+    public static void AutoTradeWhoseGoodsAreDeliveredLaterIsReportedAsAgreed()
+    {
+        using var scene = new TradeScene();
+        using var integration = new FakeOrbitalTradeIntegration { DeliversLater = true };
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.AutoTrade;
+        scene.Job.SendAutoTradeLetter = true;
+        // Only so many messages are kept, so earlier ones could hide the new one.
+        Messages.Clear();
+        var lettersBefore = Find.LetterStack.LettersListForReading.Count;
+
+        DriverFor(scene).DoTrade();
+
+        var letters = Find.LetterStack.LettersListForReading;
+        var letter = letters.Count > lettersBefore ? (ChoiceLetter)letters[^1] : null;
+        try
+        {
+            var log = scene.Scene.NewLogs.Single();
+            Expect.AreEqual(
+                "ColonyManagerRedux.Trading.Logs.TradeAgreedWith"
+                    .Translate(ship.TraderName)
+                    .ToString(),
+                log.LogLabel
+            );
+            var agreedToBuy = TextBefore(
+                "ColonyManagerRedux.Trading.Logs.AgreedToBuy",
+                100,
+                ThingDefOf.Steel.LabelCap
+            );
+            Expect.IsTrue(
+                log.Details.Any(d => d.Text.StartsWith(agreedToBuy, StringComparison.Ordinal)),
+                "The log does not say the steel was agreed to be bought."
+            );
+
+            Expect.AreEqual(1, Messages.liveMessages.Count);
+            var agreedMessage = TextBefore(
+                "ColonyManagerRedux.Trading.Messages.AutoTradeAgreedBought",
+                scene.Negotiator.LabelShortCap,
+                ship.TraderName,
+                100
+            );
+            Expect.IsTrue(
+                Messages.liveMessages[^1].text.StartsWith(agreedMessage, StringComparison.Ordinal),
+                "The message does not say the trade was agreed."
+            );
+
+            Expect.IsNotNull(letter);
+            Expect.IsTrue(
+                letter
+                    ?.Text.ToString()
+                    .Contains(
+                        "ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Bought".Translate(),
+                        StringComparison.Ordinal
+                    )
+                    ?? false,
+                "The letter does not list the steel as being bought."
+            );
+        }
+        finally
+        {
+            Messages.Clear();
+            if (letter != null)
+            {
+                Find.LetterStack.RemoveLetter(letter);
+            }
+        }
+    }
+
+    [Test]
     public static void AutoTradeSellsTheSurplusToTheTrader()
     {
         using var scene = new TradeScene();
@@ -289,6 +385,22 @@ internal sealed class JobDriverTradingSceneTests
             "Nothing should execute until the player accepts."
         );
         Expect.IsEmpty(scene.Scene.NewLogs);
+    }
+
+    [Test]
+    public static void PreTradeOpensCommsWithoutTheAutoTradeIntegration()
+    {
+        using var scene = new TradeScene();
+        using var integration = new FakeOrbitalTradeIntegration();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.PreTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.ReferencesAreEqual(ship, TradeSession.trader);
+        Expect.IsEmpty(integration.Calls);
     }
 
     [Test]
@@ -389,7 +501,12 @@ internal sealed class JobDriverTradingSceneTests
         TradeableFor(ThingDefOf.Steel).ForceTo(50);
         TradeSession.deal.UpdateCurrencyCount();
 
-        JobDriver_Trading.TryCommitTrade(scene.Job, ship.TraderName, scene.Negotiator);
+        JobDriver_Trading.TryCommitTrade(
+            scene.Job,
+            ship.TraderName,
+            scene.Negotiator,
+            deliversGoodsLater: false
+        );
 
         Expect.IsFalse(TradeSession.Active);
         Expect.AreEqual(300, Held(ship, ThingDefOf.Steel));
@@ -407,7 +524,12 @@ internal sealed class JobDriverTradingSceneTests
         TradeableFor(ThingDefOf.Steel).ForceTo(-500);
         TradeSession.deal.UpdateCurrencyCount();
 
-        JobDriver_Trading.TryCommitTrade(scene.Job, ship.TraderName, scene.Negotiator);
+        JobDriver_Trading.TryCommitTrade(
+            scene.Job,
+            ship.TraderName,
+            scene.Negotiator,
+            deliversGoodsLater: false
+        );
 
         Expect.IsFalse(TradeSession.Active);
         Expect.AreEqual(500, OnMap(scene, ThingDefOf.Steel));

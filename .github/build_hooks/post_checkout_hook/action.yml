@@ -1,0 +1,13 @@
+runs:
+    using: "composite"
+    steps:
+        - name: Checkout Realistic Orbital Trade Repository
+          uses: actions/checkout@v4
+          with:
+              repository: "ilyvion/realistic-orbital-trade"
+              path: "RealisticOrbitalTrade"
+
+        - name: Move dependencies to parent, where they're expected
+          shell: bash
+          run: |
+              mv RealisticOrbitalTrade ..

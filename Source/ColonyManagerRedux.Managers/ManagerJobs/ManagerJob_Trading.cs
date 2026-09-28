@@ -678,13 +678,15 @@ internal sealed class ManagerJob_Trading
     }
 
     /// <summary>
-    /// Orbital traders currently orbiting and able to trade, excluding any already suppressed
+    /// Orbital traders currently orbiting and willing to trade, excluding any already suppressed
     /// for this visit.
     /// </summary>
     internal IEnumerable<TradeShip> CandidateTradeShips() =>
         Manager
             .map.passingShipManager.passingShips.OfType<TradeShip>()
-            .Where(ts => ts.CanTradeNow && !IsSuppressed(ts));
+            .Where(ts =>
+                ts.CanTradeNow && !IsSuppressed(ts) && OrbitalTradeIntegration.Current.WillTrade(ts)
+            );
 
     /// <summary>
     /// Visiting trader pawns (caravans and other visitors, possibly several per lord) that have fully arrived and settled (see

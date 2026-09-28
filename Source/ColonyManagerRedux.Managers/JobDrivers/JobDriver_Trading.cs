@@ -122,9 +122,23 @@ internal sealed class JobDriver_Trading : JobDriver
         }
         else
         {
-            TradeSession.SetupWith(tradeShip, pawn, false);
-            ApplyDesiredQuantities(tradingJob, TradeSession.deal, desired);
-            TryCommitTrade(tradingJob, tradeShip.TraderName, pawn);
+            var integration = OrbitalTradeIntegration.Current;
+            integration.BeginAutoTrade(tradeShip, pawn);
+            try
+            {
+                TradeSession.SetupWith(tradeShip, pawn, false);
+                ApplyDesiredQuantities(tradingJob, TradeSession.deal, desired);
+                TryCommitTrade(
+                    tradingJob,
+                    tradeShip.TraderName,
+                    pawn,
+                    integration.DeliversGoodsLater
+                );
+            }
+            finally
+            {
+                integration.EndAutoTrade();
+            }
         }
 
         tradingJob.MarkSuppressed(tradeShip);
@@ -151,7 +165,7 @@ internal sealed class JobDriver_Trading : JobDriver
         {
             TradeSession.SetupWith(traderPawn, pawn, false);
             ApplyDesiredQuantities(tradingJob, TradeSession.deal, desired);
-            TryCommitTrade(tradingJob, traderPawn.TraderName, pawn);
+            TryCommitTrade(tradingJob, traderPawn.TraderName, pawn, deliversGoodsLater: false);
         }
 
         tradingJob.MarkSuppressed(traderPawn);
@@ -256,14 +270,15 @@ internal sealed class JobDriver_Trading : JobDriver
     /// Commits the currently set-up <see cref="TradeSession"/> deal, guarding against the real
     /// NPE risk in vanilla's own <see cref="TradeDeal.TryExecute"/>: on its "can't afford"
     /// branch, it calls <c>Find.WindowStack.WindowOfType&lt;Dialog_Trade&gt;().FlashSilver()</c>,
-    /// which throws when no dialog is open - exactly the headless Auto-trade case. Isolated into
-    /// its own method (see <see cref="ExecuteTradeDeal"/>) as a deliberate seam for future
-    /// cross-mod-compatibility work, not just style.
+    /// which throws when no dialog is open - exactly the headless Auto-trade case. When
+    /// <paramref name="deliversGoodsLater"/>, the trade is reported as agreed rather than
+    /// completed.
     /// </summary>
     private static void TryCommitTrade(
         ManagerJob_Trading tradingJob,
         string traderName,
-        Pawn tradingPawn
+        Pawn tradingPawn,
+        bool deliversGoodsLater
     )
     {
         var deal = TradeSession.deal;
@@ -303,28 +318,74 @@ internal sealed class JobDriver_Trading : JobDriver
             return;
         }
 
-        LogCompletedTrade(tradingJob, traderName, sold, bought);
-        SendCompletedTradeMessage(tradingPawn, traderName, sold, bought);
+        var wording = deliversGoodsLater ? TradeWording.Agreed : TradeWording.Completed;
+        LogCompletedTrade(tradingJob, traderName, sold, bought, wording);
+        SendCompletedTradeMessage(tradingPawn, traderName, sold, bought, wording);
         if (tradingJob.SendAutoTradeLetter)
         {
-            SendCompletedTradeLetter(tradingPawn, traderName, sold, bought);
+            SendCompletedTradeLetter(tradingPawn, traderName, sold, bought, wording);
         }
         TradeSession.Close();
     }
 
-    /// <summary>
-    /// Isolated single-purpose wrapper around <see cref="TradeDeal.TryExecute"/> - this is the
-    /// seam future cross-mod-compatibility work (e.g. recognizing other mods' trade realism
-    /// layers) would hook into, without reworking the surrounding job. Calls plain vanilla API
-    /// only; no third-party mod is special-cased here.
-    /// </summary>
     private static bool ExecuteTradeDeal(TradeDeal deal) => deal.TryExecute(out _);
+
+    /// <summary>
+    /// The translation keys a finished Auto-trade is reported with: <see cref="Completed"/> when
+    /// the goods changed hands, <see cref="Agreed"/> when they only will once the trade is
+    /// delivered.
+    /// </summary>
+    internal sealed record TradeWording(
+        string MessageSold,
+        string MessageBought,
+        string MessageSoldAndBought,
+        string LetterText,
+        string LetterSold,
+        string LetterBought,
+        string LetterTotalReceived,
+        string LetterTotalPaid,
+        string LogLabel,
+        string LogSold,
+        string LogBought
+    )
+    {
+        internal static TradeWording Completed { get; } =
+            new(
+                "ColonyManagerRedux.Trading.Messages.AutoTradeSold",
+                "ColonyManagerRedux.Trading.Messages.AutoTradeBought",
+                "ColonyManagerRedux.Trading.Messages.AutoTradeSoldAndBought",
+                "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Text",
+                "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Sold",
+                "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Bought",
+                "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalReceived",
+                "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalPaid",
+                "ColonyManagerRedux.Trading.Logs.TradeCompletedWith",
+                "ColonyManagerRedux.Trading.Logs.Sold",
+                "ColonyManagerRedux.Trading.Logs.Bought"
+            );
+
+        internal static TradeWording Agreed { get; } =
+            new(
+                "ColonyManagerRedux.Trading.Messages.AutoTradeAgreedSold",
+                "ColonyManagerRedux.Trading.Messages.AutoTradeAgreedBought",
+                "ColonyManagerRedux.Trading.Messages.AutoTradeAgreedSoldAndBought",
+                "ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Text",
+                "ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Sold",
+                "ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Bought",
+                "ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.TotalReceived",
+                "ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.TotalPaid",
+                "ColonyManagerRedux.Trading.Logs.TradeAgreedWith",
+                "ColonyManagerRedux.Trading.Logs.AgreedToSell",
+                "ColonyManagerRedux.Trading.Logs.AgreedToBuy"
+            );
+    }
 
     private static void SendCompletedTradeMessage(
         Pawn tradingPawn,
         string traderName,
         List<(ThingDef Def, int Count, float Price)> sold,
-        List<(ThingDef Def, int Count, float Price)> bought
+        List<(ThingDef Def, int Count, float Price)> bought,
+        TradeWording wording
     )
     {
         if (sold.Count == 0 && bought.Count == 0)
@@ -341,20 +402,10 @@ internal sealed class JobDriver_Trading : JobDriver
         // Messages are drawn as fixed-height single-line rows, so this must stay on one line.
         var text =
             bought.Count == 0
-                ? "ColonyManagerRedux.Trading.Messages.AutoTradeSold".Translate(
-                    pawnLabel,
-                    traderName,
-                    soldCount,
-                    soldValue
-                )
+                ? wording.MessageSold.Translate(pawnLabel, traderName, soldCount, soldValue)
             : sold.Count == 0
-                ? "ColonyManagerRedux.Trading.Messages.AutoTradeBought".Translate(
-                    pawnLabel,
-                    traderName,
-                    boughtCount,
-                    boughtValue
-                )
-            : "ColonyManagerRedux.Trading.Messages.AutoTradeSoldAndBought".Translate(
+                ? wording.MessageBought.Translate(pawnLabel, traderName, boughtCount, boughtValue)
+            : wording.MessageSoldAndBought.Translate(
                 pawnLabel,
                 traderName,
                 soldCount,
@@ -370,7 +421,8 @@ internal sealed class JobDriver_Trading : JobDriver
         Pawn tradingPawn,
         string traderName,
         List<(ThingDef Def, int Count, float Price)> sold,
-        List<(ThingDef Def, int Count, float Price)> bought
+        List<(ThingDef Def, int Count, float Price)> bought,
+        TradeWording wording
     )
     {
         if (sold.Count == 0 && bought.Count == 0)
@@ -379,23 +431,10 @@ internal sealed class JobDriver_Trading : JobDriver
         }
 
         var text = new StringBuilder(
-            "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Text".Translate(
-                tradingPawn.LabelShortCap,
-                traderName
-            )
+            wording.LetterText.Translate(tradingPawn.LabelShortCap, traderName)
         );
-        AppendItemizedSection(
-            text,
-            "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Sold",
-            "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalReceived",
-            sold
-        );
-        AppendItemizedSection(
-            text,
-            "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Bought",
-            "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalPaid",
-            bought
-        );
+        AppendItemizedSection(text, wording.LetterSold, wording.LetterTotalReceived, sold);
+        AppendItemizedSection(text, wording.LetterBought, wording.LetterTotalPaid, bought);
 
         Find.LetterStack.ReceiveLetter(
             "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Label".Translate(traderName),
@@ -438,7 +477,8 @@ internal sealed class JobDriver_Trading : JobDriver
         ManagerJob_Trading tradingJob,
         string traderName,
         List<(ThingDef Def, int Count, float Price)> sold,
-        List<(ThingDef Def, int Count, float Price)> bought
+        List<(ThingDef Def, int Count, float Price)> bought,
+        TradeWording wording
     )
     {
         if (sold.Count == 0 && bought.Count == 0)
@@ -446,28 +486,17 @@ internal sealed class JobDriver_Trading : JobDriver
             return;
         }
 
-        var log = new ManagerLog(tradingJob)
-        {
-            LogLabel = "ColonyManagerRedux.Trading.Logs.TradeCompletedWith".Translate(traderName),
-        };
+        var log = new ManagerLog(tradingJob) { LogLabel = wording.LogLabel.Translate(traderName) };
         foreach (var (def, count, price) in sold)
         {
             log.AddDetail(
-                "ColonyManagerRedux.Trading.Logs.Sold".Translate(
-                    count,
-                    def.LabelCap,
-                    (price * count).ToStringMoney()
-                )
+                wording.LogSold.Translate(count, def.LabelCap, (price * count).ToStringMoney())
             );
         }
         foreach (var (def, count, price) in bought)
         {
             log.AddDetail(
-                "ColonyManagerRedux.Trading.Logs.Bought".Translate(
-                    count,
-                    def.LabelCap,
-                    (price * count).ToStringMoney()
-                )
+                wording.LogBought.Translate(count, def.LabelCap, (price * count).ToStringMoney())
             );
         }
 

@@ -37,8 +37,20 @@
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Item>{0}x {1} for {2}</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Item>
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalReceived>Total received: {0}</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalReceived>
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalPaid>Total paid: {0}</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalPaid>
+    <!-- Auto-trades whose goods change hands later, once the trade is delivered -->
+    <ColonyManagerRedux.Trading.Messages.AutoTradeAgreedSold>{0} automatically agreed to a trade with {1}: selling {2} items for {3}.</ColonyManagerRedux.Trading.Messages.AutoTradeAgreedSold>
+    <ColonyManagerRedux.Trading.Messages.AutoTradeAgreedBought>{0} automatically agreed to a trade with {1}: buying {2} items for {3}.</ColonyManagerRedux.Trading.Messages.AutoTradeAgreedBought>
+    <ColonyManagerRedux.Trading.Messages.AutoTradeAgreedSoldAndBought>{0} automatically agreed to a trade with {1}: selling {2} items for {3} and buying {4} items for {5}.</ColonyManagerRedux.Trading.Messages.AutoTradeAgreedSoldAndBought>
+    <ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Text>{0} agreed to an automatic trade with {1}. The goods change hands once the trade is delivered.</ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Text>
+    <ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Sold>Selling</ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Sold>
+    <ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Bought>Buying</ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Bought>
+    <ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.TotalReceived>Total to receive: {0}</ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.TotalReceived>
+    <ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.TotalPaid>Total to pay: {0}</ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.TotalPaid>
     <!-- Logging -->
     <ColonyManagerRedux.Trading.Logs.TradeCompletedWith>Completed a trade with {0}</ColonyManagerRedux.Trading.Logs.TradeCompletedWith>
     <ColonyManagerRedux.Trading.Logs.Sold>Sold {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.Sold>
     <ColonyManagerRedux.Trading.Logs.Bought>Bought {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.Bought>
+    <ColonyManagerRedux.Trading.Logs.TradeAgreedWith>Agreed to a trade with {0}</ColonyManagerRedux.Trading.Logs.TradeAgreedWith>
+    <ColonyManagerRedux.Trading.Logs.AgreedToSell>Agreed to sell {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.AgreedToSell>
+    <ColonyManagerRedux.Trading.Logs.AgreedToBuy>Agreed to buy {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.AgreedToBuy>
 </LanguageData>

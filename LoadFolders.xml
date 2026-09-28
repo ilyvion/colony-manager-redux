@@ -9,6 +9,7 @@
         <li IfModActive="Mlie.EasyUpgrades">Integrations/EasyUpgrades/Common</li>
         <li IfModActive="SlimeSenpai.EndlessGrowth">Integrations/EndlessGrowth/1.5</li>
         <li IfModActive="Andromeda.NiceBillTab">Integrations/NiceBillTab/1.5</li>
+        <li IfModActive="ilyvion.RealisticOrbitalTrade">Integrations/RealisticOrbitalTrade/1.5</li>
     </v1.5>
     <v1.6>
         <li>Common</li>
@@ -21,6 +22,7 @@
         <li IfModActive="Mlie.EasyUpgrades">Integrations/EasyUpgrades/Common</li>
         <li IfModActive="SlimeSenpai.EndlessGrowth">Integrations/EndlessGrowth/1.6</li>
         <li IfModActive="Andromeda.NiceBillTab">Integrations/NiceBillTab/1.6</li>
+        <li IfModActive="ilyvion.RealisticOrbitalTrade">Integrations/RealisticOrbitalTrade/1.6</li>
     </v1.6>
     <v1.7>
         <li>Common</li>

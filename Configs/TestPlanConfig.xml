@@ -1,0 +1,7 @@
+<TestConfig>
+    <!-- The RimBridge dev mod logs its own startup timing as a warning while the plan's parent
+         process waits for its child. -->
+    <warningsAllowed>
+        <li>\[RimBridge\]</li>
+    </warningsAllowed>
+</TestConfig>

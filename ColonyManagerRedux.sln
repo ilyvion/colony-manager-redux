@@ -25,6 +25,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ColonyManagerRedux.NiceBill
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ColonyManagerRedux.NiceBillTab.Tests", "Source\ColonyManagerRedux.NiceBillTab.Tests\ColonyManagerRedux.NiceBillTab.Tests.csproj", "{71B562F5-54F3-42E0-B72D-6898F9E4A935}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ColonyManagerRedux.RealisticOrbitalTrade", "Source\ColonyManagerRedux.RealisticOrbitalTrade\ColonyManagerRedux.RealisticOrbitalTrade.csproj", "{ED7C2ED2-F395-4E4C-B714-7A97ABAD9966}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ColonyManagerRedux.RealisticOrbitalTrade.Tests", "Source\ColonyManagerRedux.RealisticOrbitalTrade.Tests\ColonyManagerRedux.RealisticOrbitalTrade.Tests.csproj", "{75F67784-41E3-4108-B9E1-1FEBC4C6A0EE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -67,6 +71,13 @@ Global
 		{71B562F5-54F3-42E0-B72D-6898F9E4A935}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{71B562F5-54F3-42E0-B72D-6898F9E4A935}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{71B562F5-54F3-42E0-B72D-6898F9E4A935}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ED7C2ED2-F395-4E4C-B714-7A97ABAD9966}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ED7C2ED2-F395-4E4C-B714-7A97ABAD9966}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ED7C2ED2-F395-4E4C-B714-7A97ABAD9966}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ED7C2ED2-F395-4E4C-B714-7A97ABAD9966}.Release|Any CPU.Build.0 = Release|Any CPU
+		{75F67784-41E3-4108-B9E1-1FEBC4C6A0EE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{75F67784-41E3-4108-B9E1-1FEBC4C6A0EE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{75F67784-41E3-4108-B9E1-1FEBC4C6A0EE}.Release|Any CPU.ActiveCfg = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

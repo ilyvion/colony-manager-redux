@@ -46,6 +46,21 @@ internal sealed class ManagerJobTradingSceneTests
     }
 
     [Test]
+    public static void OrbitalTraderThatWontTradeIsNotACandidate()
+    {
+        using var scene = new TradeScene();
+        using var integration = new FakeOrbitalTradeIntegration();
+        var unwilling = scene.AddTradeShip((ThingDefOf.Steel, 10));
+        var willing = scene.AddTradeShip((ThingDefOf.Steel, 10));
+        _ = integration.Unwilling.Add(unwilling);
+
+        var candidates = scene.Job.CandidateTradeShips().ToList();
+
+        Expect.IsFalse(candidates.Contains(unwilling));
+        Expect.IsTrue(candidates.Contains(willing));
+    }
+
+    [Test]
     public static void ArrivedVisitingTraderIsACandidate()
     {
         using var scene = new TradeScene();

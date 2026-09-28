@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <UseLaboratory>true</UseLaboratory>
+        <RootNamespace>ColonyManagerRedux.RealisticOrbitalTrade.Tests</RootNamespace>
+        <AssemblyName>ColonyManagerRedux.RealisticOrbitalTrade.Tests</AssemblyName>
+        <OutputPath>../../Integrations/RealisticOrbitalTrade/$(RimWorldVersion)/Assemblies</OutputPath>
+    </PropertyGroup>
+    <!--
+        Without the DevTools reference (see below), this project has no Publicize items of its
+        own, so Krafs.Publicizer's generated IgnoresAccessChecksToAttribute merely shadows the
+        one already made public inside the referenced ColonyManagerRedux assembly; CS0436 is
+        harmless here.
+    -->
+    <PropertyGroup Condition="'$(RimWorldVersion)' != '1.6'">
+        <NoWarn>$(NoWarn);CS0436</NoWarn>
+    </PropertyGroup>
+    <!--
+        Dev-only test assembly for the Realistic Orbital Trade integration, built and run in-game
+        via DevTools. Its output is deployed alongside ColonyManagerRedux.RealisticOrbitalTrade.dll
+        into Integrations/RealisticOrbitalTrade/<version>/Assemblies, which LoadFolders.xml only
+        loads when Realistic Orbital Trade (ilyvion.RealisticOrbitalTrade) is active, so these
+        tests are only discovered when it's there for them to exercise. They are run by the
+        RealisticOrbitalTrade test plan (TestPlans/RealisticOrbitalTrade.xml), which loads it.
+
+        It's listed in ColonyManagerRedux.sln so it always builds locally (default Configuration
+        is Debug, see .vscode/build_config.sh), but ColonyManagerRedux.sln deliberately omits a
+        Release|Any CPU.Build.0 line for this project's GUID, so a Release-configuration build
+        (what CI/release always use, per rimworld-utils' build_mod.yml) skips building it
+        entirely; its output never lands in a shipped release.
+
+        DevTools only supports RimWorld 1.6, so for any other RimWorldVersion this project
+        builds as an empty assembly: the test sources and the DevTools and test scene references
+        are excluded below. DevTools.dll is built into 1.6/Assemblies.
+    -->
+    <ItemGroup>
+        <ProjectReference Include="..\ColonyManagerRedux\ColonyManagerRedux.csproj">
+            <CopyLocal>False</CopyLocal>
+            <Private>false</Private>
+        </ProjectReference>
+        <ProjectReference Include="..\ColonyManagerRedux.Managers\ColonyManagerRedux.Managers.csproj">
+            <CopyLocal>False</CopyLocal>
+            <Private>false</Private>
+        </ProjectReference>
+        <ProjectReference Include="..\ColonyManagerRedux.RealisticOrbitalTrade\ColonyManagerRedux.RealisticOrbitalTrade.csproj">
+            <CopyLocal>False</CopyLocal>
+            <Private>false</Private>
+        </ProjectReference>
+        <ProjectReference Include="$(ProjectDependenciesBasePath)\RealisticOrbitalTrade\Source\RealisticOrbitalTrade\RealisticOrbitalTrade.csproj">
+            <CopyLocal>False</CopyLocal>
+            <Private>false</Private>
+        </ProjectReference>
+    </ItemGroup>
+    <ItemGroup Condition="'$(RimWorldVersion)' == '1.6'">
+        <!-- For its TradeScene. -->
+        <ProjectReference Include="..\ColonyManagerRedux.Tests\ColonyManagerRedux.Tests.csproj">
+            <CopyLocal>False</CopyLocal>
+            <Private>false</Private>
+        </ProjectReference>
+        <ProjectReference
+            Include="$(ProjectDependenciesBasePath)\Third-Party\DevTools\DevTools\DevTools.csproj"
+            AdditionalProperties="OutDir=$(MSBuildThisFileDirectory)..\..\1.6\Assemblies\"
+        >
+            <CopyLocal>False</CopyLocal>
+            <Private>false</Private>
+        </ProjectReference>
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.TradeShipData" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.TradeShipExtensions" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.TradeAgreement" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.RealisticOrbitalTradeGameComponent" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Standing" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Settings" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Settings._useMinimumTradeThreshold" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Settings._activeTradePausesDepartureTimer" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Settings._deliverItemsViaDropPod" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.JobDriver_Trading.DoTrade" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.QuestScriptDefOf" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(RimWorldVersion)' != '1.6'">
+        <Compile Remove="**/*.cs" />
+    </ItemGroup>
+</Project>

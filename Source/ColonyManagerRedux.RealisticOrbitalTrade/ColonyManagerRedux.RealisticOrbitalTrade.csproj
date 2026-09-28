@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <UseLaboratory>true</UseLaboratory>
+        <RootNamespace>ColonyManagerRedux.RealisticOrbitalTrade</RootNamespace>
+        <AssemblyName>ColonyManagerRedux.RealisticOrbitalTrade</AssemblyName>
+        <OutputPath>../../Integrations/RealisticOrbitalTrade/$(RimWorldVersion)/Assemblies</OutputPath>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\ColonyManagerRedux\ColonyManagerRedux.csproj">
+            <CopyLocal>False</CopyLocal>
+            <Private>false</Private>
+        </ProjectReference>
+        <ProjectReference Include="..\ColonyManagerRedux.Managers\ColonyManagerRedux.Managers.csproj">
+            <CopyLocal>False</CopyLocal>
+            <Private>false</Private>
+        </ProjectReference>
+        <ProjectReference Include="$(ProjectDependenciesBasePath)\RealisticOrbitalTrade\Source\RealisticOrbitalTrade\RealisticOrbitalTrade.csproj">
+            <CopyLocal>False</CopyLocal>
+            <Private>false</Private>
+        </ProjectReference>
+    </ItemGroup>
+    <ItemGroup>
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.TradeShipData" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.TradeShipExtensions" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.TradeAgreement" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.RealisticOrbitalTradeGameComponent" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Standing" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Utils" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Patch.Rimworld_TradeShip_TryOpenComms" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Patch.Rimworld_TradeShip_TryOpenComms.DecideComms" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Patch.Rimworld_TradeShip_TryOpenComms+CommsOutcome" />
+    </ItemGroup>
+</Project>

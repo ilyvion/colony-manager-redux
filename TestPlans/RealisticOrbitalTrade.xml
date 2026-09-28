@@ -1,0 +1,18 @@
+<TestPlan>
+    <name>RealisticOrbitalTrade</name>
+    <jobs>
+        <li>
+            <name>Realistic Orbital Trade integration</name>
+            <commandLineArgs>--test --filter "class == RealisticOrbitalTradeIntegrationSceneTests"</commandLineArgs>
+            <loadWithMods>
+                <li>brrainz.harmony</li>
+                <li>ludeon.rimworld</li>
+                <li>ludeon.rimworld.royalty</li>
+                <li>ilyvion.laboratory</li>
+                <li>ilyvion.realisticorbitaltrade</li>
+                <li>ilyvion.colonymanagerredux</li>
+            </loadWithMods>
+            <timeOut>600000</timeOut>
+        </li>
+    </jobs>
+</TestPlan>
