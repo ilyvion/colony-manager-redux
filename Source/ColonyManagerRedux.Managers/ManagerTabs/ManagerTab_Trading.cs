@@ -368,11 +368,22 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             warnHeight = Mathf.Max(ListEntryHeight, Text.CalcHeight(warning, warnWidth));
         }
 
+        var filtersHeight = FilterSlidersHeight(
+            entry.SellOverCount != null || entry.BuyUnderCount != null,
+            entry.SupportsQuality,
+            entry.SupportsHitPoints
+        );
+
         var headerRect = new Rect(0f, cur.y, width, ListEntryHeight);
         if (index % 2 == 1)
         {
             Widgets.DrawAltRect(
-                new Rect(0f, cur.y, width, ListEntryHeight + warnHeight + ListEntryHeight + Margin)
+                new Rect(
+                    0f,
+                    cur.y,
+                    width,
+                    ListEntryHeight + warnHeight + ListEntryHeight + filtersHeight + Margin
+                )
             );
         }
 
@@ -466,7 +477,95 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             entry,
             isSell: false
         );
-        cur.y += ListEntryHeight + Margin;
+        cur.y += ListEntryHeight;
+
+        if (filtersHeight > 0f)
+        {
+            var filtersRect = new Rect(thresholdRect.x, cur.y, thresholdRect.width, filtersHeight);
+            if (entry.SellOverCount != null)
+            {
+                entry.SellFilter = DrawFilterSliders(
+                    new Rect(filtersRect.x, filtersRect.y, half, filtersHeight),
+                    entry,
+                    entry.SellFilter,
+                    isSell: true
+                );
+            }
+            if (entry.BuyUnderCount != null)
+            {
+                entry.BuyFilter = DrawFilterSliders(
+                    new Rect(filtersRect.x + half + Margin, filtersRect.y, half, filtersHeight),
+                    entry,
+                    entry.BuyFilter,
+                    isSell: false
+                );
+            }
+            cur.y += filtersHeight;
+        }
+
+        cur.y += Margin;
+    }
+
+    internal const float FilterSliderHeight = 32f;
+
+    /// <summary>
+    /// The height of an entry's quality/hit points sliders: one row per range its items support,
+    /// shown only while the entry sells or buys.
+    /// </summary>
+    internal static float FilterSlidersHeight(
+        bool anyThreshold,
+        bool supportsQuality,
+        bool supportsHitPoints
+    ) =>
+        !anyThreshold
+            ? 0f
+            : ((supportsQuality ? 1 : 0) + (supportsHitPoints ? 1 : 0)) * FilterSliderHeight;
+
+    private static TradeItemFilter DrawFilterSliders(
+        Rect rect,
+        TradeEntry entry,
+        TradeItemFilter filter,
+        bool isSell
+    )
+    {
+        TooltipHandler.TipRegion(
+            rect,
+            (
+                isSell
+                    ? "ColonyManagerRedux.Trading.SellFilter.Tip"
+                    : "ColonyManagerRedux.Trading.BuyFilter.Tip"
+            ).Translate()
+        );
+
+        var sliderRect = new Rect(rect.x, rect.y, rect.width, FilterSliderHeight);
+        var idBase = Gen.HashCombineInt(entry.GetHashCode(), isSell ? 1 : 2);
+        if (entry.SupportsQuality)
+        {
+            var qualities = filter.Qualities;
+            Widgets.QualityRange(sliderRect, Gen.HashCombineInt(idBase, 1), ref qualities);
+            filter = filter with { Qualities = qualities };
+            sliderRect.y += FilterSliderHeight;
+        }
+        if (entry.SupportsHitPoints)
+        {
+            var hitPoints = filter.HitPointsPercents;
+            Widgets.FloatRange(
+                sliderRect,
+                Gen.HashCombineInt(idBase, 2),
+                ref hitPoints,
+                0f,
+                1f,
+                "HitPoints",
+#if v1_5
+                ToStringStyle.PercentZero
+#else
+                ToStringStyle.PercentZero,
+                roundTo: 0.01f
+#endif
+            );
+            filter = filter with { HitPointsPercents = hitPoints };
+        }
+        return filter;
     }
 
     private void DrawOptionalIntField(
@@ -550,7 +649,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         {
             GUI.color = new Color(1f, 0f, 0f);
         }
-        if (!TradeEntry.IsValidThreshold(entry.SellOverCount, entry.BuyUnderCount))
+        if (!entry.HasValidThresholds)
         {
             GUI.color = new Color(1f, 0f, 0f);
         }

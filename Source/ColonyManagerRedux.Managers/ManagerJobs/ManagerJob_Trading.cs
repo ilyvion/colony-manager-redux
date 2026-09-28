@@ -271,17 +271,19 @@ internal sealed class ManagerJob_Trading
 
     /// <summary>
     /// Computes the colony's current stock of <paramref name="def"/>, restricted to
-    /// <see cref="StockArea"/> if set. Deliberately its own scan (rather than
-    /// <see cref="Utilities.CountProducts"/>) since that helper only supports restricting to a
-    /// single <see cref="Zone_Stockpile"/>, not an arbitrary <see cref="Area"/>.
+    /// <see cref="StockArea"/> if set, and to the items <paramref name="filter"/> allows if given.
+    /// Deliberately its own scan (rather than <see cref="Utilities.CountProducts"/>) since that
+    /// helper only supports restricting to a single <see cref="Zone_Stockpile"/>, not an arbitrary
+    /// <see cref="Area"/>.
     /// </summary>
-    internal int ComputeColonyStock(ThingDef def) =>
+    internal int ComputeColonyStock(ThingDef def, TradeItemFilter? filter = null) =>
         Manager
             .map.listerThings.ThingsOfDef(def)
             .Where(t =>
                 !t.IsForbidden(Faction.OfPlayer)
                 && !t.Position.Fogged(Manager.map)
                 && Utilities.IsInAllowedArea(StockArea, t.Position, invert: false)
+                && (filter?.Allows(t) ?? true)
             )
             .Sum(t => t.stackCount);
 
@@ -513,13 +515,20 @@ internal sealed class ManagerJob_Trading
         kind?.WillTrade(def) == true;
 
     /// <summary>
+    /// The items of a <see cref="ThingDef"/> that pass an entry's sell or buy
+    /// <see cref="TradeItemFilter"/>.
+    /// </summary>
+    internal readonly record struct TradeGood(ThingDef Def, TradeItemFilter Filter);
+
+    /// <summary>
     /// Computes what this job wants to buy/sell against <paramref name="trader"/> right now:
-    /// one entry per <see cref="ThingDef"/>, positive count meaning "sell this many",
-    /// negative meaning "buy this many". Deliberately synchronous (not a coroutine) - unlike
+    /// one entry per <see cref="ThingDef"/> and filter, positive count meaning "sell this many",
+    /// negative meaning "buy this many". An entry's sell and buy sides are evaluated
+    /// independently, each counting only the items that pass its own filter. Deliberately synchronous (not a coroutine) - unlike
     /// Power's periodic all-map scan, this only ever runs once a <c>JobDriver_Trading</c> has a
     /// live pawn standing at a trader, and only iterates this job's own (small) entry list.
     /// </summary>
-    internal List<(ThingDef Def, int SignedCount)> ComputeDesiredTrade(
+    internal List<(TradeGood Good, int SignedCount)> ComputeDesiredTrade(
         ITrader trader,
         Pawn negotiator
     )
@@ -533,17 +542,24 @@ internal sealed class ManagerJob_Trading
             throw new ArgumentNullException(nameof(negotiator));
         }
 
-        var traderStock = trader
+        var traderGoods = trader
             .Goods.GroupBy(t => t.def)
-            .ToDictionary(g => g.Key, g => g.Sum(t => t.stackCount));
+            .ToDictionary(g => g.Key, g => g.ToList());
         var traderWillBuy = trader
             .ColonyThingsWillingToBuy(negotiator)
             .Select(t => t.def)
             .Where(def => TraderBuysKind(trader.TraderKind, def))
             .ToHashSet();
 
-        var sellPlan = new List<(ThingDef Def, int Count)>();
-        var buyRequests = new List<(ThingDef Def, int Desired, float UnitValue)>();
+        int TraderStock(ThingDef def, TradeItemFilter filter)
+        {
+            return traderGoods.TryGetValue(def, out var goods)
+                ? goods.Where(filter.Allows).Sum(t => t.stackCount)
+                : 0;
+        }
+
+        var sellPlan = new List<(TradeGood Good, int Count)>();
+        var buyRequests = new List<(TradeGood Good, int Desired, float UnitValue)>();
 
         foreach (var entry in Entries)
         {
@@ -558,45 +574,65 @@ internal sealed class ManagerJob_Trading
                 continue;
             }
 
-            var aggregateStock = resolvedDefs.Sum(ComputeColonyStock);
-            var desiredSigned = ComputeDesiredSignedCount(
-                aggregateStock,
-                entry.SellOverCount,
-                entry.BuyUnderCount
-            );
-            if (desiredSigned == 0)
+            if (entry.SellOverCount != null)
             {
-                continue;
+                var sellFilter = entry.SellFilter;
+                var surplus = ComputeDesiredSignedCount(
+                    resolvedDefs.Sum(d => ComputeColonyStock(d, sellFilter)),
+                    entry.SellOverCount,
+                    null
+                );
+                if (surplus > 0)
+                {
+                    var members = resolvedDefs
+                        .Where(traderWillBuy.Contains)
+                        .Select(d =>
+                            (
+                                Def: d,
+                                Available: ComputeColonyStock(d, sellFilter),
+                                UnitValue: d.BaseMarketValue
+                            )
+                        )
+                        .Where(m => m.Available > 0)
+                        .ToList();
+                    sellPlan.AddRange(
+                        DistributeAcrossCategoryMembers(members, surplus, highestValueFirst: true)
+                            .Select(s => (new TradeGood(s.Def, sellFilter), s.Count))
+                    );
+                }
             }
 
-            if (desiredSigned > 0)
+            if (entry.BuyUnderCount != null)
             {
-                var members = resolvedDefs
-                    .Where(traderWillBuy.Contains)
-                    .Select(d =>
-                        (Def: d, Available: ComputeColonyStock(d), UnitValue: d.BaseMarketValue)
-                    )
-                    .Where(m => m.Available > 0)
-                    .ToList();
-                sellPlan.AddRange(
-                    DistributeAcrossCategoryMembers(members, desiredSigned, highestValueFirst: true)
+                var buyFilter = entry.BuyFilter;
+                var shortfall = -ComputeDesiredSignedCount(
+                    resolvedDefs.Sum(d => ComputeColonyStock(d, buyFilter)),
+                    null,
+                    entry.BuyUnderCount
                 );
-            }
-            else
-            {
-                var members = resolvedDefs
-                    .Where(traderStock.ContainsKey)
-                    .Select(d => (Def: d, Available: traderStock[d], UnitValue: d.BaseMarketValue))
-                    .Where(m => m.Available > 0 && m.UnitValue > 0f)
-                    .ToList();
-                var distributed = DistributeAcrossCategoryMembers(
-                    members,
-                    -desiredSigned,
-                    highestValueFirst: false
-                );
-                buyRequests.AddRange(
-                    distributed.Select(d => (d.Def, d.Count, d.Def.BaseMarketValue))
-                );
+                if (shortfall > 0)
+                {
+                    var members = resolvedDefs
+                        .Select(d =>
+                            (
+                                Def: d,
+                                Available: TraderStock(d, buyFilter),
+                                UnitValue: d.BaseMarketValue
+                            )
+                        )
+                        .Where(m => m.Available > 0 && m.UnitValue > 0f)
+                        .ToList();
+                    buyRequests.AddRange(
+                        DistributeAcrossCategoryMembers(
+                                members,
+                                shortfall,
+                                highestValueFirst: false
+                            )
+                            .Select(d =>
+                                (new TradeGood(d.Def, buyFilter), d.Count, d.Def.BaseMarketValue)
+                            )
+                    );
+                }
             }
         }
 
@@ -608,7 +644,7 @@ internal sealed class ManagerJob_Trading
             buyRequests,
             AvailableSilverForBuying,
             trader.TraderKind?.tradeCurrency == TradeCurrency.Silver,
-            traderStock.GetValueOrDefault(ThingDefOf.Silver)
+            TraderStock(ThingDefOf.Silver, TradeItemFilter.All)
         );
     }
 

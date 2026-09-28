@@ -108,14 +108,52 @@ internal sealed class TradeScene : IDisposable
         return first!;
     }
 
+    /// <summary>
+    /// Makes a single, unspawned <paramref name="def"/> of the given quality (if it has one) and
+    /// share of its hit points.
+    /// </summary>
+    public static Thing MakeItem(
+        ThingDef def,
+        QualityCategory? quality = null,
+        float hitPointsPercent = 1f
+    )
+    {
+        var thing = ThingMaker.MakeThing(def, GenStuff.DefaultStuffFor(def));
+        if (quality is { } q)
+        {
+            thing.TryGetComp<CompQuality>().SetQuality(q, null);
+        }
+        thing.HitPoints = Mathf.RoundToInt(thing.MaxHitPoints * hitPointsPercent);
+        return thing;
+    }
+
+    /// <summary>
+    /// Puts a single <paramref name="def"/> of the given quality and share of its hit points in
+    /// the stockpile next to the beacon.
+    /// </summary>
+    public Thing StockColonyItem(
+        ThingDef def,
+        QualityCategory? quality = null,
+        float hitPointsPercent = 1f
+    ) => Scene.Spawn(MakeItem(def, quality, hitPointsPercent), StockCells[_nextStockCell++]);
+
     /// <summary>Creates an orbital trader stocking <paramref name="goods"/> and puts it in orbit.</summary>
-    public TradeShip AddTradeShip(params (ThingDef Def, int Count)[] goods)
+    public TradeShip AddTradeShip(params (ThingDef Def, int Count)[] goods) =>
+        AddTradeShip([
+            .. goods.Select(g =>
+            {
+                var thing = ThingMaker.MakeThing(g.Def, GenStuff.DefaultStuffFor(g.Def));
+                thing.stackCount = g.Count;
+                return thing;
+            }),
+        ]);
+
+    /// <summary>Creates an orbital trader stocking <paramref name="goods"/> and puts it in orbit.</summary>
+    public TradeShip AddTradeShip(params Thing[] goods)
     {
         var ship = new TradeShip(DefDatabase<TraderKindDef>.GetNamed("Orbital_BulkGoods"));
-        foreach (var (def, count) in goods)
+        foreach (var thing in goods)
         {
-            var thing = ThingMaker.MakeThing(def, GenStuff.DefaultStuffFor(def));
-            thing.stackCount = count;
             _ = ship.GetDirectlyHeldThings().TryAdd(thing, canMergeWithExistingStacks: false);
         }
         ship.ticksUntilDeparture = GenDate.TicksPerDay;

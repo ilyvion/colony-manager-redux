@@ -160,7 +160,7 @@ internal sealed class JobDriver_Trading : JobDriver
     private static void ApplyDesiredQuantities(
         ManagerJob_Trading tradingJob,
         TradeDeal deal,
-        List<(ThingDef Def, int SignedCount)> desired
+        List<(ManagerJob_Trading.TradeGood Good, int SignedCount)> desired
     )
     {
         // ComputeDesiredTrade's own sign convention (positive = sell) is the opposite of
@@ -170,14 +170,14 @@ internal sealed class JobDriver_Trading : JobDriver
         var sells = new List<Tradeable>();
         // ForceTo doesn't clamp, and the deal can hold less of a def than desired (e.g. colony
         // stock outside trade beacon range) or split it across several tradeables.
-        foreach (var (def, signedCount) in desired)
+        foreach (var ((def, filter), signedCount) in desired)
         {
             var selling = signedCount > 0;
             var tradeables = deal.AllTradeables.Where(t => t.ThingDef == def).ToList();
             var counts = ManagerJob_Trading.DistributeAcrossTradeables(
                 [
                     .. tradeables.Select(t =>
-                        t.CountHeldBy(selling ? Transactor.Colony : Transactor.Trader)
+                        HeldThings(t, selling).Where(filter.Allows).Sum(thing => thing.stackCount)
                     ),
                 ],
                 Math.Abs(signedCount)
@@ -188,6 +188,7 @@ internal sealed class JobDriver_Trading : JobDriver
                 {
                     continue;
                 }
+                MoveAllowedToFront(HeldThings(tradeables[i], selling), filter);
                 tradeables[i].ForceTo(selling ? -counts[i] : counts[i]);
                 (selling ? sells : buys).Add(tradeables[i]);
             }
@@ -231,6 +232,24 @@ internal sealed class JobDriver_Trading : JobDriver
                 deal.UpdateCurrencyCount();
             }
         }
+    }
+
+    private static List<Thing> HeldThings(Tradeable tradeable, bool colony) =>
+        colony ? tradeable.thingsColony : tradeable.thingsTrader;
+
+    /// <summary>
+    /// Reorders <paramref name="things"/> so those <paramref name="filter"/> allows come first,
+    /// keeping their relative order. A tradeable can group items of slightly different hit
+    /// points, and vanilla hands over a tradeable's things in list order.
+    /// </summary>
+    internal static void MoveAllowedToFront(List<Thing> things, TradeItemFilter filter)
+    {
+        var reordered = things
+            .Where(filter.Allows)
+            .Concat(things.Where(t => !filter.Allows(t)))
+            .ToList();
+        things.Clear();
+        things.AddRange(reordered);
     }
 
     /// <summary>

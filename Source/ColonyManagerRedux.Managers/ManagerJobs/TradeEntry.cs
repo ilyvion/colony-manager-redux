@@ -56,6 +56,18 @@ public sealed class TradeEntry : IExposable
         set => _buyUnderCount = value;
     }
 
+    /// <summary>
+    /// The quality/hit points ranges of the items that count toward <see cref="SellOverCount"/>
+    /// and get sold.
+    /// </summary>
+    public TradeItemFilter SellFilter { get; set; } = TradeItemFilter.All;
+
+    /// <summary>
+    /// The quality/hit points ranges of the items that count toward <see cref="BuyUnderCount"/>
+    /// and get bought.
+    /// </summary>
+    public TradeItemFilter BuyFilter { get; set; } = TradeItemFilter.All;
+
     /// <summary>Gets a label describing this entry's target, for use in the tab UI.</summary>
     public string Label => LabelFor(Thing, Category);
 
@@ -124,7 +136,114 @@ public sealed class TradeEntry : IExposable
         Scribe_Defs.Look(ref _category, "category");
         Scribe_Values.Look(ref _sellOverCount, "sellOverCount");
         Scribe_Values.Look(ref _buyUnderCount, "buyUnderCount");
+        SellFilter = LookFilter(SellFilter, "sell");
+        BuyFilter = LookFilter(BuyFilter, "buy");
     }
+
+    private static TradeItemFilter LookFilter(TradeItemFilter filter, string prefix)
+    {
+        var qualities = filter.Qualities;
+        var hitPointsPercents = filter.HitPointsPercents;
+        Scribe_Values.Look(ref qualities, prefix + "Qualities", QualityRange.All);
+        Scribe_Values.Look(
+            ref hitPointsPercents,
+            prefix + "HitPointsPercents",
+            FloatRange.ZeroToOne
+        );
+        return new(qualities, hitPointsPercents);
+    }
+
+    /// <summary>
+    /// Which combinations of quality and hit points the items of a def or category have.
+    /// </summary>
+    [Flags]
+    internal enum ItemTraits
+    {
+        None = 0,
+        Neither = 1,
+        QualityOnly = 2,
+        HitPointsOnly = 4,
+        QualityAndHitPoints = 8,
+    }
+
+    private static readonly Dictionary<Def, ItemTraits> TraitsCache = [];
+
+    /// <summary>Gets the quality/hit points combination of <paramref name="def"/>'s items.</summary>
+    internal static ItemTraits TraitsOf(ThingDef def) =>
+        (def.HasComp<CompQuality>(), def.useHitPoints) switch
+        {
+            (true, true) => ItemTraits.QualityAndHitPoints,
+            (true, false) => ItemTraits.QualityOnly,
+            (false, true) => ItemTraits.HitPointsOnly,
+            (false, false) => ItemTraits.Neither,
+        };
+
+    /// <summary>
+    /// Gets every quality/hit points combination among <paramref name="defs"/>' items.
+    /// </summary>
+    internal static ItemTraits TraitsOf(IEnumerable<ThingDef> defs) =>
+        defs.Aggregate(ItemTraits.None, (traits, def) => traits | TraitsOf(def));
+
+    /// <summary>
+    /// Gets every quality/hit points combination among the items this entry targets, cached per
+    /// target since defs don't change once loaded.
+    /// </summary>
+    internal ItemTraits Traits
+    {
+        get
+        {
+            var key = (Def?)Thing ?? Category;
+            if (key == null)
+            {
+                return ItemTraits.None;
+            }
+            if (!TraitsCache.TryGetValue(key, out var traits))
+            {
+                traits = TraitsOf(ResolvedThingDefs);
+                TraitsCache[key] = traits;
+            }
+            return traits;
+        }
+    }
+
+    /// <summary>Whether any item this entry targets has a quality.</summary>
+    public bool SupportsQuality =>
+        (Traits & (ItemTraits.QualityOnly | ItemTraits.QualityAndHitPoints)) != 0;
+
+    /// <summary>Whether any item this entry targets has hit points.</summary>
+    public bool SupportsHitPoints =>
+        (Traits & (ItemTraits.HitPointsOnly | ItemTraits.QualityAndHitPoints)) != 0;
+
+    /// <summary>
+    /// Whether an item with any of <paramref name="traits"/>' quality/hit points combinations
+    /// could pass both <paramref name="sellFilter"/> and <paramref name="buyFilter"/>.
+    /// </summary>
+    internal static bool FiltersOverlap(
+        ItemTraits traits,
+        TradeItemFilter sellFilter,
+        TradeItemFilter buyFilter
+    ) =>
+        ((traits & ItemTraits.Neither) != 0)
+        || (
+            (traits & ItemTraits.QualityOnly) != 0
+            && sellFilter.Overlaps(buyFilter, hasQuality: true, useHitPoints: false)
+        )
+        || (
+            (traits & ItemTraits.HitPointsOnly) != 0
+            && sellFilter.Overlaps(buyFilter, hasQuality: false, useHitPoints: true)
+        )
+        || (
+            (traits & ItemTraits.QualityAndHitPoints) != 0
+            && sellFilter.Overlaps(buyFilter, hasQuality: true, useHitPoints: true)
+        );
+
+    /// <summary>
+    /// Whether this entry's thresholds are a valid combination: sell-over may only be lower than
+    /// buy-under when no item can pass both the sell and the buy filter.
+    /// </summary>
+    public bool HasValidThresholds =>
+        IsValidThreshold(SellOverCount, BuyUnderCount)
+        || !FiltersOverlap(Traits, SellFilter, BuyFilter);
 
     /// <summary>
     /// Determines whether <paramref name="sellOverCount"/>/<paramref name="buyUnderCount"/> is a
