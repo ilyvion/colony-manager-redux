@@ -50,7 +50,11 @@
     <ColonyManagerRedux.Trading.Logs.TradeCompletedWith>Completed a trade with {0}</ColonyManagerRedux.Trading.Logs.TradeCompletedWith>
     <ColonyManagerRedux.Trading.Logs.Sold>Sold {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.Sold>
     <ColonyManagerRedux.Trading.Logs.Bought>Bought {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.Bought>
+    <ColonyManagerRedux.Trading.Logs.TotalEarned>Total amount of silver earned from this trade: {0}</ColonyManagerRedux.Trading.Logs.TotalEarned>
+    <ColonyManagerRedux.Trading.Logs.TotalSpent>Total amount of silver spent on this trade: {0}</ColonyManagerRedux.Trading.Logs.TotalSpent>
     <ColonyManagerRedux.Trading.Logs.TradeAgreedWith>Agreed to a trade with {0}</ColonyManagerRedux.Trading.Logs.TradeAgreedWith>
     <ColonyManagerRedux.Trading.Logs.AgreedToSell>Agreed to sell {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.AgreedToSell>
     <ColonyManagerRedux.Trading.Logs.AgreedToBuy>Agreed to buy {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.AgreedToBuy>
+    <ColonyManagerRedux.Trading.Logs.AgreedTotalEarned>Total amount of silver that will be earned from this trade: {0}</ColonyManagerRedux.Trading.Logs.AgreedTotalEarned>
+    <ColonyManagerRedux.Trading.Logs.AgreedTotalSpent>Total amount of silver that will be spent on this trade: {0}</ColonyManagerRedux.Trading.Logs.AgreedTotalSpent>
 </LanguageData>

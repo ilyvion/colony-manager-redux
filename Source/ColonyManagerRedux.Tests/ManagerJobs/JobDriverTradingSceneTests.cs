@@ -39,6 +39,9 @@ internal sealed class JobDriverTradingSceneTests
         return key.Translate([.. args, Sentinel.ToString()]).ToString().Split(Sentinel)[0];
     }
 
+    private static bool EndsWith(ManagerLog log, string key) =>
+        log.Details.Last().Text.StartsWith(TextBefore(key), StringComparison.Ordinal);
+
     private static Toil NegotiationToil(List<Toil> toils) => toils[^2];
 
     private static bool AnyEndConditionFails(Toil toil) =>
@@ -127,6 +130,35 @@ internal sealed class JobDriverTradingSceneTests
             "The log lists the silver paid as if it were a bought item."
         );
         Expect.IsTrue(log.IsForJob(scene.Job));
+        Expect.IsTrue(
+            EndsWith(log, "ColonyManagerRedux.Trading.Logs.TotalSpent"),
+            "The log does not end with the silver spent."
+        );
+    }
+
+    [Test]
+    public static void AutoTradeThatEarnsMoreThanItSpendsLogsTheSilverEarned()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        _ = scene.StockColony(ThingDefOf.Steel, 500);
+        _ = scene.AddTradeShip((ThingDefOf.ComponentIndustrial, 30), (ThingDefOf.Silver, 5000));
+        _ = scene.WantToSell(ThingDefOf.Steel, 0);
+        _ = scene.WantToBuy(ThingDefOf.ComponentIndustrial, 1);
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Messages.Clear();
+        var log = scene.Scene.NewLogs.Single();
+        Expect.IsTrue(
+            MentionsDef(log, ThingDefOf.ComponentIndustrial),
+            "The log does not mention the component bought."
+        );
+        Expect.IsTrue(
+            EndsWith(log, "ColonyManagerRedux.Trading.Logs.TotalEarned"),
+            "The log does not end with the silver earned."
+        );
     }
 
     [Test]
@@ -275,6 +307,10 @@ internal sealed class JobDriverTradingSceneTests
             Expect.IsTrue(
                 log.Details.Any(d => d.Text.StartsWith(agreedToBuy, StringComparison.Ordinal)),
                 "The log does not say the steel was agreed to be bought."
+            );
+            Expect.IsTrue(
+                EndsWith(log, "ColonyManagerRedux.Trading.Logs.AgreedTotalSpent"),
+                "The log does not end with the silver that will be spent."
             );
 
             Expect.AreEqual(1, Messages.liveMessages.Count);

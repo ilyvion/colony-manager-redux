@@ -346,7 +346,9 @@ internal sealed class JobDriver_Trading : JobDriver
         string LetterTotalPaid,
         string LogLabel,
         string LogSold,
-        string LogBought
+        string LogBought,
+        string LogTotalEarned,
+        string LogTotalSpent
     )
     {
         internal static TradeWording Completed { get; } =
@@ -361,7 +363,9 @@ internal sealed class JobDriver_Trading : JobDriver
                 "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalPaid",
                 "ColonyManagerRedux.Trading.Logs.TradeCompletedWith",
                 "ColonyManagerRedux.Trading.Logs.Sold",
-                "ColonyManagerRedux.Trading.Logs.Bought"
+                "ColonyManagerRedux.Trading.Logs.Bought",
+                "ColonyManagerRedux.Trading.Logs.TotalEarned",
+                "ColonyManagerRedux.Trading.Logs.TotalSpent"
             );
 
         internal static TradeWording Agreed { get; } =
@@ -376,7 +380,9 @@ internal sealed class JobDriver_Trading : JobDriver
                 "ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.TotalPaid",
                 "ColonyManagerRedux.Trading.Logs.TradeAgreedWith",
                 "ColonyManagerRedux.Trading.Logs.AgreedToSell",
-                "ColonyManagerRedux.Trading.Logs.AgreedToBuy"
+                "ColonyManagerRedux.Trading.Logs.AgreedToBuy",
+                "ColonyManagerRedux.Trading.Logs.AgreedTotalEarned",
+                "ColonyManagerRedux.Trading.Logs.AgreedTotalSpent"
             );
     }
 
@@ -499,6 +505,12 @@ internal sealed class JobDriver_Trading : JobDriver
                 wording.LogBought.Translate(count, def.LabelCap, (price * count).ToStringMoney())
             );
         }
+        var net = sold.Sum(s => s.Price * s.Count) - bought.Sum(b => b.Price * b.Count);
+        log.AddDetail(
+            net >= 0
+                ? wording.LogTotalEarned.Translate(net.ToStringMoney())
+                : wording.LogTotalSpent.Translate((-net).ToStringMoney())
+        );
 
         foreach (var jobLogger in tradingJob.Manager.CompsOfType<IJobLogger>())
         {
