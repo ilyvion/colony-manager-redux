@@ -8,8 +8,8 @@ using Verse.AI.Group;
 namespace ColonyManagerRedux.Managers;
 
 /// <summary>
-/// Walks a pawn to a comms console or a visiting caravan's trader pawn and executes (or sets up)
-/// a trade on the colony's behalf, per <see cref="ManagerJob_Trading"/>'s entries.
+/// Walks a pawn to a comms console or a visiting caravan's trader pawn, negotiates for
+/// <see cref="NegotiationTicks"/>, and executes (or sets up) a trade on the colony's behalf, per <see cref="ManagerJob_Trading"/>'s entries.
 /// </summary>
 /// <remarks>
 /// Deliberately much simpler than <c>JobDriver_ManagingAtManagingStation</c>'s coroutine-driven
@@ -21,6 +21,9 @@ namespace ColonyManagerRedux.Managers;
 [HotSwappable]
 internal sealed class JobDriver_Trading : JobDriver
 {
+    /// <summary>How long the pawn negotiates at the trader before the trade is made.</summary>
+    internal const int NegotiationTicks = 300;
+
     public override bool TryMakePreToilReservations(bool errorOnFailed) =>
         pawn.Reserve(job.targetA, job, errorOnFailed: errorOnFailed);
 
@@ -46,6 +49,15 @@ internal sealed class JobDriver_Trading : JobDriver
             );
             yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.Touch);
         }
+
+        var negotiate = Toils_General
+            .Wait(NegotiationTicks, TargetIndex.A)
+            .WithProgressBarToilDelay(TargetIndex.A);
+        if (TargetThingA is Pawn)
+        {
+            _ = negotiate.FailOnCannotTouch(TargetIndex.A, PathEndMode.Touch);
+        }
+        yield return negotiate;
 
         var trade = new Toil
         {

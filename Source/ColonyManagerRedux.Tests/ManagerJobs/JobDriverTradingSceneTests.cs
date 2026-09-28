@@ -3,6 +3,7 @@
 
 using ColonyManagerRedux.Managers;
 using DevTools.Testing;
+using Verse.AI;
 
 namespace ColonyManagerRedux.Tests;
 
@@ -30,6 +31,66 @@ internal sealed class JobDriverTradingSceneTests
 
     private static bool MentionsDef(ManagerLog log, ThingDef def) =>
         log.Details.Any(d => d.Text.Contains(def.LabelCap, StringComparison.Ordinal));
+
+    private static Toil NegotiationToil(List<Toil> toils) => toils[^2];
+
+    private static bool AnyEndConditionFails(Toil toil) =>
+        toil.endConditions.Any(c => c() == JobCondition.Incompletable);
+
+    // Negotiation
+
+    [Test]
+    public static void TradingAtAConsoleNegotiatesForAWhileBeforeTrading()
+    {
+        using var scene = new TradeScene();
+
+        var toils = DriverFor(scene).MakeNewToils().ToList();
+
+        Expect.AreEqual(3, toils.Count);
+        var negotiate = NegotiationToil(toils);
+        Expect.AreEqual(ToilCompleteMode.Delay, negotiate.defaultCompleteMode);
+        Expect.AreEqual(JobDriver_Trading.NegotiationTicks, negotiate.defaultDuration);
+        Expect.AreEqual(ToilCompleteMode.Instant, toils[^1].defaultCompleteMode);
+        negotiate.actor = scene.Negotiator;
+        Expect.IsFalse(
+            AnyEndConditionFails(negotiate),
+            "Negotiating at a console requires being next to it."
+        );
+    }
+
+    [Test]
+    public static void TradingWithAVisitorNegotiatesForAWhileAndStopsIfTheyWalkAway()
+    {
+        using var scene = new TradeScene();
+        var trader = scene.AddCaravanTrader(false);
+        var job = JobMaker.MakeJob(TradingJobDefOf.CMR_TradeWithVisitor, trader);
+        var driver = (JobDriver_Trading)job.MakeDriver(scene.Negotiator);
+
+        var toils = driver.MakeNewToils().ToList();
+
+        Expect.AreEqual(3, toils.Count);
+        var negotiate = NegotiationToil(toils);
+        Expect.AreEqual(ToilCompleteMode.Delay, negotiate.defaultCompleteMode);
+        Expect.AreEqual(JobDriver_Trading.NegotiationTicks, negotiate.defaultDuration);
+        Expect.IsFalse(
+            scene.Negotiator.CanReachImmediate(trader, PathEndMode.Touch),
+            "The scene placed the negotiator next to the trader."
+        );
+        // Fail conditions read the toil's actor and its current job, as set by a running job.
+        negotiate.actor = scene.Negotiator;
+        scene.Negotiator.jobs.curJob = job;
+        try
+        {
+            Expect.IsTrue(
+                AnyEndConditionFails(negotiate),
+                "Negotiation carries on with a trader who is no longer next to the negotiator."
+            );
+        }
+        finally
+        {
+            scene.Negotiator.jobs.curJob = null;
+        }
+    }
 
     // Auto-trade
 

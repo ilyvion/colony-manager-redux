@@ -95,6 +95,8 @@
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.JobDriver_Trading.DoTrade" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.JobDriver_Trading.ApplyDesiredQuantities" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.JobDriver_Trading.TryCommitTrade" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.JobDriver_Trading.MakeNewToils" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.JobDriver_Trading.NegotiationTicks" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Power._traderBuildings" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Power._batteryBuildings" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Power._traders" />
