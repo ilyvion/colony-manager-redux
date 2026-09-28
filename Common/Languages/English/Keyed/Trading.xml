@@ -5,6 +5,7 @@
     <ColonyManagerRedux.Trading.Mode.AutoTrade.Tip>Trades are executed silently, without ever showing the trade dialog to you.</ColonyManagerRedux.Trading.Mode.AutoTrade.Tip>
     <ColonyManagerRedux.Trading.Mode.PreTrade>Pre-trade</ColonyManagerRedux.Trading.Mode.PreTrade>
     <ColonyManagerRedux.Trading.Mode.PreTrade.Tip>The trade dialog is opened, pre-filled with the desired trade, for you to review and accept (or cancel/edit) before it goes through.</ColonyManagerRedux.Trading.Mode.PreTrade.Tip>
+    <ColonyManagerRedux.Trading.ReserveSilver.Heading>Reserve silver</ColonyManagerRedux.Trading.ReserveSilver.Heading>
     <ColonyManagerRedux.Trading.ReserveSilver>Reserve silver: {0}</ColonyManagerRedux.Trading.ReserveSilver>
     <ColonyManagerRedux.Trading.ReserveSilver.Tip>Auto-buying will never cause a trade that would leave the colony with less silver than this.</ColonyManagerRedux.Trading.ReserveSilver.Tip>
     <ColonyManagerRedux.Trading.ExcludeImpairedPawns>Exclude pawns with diminished trading ability</ColonyManagerRedux.Trading.ExcludeImpairedPawns>

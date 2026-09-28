@@ -572,7 +572,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             ref position,
             width,
             DrawReserveSilver,
-            "ColonyManagerRedux.Trading.ReserveSilver".Translate()
+            "ColonyManagerRedux.Trading.ReserveSilver.Heading".Translate()
         );
         Widgets_Section.Section(ref position, width, DrawExcludeImpairedPawns);
         Widgets_Section.Section(ref position, width, DrawSendAutoTradeLetter);
