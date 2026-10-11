@@ -102,6 +102,61 @@ internal sealed class JobDriverTradingSceneTests
         }
     }
 
+    [Test]
+    public static void TradingWithAVisitorHoldsThemStillWhileNegotiating()
+    {
+        using var scene = new TradeScene();
+        var trader = scene.AddCaravanTrader(false);
+        var job = JobMaker.MakeJob(TradingJobDefOf.CMR_TradeWithVisitor, trader);
+        var driver = (JobDriver_Trading)job.MakeDriver(scene.Negotiator);
+        var negotiate = NegotiationToil([.. driver.MakeNewToils()]);
+        negotiate.actor = scene.Negotiator;
+        scene.Negotiator.jobs.curJob = job;
+        try
+        {
+            negotiate.initAction();
+
+            Expect.IsTrue(
+                trader.CurJob?.def == JobDefOf.Wait_MaintainPosture,
+                $"The trader is doing {trader.CurJob?.def?.defName ?? "nothing"} instead of waiting."
+            );
+            Expect.AreEqual(JobDriver_Trading.NegotiationTicks, trader.CurJob!.expiryInterval);
+        }
+        finally
+        {
+            scene.Negotiator.jobs.curJob = null;
+        }
+    }
+
+    [Test]
+    public static void NegotiationThatStopsEarlyLetsTheVisitorGoBackToWhatTheyWereDoing()
+    {
+        using var scene = new TradeScene();
+        var trader = scene.AddCaravanTrader(false);
+        var job = JobMaker.MakeJob(TradingJobDefOf.CMR_TradeWithVisitor, trader);
+        var driver = (JobDriver_Trading)job.MakeDriver(scene.Negotiator);
+        var negotiate = NegotiationToil([.. driver.MakeNewToils()]);
+        negotiate.actor = scene.Negotiator;
+        scene.Negotiator.jobs.curJob = job;
+        try
+        {
+            negotiate.initAction();
+            foreach (var finishAction in negotiate.finishActions)
+            {
+                finishAction();
+            }
+
+            Expect.IsFalse(
+                trader.CurJob?.def == JobDefOf.Wait_MaintainPosture,
+                "The trader is still waiting after the negotiation stopped."
+            );
+        }
+        finally
+        {
+            scene.Negotiator.jobs.curJob = null;
+        }
+    }
+
     // Auto-trade
 
     [Test]

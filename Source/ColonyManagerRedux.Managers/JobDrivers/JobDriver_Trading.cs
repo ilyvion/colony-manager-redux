@@ -50,14 +50,23 @@ internal sealed class JobDriver_Trading : JobDriver
             yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.Touch);
         }
 
-        var negotiate = Toils_General
-            .Wait(NegotiationTicks, TargetIndex.A)
-            .WithProgressBarToilDelay(TargetIndex.A);
+        Toil negotiate;
         if (TargetThingA is Pawn)
         {
-            _ = negotiate.FailOnCannotTouch(TargetIndex.A, PathEndMode.Touch);
+            // Holds the trader still while negotiating, as vanilla does with a tended patient.
+            negotiate = Toils_General.WaitWith(
+                TargetIndex.A,
+                NegotiationTicks,
+                maintainPosture: true,
+                face: TargetIndex.A
+            );
+            negotiate.AddFinishAction(ReleaseTrader);
         }
-        yield return negotiate;
+        else
+        {
+            negotiate = Toils_General.Wait(NegotiationTicks, TargetIndex.A);
+        }
+        yield return negotiate.WithProgressBarToilDelay(TargetIndex.A);
 
         var trade = new Toil
         {
@@ -65,6 +74,23 @@ internal sealed class JobDriver_Trading : JobDriver
             initAction = DoTrade,
         };
         yield return trade;
+    }
+
+    /// <summary>
+    /// Ends the wait the negotiation forced on the trader, so a negotiation that stops early
+    /// doesn't leave them standing around for the rest of it.
+    /// </summary>
+    private void ReleaseTrader()
+    {
+        if (
+            TargetThingA is Pawn trader
+            && trader != pawn
+            && trader.CurJob?.def is { } jobDef
+            && (jobDef == JobDefOf.Wait || jobDef == JobDefOf.Wait_MaintainPosture)
+        )
+        {
+            trader.jobs.EndCurrentJob(JobCondition.InterruptForced);
+        }
     }
 
     private void DoTrade()
