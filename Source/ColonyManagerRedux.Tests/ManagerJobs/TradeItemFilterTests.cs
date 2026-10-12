@@ -223,6 +223,172 @@ internal sealed class TradeItemFilterTests
         Expect.IsFalse(entry.HasValidThresholds);
     }
 
+    // ---- Several entries for the same target ----
+
+    [Test]
+    public static void ACopyHasTheSameTargetThresholdsAndFilters()
+    {
+        var entry = new TradeEntry(MakeDef("CMR_TestSameA", true, true))
+        {
+            SellOverCount = 3,
+            BuyUnderCount = 1,
+            SellFilter = NormalOrWorse,
+            BuyFilter = GoodOrBetter,
+        };
+
+        var copy = entry.Copy();
+
+        Expect.ReferencesAreNotEqual(entry, copy);
+        Expect.ReferencesAreEqual(entry.Thing, copy.Thing);
+        Expect.IsNull(copy.Category);
+        Expect.AreEqual(3, copy.SellOverCount);
+        Expect.AreEqual(1, copy.BuyUnderCount);
+        Expect.AreEqual(NormalOrWorse, copy.SellFilter);
+        Expect.AreEqual(GoodOrBetter, copy.BuyFilter);
+    }
+
+    [Test]
+    public static void EntriesShareATargetOnlyWhenTheyTargetTheSameThingOrCategory()
+    {
+        var thing = MakeDef("CMR_TestSameB", true, true);
+        var category = MakeCategory("CMR_TestSameCategoryA", thing);
+
+        Expect.IsTrue(new TradeEntry(thing).SharesTargetWith(new TradeEntry(thing)));
+        Expect.IsTrue(new TradeEntry(category).SharesTargetWith(new TradeEntry(category)));
+        Expect.IsFalse(new TradeEntry(thing).SharesTargetWith(new TradeEntry(category)));
+        Expect.IsFalse(
+            new TradeEntry(thing).SharesTargetWith(
+                new TradeEntry(MakeDef("CMR_TestSameC", true, true))
+            )
+        );
+        Expect.IsFalse(new TradeEntry().SharesTargetWith(new TradeEntry()));
+    }
+
+    [Test]
+    public static void SameTargetEntriesWhoseSellRangesShareItemsOverlap()
+    {
+        var thing = MakeDef("CMR_TestSameD", true, true);
+        var first = new TradeEntry(thing) { SellOverCount = 0 };
+        var second = new TradeEntry(thing) { SellOverCount = 0, SellFilter = GoodOrBetter };
+
+        var overlaps = FindSameTargetOverlaps([first, second]).ToList();
+
+        Expect.AreEqual(1, overlaps.Count);
+        Expect.ReferencesAreEqual(first, overlaps[0].First);
+        Expect.ReferencesAreEqual(second, overlaps[0].Second);
+    }
+
+    [Test]
+    public static void SameTargetEntriesWhoseBuyRangesShareItemsOverlap()
+    {
+        var thing = MakeDef("CMR_TestSameE", true, true);
+
+        Expect.AreEqual(
+            1,
+            FindSameTargetOverlaps([
+                    new TradeEntry(thing) { BuyUnderCount = 1 },
+                    new TradeEntry(thing) { BuyUnderCount = 2 },
+                ])
+                .Count()
+        );
+    }
+
+    [Test]
+    public static void SameTargetEntriesWithDisjointRangesDoNotOverlap()
+    {
+        var thing = MakeDef("CMR_TestSameF", true, true);
+
+        Expect.IsEmpty(
+            FindSameTargetOverlaps([
+                new TradeEntry(thing) { SellOverCount = 0, SellFilter = NormalOrWorse },
+                new TradeEntry(thing)
+                {
+                    SellOverCount = 0,
+                    SellFilter = Filter(QualityCategory.Good, QualityCategory.Legendary, 0f, 0.5f),
+                },
+            ])
+        );
+    }
+
+    [Test]
+    public static void ASellAndABuyOnSeparateSameTargetEntriesDoNotOverlap()
+    {
+        var thing = MakeDef("CMR_TestSameG", true, true);
+
+        Expect.IsEmpty(
+            FindSameTargetOverlaps([
+                new TradeEntry(thing) { SellOverCount = 5 },
+                new TradeEntry(thing) { BuyUnderCount = 1 },
+            ])
+        );
+    }
+
+    [Test]
+    public static void EntriesWithDifferentTargetsDoNotOverlap() =>
+        Expect.IsEmpty(
+            FindSameTargetOverlaps([
+                new TradeEntry(MakeDef("CMR_TestSameH", true, true)) { SellOverCount = 0 },
+                new TradeEntry(MakeDef("CMR_TestSameI", true, true)) { SellOverCount = 0 },
+            ])
+        );
+
+    [Test]
+    public static void SellingBelowAnotherSameTargetEntrysBuyUnderIsInvalidWhenTheRangesOverlap()
+    {
+        var thing = MakeDef("CMR_TestSameJ", true, true);
+        var seller = new TradeEntry(thing) { SellOverCount = 0 };
+        var buyer = new TradeEntry(thing) { BuyUnderCount = 5 };
+        List<TradeEntry> entries = [seller, buyer];
+
+        Expect.IsTrue(seller.HasValidThresholds);
+        Expect.IsTrue(buyer.HasValidThresholds);
+        Expect.IsFalse(seller.HasValidThresholdsAmong(entries));
+        Expect.IsFalse(buyer.HasValidThresholdsAmong(entries));
+    }
+
+    [Test]
+    public static void SellingBelowAnotherSameTargetEntrysBuyUnderIsValidWhenNoItemFitsBoth()
+    {
+        var thing = MakeDef("CMR_TestSameK", true, true);
+        var seller = new TradeEntry(thing) { SellOverCount = 0, SellFilter = NormalOrWorse };
+        var buyer = new TradeEntry(thing) { BuyUnderCount = 5, BuyFilter = GoodOrBetter };
+        List<TradeEntry> entries = [seller, buyer];
+
+        Expect.IsTrue(seller.HasValidThresholdsAmong(entries));
+        Expect.IsTrue(buyer.HasValidThresholdsAmong(entries));
+    }
+
+    [Test]
+    public static void SellingAtOrAboveAnotherSameTargetEntrysBuyUnderIsValid()
+    {
+        var thing = MakeDef("CMR_TestSameL", true, true);
+        var seller = new TradeEntry(thing) { SellOverCount = 5 };
+        var buyer = new TradeEntry(thing) { BuyUnderCount = 5 };
+
+        Expect.IsTrue(seller.HasValidThresholdsAmong([seller, buyer]));
+    }
+
+    [Test]
+    public static void ADifferentTargetsBuyUnderDoesNotInvalidateAnEntry()
+    {
+        var seller = new TradeEntry(MakeDef("CMR_TestSameM", true, true)) { SellOverCount = 0 };
+        var buyer = new TradeEntry(MakeDef("CMR_TestSameN", true, true)) { BuyUnderCount = 5 };
+
+        Expect.IsTrue(seller.HasValidThresholdsAmong([seller, buyer]));
+    }
+
+    [Test]
+    public static void AnEntryIsStillInvalidAmongOthersWhenItsOwnThresholdsAreInvalid()
+    {
+        var entry = new TradeEntry(MakeDef("CMR_TestSameO", true, true))
+        {
+            SellOverCount = 0,
+            BuyUnderCount = 5,
+        };
+
+        Expect.IsFalse(entry.HasValidThresholdsAmong([entry]));
+    }
+
     // ---- Defaults and saving ----
 
     [Test]

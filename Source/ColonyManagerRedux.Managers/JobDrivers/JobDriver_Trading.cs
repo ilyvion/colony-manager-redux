@@ -206,18 +206,35 @@ internal sealed class JobDriver_Trading : JobDriver
         // ComputeDesiredTrade's own sign convention (positive = sell) is the opposite of
         // vanilla Tradeable.CountToTransfer's (negative = sell, positive = buy, in non-gift
         // mode - see Tradeable.ActionToDo/PositiveCountDirection) - negate when applying.
-        var buys = new List<Tradeable>();
-        var sells = new List<Tradeable>();
+        // Several rows (entries sharing a target, or a thing entry and a category entry covering
+        // it) can land on the same tradeable, so each row claims units of specific held things,
+        // and every tradeable is set once to the sum of its claims.
+        var claims = new Dictionary<(Tradeable Tradeable, bool Selling), Dictionary<Thing, int>>();
+        var touched = new List<Tradeable>();
         // ForceTo doesn't clamp, and the deal can hold less of a def than desired (e.g. colony
         // stock outside trade beacon range) or split it across several tradeables.
         foreach (var ((def, filter), signedCount) in desired)
         {
             var selling = signedCount > 0;
             var tradeables = deal.AllTradeables.Where(t => t.ThingDef == def).ToList();
+            var tradeableClaims = tradeables
+                .Select(t =>
+                {
+                    if (!claims.TryGetValue((t, selling), out var claimed))
+                    {
+                        claimed = [];
+                        claims[(t, selling)] = claimed;
+                    }
+                    return claimed;
+                })
+                .ToList();
             var counts = ManagerJob_Trading.DistributeAcrossTradeables(
                 [
-                    .. tradeables.Select(t =>
-                        HeldThings(t, selling).Where(filter.Allows).Sum(thing => thing.stackCount)
+                    .. tradeables.Select(
+                        (t, i) =>
+                            HeldThings(t, selling)
+                                .Where(filter.Allows)
+                                .Sum(thing => Unclaimed(thing, tradeableClaims[i]))
                     ),
                 ],
                 Math.Abs(signedCount)
@@ -228,10 +245,44 @@ internal sealed class JobDriver_Trading : JobDriver
                 {
                     continue;
                 }
-                MoveAllowedToFront(HeldThings(tradeables[i], selling), filter);
-                tradeables[i].ForceTo(selling ? -counts[i] : counts[i]);
-                (selling ? sells : buys).Add(tradeables[i]);
+                var remaining = counts[i];
+                foreach (var thing in HeldThings(tradeables[i], selling).Where(filter.Allows))
+                {
+                    var take = Math.Min(remaining, Unclaimed(thing, tradeableClaims[i]));
+                    if (take <= 0)
+                    {
+                        continue;
+                    }
+                    tradeableClaims[i][thing] = tradeableClaims[i].GetValueOrDefault(thing) + take;
+                    remaining -= take;
+                    if (remaining <= 0)
+                    {
+                        break;
+                    }
+                }
+                if (!touched.Contains(tradeables[i]))
+                {
+                    touched.Add(tradeables[i]);
+                }
             }
+        }
+
+        var buys = new List<Tradeable>();
+        var sells = new List<Tradeable>();
+        foreach (var tradeable in touched)
+        {
+            var sold = claims.GetValueOrDefault((tradeable, true));
+            var bought = claims.GetValueOrDefault((tradeable, false));
+            var count = (bought?.Values.Sum() ?? 0) - (sold?.Values.Sum() ?? 0);
+            if (count == 0)
+            {
+                continue;
+            }
+            var selling = count < 0;
+            var claimed = (selling ? sold : bought)!;
+            MoveToFront(HeldThings(tradeable, selling), claimed.ContainsKey);
+            tradeable.ForceTo(count);
+            (selling ? sells : buys).Add(tradeable);
         }
 
         if (TradeSession.giftMode || deal.CurrencyTradeable is not { } currency)
@@ -277,17 +328,17 @@ internal sealed class JobDriver_Trading : JobDriver
     private static List<Thing> HeldThings(Tradeable tradeable, bool colony) =>
         colony ? tradeable.thingsColony : tradeable.thingsTrader;
 
+    private static int Unclaimed(Thing thing, Dictionary<Thing, int> claimed) =>
+        thing.stackCount - claimed.GetValueOrDefault(thing);
+
     /// <summary>
-    /// Reorders <paramref name="things"/> so those <paramref name="filter"/> allows come first,
-    /// keeping their relative order. A tradeable can group items of slightly different hit
-    /// points, and vanilla hands over a tradeable's things in list order.
+    /// Reorders <paramref name="things"/> so those <paramref name="predicate"/> accepts come
+    /// first, keeping their relative order. A tradeable can group items of slightly different
+    /// hit points, and vanilla hands over a tradeable's things in list order.
     /// </summary>
-    internal static void MoveAllowedToFront(List<Thing> things, TradeItemFilter filter)
+    internal static void MoveToFront(List<Thing> things, Func<Thing, bool> predicate)
     {
-        var reordered = things
-            .Where(filter.Allows)
-            .Concat(things.Where(t => !filter.Allows(t)))
-            .ToList();
+        var reordered = things.Where(predicate).Concat(things.Where(t => !predicate(t))).ToList();
         things.Clear();
         things.AddRange(reordered);
     }

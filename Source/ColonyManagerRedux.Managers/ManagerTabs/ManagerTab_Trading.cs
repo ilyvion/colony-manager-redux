@@ -68,20 +68,11 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
     protected override void Refresh()
     {
-        var job = SelectedJob;
-        var usedThings = job.Entries.Where(e => e.Thing != null).Select(e => e.Thing).ToHashSet();
-        var usedCategories = job
-            .Entries.Where(e => e.Category != null)
-            .Select(e => e.Category)
-            .ToHashSet();
-
         _availableTargets.Clear();
         _availableTargets.AddRange(
             ComputeAvailableTargets(
                 DefDatabase<ThingDef>.AllDefsListForReading,
                 DefDatabase<ThingCategoryDef>.AllDefsListForReading,
-                usedThings,
-                usedCategories,
                 CanExistAsTradeGood
             )
         );
@@ -100,31 +91,27 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         && def.GetStatValueAbstract(StatDefOf.MarketValue) > 0f;
 
     /// <summary>
-    /// The tradeable things, then the categories with a tradeable descendant, that aren't used
-    /// yet (never the root category, which contains everything); each group ordered by label
-    /// ignoring case. When given, <paramref name="isTradeGood"/> must also accept a thing for it
-    /// (or a category's descendant) to be included.
+    /// The tradeable things, then the categories with a tradeable descendant (never the root
+    /// category, which contains everything); each group ordered by label ignoring case. Targets
+    /// already in use stay available, since a target can have several entries. When given,
+    /// <paramref name="isTradeGood"/> must also accept a thing for it (or a category's
+    /// descendant) to be included.
     /// </summary>
     internal static List<AvailableTarget> ComputeAvailableTargets(
         IEnumerable<ThingDef> allThings,
         IEnumerable<ThingCategoryDef> allCategories,
-        ISet<ThingDef?> usedThings,
-        ISet<ThingCategoryDef?> usedCategories,
         Func<ThingDef, bool>? isTradeGood = null
     ) =>
         [
             .. allThings
                 .Where(td =>
-                    td.tradeability != Tradeability.None
-                    && !usedThings.Contains(td)
-                    && (isTradeGood?.Invoke(td) ?? true)
+                    td.tradeability != Tradeability.None && (isTradeGood?.Invoke(td) ?? true)
                 )
                 .OrderBy(td => td.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
                 .Select(td => new AvailableTarget(td, null)),
             .. allCategories
                 .Where(c =>
                     c != ThingCategoryDefOf.Root
-                    && !usedCategories.Contains(c)
                     && c.DescendantThingDefs.Any(td =>
                         td.tradeability != Tradeability.None && (isTradeGood?.Invoke(td) ?? true)
                     )
@@ -275,7 +262,6 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
                         : new TradeEntry(target.Category!)
                 );
                 SelectedJob.Notify_TargetsChanged();
-                Refresh();
                 _currentTab = TabList[1].Tab;
             }
         }
@@ -291,16 +277,21 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
         var job = SelectedJob;
         var overlaps = TradeEntry.FindOverlaps(job.Entries).ToList();
+        var sameTargetOverlaps = TradeEntry.FindSameTargetOverlaps(job.Entries).ToList();
 
         using var scrollView = GUIScope.ScrollView(rect, _currentScrollViewStatus);
         var cur = Vector2.zero;
         (int From, int To)? swap = null;
         var toRemove = -1;
+        var toDuplicate = -1;
 
         for (var i = 0; i < job.Entries.Count; i++)
         {
             var entry = job.Entries[i];
             var hasOverlap = overlaps.Any(o => o.ThingEntry == entry || o.CategoryEntry == entry);
+            var hasSameTargetOverlap = sameTargetOverlaps.Any(o =>
+                o.First == entry || o.Second == entry
+            );
             var rowIndex = i;
             DrawEntryRow(
                 entry,
@@ -309,7 +300,9 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
                 ref cur,
                 scrollView.ViewRect.width,
                 hasOverlap,
+                hasSameTargetOverlap,
                 (from, to) => swap = (from, to),
+                () => toDuplicate = rowIndex,
                 () => toRemove = rowIndex
             );
         }
@@ -318,11 +311,15 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         {
             job.Entries.Swap(swap.Value.From, swap.Value.To);
         }
+        if (toDuplicate >= 0)
+        {
+            job.Entries.Insert(toDuplicate + 1, job.Entries[toDuplicate].Copy());
+            job.Notify_TargetsChanged();
+        }
         if (toRemove >= 0)
         {
             job.Entries.RemoveAt(toRemove);
             job.Notify_TargetsChanged();
-            Refresh();
         }
 
         if (job.Entries.Count == 0)
@@ -347,7 +344,9 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         ref Vector2 cur,
         float width,
         bool hasOverlap,
+        bool hasSameTargetOverlap,
         Action<int, int> requestSwap,
+        Action duplicate,
         Action remove
     )
     {
@@ -356,17 +355,26 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         const float RemoveButtonSize = 24f;
 
         var warnWidth = width - (2 * Margin);
-        string? warning = null;
-        var warnHeight = 0f;
+        var warnings = new List<string>();
         if (hasOverlap)
         {
-            warning = (
-                entry.Thing != null
-                    ? "ColonyManagerRedux.Trading.OverlapWarning"
-                    : "ColonyManagerRedux.Trading.CategoryOverlapWarning"
-            ).Translate(entry.Label);
-            warnHeight = Mathf.Max(ListEntryHeight, Text.CalcHeight(warning, warnWidth));
+            warnings.Add(
+                (
+                    entry.Thing != null
+                        ? "ColonyManagerRedux.Trading.OverlapWarning"
+                        : "ColonyManagerRedux.Trading.CategoryOverlapWarning"
+                ).Translate(entry.Label)
+            );
         }
+        if (hasSameTargetOverlap)
+        {
+            warnings.Add(
+                "ColonyManagerRedux.Trading.SameTargetOverlapWarning".Translate(entry.Label)
+            );
+        }
+        var warning = warnings.Count > 0 ? string.Join("\n", warnings) : null;
+        var warnHeight =
+            warning != null ? Mathf.Max(ListEntryHeight, Text.CalcHeight(warning, warnWidth)) : 0f;
 
         var filtersHeight = FilterSlidersHeight(
             entry.SellOverCount != null || entry.BuyUnderCount != null,
@@ -393,8 +401,14 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             RemoveButtonSize,
             RemoveButtonSize
         );
+        var duplicateRect = new Rect(
+            removeRect.xMin - Margin - RemoveButtonSize,
+            removeRect.y,
+            RemoveButtonSize,
+            RemoveButtonSize
+        );
         var downRect = new Rect(
-            removeRect.xMin - ReorderButtonWidth - Margin,
+            duplicateRect.xMin - ReorderButtonWidth - Margin,
             headerRect.yMin + ((ListEntryHeight - ReorderButtonHeight) / 2) - 1,
             ReorderButtonWidth,
             ReorderButtonHeight
@@ -436,6 +450,22 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             index == count - 1,
             () => requestSwap(index, index + 1)
         );
+
+        TooltipHandler.TipRegion(
+            duplicateRect,
+            "ColonyManagerRedux.Trading.DuplicateEntry".Translate()
+        );
+        if (
+            Widgets.ButtonImage(
+                duplicateRect,
+                TexButton.Copy,
+                Color.white,
+                GenUI.SubtleMouseoverColor
+            )
+        )
+        {
+            duplicate();
+        }
 
         if (
             Widgets.ButtonImage(
@@ -649,7 +679,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         {
             GUI.color = new Color(1f, 0f, 0f);
         }
-        if (!entry.HasValidThresholds)
+        if (!entry.HasValidThresholdsAmong(SelectedJob.Entries))
         {
             GUI.color = new Color(1f, 0f, 0f);
         }

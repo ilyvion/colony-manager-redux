@@ -122,6 +122,22 @@ public sealed class TradeEntry : IExposable
         _category = category;
     }
 
+    /// <summary>Creates an entry with the same target, thresholds and filters as this one.</summary>
+    public TradeEntry Copy() =>
+        new()
+        {
+            _thing = _thing,
+            _category = _category,
+            _sellOverCount = _sellOverCount,
+            _buyUnderCount = _buyUnderCount,
+            SellFilter = SellFilter,
+            BuyFilter = BuyFilter,
+        };
+
+    /// <summary>Whether this entry and <paramref name="other"/> target the same thing or category.</summary>
+    public bool SharesTargetWith(TradeEntry other) =>
+        other != null && HasTarget && Thing == other.Thing && Category == other.Category;
+
     /// <summary>
     /// Gets every concrete <see cref="ThingDef"/> this entry resolves to: itself for a
     /// Thing-entry, or every descendant thing def for a Category-entry.
@@ -246,6 +262,32 @@ public sealed class TradeEntry : IExposable
         || !FiltersOverlap(Traits, SellFilter, BuyFilter);
 
     /// <summary>
+    /// Whether <paramref name="other"/>, an entry with the same target, wants to buy back items
+    /// this entry sells, or the other way around: one's sell-over is lower than the other's
+    /// buy-under and some item can pass both of those filters.
+    /// </summary>
+    internal bool ThresholdsConflictWith(TradeEntry other) =>
+        other != this
+        && SharesTargetWith(other)
+        && (
+            (
+                !IsValidThreshold(SellOverCount, other.BuyUnderCount)
+                && FiltersOverlap(Traits, SellFilter, other.BuyFilter)
+            )
+            || (
+                !IsValidThreshold(other.SellOverCount, BuyUnderCount)
+                && FiltersOverlap(Traits, other.SellFilter, BuyFilter)
+            )
+        );
+
+    /// <summary>
+    /// Whether this entry's thresholds are valid on their own and against every other entry in
+    /// <paramref name="entries"/> with the same target.
+    /// </summary>
+    public bool HasValidThresholdsAmong(IEnumerable<TradeEntry> entries) =>
+        HasValidThresholds && !entries.Any(ThresholdsConflictWith);
+
+    /// <summary>
     /// Determines whether <paramref name="sellOverCount"/>/<paramref name="buyUnderCount"/> is a
     /// valid combination - when both are set, sell-over may not be lower than buy-under (that
     /// would mean simultaneously wanting to sell surplus down to below the point we'd also want
@@ -280,6 +322,50 @@ public sealed class TradeEntry : IExposable
                 if (categoryEntry.Category!.DescendantThingDefs.Contains(thingEntry.Thing!))
                 {
                     yield return (thingEntry, categoryEntry);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Finds every pair of entries in <paramref name="entries"/> with the same target where an
+    /// item could pass both entries' sell filters or both entries' buy filters, and so count
+    /// toward both - a non-fatal configuration overlap the tab UI surfaces as a warning.
+    /// </summary>
+    internal static IEnumerable<(TradeEntry First, TradeEntry Second)> FindSameTargetOverlaps(
+        IReadOnlyList<TradeEntry> entries
+    )
+    {
+        if (entries == null)
+        {
+            throw new ArgumentNullException(nameof(entries));
+        }
+
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var first = entries[i];
+            for (var j = i + 1; j < entries.Count; j++)
+            {
+                var second = entries[j];
+                if (!first.SharesTargetWith(second))
+                {
+                    continue;
+                }
+                var traits = first.Traits;
+                if (
+                    (
+                        first.SellOverCount != null
+                        && second.SellOverCount != null
+                        && FiltersOverlap(traits, first.SellFilter, second.SellFilter)
+                    )
+                    || (
+                        first.BuyUnderCount != null
+                        && second.BuyUnderCount != null
+                        && FiltersOverlap(traits, first.BuyFilter, second.BuyFilter)
+                    )
+                )
+                {
+                    yield return (first, second);
                 }
             }
         }

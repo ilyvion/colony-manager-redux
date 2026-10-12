@@ -153,7 +153,74 @@ internal sealed class TradeItemFilterSceneTests
     }
 
     [Test]
-    public static void MoveAllowedToFrontKeepsTheOrderWithinEachGroup()
+    public static void AutoTradeSellsEveryItemThatAnyOfTheSameTargetsEntriesSells()
+    {
+        using var scene = new TradeScene();
+        var poor = scene.StockColonyItem(Duster, QualityCategory.Poor);
+        var wornGood = scene.StockColonyItem(Duster, QualityCategory.Good, 0.4f);
+        var intactGood = scene.StockColonyItem(Duster, QualityCategory.Good, 0.9f);
+        var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        ExpectTraderBuysDusters(scene, ship);
+        scene.WantToSell(Duster, 0).SellFilter = NormalOrWorse;
+        scene.WantToSell(Duster, 0).SellFilter = GoodOrBetter with
+        {
+            HitPointsPercents = new FloatRange(0f, 0.5f),
+        };
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.IsFalse(poor.Spawned, "The poor duster was not sold.");
+        Expect.IsFalse(wornGood.Spawned, "The worn good duster was not sold.");
+        Expect.IsTrue(intactGood.Spawned, "The intact good duster was sold.");
+    }
+
+    [Test]
+    public static void AutoTradeSellsWhatEachSameTargetEntryWantsFromASharedTradeable()
+    {
+        using var scene = new TradeScene();
+        // Hit points this close together put both dusters in the same tradeable.
+        var worn = scene.StockColonyItem(Duster, QualityCategory.Normal, 0.58f);
+        var intact = scene.StockColonyItem(Duster, QualityCategory.Normal, 0.61f);
+        var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        ExpectTraderBuysDusters(scene, ship);
+        scene.WantToSell(Duster, 0).SellFilter = new TradeItemFilter(
+            QualityRange.All,
+            new FloatRange(0f, 0.59f)
+        );
+        scene.WantToSell(Duster, 0).SellFilter = new TradeItemFilter(
+            QualityRange.All,
+            new FloatRange(0.6f, 1f)
+        );
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.IsFalse(worn.Spawned, "The worn duster was not sold.");
+        Expect.IsFalse(intact.Spawned, "The intact duster was not sold.");
+    }
+
+    [Test]
+    public static void AnItemBothSameTargetEntriesAllowIsOnlySoldOnce()
+    {
+        using var scene = new TradeScene();
+        var poor = scene.StockColonyItem(Duster, QualityCategory.Poor);
+        var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        ExpectTraderBuysDusters(scene, ship);
+        scene.WantToSell(Duster, 0).SellFilter = NormalOrWorse;
+        _ = scene.WantToSell(Duster, 0);
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        var desired = scene.Job.ComputeDesiredTrade(ship, scene.Negotiator);
+        DriverFor(scene).DoTrade();
+
+        Expect.AreEqual(2, desired.Sum(d => d.SignedCount));
+        Expect.IsFalse(poor.Spawned, "The poor duster was not sold.");
+        Expect.AreEqual(1, HeldDusters(ship).Count);
+    }
+
+    [Test]
+    public static void MoveToFrontKeepsTheOrderWithinEachGroup()
     {
         var good = TradeScene.MakeItem(Duster, QualityCategory.Good);
         var poor = TradeScene.MakeItem(Duster, QualityCategory.Poor);
@@ -161,7 +228,7 @@ internal sealed class TradeItemFilterSceneTests
         var normal = TradeScene.MakeItem(Duster, QualityCategory.Normal);
         List<Thing> things = [good, poor, excellent, normal];
 
-        JobDriver_Trading.MoveAllowedToFront(things, NormalOrWorse);
+        JobDriver_Trading.MoveToFront(things, NormalOrWorse.Allows);
 
         Expect.IsTrue(things.SequenceEqual([poor, normal, good, excellent]));
     }

@@ -58,20 +58,12 @@ internal sealed class ManagerTabHelperTests
     private static string Targets(
         ThingDef[] things,
         ThingCategoryDef[] categories,
-        HashSet<ThingDef?>? usedThings = null,
-        HashSet<ThingCategoryDef?>? usedCategories = null,
         Func<ThingDef, bool>? isTradeGood = null
     ) =>
         string.Join(
             ",",
             ManagerTab_Trading
-                .ComputeAvailableTargets(
-                    things,
-                    categories,
-                    usedThings ?? [],
-                    usedCategories ?? [],
-                    isTradeGood
-                )
+                .ComputeAvailableTargets(things, categories, isTradeGood)
                 .Select(t => t.Thing?.defName ?? ("cat:" + t.Category!.defName))
         );
 
@@ -124,20 +116,6 @@ internal sealed class ManagerTabHelperTests
         var root = ThingCategoryDefOf.Root;
 
         Expect.AreEqual("item,cat:cat", Targets([item], [root, Category("cat", item)]));
-    }
-
-    [Test]
-    public static void UsedThingsAndCategoriesAreNotAvailable()
-    {
-        var used = Thing("used", Tradeability.All);
-        var free = Thing("free", Tradeability.All);
-        var usedCategory = Category("usedCat", free);
-        var freeCategory = Category("freeCat", free);
-
-        Expect.AreEqual(
-            "free,cat:freeCat",
-            Targets([used, free], [usedCategory, freeCategory], [used], [usedCategory])
-        );
     }
 
     [Test]
