@@ -68,6 +68,14 @@ public sealed class TradeEntry : IExposable
     /// </summary>
     public TradeItemFilter BuyFilter { get; set; } = TradeItemFilter.All;
 
+    /// <summary>Whether this entry covers its target's items with quality, without it, or both.</summary>
+    public PresenceFilter QualityPresence { get; set; }
+
+    /// <summary>
+    /// Whether this entry covers its target's items with hit points, without them, or both.
+    /// </summary>
+    public PresenceFilter HitPointsPresence { get; set; }
+
     /// <summary>Gets a label describing this entry's target, for use in the tab UI.</summary>
     public string Label => LabelFor(Thing, Category);
 
@@ -132,18 +140,32 @@ public sealed class TradeEntry : IExposable
             _buyUnderCount = _buyUnderCount,
             SellFilter = SellFilter,
             BuyFilter = BuyFilter,
+            QualityPresence = QualityPresence,
+            HitPointsPresence = HitPointsPresence,
         };
 
     /// <summary>Whether this entry and <paramref name="other"/> target the same thing or category.</summary>
     public bool SharesTargetWith(TradeEntry other) =>
         other != null && HasTarget && Thing == other.Thing && Category == other.Category;
 
+    private IEnumerable<ThingDef> TargetThingDefs =>
+        Thing != null ? [Thing] : Category?.DescendantThingDefs ?? [];
+
     /// <summary>
     /// Gets every concrete <see cref="ThingDef"/> this entry resolves to: itself for a
-    /// Thing-entry, or every descendant thing def for a Category-entry.
+    /// Thing-entry, or every descendant thing def for a Category-entry, limited to the items
+    /// <see cref="QualityPresence"/> and <see cref="HitPointsPresence"/> cover.
     /// </summary>
-    public IEnumerable<ThingDef> ResolvedThingDefs =>
-        Thing != null ? [Thing] : Category?.DescendantThingDefs ?? [];
+    public IEnumerable<ThingDef> ResolvedThingDefs
+    {
+        get
+        {
+            var allowed = AllowedTraits;
+            return allowed == AllTraits
+                ? TargetThingDefs
+                : TargetThingDefs.Where(d => (TraitsOf(d) & allowed) != 0);
+        }
+    }
 
     /// <inheritdoc/>
     public void ExposeData()
@@ -154,6 +176,12 @@ public sealed class TradeEntry : IExposable
         Scribe_Values.Look(ref _buyUnderCount, "buyUnderCount");
         SellFilter = LookFilter(SellFilter, "sell");
         BuyFilter = LookFilter(BuyFilter, "buy");
+        var qualityPresence = QualityPresence;
+        var hitPointsPresence = HitPointsPresence;
+        Scribe_Values.Look(ref qualityPresence, "qualityPresence", PresenceFilter.Any);
+        Scribe_Values.Look(ref hitPointsPresence, "hitPointsPresence", PresenceFilter.Any);
+        QualityPresence = qualityPresence;
+        HitPointsPresence = hitPointsPresence;
     }
 
     private static TradeItemFilter LookFilter(TradeItemFilter filter, string prefix)
@@ -182,6 +210,33 @@ public sealed class TradeEntry : IExposable
         QualityAndHitPoints = 8,
     }
 
+    internal const ItemTraits AllTraits =
+        ItemTraits.Neither
+        | ItemTraits.QualityOnly
+        | ItemTraits.HitPointsOnly
+        | ItemTraits.QualityAndHitPoints;
+
+    internal const ItemTraits WithQuality = ItemTraits.QualityOnly | ItemTraits.QualityAndHitPoints;
+    internal const ItemTraits WithHitPoints =
+        ItemTraits.HitPointsOnly | ItemTraits.QualityAndHitPoints;
+
+    /// <summary>
+    /// Gets the quality/hit points combinations of the items that <paramref name="quality"/> and
+    /// <paramref name="hitPoints"/> cover.
+    /// </summary>
+    internal static ItemTraits AllowedTraitsFor(PresenceFilter quality, PresenceFilter hitPoints) =>
+        AllowedTraitsFor(quality, WithQuality) & AllowedTraitsFor(hitPoints, WithHitPoints);
+
+    private static ItemTraits AllowedTraitsFor(PresenceFilter presence, ItemTraits with) =>
+        presence switch
+        {
+            PresenceFilter.OnlyWith => with,
+            PresenceFilter.OnlyWithout => AllTraits & ~with,
+            PresenceFilter.Any or _ => AllTraits,
+        };
+
+    internal ItemTraits AllowedTraits => AllowedTraitsFor(QualityPresence, HitPointsPresence);
+
     private static readonly Dictionary<Def, ItemTraits> TraitsCache = [];
 
     /// <summary>Gets the quality/hit points combination of <paramref name="def"/>'s items.</summary>
@@ -201,10 +256,10 @@ public sealed class TradeEntry : IExposable
         defs.Aggregate(ItemTraits.None, (traits, def) => traits | TraitsOf(def));
 
     /// <summary>
-    /// Gets every quality/hit points combination among the items this entry targets, cached per
-    /// target since defs don't change once loaded.
+    /// Gets every quality/hit points combination among the items this entry's target holds,
+    /// cached per target since defs don't change once loaded.
     /// </summary>
-    internal ItemTraits Traits
+    internal ItemTraits TargetTraits
     {
         get
         {
@@ -215,20 +270,73 @@ public sealed class TradeEntry : IExposable
             }
             if (!TraitsCache.TryGetValue(key, out var traits))
             {
-                traits = TraitsOf(ResolvedThingDefs);
+                traits = TraitsOf(TargetThingDefs);
                 TraitsCache[key] = traits;
             }
             return traits;
         }
     }
 
-    /// <summary>Whether any item this entry targets has a quality.</summary>
-    public bool SupportsQuality =>
-        (Traits & (ItemTraits.QualityOnly | ItemTraits.QualityAndHitPoints)) != 0;
+    /// <summary>Gets every quality/hit points combination among the items this entry covers.</summary>
+    internal ItemTraits Traits => TargetTraits & AllowedTraits;
 
-    /// <summary>Whether any item this entry targets has hit points.</summary>
-    public bool SupportsHitPoints =>
-        (Traits & (ItemTraits.HitPointsOnly | ItemTraits.QualityAndHitPoints)) != 0;
+    /// <summary>Whether any item this entry covers has a quality.</summary>
+    public bool SupportsQuality => (Traits & WithQuality) != 0;
+
+    /// <summary>Whether any item this entry covers has hit points.</summary>
+    public bool SupportsHitPoints => (Traits & WithHitPoints) != 0;
+
+    /// <summary>
+    /// Whether this entry's target holds items both with and without a quality, or
+    /// <see cref="QualityPresence"/> is already set, so the tab offers to choose between them.
+    /// </summary>
+    public bool CanChooseQualityPresence =>
+        QualityPresence != PresenceFilter.Any || HoldsItemsWithAndWithout(WithQuality);
+
+    /// <summary>
+    /// Whether this entry's target holds items both with and without hit points, or
+    /// <see cref="HitPointsPresence"/> is already set, so the tab offers to choose between them.
+    /// </summary>
+    public bool CanChooseHitPointsPresence =>
+        HitPointsPresence != PresenceFilter.Any || HoldsItemsWithAndWithout(WithHitPoints);
+
+    private bool HoldsItemsWithAndWithout(ItemTraits with) =>
+        (TargetTraits & with) != 0 && (TargetTraits & AllTraits & ~with) != 0;
+
+    /// <summary>
+    /// Gets the quality/hit points combinations among <paramref name="traits"/> whose items could
+    /// pass both <paramref name="first"/> and <paramref name="second"/>.
+    /// </summary>
+    internal static ItemTraits OverlappingTraits(
+        ItemTraits traits,
+        TradeItemFilter first,
+        TradeItemFilter second
+    )
+    {
+        var overlapping = traits & ItemTraits.Neither;
+        if (
+            (traits & ItemTraits.QualityOnly) != 0
+            && first.Overlaps(second, hasQuality: true, useHitPoints: false)
+        )
+        {
+            overlapping |= ItemTraits.QualityOnly;
+        }
+        if (
+            (traits & ItemTraits.HitPointsOnly) != 0
+            && first.Overlaps(second, hasQuality: false, useHitPoints: true)
+        )
+        {
+            overlapping |= ItemTraits.HitPointsOnly;
+        }
+        if (
+            (traits & ItemTraits.QualityAndHitPoints) != 0
+            && first.Overlaps(second, hasQuality: true, useHitPoints: true)
+        )
+        {
+            overlapping |= ItemTraits.QualityAndHitPoints;
+        }
+        return overlapping;
+    }
 
     /// <summary>
     /// Whether an item with any of <paramref name="traits"/>' quality/hit points combinations
@@ -238,20 +346,7 @@ public sealed class TradeEntry : IExposable
         ItemTraits traits,
         TradeItemFilter sellFilter,
         TradeItemFilter buyFilter
-    ) =>
-        ((traits & ItemTraits.Neither) != 0)
-        || (
-            (traits & ItemTraits.QualityOnly) != 0
-            && sellFilter.Overlaps(buyFilter, hasQuality: true, useHitPoints: false)
-        )
-        || (
-            (traits & ItemTraits.HitPointsOnly) != 0
-            && sellFilter.Overlaps(buyFilter, hasQuality: false, useHitPoints: true)
-        )
-        || (
-            (traits & ItemTraits.QualityAndHitPoints) != 0
-            && sellFilter.Overlaps(buyFilter, hasQuality: true, useHitPoints: true)
-        );
+    ) => OverlappingTraits(traits, sellFilter, buyFilter) != ItemTraits.None;
 
     /// <summary>
     /// Whether this entry's thresholds are a valid combination: sell-over may only be lower than
@@ -272,11 +367,11 @@ public sealed class TradeEntry : IExposable
         && (
             (
                 !IsValidThreshold(SellOverCount, other.BuyUnderCount)
-                && FiltersOverlap(Traits, SellFilter, other.BuyFilter)
+                && FiltersOverlap(Traits & other.Traits, SellFilter, other.BuyFilter)
             )
             || (
                 !IsValidThreshold(other.SellOverCount, BuyUnderCount)
-                && FiltersOverlap(Traits, other.SellFilter, BuyFilter)
+                && FiltersOverlap(Traits & other.Traits, other.SellFilter, BuyFilter)
             )
         );
 
@@ -319,7 +414,10 @@ public sealed class TradeEntry : IExposable
         {
             foreach (var categoryEntry in categoryEntries)
             {
-                if (categoryEntry.Category!.DescendantThingDefs.Contains(thingEntry.Thing!))
+                if (
+                    thingEntry.ResolvedThingDefs.Any()
+                    && categoryEntry.ResolvedThingDefs.Contains(thingEntry.Thing!)
+                )
                 {
                     yield return (thingEntry, categoryEntry);
                 }
@@ -328,13 +426,40 @@ public sealed class TradeEntry : IExposable
     }
 
     /// <summary>
+    /// Gets the quality/hit points combinations whose items could pass both this entry's and
+    /// <paramref name="other"/>'s sell filters, or both their buy filters, when both entries
+    /// target the same thing or category.
+    /// </summary>
+    internal ItemTraits SameTargetOverlapWith(TradeEntry other)
+    {
+        if (other == this || !SharesTargetWith(other))
+        {
+            return ItemTraits.None;
+        }
+        var shared = Traits & other.Traits;
+        var overlapping = ItemTraits.None;
+        if (SellOverCount != null && other.SellOverCount != null)
+        {
+            overlapping |= OverlappingTraits(shared, SellFilter, other.SellFilter);
+        }
+        if (BuyUnderCount != null && other.BuyUnderCount != null)
+        {
+            overlapping |= OverlappingTraits(shared, BuyFilter, other.BuyFilter);
+        }
+        return overlapping;
+    }
+
+    /// <summary>
     /// Finds every pair of entries in <paramref name="entries"/> with the same target where an
     /// item could pass both entries' sell filters or both entries' buy filters, and so count
-    /// toward both - a non-fatal configuration overlap the tab UI surfaces as a warning.
+    /// toward both, with the quality/hit points combinations of those items - a non-fatal
+    /// configuration overlap the tab UI surfaces as a note.
     /// </summary>
-    internal static IEnumerable<(TradeEntry First, TradeEntry Second)> FindSameTargetOverlaps(
-        IReadOnlyList<TradeEntry> entries
-    )
+    internal static IEnumerable<(
+        TradeEntry First,
+        TradeEntry Second,
+        ItemTraits Traits
+    )> FindSameTargetOverlaps(IReadOnlyList<TradeEntry> entries)
     {
         if (entries == null)
         {
@@ -347,27 +472,21 @@ public sealed class TradeEntry : IExposable
             for (var j = i + 1; j < entries.Count; j++)
             {
                 var second = entries[j];
-                if (!first.SharesTargetWith(second))
+                var traits = first.SameTargetOverlapWith(second);
+                if (traits != ItemTraits.None)
                 {
-                    continue;
-                }
-                var traits = first.Traits;
-                if (
-                    (
-                        first.SellOverCount != null
-                        && second.SellOverCount != null
-                        && FiltersOverlap(traits, first.SellFilter, second.SellFilter)
-                    )
-                    || (
-                        first.BuyUnderCount != null
-                        && second.BuyUnderCount != null
-                        && FiltersOverlap(traits, first.BuyFilter, second.BuyFilter)
-                    )
-                )
-                {
-                    yield return (first, second);
+                    yield return (first, second, traits);
                 }
             }
         }
     }
+
+    /// <summary>
+    /// Gets the items this entry covers whose quality/hit points combination is one of
+    /// <paramref name="traits"/>, ordered by label.
+    /// </summary>
+    internal IEnumerable<ThingDef> ResolvedThingDefsWith(ItemTraits traits) =>
+        ResolvedThingDefs
+            .Where(d => (TraitsOf(d) & traits) != 0)
+            .OrderBy(d => d.label, StringComparer.CurrentCultureIgnoreCase);
 }

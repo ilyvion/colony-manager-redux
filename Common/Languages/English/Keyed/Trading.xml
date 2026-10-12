@@ -21,7 +21,20 @@
     <ColonyManagerRedux.Trading.BuyFilter.Tip>Only items within these quality and hit points ranges count toward the buy under amount, and only they are bought.</ColonyManagerRedux.Trading.BuyFilter.Tip>
     <ColonyManagerRedux.Trading.OverlapWarning>Warning: {0} is also covered by a category entry.</ColonyManagerRedux.Trading.OverlapWarning>
     <ColonyManagerRedux.Trading.CategoryOverlapWarning>Warning: An item in {0} is already managed individually by an item entry.</ColonyManagerRedux.Trading.CategoryOverlapWarning>
-    <ColonyManagerRedux.Trading.SameTargetOverlapWarning>Warning: Another {0} entry's quality and hit points ranges share items with this one's, so those items count toward both entries.</ColonyManagerRedux.Trading.SameTargetOverlapWarning>
+    <ColonyManagerRedux.Trading.SameTargetOverlapNote>Note: Some items in {0} fit the ranges of both this entry and another {0} entry, so they count toward both.</ColonyManagerRedux.Trading.SameTargetOverlapNote>
+    <ColonyManagerRedux.Trading.SameTargetOverlapNote.NoQuality>Note: Some items in {0} have no quality, so they fit the ranges of both this entry and another {0} entry, and count toward both.</ColonyManagerRedux.Trading.SameTargetOverlapNote.NoQuality>
+    <ColonyManagerRedux.Trading.SameTargetOverlapNote.NoHitPoints>Note: Some items in {0} have no hit points, so they fit the ranges of both this entry and another {0} entry, and count toward both.</ColonyManagerRedux.Trading.SameTargetOverlapNote.NoHitPoints>
+    <ColonyManagerRedux.Trading.SameTargetOverlapNote.NoQualityOrHitPoints>Note: Some items in {0} have neither quality nor hit points, so they fit the ranges of both this entry and another {0} entry, and count toward both.</ColonyManagerRedux.Trading.SameTargetOverlapNote.NoQualityOrHitPoints>
+    <ColonyManagerRedux.Trading.SameTargetOverlapNote.Tip>Items that count toward both entries:</ColonyManagerRedux.Trading.SameTargetOverlapNote.Tip>
+    <ColonyManagerRedux.Trading.SameTargetOverlapNote.TipMore>...and {0} more.</ColonyManagerRedux.Trading.SameTargetOverlapNote.TipMore>
+    <ColonyManagerRedux.Trading.Presence.Quality.Any>With or without quality</ColonyManagerRedux.Trading.Presence.Quality.Any>
+    <ColonyManagerRedux.Trading.Presence.Quality.OnlyWith>Only items with quality</ColonyManagerRedux.Trading.Presence.Quality.OnlyWith>
+    <ColonyManagerRedux.Trading.Presence.Quality.OnlyWithout>Only items without quality</ColonyManagerRedux.Trading.Presence.Quality.OnlyWithout>
+    <ColonyManagerRedux.Trading.Presence.Quality.Tip>Whether this entry covers the items in its category that have a quality, the ones that don't (such as packs and lances), or both.</ColonyManagerRedux.Trading.Presence.Quality.Tip>
+    <ColonyManagerRedux.Trading.Presence.HitPoints.Any>With or without hit points</ColonyManagerRedux.Trading.Presence.HitPoints.Any>
+    <ColonyManagerRedux.Trading.Presence.HitPoints.OnlyWith>Only items with hit points</ColonyManagerRedux.Trading.Presence.HitPoints.OnlyWith>
+    <ColonyManagerRedux.Trading.Presence.HitPoints.OnlyWithout>Only items without hit points</ColonyManagerRedux.Trading.Presence.HitPoints.OnlyWithout>
+    <ColonyManagerRedux.Trading.Presence.HitPoints.Tip>Whether this entry covers the items in its category that have hit points, the ones that don't, or both.</ColonyManagerRedux.Trading.Presence.HitPoints.Tip>
     <ColonyManagerRedux.Trading.DuplicateEntry>Add another entry for the same target, with the same settings. Give each entry its own quality and hit points ranges to treat those items differently, e.g. to sell low quality items regardless of hit points, and better ones only when worn.</ColonyManagerRedux.Trading.DuplicateEntry>
     <ColonyManagerRedux.Trading.SubLabel.TradePending>trader present, trade pending</ColonyManagerRedux.Trading.SubLabel.TradePending>
     <ColonyManagerRedux.Trading.SubLabel.Idle>{0} entries</ColonyManagerRedux.Trading.SubLabel.Idle>
