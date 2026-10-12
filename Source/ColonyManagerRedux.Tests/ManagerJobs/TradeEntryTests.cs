@@ -52,7 +52,10 @@ internal sealed class TradeEntryTests
         var category = MakeCategory("CMR_TestOverlapCategory1", otherThing);
 
         var overlaps = TradeEntry
-            .FindOverlaps([new TradeEntry(thing), new TradeEntry(category)])
+            .FindOverlaps([
+                new TradeEntry(thing, TradeDirection.Sell),
+                new TradeEntry(category, TradeDirection.Sell),
+            ])
             .ToList();
 
         Expect.IsEmpty(overlaps);
@@ -64,8 +67,8 @@ internal sealed class TradeEntryTests
         var thing = new ThingDef { defName = "CMR_TestOverlapC" };
         var category = MakeCategory("CMR_TestOverlapCategory2", thing);
 
-        var thingEntry = new TradeEntry(thing);
-        var categoryEntry = new TradeEntry(category);
+        var thingEntry = new TradeEntry(thing, TradeDirection.Sell);
+        var categoryEntry = new TradeEntry(category, TradeDirection.Sell);
 
         var overlaps = TradeEntry.FindOverlaps([thingEntry, categoryEntry]).ToList();
 
@@ -89,7 +92,26 @@ internal sealed class TradeEntryTests
         };
 
         var overlaps = TradeEntry
-            .FindOverlaps([new TradeEntry(thing), new TradeEntry(parentCategory)])
+            .FindOverlaps([
+                new TradeEntry(thing, TradeDirection.Sell),
+                new TradeEntry(parentCategory, TradeDirection.Sell),
+            ])
+            .ToList();
+
+        Expect.AreEqual(1, overlaps.Count);
+    }
+
+    [Test]
+    public static void OverlapDetectedBetweenASellEntryAndABuyEntry()
+    {
+        var thing = new ThingDef { defName = "CMR_TestOverlapG" };
+        var category = MakeCategory("CMR_TestOverlapCategory3", thing);
+
+        var overlaps = TradeEntry
+            .FindOverlaps([
+                new TradeEntry(thing, TradeDirection.Sell),
+                new TradeEntry(category, TradeDirection.Buy),
+            ])
             .ToList();
 
         Expect.AreEqual(1, overlaps.Count);
@@ -102,7 +124,10 @@ internal sealed class TradeEntryTests
         var thingB = new ThingDef { defName = "CMR_TestOverlapF" };
 
         var overlaps = TradeEntry
-            .FindOverlaps([new TradeEntry(thingA), new TradeEntry(thingB)])
+            .FindOverlaps([
+                new TradeEntry(thingA, TradeDirection.Sell),
+                new TradeEntry(thingB, TradeDirection.Buy),
+            ])
             .ToList();
 
         Expect.IsEmpty(overlaps);

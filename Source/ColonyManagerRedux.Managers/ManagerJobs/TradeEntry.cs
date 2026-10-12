@@ -4,17 +4,17 @@
 namespace ColonyManagerRedux.Managers;
 
 /// <summary>
-/// A single row in a <see cref="ManagerJob_Trading"/>'s entry list: targets either a specific
-/// <see cref="ThingDef"/> or a whole <see cref="ThingCategoryDef"/> (never both), with an
-/// optional sell-over and/or buy-under threshold.
+/// A single row in one of a <see cref="ManagerJob_Trading"/>'s sell or buy entry lists: targets
+/// either a specific <see cref="ThingDef"/> or a whole <see cref="ThingCategoryDef"/> (never
+/// both), with the count to sell down to or buy up to.
 /// </summary>
 [HotSwappable]
 public sealed class TradeEntry : IExposable
 {
     private ThingDef? _thing;
     private ThingCategoryDef? _category;
-    private int? _sellOverCount;
-    private int? _buyUnderCount;
+    private TradeDirection _direction;
+    private int _count;
 
     /// <summary>
     /// The specific <see cref="ThingDef"/> this entry targets, or <see langword="null"/> if it
@@ -36,37 +36,29 @@ public sealed class TradeEntry : IExposable
         set => _category = value;
     }
 
-    /// <summary>
-    /// "Sell the surplus down to this count" - once colony stock exceeds this, the surplus is
-    /// offered for sale. <see langword="null"/> means this entry never sells.
-    /// </summary>
-    public int? SellOverCount
+    /// <summary>Whether this entry sells or buys its items.</summary>
+    public TradeDirection Direction
     {
-        get => _sellOverCount;
-        set => _sellOverCount = value;
+        get => _direction;
+        set => _direction = value;
     }
 
     /// <summary>
-    /// "Buy so the stock goes up to this count" - once colony stock drops below this, the
-    /// shortfall is bought. <see langword="null"/> means this entry never buys.
+    /// For a sell entry, "sell the surplus down to this count" - once colony stock exceeds this,
+    /// the surplus is offered for sale. For a buy entry, "buy so the stock goes up to this count"
+    /// - once colony stock drops below this, the shortfall is bought.
     /// </summary>
-    public int? BuyUnderCount
+    public int Count
     {
-        get => _buyUnderCount;
-        set => _buyUnderCount = value;
+        get => _count;
+        set => _count = value;
     }
 
     /// <summary>
-    /// The quality/hit points ranges of the items that count toward <see cref="SellOverCount"/>
-    /// and get sold.
+    /// The quality/hit points ranges of the items that count toward <see cref="Count"/> and get
+    /// traded.
     /// </summary>
-    public TradeItemFilter SellFilter { get; set; } = TradeItemFilter.All;
-
-    /// <summary>
-    /// The quality/hit points ranges of the items that count toward <see cref="BuyUnderCount"/>
-    /// and get bought.
-    /// </summary>
-    public TradeItemFilter BuyFilter { get; set; } = TradeItemFilter.All;
+    public TradeItemFilter Filter { get; set; } = TradeItemFilter.All;
 
     /// <summary>Whether this entry covers its target's items with quality, without it, or both.</summary>
     public PresenceFilter QualityPresence { get; set; }
@@ -119,27 +111,28 @@ public sealed class TradeEntry : IExposable
     public TradeEntry() { }
 
     /// <summary>Creates an entry targeting a specific <see cref="ThingDef"/>.</summary>
-    public TradeEntry(ThingDef thing)
+    public TradeEntry(ThingDef thing, TradeDirection direction)
     {
         _thing = thing;
+        _direction = direction;
     }
 
     /// <summary>Creates an entry targeting a whole <see cref="ThingCategoryDef"/>.</summary>
-    public TradeEntry(ThingCategoryDef category)
+    public TradeEntry(ThingCategoryDef category, TradeDirection direction)
     {
         _category = category;
+        _direction = direction;
     }
 
-    /// <summary>Creates an entry with the same target, thresholds and filters as this one.</summary>
+    /// <summary>Creates an entry with the same target, direction, count and filters as this one.</summary>
     public TradeEntry Copy() =>
         new()
         {
             _thing = _thing,
             _category = _category,
-            _sellOverCount = _sellOverCount,
-            _buyUnderCount = _buyUnderCount,
-            SellFilter = SellFilter,
-            BuyFilter = BuyFilter,
+            _direction = _direction,
+            _count = _count,
+            Filter = Filter,
             QualityPresence = QualityPresence,
             HitPointsPresence = HitPointsPresence,
         };
@@ -172,29 +165,19 @@ public sealed class TradeEntry : IExposable
     {
         Scribe_Defs.Look(ref _thing, "thing");
         Scribe_Defs.Look(ref _category, "category");
-        Scribe_Values.Look(ref _sellOverCount, "sellOverCount");
-        Scribe_Values.Look(ref _buyUnderCount, "buyUnderCount");
-        SellFilter = LookFilter(SellFilter, "sell");
-        BuyFilter = LookFilter(BuyFilter, "buy");
+        Scribe_Values.Look(ref _direction, "direction");
+        Scribe_Values.Look(ref _count, "count");
+        var qualities = Filter.Qualities;
+        var hitPointsPercents = Filter.HitPointsPercents;
+        Scribe_Values.Look(ref qualities, "qualities", QualityRange.All);
+        Scribe_Values.Look(ref hitPointsPercents, "hitPointsPercents", FloatRange.ZeroToOne);
+        Filter = new(qualities, hitPointsPercents);
         var qualityPresence = QualityPresence;
         var hitPointsPresence = HitPointsPresence;
         Scribe_Values.Look(ref qualityPresence, "qualityPresence", PresenceFilter.Any);
         Scribe_Values.Look(ref hitPointsPresence, "hitPointsPresence", PresenceFilter.Any);
         QualityPresence = qualityPresence;
         HitPointsPresence = hitPointsPresence;
-    }
-
-    private static TradeItemFilter LookFilter(TradeItemFilter filter, string prefix)
-    {
-        var qualities = filter.Qualities;
-        var hitPointsPercents = filter.HitPointsPercents;
-        Scribe_Values.Look(ref qualities, prefix + "Qualities", QualityRange.All);
-        Scribe_Values.Look(
-            ref hitPointsPercents,
-            prefix + "HitPointsPercents",
-            FloatRange.ZeroToOne
-        );
-        return new(qualities, hitPointsPercents);
     }
 
     /// <summary>
@@ -349,38 +332,27 @@ public sealed class TradeEntry : IExposable
     ) => OverlappingTraits(traits, sellFilter, buyFilter) != ItemTraits.None;
 
     /// <summary>
-    /// Whether this entry's thresholds are a valid combination: sell-over may only be lower than
-    /// buy-under when no item can pass both the sell and the buy filter.
+    /// Whether <paramref name="other"/>, an entry trading the other way for the same target,
+    /// wants to buy back items this entry sells, or the other way around: the sell entry's count
+    /// is lower than the buy entry's and some item can pass both of their filters.
     /// </summary>
-    public bool HasValidThresholds =>
-        IsValidThreshold(SellOverCount, BuyUnderCount)
-        || !FiltersOverlap(Traits, SellFilter, BuyFilter);
+    internal bool ConflictsWith(TradeEntry other)
+    {
+        if (other == this || other.Direction == Direction || !SharesTargetWith(other))
+        {
+            return false;
+        }
+        var (sell, buy) = Direction == TradeDirection.Sell ? (this, other) : (other, this);
+        return !IsValidThreshold(sell.Count, buy.Count)
+            && FiltersOverlap(Traits & other.Traits, sell.Filter, buy.Filter);
+    }
 
     /// <summary>
-    /// Whether <paramref name="other"/>, an entry with the same target, wants to buy back items
-    /// this entry sells, or the other way around: one's sell-over is lower than the other's
-    /// buy-under and some item can pass both of those filters.
+    /// Gets the entries in <paramref name="entries"/> that conflict with this one (see
+    /// <see cref="ConflictsWith"/>).
     /// </summary>
-    internal bool ThresholdsConflictWith(TradeEntry other) =>
-        other != this
-        && SharesTargetWith(other)
-        && (
-            (
-                !IsValidThreshold(SellOverCount, other.BuyUnderCount)
-                && FiltersOverlap(Traits & other.Traits, SellFilter, other.BuyFilter)
-            )
-            || (
-                !IsValidThreshold(other.SellOverCount, BuyUnderCount)
-                && FiltersOverlap(Traits & other.Traits, other.SellFilter, BuyFilter)
-            )
-        );
-
-    /// <summary>
-    /// Whether this entry's thresholds are valid on their own and against every other entry in
-    /// <paramref name="entries"/> with the same target.
-    /// </summary>
-    public bool HasValidThresholdsAmong(IEnumerable<TradeEntry> entries) =>
-        HasValidThresholds && !entries.Any(ThresholdsConflictWith);
+    public IEnumerable<TradeEntry> ConflictingEntriesAmong(IEnumerable<TradeEntry> entries) =>
+        entries.Where(ConflictsWith);
 
     /// <summary>
     /// Determines whether <paramref name="sellOverCount"/>/<paramref name="buyUnderCount"/> is a
@@ -427,33 +399,19 @@ public sealed class TradeEntry : IExposable
 
     /// <summary>
     /// Gets the quality/hit points combinations whose items could pass both this entry's and
-    /// <paramref name="other"/>'s sell filters, or both their buy filters, when both entries
-    /// target the same thing or category.
+    /// <paramref name="other"/>'s filters, when both entries trade the same way for the same
+    /// thing or category.
     /// </summary>
-    internal ItemTraits SameTargetOverlapWith(TradeEntry other)
-    {
-        if (other == this || !SharesTargetWith(other))
-        {
-            return ItemTraits.None;
-        }
-        var shared = Traits & other.Traits;
-        var overlapping = ItemTraits.None;
-        if (SellOverCount != null && other.SellOverCount != null)
-        {
-            overlapping |= OverlappingTraits(shared, SellFilter, other.SellFilter);
-        }
-        if (BuyUnderCount != null && other.BuyUnderCount != null)
-        {
-            overlapping |= OverlappingTraits(shared, BuyFilter, other.BuyFilter);
-        }
-        return overlapping;
-    }
+    internal ItemTraits SameTargetOverlapWith(TradeEntry other) =>
+        other == this || other.Direction != Direction || !SharesTargetWith(other)
+            ? ItemTraits.None
+            : OverlappingTraits(Traits & other.Traits, Filter, other.Filter);
 
     /// <summary>
-    /// Finds every pair of entries in <paramref name="entries"/> with the same target where an
-    /// item could pass both entries' sell filters or both entries' buy filters, and so count
-    /// toward both, with the quality/hit points combinations of those items - a non-fatal
-    /// configuration overlap the tab UI surfaces as a note.
+    /// Finds every pair of entries in <paramref name="entries"/> that trade the same way for the
+    /// same target where an item could pass both entries' filters, and so count toward both,
+    /// with the quality/hit points combinations of those items - a non-fatal configuration
+    /// overlap the tab UI surfaces as a note.
     /// </summary>
     internal static IEnumerable<(
         TradeEntry First,

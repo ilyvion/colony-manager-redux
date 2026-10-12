@@ -189,19 +189,19 @@ internal sealed class TradeScene : IDisposable
         return pawn;
     }
 
-    /// <summary>Adds a buy-under entry, so the job wants to buy <paramref name="def"/> up to <paramref name="target"/>.</summary>
+    /// <summary>Adds a buy entry, so the job wants to buy <paramref name="def"/> up to <paramref name="target"/>.</summary>
     public TradeEntry WantToBuy(ThingDef def, int target)
     {
-        var entry = new TradeEntry(def) { BuyUnderCount = target };
-        Job.Entries.Add(entry);
+        var entry = new TradeEntry(def, TradeDirection.Buy) { Count = target };
+        Job.BuyEntries.Add(entry);
         return entry;
     }
 
-    /// <summary>Adds a sell-over entry, so the job wants to sell <paramref name="def"/> above <paramref name="keep"/>.</summary>
+    /// <summary>Adds a sell entry, so the job wants to sell <paramref name="def"/> above <paramref name="keep"/>.</summary>
     public TradeEntry WantToSell(ThingDef def, int keep)
     {
-        var entry = new TradeEntry(def) { SellOverCount = keep };
-        Job.Entries.Add(entry);
+        var entry = new TradeEntry(def, TradeDirection.Sell) { Count = keep };
+        Job.SellEntries.Add(entry);
         return entry;
     }
 

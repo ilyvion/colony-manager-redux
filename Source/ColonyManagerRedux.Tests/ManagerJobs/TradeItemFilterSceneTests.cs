@@ -68,7 +68,7 @@ internal sealed class TradeItemFilterSceneTests
         var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
         ExpectTraderBuysDusters(scene, ship);
         var entry = scene.WantToSell(Duster, 0);
-        entry.SellFilter = NormalOrWorse;
+        entry.Filter = NormalOrWorse;
 
         var desired = scene.Job.ComputeDesiredTrade(ship, scene.Negotiator);
         scene.Job.Mode = TradeMode.AutoTrade;
@@ -96,7 +96,7 @@ internal sealed class TradeItemFilterSceneTests
         var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
         ExpectTraderBuysDusters(scene, ship);
         var entry = scene.WantToSell(Duster, 0);
-        entry.SellFilter = new TradeItemFilter(QualityRange.All, new FloatRange(0f, 0.6f));
+        entry.Filter = new TradeItemFilter(QualityRange.All, new FloatRange(0f, 0.6f));
         scene.Job.Mode = TradeMode.AutoTrade;
 
         DriverFor(scene).DoTrade();
@@ -118,7 +118,7 @@ internal sealed class TradeItemFilterSceneTests
             TradeScene.MakeItem(Duster, QualityCategory.Poor)
         );
         var entry = scene.WantToBuy(Duster, 1);
-        entry.BuyFilter = GoodOrBetter;
+        entry.Filter = GoodOrBetter;
         scene.Job.Mode = TradeMode.AutoTrade;
 
         DriverFor(scene).DoTrade();
@@ -132,7 +132,7 @@ internal sealed class TradeItemFilterSceneTests
     }
 
     [Test]
-    public static void AnEntryCanSellAndBuyAtOnceWhenItsRangesDoNotOverlap()
+    public static void SellAndBuyEntriesForTheSameTargetTradeAtOnceWhenTheirRangesDoNotOverlap()
     {
         using var scene = new TradeScene();
         _ = scene.StockColony(ThingDefOf.Silver, 5000);
@@ -140,10 +140,8 @@ internal sealed class TradeItemFilterSceneTests
         _ = scene.StockColonyItem(Duster, QualityCategory.Poor);
         var ship = scene.AddTradeShip(TradeScene.MakeItem(Duster, QualityCategory.Good));
         ExpectTraderBuysDusters(scene, ship);
-        var entry = scene.WantToSell(Duster, 0);
-        entry.SellFilter = NormalOrWorse;
-        entry.BuyUnderCount = 1;
-        entry.BuyFilter = GoodOrBetter;
+        scene.WantToSell(Duster, 0).Filter = NormalOrWorse;
+        scene.WantToBuy(Duster, 1).Filter = GoodOrBetter;
 
         var desired = scene.Job.ComputeDesiredTrade(ship, scene.Negotiator);
 
@@ -161,8 +159,8 @@ internal sealed class TradeItemFilterSceneTests
         var intactGood = scene.StockColonyItem(Duster, QualityCategory.Good, 0.9f);
         var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
         ExpectTraderBuysDusters(scene, ship);
-        scene.WantToSell(Duster, 0).SellFilter = NormalOrWorse;
-        scene.WantToSell(Duster, 0).SellFilter = GoodOrBetter with
+        scene.WantToSell(Duster, 0).Filter = NormalOrWorse;
+        scene.WantToSell(Duster, 0).Filter = GoodOrBetter with
         {
             HitPointsPercents = new FloatRange(0f, 0.5f),
         };
@@ -184,11 +182,11 @@ internal sealed class TradeItemFilterSceneTests
         var intact = scene.StockColonyItem(Duster, QualityCategory.Normal, 0.61f);
         var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
         ExpectTraderBuysDusters(scene, ship);
-        scene.WantToSell(Duster, 0).SellFilter = new TradeItemFilter(
+        scene.WantToSell(Duster, 0).Filter = new TradeItemFilter(
             QualityRange.All,
             new FloatRange(0f, 0.59f)
         );
-        scene.WantToSell(Duster, 0).SellFilter = new TradeItemFilter(
+        scene.WantToSell(Duster, 0).Filter = new TradeItemFilter(
             QualityRange.All,
             new FloatRange(0.6f, 1f)
         );
@@ -207,7 +205,7 @@ internal sealed class TradeItemFilterSceneTests
         var poor = scene.StockColonyItem(Duster, QualityCategory.Poor);
         var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
         ExpectTraderBuysDusters(scene, ship);
-        scene.WantToSell(Duster, 0).SellFilter = NormalOrWorse;
+        scene.WantToSell(Duster, 0).Filter = NormalOrWorse;
         _ = scene.WantToSell(Duster, 0);
         scene.Job.Mode = TradeMode.AutoTrade;
 

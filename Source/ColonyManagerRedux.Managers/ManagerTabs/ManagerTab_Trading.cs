@@ -53,7 +53,9 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         var tradingJob = (ManagerJob_Trading)job;
         return tradingJob.HasAnyCurrentTradeOpportunity()
             ? "ColonyManagerRedux.Trading.SubLabel.TradePending".Translate()
-            : "ColonyManagerRedux.Trading.SubLabel.Idle".Translate(tradingJob.Entries.Count);
+            : "ColonyManagerRedux.Trading.SubLabel.Idle".Translate(
+                tradingJob.SellEntries.Count + tradingJob.BuyEntries.Count
+            );
     }
 
     internal readonly record struct AvailableTarget(ThingDef? Thing, ThingCategoryDef? Category)
@@ -65,7 +67,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
     private readonly List<AvailableTarget> _availableTargets = [];
     private List<AvailableTarget> _visibleTargets = [];
     private readonly ScrollViewStatus _availableScrollViewStatus = new();
-    private readonly ScrollViewStatus _currentScrollViewStatus = new();
+    private readonly ScrollViewStatus _sellScrollViewStatus = new();
+    private readonly ScrollViewStatus _buyScrollViewStatus = new();
 
     protected override void Refresh()
     {
@@ -121,15 +124,6 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
                 .Select(c => new AvailableTarget(null, c)),
         ];
 
-    /// <summary>
-    /// The value a threshold takes when its checkbox is toggled: none when disabled; a sell
-    /// threshold starts at the buy threshold (or 0), and a buy threshold starts at 0.
-    /// </summary>
-    internal static int? NextThreshold(bool isSell, bool enabled, int? buyUnder) =>
-        !enabled ? null
-        : isSell ? Math.Max(0, buyUnder ?? 0)
-        : 0;
-
     private void UpdateVisibleTargets() =>
         _visibleTargets = _quickSearchWidget.filter.Active
             ? [.. _availableTargets.Where(t => _quickSearchWidget.filter.Matches(t.Label))]
@@ -139,8 +133,12 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
     private List<TabRecord> TabList =>
         field ??= [
             new TabRecord(new AvailableTab(this), () => ref _currentTab!),
-            new TabRecord(new CurrentTab(this), () => ref _currentTab!),
+            new TabRecord(new EntriesTab(this, TradeDirection.Sell), () => ref _currentTab!),
+            new TabRecord(new EntriesTab(this, TradeDirection.Buy), () => ref _currentTab!),
         ];
+
+    private Tab EntriesTabFor(TradeDirection direction) =>
+        TabList[direction == TradeDirection.Sell ? 1 : 2].Tab;
 
     private sealed class AvailableTab(ManagerTab_Trading tab) : Tab
     {
@@ -149,17 +147,17 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         public override void DoTabContents(Rect inRect) => tab.DrawAvailableList(inRect);
     }
 
-    private sealed class CurrentTab(ManagerTab_Trading tab) : Tab
+    private sealed class EntriesTab(ManagerTab_Trading tab, TradeDirection direction) : Tab
     {
-        public override string Title => "ColonyManagerRedux.Thresholds.Current".Translate();
+        public override string Title => $"ColonyManagerRedux.Trading.{direction}".Translate();
 
-        public override void DoTabContents(Rect inRect) => tab.DrawCurrentList(inRect);
+        public override void DoTabContents(Rect inRect) => tab.DrawEntryList(inRect, direction);
     }
 
     private void DrawEntriesPanel(Rect rect)
     {
         rect.yMin += 31f;
-        _currentTab ??= TabList[1].Tab;
+        _currentTab ??= EntriesTabFor(TradeDirection.Sell);
 
         using (GUIScope.WidgetGroup(rect))
         {
@@ -218,6 +216,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         int index
     )
     {
+        const float AddButtonWidth = 60f;
+
         var rowRect = new Rect(0f, cur.y, scrollView.ViewRect.width, ListEntryHeight);
         if (!scrollView.CanCull(rowRect.height, rowRect.y))
         {
@@ -227,13 +227,23 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             }
             Widgets.DrawHighlightIfMouseover(rowRect);
 
+            var buyRect = new Rect(
+                rowRect.xMax - Margin - AddButtonWidth,
+                rowRect.y + 2f,
+                AddButtonWidth,
+                rowRect.height - 4f
+            );
+            var sellRect = buyRect with { x = buyRect.x - Margin - AddButtonWidth };
+            DrawAddButton(sellRect, target, TradeDirection.Sell);
+            DrawAddButton(buyRect, target, TradeDirection.Buy);
+
             var labelRect = rowRect.TrimLeft(Margin);
+            labelRect.xMax = sellRect.xMin - Margin;
             if (
                 target.Thing != null
                 && ColonyManagerReduxMod.Settings.ShowInfoCardButtonsWherePossible
             )
             {
-                // Drawn before the row's invisible button so it receives its own clicks.
                 _ = Widgets.InfoCardButton(
                     new Rect(
                         rowRect.xMin + Margin,
@@ -254,41 +264,67 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
                 labelRect.xMin += ListEntryHeight + Margin;
             }
             IlyvionWidgets.Label(labelRect, target.Label, TextAnchor.MiddleLeft);
-
-            if (Widgets.ButtonInvisible(rowRect))
-            {
-                SelectedJob.Entries.Add(
-                    target.Thing != null
-                        ? new TradeEntry(target.Thing)
-                        : new TradeEntry(target.Category!)
-                );
-                SelectedJob.Notify_TargetsChanged();
-                _currentTab = TabList[1].Tab;
-            }
         }
         cur.y += rowRect.height;
     }
 
-    private readonly Dictionary<(TradeEntry Entry, bool IsSell), string> _thresholdInputBuffers =
-    [];
+    private void DrawAddButton(Rect rect, AvailableTarget target, TradeDirection direction)
+    {
+        TooltipHandler.TipRegion(
+            rect,
+            $"ColonyManagerRedux.Trading.Add{direction}.Tip".Translate(target.Label)
+        );
+        if (!Widgets.ButtonText(rect, $"ColonyManagerRedux.Trading.{direction}".Translate()))
+        {
+            return;
+        }
 
-    private void DrawCurrentList(Rect rect)
+        var job = SelectedJob;
+        job.EntriesFor(direction).Add(job.NewEntry(target.Thing, target.Category, direction));
+        job.Notify_TargetsChanged();
+        _currentTab = EntriesTabFor(direction);
+    }
+
+    /// <summary>
+    /// The count of the entry in <paramref name="others"/> that <paramref name="entry"/> conflicts
+    /// with the most: for a sell entry, the highest count a conflicting buy entry buys up to; for
+    /// a buy entry, the lowest count a conflicting sell entry sells down to. <see langword="null"/>
+    /// when it conflicts with none.
+    /// </summary>
+    internal static int? ConflictingCount(TradeEntry entry, IEnumerable<TradeEntry> others)
+    {
+        var counts = entry.ConflictingEntriesAmong(others).Select(e => e.Count).ToList();
+        return counts.Count == 0 ? null
+            : entry.Direction == TradeDirection.Sell ? counts.Max()
+            : counts.Min();
+    }
+
+    private readonly Dictionary<TradeEntry, string> _countInputBuffers = [];
+
+    private void DrawEntryList(Rect rect, TradeDirection direction)
     {
         Widgets.DrawMenuSection(rect);
 
         var job = SelectedJob;
-        var overlaps = TradeEntry.FindOverlaps(job.Entries).ToList();
-        var sameTargetOverlaps = TradeEntry.FindSameTargetOverlaps(job.Entries).ToList();
+        var entries = job.EntriesFor(direction);
+        var otherEntries = job.EntriesFor(
+            direction == TradeDirection.Sell ? TradeDirection.Buy : TradeDirection.Sell
+        );
+        var overlaps = TradeEntry.FindOverlaps([.. job.AllEntries]).ToList();
+        var sameTargetOverlaps = TradeEntry.FindSameTargetOverlaps(entries).ToList();
 
-        using var scrollView = GUIScope.ScrollView(rect, _currentScrollViewStatus);
+        using var scrollView = GUIScope.ScrollView(
+            rect,
+            direction == TradeDirection.Sell ? _sellScrollViewStatus : _buyScrollViewStatus
+        );
         var cur = Vector2.zero;
         (int From, int To)? swap = null;
         var toRemove = -1;
         var toDuplicate = -1;
 
-        for (var i = 0; i < job.Entries.Count; i++)
+        for (var i = 0; i < entries.Count; i++)
         {
-            var entry = job.Entries[i];
+            var entry = entries[i];
             var hasOverlap = overlaps.Any(o => o.ThingEntry == entry || o.CategoryEntry == entry);
             var sameTargetOverlap = sameTargetOverlaps
                 .Where(o => o.First == entry || o.Second == entry)
@@ -297,10 +333,11 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             DrawEntryRow(
                 entry,
                 i,
-                job.Entries.Count,
+                entries.Count,
                 ref cur,
                 scrollView.ViewRect.width,
                 hasOverlap,
+                ConflictingCount(entry, otherEntries),
                 sameTargetOverlap,
                 (from, to) => swap = (from, to),
                 () => toDuplicate = rowIndex,
@@ -310,20 +347,20 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
         if (swap != null)
         {
-            job.Entries.Swap(swap.Value.From, swap.Value.To);
+            entries.Swap(swap.Value.From, swap.Value.To);
         }
         if (toDuplicate >= 0)
         {
-            job.Entries.Insert(toDuplicate + 1, job.Entries[toDuplicate].Copy());
+            entries.Insert(toDuplicate + 1, entries[toDuplicate].Copy());
             job.Notify_TargetsChanged();
         }
         if (toRemove >= 0)
         {
-            job.Entries.RemoveAt(toRemove);
+            entries.RemoveAt(toRemove);
             job.Notify_TargetsChanged();
         }
 
-        if (job.Entries.Count == 0)
+        if (entries.Count == 0)
         {
             Widgets.Label(
                 new Rect(Margin, cur.y, scrollView.ViewRect.width - (2 * Margin), ListEntryHeight),
@@ -345,6 +382,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         ref Vector2 cur,
         float width,
         bool hasOverlap,
+        int? conflictingCount,
         TradeEntry.ItemTraits sameTargetOverlap,
         Action<int, int> requestSwap,
         Action duplicate,
@@ -368,6 +406,16 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         var warnHeight =
             warning != null ? Mathf.Max(ListEntryHeight, Text.CalcHeight(warning, warnWidth)) : 0f;
 
+        var conflict = conflictingCount is { } otherCount
+            ? $"ColonyManagerRedux.Trading.ConflictWarning.{entry.Direction}"
+                .Translate(entry.Label, otherCount)
+                .Resolve()
+            : null;
+        var conflictHeight =
+            conflict != null
+                ? Mathf.Max(ListEntryHeight, Text.CalcHeight(conflict, warnWidth))
+                : 0f;
+
         var note =
             sameTargetOverlap != TradeEntry.ItemTraits.None
                 ? SameTargetOverlapNoteKey(sameTargetOverlap).Translate(entry.Label).Resolve()
@@ -380,11 +428,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
                 ? ListEntryHeight
                 : 0f;
 
-        var filtersHeight = FilterSlidersHeight(
-            entry.SellOverCount != null || entry.BuyUnderCount != null,
-            entry.SupportsQuality,
-            entry.SupportsHitPoints
-        );
+        var filtersHeight = FilterSlidersHeight(entry.SupportsQuality, entry.SupportsHitPoints);
 
         var headerRect = new Rect(0f, cur.y, width, ListEntryHeight);
         if (index % 2 == 1)
@@ -396,6 +440,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
                     width,
                     ListEntryHeight
                         + warnHeight
+                        + conflictHeight
                         + noteHeight
                         + ListEntryHeight
                         + presenceHeight
@@ -501,6 +546,16 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             cur.y += warnHeight;
         }
 
+        if (conflict != null)
+        {
+            var conflictRect = new Rect(Margin, cur.y, warnWidth, conflictHeight);
+            var oldColor = GUI.color;
+            GUI.color = new Color(1f, 0f, 0f);
+            Widgets.Label(conflictRect, conflict);
+            GUI.color = oldColor;
+            cur.y += conflictHeight;
+        }
+
         if (note != null)
         {
             var noteRect = new Rect(Margin, cur.y, warnWidth, noteHeight);
@@ -519,20 +574,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
         var thresholdRect = new Rect(Margin, cur.y, width - (2 * Margin), ListEntryHeight);
         var half = (thresholdRect.width - Margin) / 2f;
-        DrawOptionalIntField(
-            new Rect(thresholdRect.x, thresholdRect.y, half, thresholdRect.height),
-            "ColonyManagerRedux.Trading.SellOver".Translate(),
-            "ColonyManagerRedux.Trading.SellOver.Tip".Translate(),
-            entry,
-            isSell: true
-        );
-        DrawOptionalIntField(
-            new Rect(thresholdRect.x + half + Margin, thresholdRect.y, half, thresholdRect.height),
-            "ColonyManagerRedux.Trading.BuyUnder".Translate(),
-            "ColonyManagerRedux.Trading.BuyUnder.Tip".Translate(),
-            entry,
-            isSell: false
-        );
+        DrawCountField(thresholdRect, entry, conflictingCount != null);
         cur.y += ListEntryHeight;
 
         if (presenceHeight > 0f)
@@ -560,25 +602,10 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
         if (filtersHeight > 0f)
         {
-            var filtersRect = new Rect(thresholdRect.x, cur.y, thresholdRect.width, filtersHeight);
-            if (entry.SellOverCount != null)
-            {
-                entry.SellFilter = DrawFilterSliders(
-                    new Rect(filtersRect.x, filtersRect.y, half, filtersHeight),
-                    entry,
-                    entry.SellFilter,
-                    isSell: true
-                );
-            }
-            if (entry.BuyUnderCount != null)
-            {
-                entry.BuyFilter = DrawFilterSliders(
-                    new Rect(filtersRect.x + half + Margin, filtersRect.y, half, filtersHeight),
-                    entry,
-                    entry.BuyFilter,
-                    isSell: false
-                );
-            }
+            entry.Filter = DrawFilterSliders(
+                new Rect(thresholdRect.x, cur.y, thresholdRect.width, filtersHeight),
+                entry
+            );
             cur.y += filtersHeight;
         }
 
@@ -661,36 +688,21 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
     internal const float FilterSliderHeight = 32f;
 
     /// <summary>
-    /// The height of an entry's quality/hit points sliders: one row per range its items support,
-    /// shown only while the entry sells or buys.
+    /// The height of an entry's quality/hit points sliders: one row per range its items support.
     /// </summary>
-    internal static float FilterSlidersHeight(
-        bool anyThreshold,
-        bool supportsQuality,
-        bool supportsHitPoints
-    ) =>
-        !anyThreshold
-            ? 0f
-            : ((supportsQuality ? 1 : 0) + (supportsHitPoints ? 1 : 0)) * FilterSliderHeight;
+    internal static float FilterSlidersHeight(bool supportsQuality, bool supportsHitPoints) =>
+        ((supportsQuality ? 1 : 0) + (supportsHitPoints ? 1 : 0)) * FilterSliderHeight;
 
-    private static TradeItemFilter DrawFilterSliders(
-        Rect rect,
-        TradeEntry entry,
-        TradeItemFilter filter,
-        bool isSell
-    )
+    private static TradeItemFilter DrawFilterSliders(Rect rect, TradeEntry entry)
     {
         TooltipHandler.TipRegion(
             rect,
-            (
-                isSell
-                    ? "ColonyManagerRedux.Trading.SellFilter.Tip"
-                    : "ColonyManagerRedux.Trading.BuyFilter.Tip"
-            ).Translate()
+            $"ColonyManagerRedux.Trading.{entry.Direction}Filter.Tip".Translate()
         );
 
+        var filter = entry.Filter;
         var sliderRect = new Rect(rect.x, rect.y, rect.width, FilterSliderHeight);
-        var idBase = Gen.HashCombineInt(entry.GetHashCode(), isSell ? 1 : 2);
+        var idBase = Gen.HashCombineInt(entry.GetHashCode(), 1);
         if (entry.SupportsQuality)
         {
             var qualities = filter.Qualities;
@@ -720,93 +732,56 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         return filter;
     }
 
-    private void DrawOptionalIntField(
-        Rect rect,
-        string label,
-        string tip,
-        TradeEntry entry,
-        bool isSell
-    )
+    private void DrawCountField(Rect rect, TradeEntry entry, bool conflicting)
     {
-        TooltipHandler.TipRegion(rect, tip);
+        TooltipHandler.TipRegion(
+            rect,
+            (
+                entry.Direction == TradeDirection.Sell
+                    ? "ColonyManagerRedux.Trading.SellOver.Tip"
+                    : "ColonyManagerRedux.Trading.BuyUnder.Tip"
+            ).Translate()
+        );
 
-        const float CheckboxSize = 24f;
         const float FieldWidth = 60f;
 
-        var checkboxRect = new Rect(
-            rect.x,
-            rect.y + ((rect.height - CheckboxSize) / 2f),
-            CheckboxSize,
-            CheckboxSize
-        );
         var fieldRect = new Rect(rect.xMax - FieldWidth, rect.y, FieldWidth, rect.height);
-        var labelRect = new Rect(
-            checkboxRect.xMax + Margin,
-            rect.y,
-            fieldRect.xMin - checkboxRect.xMax - (2 * Margin),
-            rect.height
+        var labelRect = new Rect(rect.x, rect.y, fieldRect.xMin - rect.x - Margin, rect.height);
+
+        IlyvionWidgets.Label(
+            labelRect,
+            (
+                entry.Direction == TradeDirection.Sell
+                    ? "ColonyManagerRedux.Trading.SellOver"
+                    : "ColonyManagerRedux.Trading.BuyUnder"
+            ).Translate(),
+            TextAnchor.MiddleLeft
         );
 
-        var current = isSell ? entry.SellOverCount : entry.BuyUnderCount;
-        var enabled = current.HasValue;
-        var wasEnabled = enabled;
-        Widgets.Checkbox(checkboxRect.position, ref enabled, CheckboxSize);
-        if (enabled != wasEnabled)
+        var controlName = $"ManagerTab_Trading_{entry.GetHashCode()}";
+        if (
+            GUI.GetNameOfFocusedControl() != controlName
+            || !_countInputBuffers.TryGetValue(entry, out var buffer)
+        )
         {
-            var next = NextThreshold(isSell, enabled, entry.BuyUnderCount);
-            if (isSell)
-            {
-                entry.SellOverCount = next;
-            }
-            else
-            {
-                entry.BuyUnderCount = next;
-            }
-        }
-
-        IlyvionWidgets.Label(labelRect, label, TextAnchor.MiddleLeft);
-
-        if (!enabled)
-        {
-            return;
-        }
-
-        var bufferKey = (entry, isSell);
-        var controlName = $"ManagerTab_Trading_{entry.GetHashCode()}_{(isSell ? "sell" : "buy")}";
-        if (GUI.GetNameOfFocusedControl() != controlName)
-        {
-            _thresholdInputBuffers[bufferKey] =
-                (isSell ? entry.SellOverCount : entry.BuyUnderCount)?.ToString(
-                    CultureInfo.InvariantCulture
-                ) ?? "0";
-        }
-        if (!_thresholdInputBuffers.TryGetValue(bufferKey, out var buffer))
-        {
-            buffer = "0";
+            buffer = entry.Count.ToString(CultureInfo.InvariantCulture);
         }
 
         var oldColor = GUI.color;
         if (int.TryParse(buffer, out var parsed) && parsed >= 0)
         {
-            if (isSell)
-            {
-                entry.SellOverCount = parsed;
-            }
-            else
-            {
-                entry.BuyUnderCount = parsed;
-            }
+            entry.Count = parsed;
         }
         else
         {
             GUI.color = new Color(1f, 0f, 0f);
         }
-        if (!entry.HasValidThresholdsAmong(SelectedJob.Entries))
+        if (conflicting)
         {
             GUI.color = new Color(1f, 0f, 0f);
         }
         buffer = Widgets_TextField.TextField(fieldRect, buffer, controlName);
-        _thresholdInputBuffers[bufferKey] = buffer;
+        _countInputBuffers[entry] = buffer;
         GUI.color = oldColor;
     }
 

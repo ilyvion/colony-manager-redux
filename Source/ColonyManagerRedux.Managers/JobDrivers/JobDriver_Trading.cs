@@ -291,37 +291,39 @@ internal sealed class JobDriver_Trading : JobDriver
         }
 
         // Everything below uses the deal's own prices, which is what the trade will be
-        // executed with.
-        var buyCounts = ManagerJob_Trading.CapBuyQuantitiesBySilver(
+        // executed with. Sells and buys are settled together, so what one side earns pays for
+        // the other.
+        var (buyCounts, sellCounts) = ManagerJob_Trading.CapTradeByFunds(
             [.. buys.Select(t => (t.CountToTransfer, t.GetPriceFor(TradeAction.PlayerBuys)))],
-            tradingJob.AvailableSilverForBuying
+            [.. sells.Select(t => (-t.CountToTransfer, t.GetPriceFor(TradeAction.PlayerSells)))],
+            Math.Min(tradingJob.AvailableSilverForBuying, currency.CountHeldBy(Transactor.Colony)),
+            currency.CountHeldBy(Transactor.Trader)
         );
-        var buyCost = 0f;
         for (var i = 0; i < buys.Count; i++)
         {
             buys[i].ForceTo(buyCounts[i]);
-            buyCost += buyCounts[i] * buys[i].GetPriceFor(TradeAction.PlayerBuys);
         }
-
-        var sellCounts = ManagerJob_Trading.CapSellQuantitiesByTraderFunds(
-            [.. sells.Select(t => (-t.CountToTransfer, t.GetPriceFor(TradeAction.PlayerSells)))],
-            currency.CountHeldBy(Transactor.Trader),
-            buyCost
-        );
         for (var i = 0; i < sells.Count; i++)
         {
             sells[i].ForceTo(-sellCounts[i]);
         }
 
-        // Rounding of per-unit prices can leave the deal a unit short of what the trader holds.
+        // Rounding of per-unit prices can leave the deal a unit short of what either side holds.
         deal.UpdateCurrencyCount();
-        foreach (var tradeable in Enumerable.Reverse(sells))
+        while (true)
         {
-            while (tradeable.CountToTransfer < 0 && !deal.DoesTraderHaveEnoughSilver())
+            var shortTrader = !deal.DoesTraderHaveEnoughSilver();
+            var shortColony = !shortTrader && currency.CountPostDealFor(Transactor.Colony) < 0;
+            var tradeable =
+                shortTrader ? sells.LastOrDefault(t => t.CountToTransfer < 0)
+                : shortColony ? buys.LastOrDefault(t => t.CountToTransfer > 0)
+                : null;
+            if (tradeable == null)
             {
-                tradeable.ForceTo(tradeable.CountToTransfer + 1);
-                deal.UpdateCurrencyCount();
+                break;
             }
+            tradeable.ForceTo(tradeable.CountToTransfer + (shortTrader ? 1 : -1));
+            deal.UpdateCurrencyCount();
         }
     }
 

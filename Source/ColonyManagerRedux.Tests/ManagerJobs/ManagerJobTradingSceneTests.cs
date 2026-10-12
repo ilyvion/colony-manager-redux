@@ -299,4 +299,70 @@ internal sealed class ManagerJobTradingSceneTests
 
         Expect.AreEqual(30, scene.Job.ComputeColonyStock(ThingDefOf.Steel));
     }
+
+    // Entries
+
+    [Test]
+    public static void ANewEntryStartsAtTheColonysCurrentStock()
+    {
+        using var scene = new TradeScene();
+        _ = Spawn(scene, 0, 30);
+        _ = Spawn(scene, 1, 45);
+
+        var seller = scene.Job.NewEntry(ThingDefOf.Steel, null, TradeDirection.Sell);
+        var buyer = scene.Job.NewEntry(ThingDefOf.Steel, null, TradeDirection.Buy);
+
+        Expect.AreEqual(TradeDirection.Sell, seller.Direction);
+        Expect.AreEqual(75, seller.Count);
+        Expect.AreEqual(TradeDirection.Buy, buyer.Direction);
+        Expect.AreEqual(75, buyer.Count);
+    }
+
+    [Test]
+    public static void ANewEntryTradesNothingUntilTheStockChanges()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 1000);
+        _ = scene.StockColony(ThingDefOf.Steel, 75);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 200), (ThingDefOf.Silver, 5000));
+        scene.Job.SellEntries.Add(scene.Job.NewEntry(ThingDefOf.Steel, null, TradeDirection.Sell));
+        scene.Job.BuyEntries.Add(scene.Job.NewEntry(ThingDefOf.Steel, null, TradeDirection.Buy));
+
+        Expect.IsEmpty(scene.Job.ComputeDesiredTrade(ship, scene.Negotiator));
+    }
+
+    [Test]
+    public static void SellAndBuyEntriesSurviveASaveAndLoad()
+    {
+        using var scene = new TradeScene();
+        _ = scene.WantToSell(ThingDefOf.Steel, 50);
+        _ = scene.WantToBuy(ThingDefOf.ComponentIndustrial, 10);
+        _ = scene.WantToBuy(ThingDefOf.WoodLog, 200);
+        var loadedJob = (ManagerJob_Trading)
+            ScribeRoundTrip.RoundTripJobs(scene.Scene.Manager, [scene.Job]).Single();
+        Expect.AreEqual(1, loadedJob.SellEntries.Count);
+        Expect.ReferencesAreEqual(ThingDefOf.Steel, loadedJob.SellEntries[0].Thing);
+        Expect.AreEqual(TradeDirection.Sell, loadedJob.SellEntries[0].Direction);
+        Expect.AreEqual(50, loadedJob.SellEntries[0].Count);
+        Expect.IsTrue(
+            loadedJob
+                .BuyEntries.Select(e => (e.Thing, e.Direction, e.Count))
+                .SequenceEqual([
+                    (ThingDefOf.ComponentIndustrial, TradeDirection.Buy, 10),
+                    (ThingDefOf.WoodLog, TradeDirection.Buy, 200),
+                ])
+        );
+    }
+
+    [Test]
+    public static void OpportunityExistsWhenSalesCanPayForPurchasesWithoutAnySilver()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Steel, 500);
+        _ = scene.AddTradeShip((ThingDefOf.ComponentIndustrial, 30));
+        _ = scene.WantToSell(ThingDefOf.Steel, 0);
+        _ = scene.WantToBuy(ThingDefOf.ComponentIndustrial, 5);
+
+        Expect.IsTrue(scene.Job.HasAnyCurrentTradeOpportunity());
+    }
 }

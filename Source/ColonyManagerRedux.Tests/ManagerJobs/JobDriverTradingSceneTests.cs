@@ -584,6 +584,59 @@ internal sealed class JobDriverTradingSceneTests
     }
 
     [Test]
+    public static void SilverOutsideTradeBeaconRangeIsNotSpent()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 30);
+        _ = scene.Scene.SpawnThing(ThingDefOf.Silver, scene.Scene.Cells(1, 1, 45, 20).First(), 500);
+        scene.Map.resourceCounter.UpdateResourceCounts();
+        _ = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.PreTrade;
+
+        DriverFor(scene).DoTrade();
+
+        var steel = TradeableFor(ThingDefOf.Steel);
+        Expect.IsTrue(steel.CountToTransfer > 0, "Nothing was bought.");
+        Expect.IsTrue(
+            steel.CountToTransfer * steel.GetPriceFor(TradeAction.PlayerBuys) <= 30f,
+            "The buy costs more than the silver within trade beacon range."
+        );
+    }
+
+    [Test]
+    public static void SalesPayForPurchasesAndPurchasesPayForSales()
+    {
+        using var scene = new TradeScene();
+        // No colony silver, and the trader only has what the trade nets: neither side could pay
+        // on its own, but together everything goes through.
+        _ = scene.StockColony(ThingDefOf.Steel, 300);
+        var ship = scene.AddTradeShip((ThingDefOf.ComponentIndustrial, 30));
+        _ = scene.WantToSell(ThingDefOf.Steel, 0);
+        _ = scene.WantToBuy(ThingDefOf.ComponentIndustrial, 3);
+        TradeSession.SetupWith(ship, scene.Negotiator, false);
+        var sellValue = 300 * TradeableFor(ThingDefOf.Steel).GetPriceFor(TradeAction.PlayerSells);
+        var buyCost =
+            3 * TradeableFor(ThingDefOf.ComponentIndustrial).GetPriceFor(TradeAction.PlayerBuys);
+        TradeSession.Close();
+        Expect.IsTrue(sellValue > buyCost, $"Selling {sellValue} can't pay for buying {buyCost}.");
+        var traderSilver = ThingMaker.MakeThing(ThingDefOf.Silver);
+        traderSilver.stackCount = Mathf.CeilToInt(sellValue - buyCost) + 2;
+        _ = ship.GetDirectlyHeldThings().TryAdd(traderSilver);
+        scene.Job.Mode = TradeMode.PreTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.AreEqual(-300, TradeableFor(ThingDefOf.Steel).CountToTransfer);
+        Expect.AreEqual(3, TradeableFor(ThingDefOf.ComponentIndustrial).CountToTransfer);
+        Expect.IsTrue(TradeSession.deal.DoesTraderHaveEnoughSilver());
+        Expect.IsTrue(
+            TradeSession.deal.CurrencyTradeable.CountPostDealFor(Transactor.Colony) >= 0,
+            "The colony can't pay for the deal."
+        );
+    }
+
+    [Test]
     public static void ADealTheColonyCannotAffordIsClosedWithoutExecuting()
     {
         using var scene = new TradeScene();

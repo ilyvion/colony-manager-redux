@@ -197,7 +197,7 @@ internal sealed class JobHistoryWorkerChapterSceneTests
     public static void TradingHistoryUpdateRecordsTheColonyStockOfEveryResolvedDef()
     {
         using var scene = new TradeScene();
-        scene.Job.Entries.Add(new TradeEntry(ThingDefOf.Steel));
+        _ = scene.WantToSell(ThingDefOf.Steel, 0);
         _ = scene.Scene.SpawnThing(ThingDefOf.Steel, scene.StockCells[1], 40);
         var expected = scene.Job.ComputeColonyStock(ThingDefOf.Steel);
         Expect.IsTrue(expected >= 40);

@@ -90,13 +90,27 @@ internal sealed class ManagerJob_Trading
         }
     }
 
-    private List<TradeEntry> _entries = [];
+    private List<TradeEntry> _sellEntries = [];
+    private List<TradeEntry> _buyEntries = [];
 
     /// <summary>
-    /// This job's per-target entries, in priority order - list order is spending/selling
-    /// priority when a trade can't fully satisfy every entry (see <see cref="ComputeDesiredTrade"/>).
+    /// This job's sell entries, in priority order - list order is selling priority when a trade
+    /// can't fully satisfy every entry (see <see cref="ComputeDesiredTrade"/>).
     /// </summary>
-    public List<TradeEntry> Entries => _entries;
+    public List<TradeEntry> SellEntries => _sellEntries;
+
+    /// <summary>
+    /// This job's buy entries, in priority order - list order is spending priority when a trade
+    /// can't fully satisfy every entry (see <see cref="ComputeDesiredTrade"/>).
+    /// </summary>
+    public List<TradeEntry> BuyEntries => _buyEntries;
+
+    /// <summary>Gets the entry list for <paramref name="direction"/>.</summary>
+    public List<TradeEntry> EntriesFor(TradeDirection direction) =>
+        direction == TradeDirection.Sell ? _sellEntries : _buyEntries;
+
+    /// <summary>Gets every sell entry, then every buy entry.</summary>
+    public IEnumerable<TradeEntry> AllEntries => _sellEntries.Concat(_buyEntries);
 
     /// <summary>
     /// Restricts stock counting (for every entry) to this area, or the whole map if
@@ -165,11 +179,11 @@ internal sealed class ManagerJob_Trading
     private HashSet<TradeShip> _suppressedTradeShips = [];
 
     /// <summary>
-    /// Gets every <see cref="ThingDef"/> currently resolved to by this job's <see cref="Entries"/>
+    /// Gets every <see cref="ThingDef"/> currently resolved to by this job's <see cref="AllEntries"/>
     /// (Thing-entries directly, Category-entries expanded to their descendant defs), de-duplicated.
     /// </summary>
     internal List<ThingDef> AllResolvedThingDefs =>
-        [.. Entries.SelectMany(e => e.ResolvedThingDefs).Distinct()];
+        [.. AllEntries.SelectMany(e => e.ResolvedThingDefs).Distinct()];
 
     /// <summary>
     /// Gets whether this trader is suppressed ("don't retry") for this visit. Tracked per trader
@@ -286,6 +300,30 @@ internal sealed class ManagerJob_Trading
                 && (filter?.Allows(t) ?? true)
             )
             .Sum(t => t.stackCount);
+
+    /// <summary>
+    /// Computes the colony's current stock of the items <paramref name="entry"/> covers and its
+    /// filter allows.
+    /// </summary>
+    internal int ComputeColonyStock(TradeEntry entry) =>
+        entry.ResolvedThingDefs.Sum(d => ComputeColonyStock(d, entry.Filter));
+
+    /// <summary>
+    /// Creates an entry for <paramref name="thing"/> or, if that's <see langword="null"/>,
+    /// <paramref name="category"/>, whose count starts at the colony's current stock, so it
+    /// trades nothing until that stock changes.
+    /// </summary>
+    internal TradeEntry NewEntry(
+        ThingDef? thing,
+        ThingCategoryDef? category,
+        TradeDirection direction
+    )
+    {
+        var entry =
+            thing != null ? new TradeEntry(thing, direction) : new TradeEntry(category!, direction);
+        entry.Count = ComputeColonyStock(entry);
+        return entry;
+    }
 
     [CoroutineSettingsMethod(HasOperationsPerTickSetting = false)]
     protected override Coroutine GatherJobDataCoroutine(
@@ -420,7 +458,7 @@ internal sealed class ManagerJob_Trading
     /// </summary>
     internal static int[] CapBuyQuantitiesBySilver(
         IReadOnlyList<(int DesiredCount, float UnitValue)> buyRequestsInPriorityOrder,
-        int availableSilver
+        float availableSilver
     )
     {
         if (buyRequestsInPriorityOrder == null)
@@ -433,7 +471,7 @@ internal sealed class ManagerJob_Trading
         for (var i = 0; i < buyRequestsInPriorityOrder.Count; i++)
         {
             var (desired, unitValue) = buyRequestsInPriorityOrder[i];
-            if (desired <= 0 || unitValue <= 0f || remainingSilver <= 0)
+            if (desired <= 0 || unitValue <= 0f || remainingSilver <= 0f)
             {
                 continue;
             }
@@ -446,9 +484,68 @@ internal sealed class ManagerJob_Trading
             }
 
             result[i] = take;
-            remainingSilver -= (int)(take * unitValue);
+            remainingSilver -= take * unitValue;
         }
         return result;
+    }
+
+    /// <summary>
+    /// Caps the buys and sells of a single trade together, so each side can pay for the other:
+    /// buys cost no more than <paramref name="colonySilver"/> plus what the sells earn, and sells
+    /// earn no more than <paramref name="traderSilver"/> plus what the buys cost. Each side spends
+    /// greedily in its given (priority) order, as <see cref="CapBuyQuantitiesBySilver"/> and
+    /// <see cref="CapSellQuantitiesByTraderFunds"/> do. Returns the capped counts, in the same
+    /// orders.
+    /// </summary>
+    internal static (int[] Buys, int[] Sells) CapTradeByFunds(
+        IReadOnlyList<(int DesiredCount, float UnitValue)> buysInPriorityOrder,
+        IReadOnlyList<(int DesiredCount, float UnitValue)> sellsInPriorityOrder,
+        float colonySilver,
+        float traderSilver
+    )
+    {
+        if (buysInPriorityOrder == null)
+        {
+            throw new ArgumentNullException(nameof(buysInPriorityOrder));
+        }
+        if (sellsInPriorityOrder == null)
+        {
+            throw new ArgumentNullException(nameof(sellsInPriorityOrder));
+        }
+
+        var buys = buysInPriorityOrder.Select(b => Math.Max(0, b.DesiredCount)).ToArray();
+        var sells = sellsInPriorityOrder.Select(s => Math.Max(0, s.DesiredCount)).ToArray();
+
+        // Each pass only ever lowers counts, so this settles once neither side changes.
+        while (true)
+        {
+            var sellValue = Value(sells, sellsInPriorityOrder);
+            var nextBuys = CapBuyQuantitiesBySilver(
+                [.. buys.Select((count, i) => (count, buysInPriorityOrder[i].UnitValue))],
+                Math.Max(0f, colonySilver) + sellValue
+            );
+            var nextSells = CapSellQuantitiesByTraderFunds(
+                [.. sells.Select((count, i) => (count, sellsInPriorityOrder[i].UnitValue))],
+                traderSilver,
+                Value(nextBuys, buysInPriorityOrder)
+            );
+            if (nextBuys.SequenceEqual(buys) && nextSells.SequenceEqual(sells))
+            {
+                return (buys, sells);
+            }
+            buys = nextBuys;
+            sells = nextSells;
+        }
+
+        static float Value(int[] counts, IReadOnlyList<(int DesiredCount, float UnitValue)> items)
+        {
+            var value = 0f;
+            for (var i = 0; i < counts.Length; i++)
+            {
+                value += counts[i] * Math.Max(0f, items[i].UnitValue);
+            }
+            return value;
+        }
     }
 
     /// <summary>
@@ -498,8 +595,8 @@ internal sealed class ManagerJob_Trading
     // ---- Orchestration: combines the pure math above with live game/trader state ----
 
     /// <summary>
-    /// The colony silver this job may spend on purchases: current silver above
-    /// <see cref="ReserveSilver"/>.
+    /// The colony silver this job may spend on purchases beyond what its sales earn: current
+    /// silver above <see cref="ReserveSilver"/>.
     /// </summary>
     internal int AvailableSilverForBuying =>
         Math.Max(
@@ -523,8 +620,8 @@ internal sealed class ManagerJob_Trading
     /// <summary>
     /// Computes what this job wants to buy/sell against <paramref name="trader"/> right now:
     /// one entry per <see cref="ThingDef"/> and filter, positive count meaning "sell this many",
-    /// negative meaning "buy this many". An entry's sell and buy sides are evaluated
-    /// independently, each counting only the items that pass its own filter. Deliberately synchronous (not a coroutine) - unlike
+    /// negative meaning "buy this many". Each entry counts only the items that pass its own
+    /// filter. Deliberately synchronous (not a coroutine) - unlike
     /// Power's periodic all-map scan, this only ever runs once a <c>JobDriver_Trading</c> has a
     /// live pawn standing at a trader, and only iterates this job's own (small) entry list.
     /// </summary>
@@ -561,78 +658,66 @@ internal sealed class ManagerJob_Trading
         var sellPlan = new List<(TradeGood Good, int Count)>();
         var buyRequests = new List<(TradeGood Good, int Desired, float UnitValue)>();
 
-        foreach (var entry in Entries)
+        foreach (var entry in SellEntries)
         {
-            if (!entry.HasTarget)
-            {
-                continue;
-            }
-
-            var resolvedDefs = entry.ResolvedThingDefs.ToList();
+            var resolvedDefs = entry.HasTarget ? entry.ResolvedThingDefs.ToList() : [];
             if (resolvedDefs.Count == 0)
             {
                 continue;
             }
 
-            if (entry.SellOverCount != null)
+            var filter = entry.Filter;
+            var surplus = ComputeDesiredSignedCount(
+                resolvedDefs.Sum(d => ComputeColonyStock(d, filter)),
+                entry.Count,
+                null
+            );
+            if (surplus > 0)
             {
-                var sellFilter = entry.SellFilter;
-                var surplus = ComputeDesiredSignedCount(
-                    resolvedDefs.Sum(d => ComputeColonyStock(d, sellFilter)),
-                    entry.SellOverCount,
-                    null
-                );
-                if (surplus > 0)
-                {
-                    var members = resolvedDefs
-                        .Where(traderWillBuy.Contains)
-                        .Select(d =>
-                            (
-                                Def: d,
-                                Available: ComputeColonyStock(d, sellFilter),
-                                UnitValue: d.BaseMarketValue
-                            )
+                var members = resolvedDefs
+                    .Where(traderWillBuy.Contains)
+                    .Select(d =>
+                        (
+                            Def: d,
+                            Available: ComputeColonyStock(d, filter),
+                            UnitValue: d.BaseMarketValue
                         )
-                        .Where(m => m.Available > 0)
-                        .ToList();
-                    sellPlan.AddRange(
-                        DistributeAcrossCategoryMembers(members, surplus, highestValueFirst: true)
-                            .Select(s => (new TradeGood(s.Def, sellFilter), s.Count))
-                    );
-                }
+                    )
+                    .Where(m => m.Available > 0)
+                    .ToList();
+                sellPlan.AddRange(
+                    DistributeAcrossCategoryMembers(members, surplus, highestValueFirst: true)
+                        .Select(s => (new TradeGood(s.Def, filter), s.Count))
+                );
+            }
+        }
+
+        foreach (var entry in BuyEntries)
+        {
+            var resolvedDefs = entry.HasTarget ? entry.ResolvedThingDefs.ToList() : [];
+            if (resolvedDefs.Count == 0)
+            {
+                continue;
             }
 
-            if (entry.BuyUnderCount != null)
+            var filter = entry.Filter;
+            var shortfall = -ComputeDesiredSignedCount(
+                resolvedDefs.Sum(d => ComputeColonyStock(d, filter)),
+                null,
+                entry.Count
+            );
+            if (shortfall > 0)
             {
-                var buyFilter = entry.BuyFilter;
-                var shortfall = -ComputeDesiredSignedCount(
-                    resolvedDefs.Sum(d => ComputeColonyStock(d, buyFilter)),
-                    null,
-                    entry.BuyUnderCount
+                var members = resolvedDefs
+                    .Select(d =>
+                        (Def: d, Available: TraderStock(d, filter), UnitValue: d.BaseMarketValue)
+                    )
+                    .Where(m => m.Available > 0 && m.UnitValue > 0f)
+                    .ToList();
+                buyRequests.AddRange(
+                    DistributeAcrossCategoryMembers(members, shortfall, highestValueFirst: false)
+                        .Select(d => (new TradeGood(d.Def, filter), d.Count, d.Def.BaseMarketValue))
                 );
-                if (shortfall > 0)
-                {
-                    var members = resolvedDefs
-                        .Select(d =>
-                            (
-                                Def: d,
-                                Available: TraderStock(d, buyFilter),
-                                UnitValue: d.BaseMarketValue
-                            )
-                        )
-                        .Where(m => m.Available > 0 && m.UnitValue > 0f)
-                        .ToList();
-                    buyRequests.AddRange(
-                        DistributeAcrossCategoryMembers(
-                                members,
-                                shortfall,
-                                highestValueFirst: false
-                            )
-                            .Select(d =>
-                                (new TradeGood(d.Def, buyFilter), d.Count, d.Def.BaseMarketValue)
-                            )
-                    );
-                }
             }
         }
 
@@ -650,9 +735,9 @@ internal sealed class ManagerJob_Trading
 
     /// <summary>
     /// Combines the planned sells and buys into the signed list <see cref="ComputeDesiredTrade"/>
-    /// returns (sells first, then buys negated). Buys are dropped when there's no silver to pay
-    /// with. Sells are dropped when the trader pays in silver but has none and there's no buy
-    /// to fund them with.
+    /// returns (sells first, then buys negated). Buys are dropped when there's neither silver nor
+    /// a sell to pay with. Sells are dropped when the trader pays in silver but has none and
+    /// there's no buy to fund them with.
     /// </summary>
     internal static List<(TDef Def, int SignedCount)> AssembleTrade<TDef>(
         List<(TDef Def, int Count)> sellPlan,
@@ -662,8 +747,10 @@ internal sealed class ManagerJob_Trading
         int traderSilver
     )
     {
-        var canBuy = buyRequests.Count > 0 && availableSilver > 0;
-        var traderCanPay = !traderCurrencyIsSilver || traderSilver > 0 || canBuy;
+        var traderCanPay =
+            sellPlan.Count > 0
+            && (!traderCurrencyIsSilver || traderSilver > 0 || buyRequests.Count > 0);
+        var canBuy = buyRequests.Count > 0 && (availableSilver > 0 || traderCanPay);
 
         var result = new List<(TDef Def, int SignedCount)>();
         if (traderCanPay)
@@ -735,8 +822,10 @@ internal sealed class ManagerJob_Trading
     {
         base.ExposeData();
 
-        Scribe_Collections.Look(ref _entries, "entries", LookMode.Deep);
-        _entries ??= [];
+        Scribe_Collections.Look(ref _sellEntries, "sellEntries", LookMode.Deep);
+        _sellEntries ??= [];
+        Scribe_Collections.Look(ref _buyEntries, "buyEntries", LookMode.Deep);
+        _buyEntries ??= [];
 
         Scribe_References.Look(ref StockArea, "stockArea");
 

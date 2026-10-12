@@ -13,10 +13,16 @@
     <ColonyManagerRedux.Trading.StockArea>Restrict stock to area</ColonyManagerRedux.Trading.StockArea>
     <ColonyManagerRedux.Trading.SilverBalance>Silver balance</ColonyManagerRedux.Trading.SilverBalance>
     <ColonyManagerRedux.Trading.TradeVolume>Stock of traded items</ColonyManagerRedux.Trading.TradeVolume>
+    <ColonyManagerRedux.Trading.Sell>Sell</ColonyManagerRedux.Trading.Sell>
+    <ColonyManagerRedux.Trading.Buy>Buy</ColonyManagerRedux.Trading.Buy>
+    <ColonyManagerRedux.Trading.AddSell.Tip>Add an entry that sells {0}.</ColonyManagerRedux.Trading.AddSell.Tip>
+    <ColonyManagerRedux.Trading.AddBuy.Tip>Add an entry that buys {0}.</ColonyManagerRedux.Trading.AddBuy.Tip>
     <ColonyManagerRedux.Trading.SellOver>Sell over</ColonyManagerRedux.Trading.SellOver>
-    <ColonyManagerRedux.Trading.SellOver.Tip>When enabled, the colony sells items until its stock of this entry is down to this amount. Anything above it is offered to traders. Leave unchecked to never sell this entry.</ColonyManagerRedux.Trading.SellOver.Tip>
+    <ColonyManagerRedux.Trading.SellOver.Tip>The colony sells items until its stock of this entry is down to this amount. Anything above it is offered to traders. Must not be lower than the buy under amount of a buy entry for the same target, unless no item can be in both entries' quality and hit points ranges.</ColonyManagerRedux.Trading.SellOver.Tip>
     <ColonyManagerRedux.Trading.BuyUnder>Buy under</ColonyManagerRedux.Trading.BuyUnder>
-    <ColonyManagerRedux.Trading.BuyUnder.Tip>When enabled, the colony buys items until its stock of this entry is up to this amount. Anything short of it is bought from traders. Leave unchecked to never buy this entry. Must not be higher than the sell over amount, unless no item can be in both the sell and the buy quality and hit points ranges. The same goes for the sell over amount of any other entry for the same target.</ColonyManagerRedux.Trading.BuyUnder.Tip>
+    <ColonyManagerRedux.Trading.BuyUnder.Tip>The colony buys items until its stock of this entry is up to this amount. Anything short of it is bought from traders. Must not be higher than the sell over amount of a sell entry for the same target, unless no item can be in both entries' quality and hit points ranges.</ColonyManagerRedux.Trading.BuyUnder.Tip>
+    <ColonyManagerRedux.Trading.ConflictWarning.Sell>Conflict: A buy entry for {0} buys up to {1}, more than this entry sells down to, so items sold here would be bought back.</ColonyManagerRedux.Trading.ConflictWarning.Sell>
+    <ColonyManagerRedux.Trading.ConflictWarning.Buy>Conflict: A sell entry for {0} sells down to {1}, less than this entry buys up to, so items bought here would be sold again.</ColonyManagerRedux.Trading.ConflictWarning.Buy>
     <ColonyManagerRedux.Trading.SellFilter.Tip>Only items within these quality and hit points ranges count toward the sell over amount, and only they are sold.</ColonyManagerRedux.Trading.SellFilter.Tip>
     <ColonyManagerRedux.Trading.BuyFilter.Tip>Only items within these quality and hit points ranges count toward the buy under amount, and only they are bought.</ColonyManagerRedux.Trading.BuyFilter.Tip>
     <ColonyManagerRedux.Trading.OverlapWarning>Warning: {0} is also covered by a category entry.</ColonyManagerRedux.Trading.OverlapWarning>

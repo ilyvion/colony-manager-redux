@@ -35,13 +35,12 @@ internal sealed class ManagerJobTradingAssembleTests
     }
 
     [Test]
-    public static void NoSilverDropsBuysButKeepsSells()
-    {
-        var result = Assemble(Sells, Buys, 0, false, 0);
+    public static void NoSilverKeepsBuysThatSellsCanPayFor() =>
+        Expect.AreEqual(3, Assemble(Sells, Buys, 0, false, 0).Count);
 
-        Expect.AreEqual(2, result.Count);
-        Expect.IsTrue(result.All(r => r.SignedCount > 0));
-    }
+    [Test]
+    public static void NoSilverAndNothingToSellDropsBuys() =>
+        Expect.IsEmpty(Assemble([], Buys, 0, true, 100));
 
     [Test]
     public static void SilverTraderWithoutSilverAndNothingToBuyDropsSells() =>
@@ -56,8 +55,8 @@ internal sealed class ManagerJobTradingAssembleTests
     }
 
     [Test]
-    public static void SilverTraderWithoutSilverAndNoSilverToBuyWithDropsEverything() =>
-        Expect.IsEmpty(Assemble(Sells, Buys, 0, true, 0));
+    public static void NeitherSideHavingSilverStillLetsTheGoodsBeSwapped() =>
+        Expect.AreEqual(3, Assemble(Sells, Buys, 0, true, 0).Count);
 
     [Test]
     public static void NonSilverCurrencyTraderAlwaysAllowsSells() =>

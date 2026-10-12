@@ -124,6 +124,83 @@ internal sealed class ManagerJobTradingTests
     public static void ZeroValueSalesNeedNoTraderSilver() =>
         Expect.AreEqual(5, ManagerJob_Trading.CapSellQuantitiesByTraderFunds([(5, 0f)], 0f, 0f)[0]);
 
+    // ---- CapTradeByFunds: sells and buys pay for each other ----
+
+    [Test]
+    public static void SalesAndPurchasesThatNetWithinTheTradersSilverAllGoThrough()
+    {
+        // The trader has 100 silver; we sell 300 worth and buy 200 worth, so it nets 100.
+        var (buys, sells) = ManagerJob_Trading.CapTradeByFunds([(20, 10f)], [(30, 10f)], 0f, 100f);
+
+        Expect.AreEqual(20, buys[0]);
+        Expect.AreEqual(30, sells[0]);
+    }
+
+    [Test]
+    public static void SalesPayForPurchasesTheColonyCouldNotAffordAlone()
+    {
+        var (buys, sells) = ManagerJob_Trading.CapTradeByFunds([(10, 10f)], [(10, 10f)], 0f, 0f);
+
+        Expect.AreEqual(10, buys[0]);
+        Expect.AreEqual(10, sells[0]);
+    }
+
+    [Test]
+    public static void SalesTheTraderCanNotPayForAreTrimmed()
+    {
+        // 50 of buys plus 100 trader silver can only pay for 150 of the 300 we want to sell.
+        var (buys, sells) = ManagerJob_Trading.CapTradeByFunds([(5, 10f)], [(30, 10f)], 0f, 100f);
+
+        Expect.AreEqual(5, buys[0]);
+        Expect.AreEqual(15, sells[0]);
+    }
+
+    [Test]
+    public static void PurchasesNeitherSalesNorColonySilverCanPayForAreTrimmed()
+    {
+        // 50 of sales plus 30 colony silver can only pay for 80 of the 200 we want to buy.
+        var (buys, sells) = ManagerJob_Trading.CapTradeByFunds([(20, 10f)], [(5, 10f)], 30f, 1000f);
+
+        Expect.AreEqual(8, buys[0]);
+        Expect.AreEqual(5, sells[0]);
+    }
+
+    [Test]
+    public static void TrimmedSalesInTurnTrimThePurchasesTheyPaidFor()
+    {
+        // Neither side has silver, so the goods can only be swapped: 5 at 20 can't be paid for
+        // by 4 at 30, and trimming either side leaves the other unable to pay, until 3 at 20
+        // settle against 2 at 30.
+        var (buys, sells) = ManagerJob_Trading.CapTradeByFunds([(5, 20f)], [(4, 30f)], 0f, 0f);
+
+        Expect.AreEqual(3, buys[0]);
+        Expect.AreEqual(2, sells[0]);
+    }
+
+    [Test]
+    public static void EarlierEntriesOnEachSideGetFundsFirst()
+    {
+        var (buys, sells) = ManagerJob_Trading.CapTradeByFunds(
+            [(3, 10f), (3, 10f)],
+            [(3, 10f), (3, 10f)],
+            0f,
+            0f
+        );
+
+        Expect.IsTrue(buys.SequenceEqual([3, 3]), string.Join(",", buys));
+        Expect.IsTrue(sells.SequenceEqual([3, 3]), string.Join(",", sells));
+
+        (buys, sells) = ManagerJob_Trading.CapTradeByFunds(
+            [(3, 10f), (3, 10f)],
+            [(4, 10f)],
+            0f,
+            0f
+        );
+
+        Expect.IsTrue(buys.SequenceEqual([3, 1]), string.Join(",", buys));
+        Expect.IsTrue(sells.SequenceEqual([4]), string.Join(",", sells));
+    }
+
     // ---- TraderBuysKind: traders only buy what they stock ----
 
     [Test]

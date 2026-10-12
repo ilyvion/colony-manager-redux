@@ -147,31 +147,6 @@ internal sealed class ManagerTabHelperTests
         Expect.AreEqual(1100f, ManagerTab_Trading.TradeVolumePlotHeight(99, 10f));
     }
 
-    // Trading: threshold checkbox
-
-    [Test]
-    public static void DisablingAThresholdClearsIt()
-    {
-        Expect.IsFalse(ManagerTab_Trading.NextThreshold(true, false, 5).HasValue);
-        Expect.IsFalse(ManagerTab_Trading.NextThreshold(false, false, 5).HasValue);
-    }
-
-    [Test]
-    public static void EnablingTheBuyThresholdStartsAtZero() =>
-        Expect.AreEqual(0, ManagerTab_Trading.NextThreshold(false, true, 40));
-
-    [Test]
-    public static void EnablingTheSellThresholdStartsAtTheBuyThreshold() =>
-        Expect.AreEqual(40, ManagerTab_Trading.NextThreshold(true, true, 40));
-
-    [Test]
-    public static void EnablingTheSellThresholdWithoutABuyThresholdStartsAtZero() =>
-        Expect.AreEqual(0, ManagerTab_Trading.NextThreshold(true, true, null));
-
-    [Test]
-    public static void EnablingTheSellThresholdNeverStartsNegative() =>
-        Expect.AreEqual(0, ManagerTab_Trading.NextThreshold(true, true, -3));
-
     // Logs
 
     private static string Logs(
