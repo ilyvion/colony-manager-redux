@@ -213,14 +213,8 @@ internal sealed class ManagerJob_Trading
     internal static void PruneSuppressed<T>(HashSet<T> suppressed, Func<T, bool> stillPresent)
         where T : notnull
     {
-        if (suppressed == null)
-        {
-            throw new ArgumentNullException(nameof(suppressed));
-        }
-        if (stillPresent == null)
-        {
-            throw new ArgumentNullException(nameof(stillPresent));
-        }
+        ArgumentNullException.ThrowIfNull(suppressed);
+        ArgumentNullException.ThrowIfNull(stillPresent);
 
         _ = suppressed.RemoveWhere(t => !stillPresent(t));
     }
@@ -398,10 +392,7 @@ internal sealed class ManagerJob_Trading
         bool highestValueFirst
     )
     {
-        if (members == null)
-        {
-            throw new ArgumentNullException(nameof(members));
-        }
+        ArgumentNullException.ThrowIfNull(members);
 
         var ordered = highestValueFirst
             ? members.OrderByDescending(m => m.UnitValue)
@@ -434,10 +425,7 @@ internal sealed class ManagerJob_Trading
     /// </summary>
     internal static int[] DistributeAcrossTradeables(IReadOnlyList<int> available, int totalDesired)
     {
-        if (available == null)
-        {
-            throw new ArgumentNullException(nameof(available));
-        }
+        ArgumentNullException.ThrowIfNull(available);
 
         var result = new int[available.Count];
         var remaining = totalDesired;
@@ -461,10 +449,7 @@ internal sealed class ManagerJob_Trading
         float availableSilver
     )
     {
-        if (buyRequestsInPriorityOrder == null)
-        {
-            throw new ArgumentNullException(nameof(buyRequestsInPriorityOrder));
-        }
+        ArgumentNullException.ThrowIfNull(buyRequestsInPriorityOrder);
 
         var result = new int[buyRequestsInPriorityOrder.Count];
         var remainingSilver = availableSilver;
@@ -504,14 +489,8 @@ internal sealed class ManagerJob_Trading
         float traderSilver
     )
     {
-        if (buysInPriorityOrder == null)
-        {
-            throw new ArgumentNullException(nameof(buysInPriorityOrder));
-        }
-        if (sellsInPriorityOrder == null)
-        {
-            throw new ArgumentNullException(nameof(sellsInPriorityOrder));
-        }
+        ArgumentNullException.ThrowIfNull(buysInPriorityOrder);
+        ArgumentNullException.ThrowIfNull(sellsInPriorityOrder);
 
         var buys = buysInPriorityOrder.Select(b => Math.Max(0, b.DesiredCount)).ToArray();
         var sells = sellsInPriorityOrder.Select(s => Math.Max(0, s.DesiredCount)).ToArray();
@@ -560,10 +539,7 @@ internal sealed class ManagerJob_Trading
         float buyCost
     )
     {
-        if (sellsInPriorityOrder == null)
-        {
-            throw new ArgumentNullException(nameof(sellsInPriorityOrder));
-        }
+        ArgumentNullException.ThrowIfNull(sellsInPriorityOrder);
 
         var result = new int[sellsInPriorityOrder.Count];
         var remaining = Math.Max(0f, traderSilver) + Math.Max(0f, buyCost);
@@ -630,14 +606,8 @@ internal sealed class ManagerJob_Trading
         Pawn negotiator
     )
     {
-        if (trader == null)
-        {
-            throw new ArgumentNullException(nameof(trader));
-        }
-        if (negotiator == null)
-        {
-            throw new ArgumentNullException(nameof(negotiator));
-        }
+        ArgumentNullException.ThrowIfNull(trader);
+        ArgumentNullException.ThrowIfNull(negotiator);
 
         var traderGoods = trader
             .Goods.GroupBy(t => t.def)

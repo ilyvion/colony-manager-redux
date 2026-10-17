@@ -45,7 +45,7 @@ internal sealed class ManagerDefaultSettings_Trading : ManagerDefaultSettings
     {
         var start = pos;
 
-        var modes = (TradeMode[])Enum.GetValues(typeof(TradeMode));
+        var modes = Enum.GetValues<TradeMode>();
         var cellWidth = width / modes.Length;
         var cellRect = new Rect(pos.x, pos.y, cellWidth, ListEntryHeight);
 

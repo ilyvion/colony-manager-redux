@@ -674,12 +674,11 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         {
             Find.WindowStack.Add(
                 new FloatMenu([
-                    .. ((PresenceFilter[])Enum.GetValues(typeof(PresenceFilter))).Select(
-                        presence => new FloatMenuOption(
+                    .. Enum.GetValues<PresenceFilter>()
+                        .Select(presence => new FloatMenuOption(
                             $"ColonyManagerRedux.Trading.Presence.{property}.{presence}".Translate(),
                             () => set(presence)
-                        )
-                    ),
+                        )),
                 ])
             );
         }
@@ -828,7 +827,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         var start = pos;
         var job = SelectedJob;
 
-        var modes = (TradeMode[])Enum.GetValues(typeof(TradeMode));
+        var modes = Enum.GetValues<TradeMode>();
         var cellWidth = width / modes.Length;
         var cellRect = new Rect(pos.x, pos.y, cellWidth, ListEntryHeight);
 

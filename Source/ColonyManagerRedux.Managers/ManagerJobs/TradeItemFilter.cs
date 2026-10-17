@@ -18,10 +18,7 @@ public readonly record struct TradeItemFilter(QualityRange Qualities, FloatRange
     /// <summary>Whether <paramref name="thing"/> (or its inner thing, if minified) passes this filter.</summary>
     public bool Allows(Thing thing)
     {
-        if (thing == null)
-        {
-            throw new ArgumentNullException(nameof(thing));
-        }
+        ArgumentNullException.ThrowIfNull(thing);
 
         var inner = thing.GetInnerIfMinified();
         var hasQuality = inner.TryGetQuality(out var quality);

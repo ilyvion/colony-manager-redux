@@ -374,10 +374,7 @@ public sealed class TradeEntry : IExposable
         IReadOnlyList<TradeEntry> entries
     )
     {
-        if (entries == null)
-        {
-            throw new ArgumentNullException(nameof(entries));
-        }
+        ArgumentNullException.ThrowIfNull(entries);
 
         var thingEntries = entries.Where(e => e.Thing != null).ToList();
         var categoryEntries = entries.Where(e => e.Category != null).ToList();
@@ -419,10 +416,7 @@ public sealed class TradeEntry : IExposable
         ItemTraits Traits
     )> FindSameTargetOverlaps(IReadOnlyList<TradeEntry> entries)
     {
-        if (entries == null)
-        {
-            throw new ArgumentNullException(nameof(entries));
-        }
+        ArgumentNullException.ThrowIfNull(entries);
 
         for (var i = 0; i < entries.Count; i++)
         {
