@@ -79,6 +79,16 @@ internal sealed class ManagerJobTradingSceneTests
     }
 
     [Test]
+    public static void TravellingTraderThatHasArrivedIsACandidateEvenIfTheRestOfItsLordHasNot()
+    {
+        using var scene = new TradeScene();
+        var trader = scene.AddCaravanTraderAtTravelDestination((ThingDefOf.Steel, 10));
+
+        Expect.IsTrue(trader.GetLord().CurLordToil is LordToil_Travel);
+        Expect.IsTrue(scene.Job.CandidateCaravanTraders().Contains(trader));
+    }
+
+    [Test]
     public static void DismissedSuppressedAndNonTradersAreNotCaravanCandidates()
     {
         using var scene = new TradeScene();
@@ -194,6 +204,20 @@ internal sealed class ManagerJobTradingSceneTests
         Expect.IsTrue(scene.Job.IsSuppressed(trader));
         Expect.IsFalse(scene.Job.IsSuppressed(leaving));
         Expect.IsFalse(scene.Job.IsSuppressed(gone));
+    }
+
+    [Test]
+    public static void PruningDropsANullSuppressedTraderWithoutThrowing()
+    {
+        using var scene = new TradeScene();
+        var trader = ArrivedTrader(scene, (ThingDefOf.Steel, 10));
+        scene.Job.MarkSuppressed(trader);
+        scene.Job.MarkSuppressed((Pawn)null!);
+
+        scene.Job.PruneSuppression();
+
+        Expect.IsTrue(scene.Job.IsSuppressed(trader));
+        Expect.IsFalse(scene.Job.IsSuppressed((Pawn)null!));
     }
 
     private sealed class ReferencesHarness(Manager manager, Thing[] things, IExposable inner)

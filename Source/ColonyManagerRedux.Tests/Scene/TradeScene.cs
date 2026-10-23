@@ -166,7 +166,30 @@ internal sealed class TradeScene : IDisposable
     /// Puts a visiting trader on the map, stocking <paramref name="goods"/>. A trader that is
     /// still <paramref name="travelling"/> has not arrived, so cannot be traded with yet.
     /// </summary>
-    public Pawn AddCaravanTrader(bool travelling, params (ThingDef Def, int Count)[] goods)
+    public Pawn AddCaravanTrader(bool travelling, params (ThingDef Def, int Count)[] goods) =>
+        AddCaravanTrader(travelling, atTravelDestination: false, goods);
+
+    /// <summary>
+    /// Puts a visiting trader on the map that is still travelling, but has already reached its
+    /// travel destination. A second lord member waits far from it, so the lord as a whole has not
+    /// arrived.
+    /// </summary>
+    public Pawn AddCaravanTraderAtTravelDestination(params (ThingDef Def, int Count)[] goods)
+    {
+        var trader = AddCaravanTrader(travelling: true, atTravelDestination: true, goods);
+        var straggler = Scene.SpawnAnimal(
+            PawnKindDefOf.Villager,
+            Scene.Cells(1, 1, 24, 40).First()
+        );
+        trader.GetLord().AddPawn(straggler);
+        return trader;
+    }
+
+    private Pawn AddCaravanTrader(
+        bool travelling,
+        bool atTravelDestination,
+        (ThingDef Def, int Count)[] goods
+    )
     {
         var pawn = Scene.SpawnAnimal(
             PawnKindDefOf.Villager,
@@ -181,7 +204,7 @@ internal sealed class TradeScene : IDisposable
             thing.stackCount = count;
             _ = pawn.inventory.innerContainer.TryAdd(thing, canMergeWithExistingStacks: false);
         }
-        var spot = Scene.Cells(1, 1, 24, 40).First();
+        var spot = atTravelDestination ? pawn.Position : Scene.Cells(1, 1, 24, 40).First();
 #pragma warning disable CA2000 // The lord owns its job.
         LordJob lordJob = travelling ? new LordJob_Travel(spot) : new LordJob_DefendPoint(spot);
 #pragma warning restore CA2000

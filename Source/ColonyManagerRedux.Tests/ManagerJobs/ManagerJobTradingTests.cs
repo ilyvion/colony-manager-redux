@@ -400,6 +400,25 @@ internal sealed class ManagerJobTradingTests
     }
 
     [Test]
+    public static void TraderWithinTheArrivedRadiusOfItsDestinationHasArrived()
+    {
+        var destination = new IntVec3(50, 0, 50);
+
+        Expect.IsTrue(ManagerJob_Trading.HasArrived(destination, destination));
+        Expect.IsTrue(ManagerJob_Trading.HasArrived(new IntVec3(59, 0, 50), destination));
+    }
+
+    [Test]
+    public static void TraderBeyondTheArrivedRadiusOfItsDestinationHasNotArrived() =>
+        Expect.IsFalse(
+            ManagerJob_Trading.HasArrived(new IntVec3(61, 0, 50), new IntVec3(50, 0, 50))
+        );
+
+    [Test]
+    public static void TraderWithAnInvalidDestinationHasNotArrived() =>
+        Expect.IsFalse(ManagerJob_Trading.HasArrived(IntVec3.Zero, IntVec3.Invalid));
+
+    [Test]
     public static void LordWithNoToilIsAvailableToTrade() =>
-        Expect.IsTrue(ManagerJob_Trading.IsAvailableToTrade((LordToil?)null));
+        Expect.IsTrue(ManagerJob_Trading.IsAvailableToTrade(null));
 }

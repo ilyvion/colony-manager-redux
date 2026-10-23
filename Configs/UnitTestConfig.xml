@@ -7,5 +7,8 @@
         <!-- GenSteps can randomly fail. If we need specific steps to succeed for some reason, we
              should specifically deal with that in the test itself by re-trying or something. -->
         <li>GenStep_ .* not find</li>
+        <!-- Waylith (1.7's renderer) warns when the GPU is short on VRAM, which depends on what
+             else is using it, not on the code under test. -->
+        <li>Device-local memory refused</li>
     </warningsAllowed>
 </TestConfig>

@@ -19,7 +19,8 @@ Out of the box, the mod has the following manager jobs:
 **Foraging**: Set how much you want of berries/herbal medicine/mushrooms, and watch your colonists go out and collect it.  
 **Resource gathering**: Set how much steel/silver/gold/jade/stone/etc. you want, and watch your colonists haul chunks for processing, mine, and run deep drills to get the resources you're after automatically.  
 **Power**: Keeps an eye on your colony's power production, consumption and battery storage, and warns you if things are looking unbalanced.  
-**Production**: Pick a recipe and the manager keeps a work table running it for you, either maintaining a stock of what it produces or consuming a surplus of some other resource; production jobs can even be chained together so raw materials flow automatically down a production chain.
+**Production**: Pick a recipe and the manager keeps a work table running it for you, either maintaining a stock of what it produces or consuming a surplus of some other resource; production jobs can even be chained together so raw materials flow automatically down a production chain.  
+**Trading**: Pick what you want to sell and buy, and how much of it to keep in stock, and a colonist trades with visiting caravans and orbital traders for you, either automatically or by opening the trade dialog pre-filled for you to review. Works with Realistic Orbital Trade.
 
 Manager jobs and tabs are Def-based, so third party mods can add their own; see [For modders](#for-modders) below.
 

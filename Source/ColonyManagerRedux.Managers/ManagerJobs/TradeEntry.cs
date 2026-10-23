@@ -385,7 +385,7 @@ public sealed class TradeEntry : IExposable
             {
                 if (
                     thingEntry.ResolvedThingDefs.Any()
-                    && categoryEntry.ResolvedThingDefs.Contains(thingEntry.Thing!)
+                    && categoryEntry.ResolvedThingDefs.Contains(thingEntry.Thing)
                 )
                 {
                     yield return (thingEntry, categoryEntry);

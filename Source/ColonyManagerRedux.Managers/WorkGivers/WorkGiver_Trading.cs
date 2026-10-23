@@ -78,7 +78,7 @@ internal sealed class WorkGiver_Trading : WorkGiver_Scanner
             Pawn traderPawn => traderPawn.CanTradeNow
                 && !traderPawn.mindState.traderDismissed
                 && traderPawn.GetLord() is { } lord
-                && ManagerJob_Trading.IsAvailableToTrade(lord)
+                && ManagerJob_Trading.IsAvailableToTrade(traderPawn, lord)
                 && !job.IsSuppressed(traderPawn)
                 && !pawn.Dead
                 && !pawn.Downed

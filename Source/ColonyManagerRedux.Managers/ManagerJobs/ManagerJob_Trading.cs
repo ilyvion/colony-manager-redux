@@ -159,12 +159,30 @@ internal sealed class ManagerJob_Trading
         consciousness < ImpairedConsciousnessThreshold;
 
     /// <summary>
-    /// Whether <paramref name="lord"/> is currently available to be traded with - true whenever
-    /// it isn't in one of vanilla's own travelling-in or leaving toils, rather than requiring one
-    /// specific "arrived" toil type, so a mod that swaps in a different toil for either state
-    /// doesn't silently disable trading.
+    /// How close to its travel destination a trader must be to count as arrived. Matches the
+    /// radius vanilla requires of every pawn in a lord before it leaves its travel toil.
     /// </summary>
-    internal static bool IsAvailableToTrade(Lord lord) => IsAvailableToTrade(lord.CurLordToil);
+    internal const float TravelArrivedRadius = 10f;
+
+    /// <summary>
+    /// Whether <paramref name="position"/> is close enough to <paramref name="destination"/> to
+    /// count as arrived.
+    /// </summary>
+    internal static bool HasArrived(IntVec3 position, IntVec3 destination) =>
+        destination.IsValid && position.InHorDistOf(destination, TravelArrivedRadius);
+
+    /// <summary>
+    /// Whether <paramref name="trader"/> in <paramref name="lord"/> is currently available to be
+    /// traded with - true whenever the lord isn't in one of vanilla's own travelling-in or leaving
+    /// toils, rather than requiring one specific "arrived" toil type, so a mod that swaps in a
+    /// different toil for either state doesn't silently disable trading. A lord still in its
+    /// travel toil (it waits for every member to arrive) makes <paramref name="trader"/>
+    /// available once the trader itself has arrived.
+    /// </summary>
+    internal static bool IsAvailableToTrade(Pawn trader, Lord lord) =>
+        lord.CurLordToil is LordToil_Travel travel
+            ? HasArrived(trader.Position, travel.FlagLoc)
+            : IsAvailableToTrade(lord.CurLordToil);
 
     internal static bool IsAvailableToTrade(LordToil? toil) =>
         toil
@@ -221,7 +239,10 @@ internal sealed class ManagerJob_Trading
 
     private void PruneSuppression()
     {
-        PruneSuppressed(_suppressedTraders, p => p.Map == Manager.map && p.GetLord() != null);
+        PruneSuppressed(
+            _suppressedTraders,
+            p => p != null && p.Map == Manager.map && p.GetLord() != null
+        );
         PruneSuppressed(
             _suppressedTradeShips,
             Manager.map.passingShipManager.passingShips.Contains
@@ -746,16 +767,16 @@ internal sealed class ManagerJob_Trading
             );
 
     /// <summary>
-    /// Visiting trader pawns (caravans and other visitors, possibly several per lord) that have fully arrived and settled (see
-    /// <see cref="IsAvailableToTrade(Lord)"/>), haven't been dismissed by the player, and aren't
-    /// already suppressed for this visit.
+    /// Visiting trader pawns (caravans and other visitors, possibly several per lord) that have
+    /// arrived (see <see cref="IsAvailableToTrade(Pawn, Lord)"/>), haven't been dismissed by the
+    /// player, and aren't already suppressed for this visit.
     /// </summary>
     internal IEnumerable<Pawn> CandidateCaravanTraders() =>
         Manager.map.mapPawns.AllPawnsSpawned.Where(p =>
             p.CanTradeNow
             && !p.mindState.traderDismissed
             && p.GetLord() is { } lord
-            && IsAvailableToTrade(lord)
+            && IsAvailableToTrade(p, lord)
             && !IsSuppressed(p)
         );
 
@@ -817,6 +838,8 @@ internal sealed class ManagerJob_Trading
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
+            _ = _suppressedTraders.RemoveWhere(p => p == null);
+            _ = _suppressedTradeShips.RemoveWhere(s => s == null);
             tradeVolumeHistory.UpdateThingDefs(AllResolvedThingDefs);
         }
     }

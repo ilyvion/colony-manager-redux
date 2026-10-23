@@ -45,7 +45,7 @@ internal sealed class JobDriver_Trading : JobDriver
                 || !traderPawn.CanTradeNow
                 || traderPawn.mindState.traderDismissed
                 || traderPawn.GetLord() is not { } lord
-                || !ManagerJob_Trading.IsAvailableToTrade(lord)
+                || !ManagerJob_Trading.IsAvailableToTrade(traderPawn, lord)
             );
             yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.Touch);
         }
@@ -110,7 +110,7 @@ internal sealed class JobDriver_Trading : JobDriver
                 break;
             case Pawn { CanTradeNow: true, mindState.traderDismissed: false } traderPawn
                 when traderPawn.GetLord() is { } lord
-                    && ManagerJob_Trading.IsAvailableToTrade(lord):
+                    && ManagerJob_Trading.IsAvailableToTrade(traderPawn, lord):
                 TradeWithCaravan(tradingJob, traderPawn);
                 break;
             default:
