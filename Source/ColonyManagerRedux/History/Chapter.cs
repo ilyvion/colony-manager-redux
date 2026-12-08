@@ -121,15 +121,13 @@ public partial class History
                     period.ToString().UncapitalizeFirst() + "Targets"
                 );
 
-#if DEBUG_SCRIBE
-                Log.Message(
-                    Scribe.mode + " for " + label + ", daycount: " + pages[Period.Day].Count
-                );
-#endif
-
                 counts[(int)period] = count;
                 targets[(int)period] = target;
             }
+
+            ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+                $"{Scribe.mode} for history chapter {label}, day count: {counts[(int)Period.Day].Size}"
+            );
         }
 
         // Resets this chapter's stored data back to its just-created state, without touching

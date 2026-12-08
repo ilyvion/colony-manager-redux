@@ -157,9 +157,10 @@ public partial class History : IExposable
     {
         ArgumentNullException.ThrowIfNull(labels);
 
-#if DEBUG_HISTORY
-        Log.Message("History created" + string.Join(", ", labels));
-#endif
+        ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+            $"History created: {string.Join(", ", labels.Select(l => l.ToString()))}"
+        );
+
         // get range of colors if not set
         // default to white for single line
         colors =

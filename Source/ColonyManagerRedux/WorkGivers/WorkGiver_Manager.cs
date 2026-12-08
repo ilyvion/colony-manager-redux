@@ -20,17 +20,6 @@ internal sealed class WorkGiver_Manage : WorkGiver_Scanner
 
     public override bool HasJobOnThing(Pawn pawn, Thing t, bool forced)
     {
-#if DEBUG_WORKGIVER
-        Log.Message("Checking " + t.LabelCap + " for job.");
-        Log.Message("ManagerStation" + (t as Building_ManagerStation != null));
-        Log.Message("Comp" + (t.TryGetComp<CompManagerStation>() != null));
-        Log.Message("Incap" + (!pawn.Dead && !pawn.Downed && !pawn.IsBurning() && !t.IsBurning()));
-        Log.Message("CanReserve and reach" + pawn.CanReserveAndReach(t, PathEndMode, Danger.Some));
-        var powera = t.TryGetComp<CompPowerTrader>();
-        Log.Message("Power" + (powera == null || powera.PowerOn));
-        Log.Message("Job" + (Manager.For(pawn.Map).JobStack.NextJob != null));
-#endif
-
         var reason = Evaluate(
             t is Building_ManagerStation,
             () => t.TryGetComp<CompManagerStation>() != null,
@@ -49,6 +38,10 @@ internal sealed class WorkGiver_Manage : WorkGiver_Scanner
             t.TryGetComp<CompPowerTrader>() is { } power ? power.PowerOn : null,
             () => Manager.For(pawn.Map).JobTracker.JobList.Count,
             () => Manager.For(pawn.Map).JobTracker.NextJob != null
+        );
+
+        ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+            $"WorkGiver_Manage: {pawn.LabelShort} at {t.ThingID} -> {reason}"
         );
 
         var failKey = reason switch
