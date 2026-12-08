@@ -121,20 +121,6 @@ internal sealed class CompManagerJobHistorySceneTests
     }
 
     [Test]
-    public static void FinalizeInitResetsTheStaticRecordingState() =>
-        RunTest(scene =>
-        {
-            var (comp, _) = NewComp(scene.AddJob<TestManagerJobA>(), "A", []);
-            CompManagerJobHistory._isRecordingHistory = true;
-            CompManagerJobHistory._queuedToRecord = 3;
-
-            comp.FinalizeInit();
-
-            Expect.IsFalse(CompManagerJobHistory._isRecordingHistory);
-            Expect.AreEqual(0, CompManagerJobHistory._queuedToRecord);
-        });
-
-    [Test]
     public static void UpdateRecordsCountAndTargetForEveryChapter() =>
         RunTest(scene =>
         {

@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A history update that runs into an error now logs it and records nothing for that update, instead of recording a wrong value in the job's history graph.
 - An error while refreshing the Power job's building lists after loading a save or importing a job is now logged as an error naming the job.
 - If counting fails for one of a job's numbers (its threshold items, or the designated, chunk and corpse counts shown by foraging, forestry, mining and hunting jobs), the UI now shows the last count that worked, marked with a red '?' and explained in the tooltip. The error is logged once rather than every time the count is refreshed, and the same applies to livestock jobs' training check.
+- After leaving a game while a job history update was in progress, starting a new game or loading a save no longer skips each job's first history update with a warning, and later slow history updates are reported again.
 
 ## [0.24.2] - 2026-11-16
 

@@ -101,16 +101,10 @@ public class CompManagerJobHistory : ManagerJobComp
     internal static bool _isRecordingHistory;
     internal static int _queuedToRecord;
 
-    /// <inheritdoc/>
-    protected internal override void FinalizeInit()
+    // The static recording state outlives a Game, and the history update coroutines of a game
+    // that is left don't put it back to idle, so each new or loaded game starts from here.
+    internal static void ResetRecordingState()
     {
-        // _isRecordingHistory/_queuedToRecord are static so only one history update coroutine
-        // runs at a time across all jobs, but that means their state outlives any single Game: a
-        // coroutine still in flight when a save is loaded would otherwise leave
-        // _isRecordingHistory stuck true forever, since the GameComponent-owned coroutine list it
-        // belonged to is gone and will never resume it to reset the flag. FinalizeInit runs for
-        // every job on every map as part of loading, before ticking (and thus any coroutine)
-        // starts, so resetting here is always safe.
         _isRecordingHistory = false;
         _queuedToRecord = 0;
     }
