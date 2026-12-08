@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The 'Creating new settings instance' messages, which a fresh install or a newly added manager feature printed once per manager, now only appear with the mod's verbose logging turned on.
+
 ## [0.24.2] - 2026-11-16
 
 ### Changed

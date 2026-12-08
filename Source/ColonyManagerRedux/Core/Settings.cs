@@ -1762,7 +1762,7 @@ public class Settings : ModSettings
         var presentManagerDefs = settingsList.Select(s => s.Def).ToHashSet();
         foreach (var missingDef in FindMissingManagerDefs(allManagerDefs, presentManagerDefs))
         {
-            ColonyManagerReduxMod.Instance.LogMessage(
+            ColonyManagerReduxMod.Instance.LogVerboseMessage(
                 $"Creating new settings instance for {missingDef} since it was missing"
             );
             settingsList.Add(factory(missingDef));

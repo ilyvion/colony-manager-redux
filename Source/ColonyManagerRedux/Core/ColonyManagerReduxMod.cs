@@ -15,11 +15,12 @@ public partial class ColonyManagerReduxMod
         LoadSettingsWhenFinished<Settings>();
     }
 
+    // TODO: Consider replacing this with ilyvion.Laboratory's IlyvionMod.LogVerboseMessage.
     /// <summary>
     /// Logs a verbose message if verbose logging is enabled in the settings.
     /// </summary>
     /// <param name="message">The message to log.</param>
-    public void LogVerboseMessage(string message)
+    public new void LogVerboseMessage(string message)
     {
         if (Settings.DoVerboseLogging)
         {
