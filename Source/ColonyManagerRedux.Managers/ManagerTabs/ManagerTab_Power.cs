@@ -47,7 +47,7 @@ internal sealed class ManagerTab_Power(Manager manager)
                 var job = Manager.JobTracker.JobsOfType<ManagerJob_Power>().SingleOrDefault();
                 if (job == null)
                 {
-                    ColonyManagerReduxMod.Instance.LogMessage(
+                    ColonyManagerReduxMod.Instance.LogVerboseMessage(
                         "No power job found, creating a new one. This is expected if you just researched Power Management."
                     );
                     job = AddAutoCreatedJob(Manager, Def, ManagerSettings.AutoSuspendOnNonHomeMaps);
