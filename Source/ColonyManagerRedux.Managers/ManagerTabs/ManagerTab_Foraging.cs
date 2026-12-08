@@ -282,9 +282,9 @@ internal sealed class ManagerTab_Foraging(Manager manager)
 
     public float DrawThreshold(ManagerJob_Foraging job, Vector2 pos, float width)
     {
-        var currentCount = job.TriggerThreshold.GetCurrentCount();
+        var currentCount = job.TriggerThreshold.CurrentCountLabel;
         _ = job.CachedCurrentDesignatedCount.DoUpdateIfNeeded();
-        var designatedCount = job.CachedCurrentDesignatedCount.Value;
+        var designatedCount = job.CachedCurrentDesignatedCount.CountLabel();
         var targetLabel = job.TriggerThreshold.TargetLabel;
         var start = pos;
 

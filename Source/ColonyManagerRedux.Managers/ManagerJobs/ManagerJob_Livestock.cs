@@ -1137,7 +1137,7 @@ internal sealed partial class ManagerJob_Livestock
         CleanDeadDesignations(_designations, null, jobLog);
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
-        yield return AddRelevantGameDesignations(jobLog).ResumeWhenOtherCoroutineIsCompleted();
+        yield return AddRelevantGameDesignations(jobLog).ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         var workData = new LivestockWorkData();
@@ -1146,30 +1146,30 @@ internal sealed partial class ManagerJob_Livestock
         if (CullExcess)
         {
             yield return PlanCullingJobs(jobLog, CullingStrategyAction, workData)
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
             yield return new ResumeAfterTicks(ticksBetweenOperations);
         }
 
         // handle training
-        yield return PlanTrainingJobs(workData).ResumeWhenOtherCoroutineIsCompleted();
+        yield return PlanTrainingJobs(workData).ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         // area restrictions
         // skip for roamers
         if (!(TriggerPawnKind.pawnKind?.RaceProps.Roamer ?? true))
         {
-            yield return PlanAreaRestrictions(workData).ResumeWhenOtherCoroutineIsCompleted();
+            yield return PlanAreaRestrictions(workData).ResumeWhenOtherCoroutineSucceeds();
             yield return new ResumeAfterTicks(ticksBetweenOperations);
         }
 
         // follow settings
-        yield return PlanFollowSettings(workData).ResumeWhenOtherCoroutineIsCompleted();
+        yield return PlanFollowSettings(workData).ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         // handle taming
         if (TryTameMore)
         {
-            yield return PlanTamingJobs(jobLog, workData).ResumeWhenOtherCoroutineIsCompleted();
+            yield return PlanTamingJobs(jobLog, workData).ResumeWhenOtherCoroutineSucceeds();
             yield return new ResumeAfterTicks(ticksBetweenOperations);
         }
 
@@ -1191,26 +1191,25 @@ internal sealed partial class ManagerJob_Livestock
         if (CullExcess)
         {
             yield return ExecuteCullingJobs(jobLog, CullingStrategyAction, data, workDone)
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
             yield return new ResumeAfterTicks(ticksBetweenOperations);
         }
 
-        yield return ExecuteTrainingJobs(jobLog, data, workDone)
-            .ResumeWhenOtherCoroutineIsCompleted();
+        yield return ExecuteTrainingJobs(jobLog, data, workDone).ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         yield return ExecuteAreaRestrictions(jobLog, data, workDone)
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         yield return ExecuteFollowSettings(jobLog, data, workDone)
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         if (TryTameMore)
         {
             yield return ExecuteTamingJobs(jobLog, data, workDone)
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
         }
     }
 
@@ -1937,7 +1936,7 @@ internal sealed partial class ManagerJob_Livestock
                         TamingPawnSortScore,
                         t => t
                     )
-                    .ResumeWhenOtherCoroutineIsCompleted();
+                    .ResumeWhenOtherCoroutineSucceeds();
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
 
                 foreach (

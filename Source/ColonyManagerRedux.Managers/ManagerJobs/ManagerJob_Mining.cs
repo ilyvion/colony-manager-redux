@@ -104,14 +104,14 @@ internal sealed class ManagerJob_Mining
             {
                 yield return managerJob
                     .TriggerThreshold.GetCurrentCountCoroutine(count)
-                    .ResumeWhenOtherCoroutineIsCompleted();
+                    .ResumeWhenOtherCoroutineSucceeds();
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
             }
             else if (chapterDef == ManagerJobHistoryChapterDefOf.CM_HistoryDesignated)
             {
                 yield return managerJob
                     .DesignatedCachedValue.ForceUpdate()
-                    .ResumeWhenOtherCoroutineIsCompleted();
+                    .ResumeWhenOtherCoroutineSucceeds();
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
                 count.Value = managerJob.DesignatedCachedValue.Value;
             }
@@ -119,7 +119,7 @@ internal sealed class ManagerJob_Mining
             {
                 yield return managerJob
                     .ChunksCachedValue.ForceUpdate()
-                    .ResumeWhenOtherCoroutineIsCompleted();
+                    .ResumeWhenOtherCoroutineSucceeds();
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
                 count.Value = managerJob.ChunksCachedValue.Value;
             }
@@ -172,6 +172,10 @@ internal sealed class ManagerJob_Mining
             return ChunksCachedValue.Value + DesignatedCachedValue.Value;
         }
     }
+
+    /// <inheritdoc/>
+    public override bool ExpectedAdditionalCountFailed =>
+        ChunksCachedValue.IsFailed || DesignatedCachedValue.IsFailed;
 
     public HashSet<ThingDef> AllowedBuildings = [];
 
@@ -1475,13 +1479,13 @@ internal sealed class ManagerJob_Mining
         CleanDeadDesignations(_designations, null, jobLog);
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
-        yield return AddRelevantGameDesignations(jobLog).ResumeWhenOtherCoroutineIsCompleted();
+        yield return AddRelevantGameDesignations(jobLog).ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         // update counts
-        yield return ChunksCachedValue.ForceUpdate().ResumeWhenOtherCoroutineIsCompleted();
+        yield return ChunksCachedValue.ForceUpdate().ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
-        yield return DesignatedCachedValue.ForceUpdate().ResumeWhenOtherCoroutineIsCompleted();
+        yield return DesignatedCachedValue.ForceUpdate().ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         // designate work until trigger is met.
@@ -1523,7 +1527,7 @@ internal sealed class ManagerJob_Mining
             workData.Kind = MiningWorkKind.ReduceDesignations;
 
             yield return PlanReduceDesignations(jobLog, count, workData)
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
 
             data.Value = workData;
             yield break;
@@ -1568,7 +1572,7 @@ internal sealed class ManagerJob_Mining
                     if (ShouldHaulMapChunks)
                     {
                         yield return PlanHaulChunks(count, workData)
-                            .ResumeWhenOtherCoroutineIsCompleted();
+                            .ResumeWhenOtherCoroutineSucceeds();
                     }
                     else
                     {
@@ -1579,7 +1583,7 @@ internal sealed class ManagerJob_Mining
                     if (DeconstructBuildings)
                     {
                         yield return PlanDeconstructBuildings(jobLog, count, workData)
-                            .ResumeWhenOtherCoroutineIsCompleted();
+                            .ResumeWhenOtherCoroutineSucceeds();
                     }
                     else
                     {
@@ -1590,7 +1594,7 @@ internal sealed class ManagerJob_Mining
                     if (AllowMining)
                     {
                         yield return PlanMineResources(count, workData)
-                            .ResumeWhenOtherCoroutineIsCompleted();
+                            .ResumeWhenOtherCoroutineSucceeds();
                     }
                     else
                     {
@@ -1727,7 +1731,7 @@ internal sealed class ManagerJob_Mining
                 (m, d) => -GetCountInMineral(m) / d,
                 d => d.target.Cell.GetFirstThing<Mineable>(Manager.map)
             )
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         // Removal is only planned here, not applied, so _designations.Count itself never
@@ -1784,7 +1788,7 @@ internal sealed class ManagerJob_Mining
                     (b, d) => -GetCountInBuilding(b) / d,
                     d => (Building)d.target.Thing
                 )
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
             yield return new ResumeAfterTicks(ticksBetweenOperations);
 
             for (var i = 0; i < sortedDeconstructDesignations.Count; i++)
@@ -1834,7 +1838,7 @@ internal sealed class ManagerJob_Mining
                     (c, d) => -GetCountInChunk(c) / d,
                     d => d.target.Thing
                 )
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
             yield return new ResumeAfterTicks(ticksBetweenOperations);
 
             for (var i = 0; i < sortedHaulDesignations.Count; i++)
@@ -1903,7 +1907,7 @@ internal sealed class ManagerJob_Mining
                     && GetCountInChunk(t) > 0,
                 (c, d) => GetCountInChunk(c) / d
             )
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         var i = -1;
@@ -1953,7 +1957,7 @@ internal sealed class ManagerJob_Mining
                 b => IsValidDeconstructionTarget(b),
                 (b, d) => GetCountInBuilding(b) / d
             )
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         var ancientDangerRects = Manager.AncientDangerRects;
@@ -2037,7 +2041,7 @@ internal sealed class ManagerJob_Mining
                 m => IsValidMiningTarget(m),
                 (m, d) => GetCountInMineral(m) / d
             )
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         var i = -1;
@@ -2092,13 +2096,11 @@ internal sealed class ManagerJob_Mining
             // The job already completed and its designations were cleaned up previously;
             // only the newly discovered drills gathered above need flicking, so don't
             // re-run CleanUp() here.
-            yield return ExecuteDrillFlicks(jobLog, data, null)
-                .ResumeWhenOtherCoroutineIsCompleted();
+            yield return ExecuteDrillFlicks(jobLog, data, null).ResumeWhenOtherCoroutineSucceeds();
             yield break;
         }
 
-        yield return ExecuteDrillFlicks(jobLog, data, workDone)
-            .ResumeWhenOtherCoroutineIsCompleted();
+        yield return ExecuteDrillFlicks(jobLog, data, workDone).ResumeWhenOtherCoroutineSucceeds();
 
         ExecuteDisallowedDesignations(
             _designations,
@@ -2109,9 +2111,8 @@ internal sealed class ManagerJob_Mining
         );
 
         yield return data.Kind == MiningWorkKind.ReduceDesignations
-            ? ExecuteReduceDesignations(jobLog, data, workDone)
-                .ResumeWhenOtherCoroutineIsCompleted()
-            : ExecuteAddDesignations(jobLog, data, workDone).ResumeWhenOtherCoroutineIsCompleted();
+            ? ExecuteReduceDesignations(jobLog, data, workDone).ResumeWhenOtherCoroutineSucceeds()
+            : ExecuteAddDesignations(jobLog, data, workDone).ResumeWhenOtherCoroutineSucceeds();
     }
 
     [CoroutineSettingsMethod]

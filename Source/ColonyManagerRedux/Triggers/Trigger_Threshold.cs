@@ -2,6 +2,7 @@
 // Copyright Karel Kroeze, 2018-2020
 // Copyright (c) 2024–2026 Alexander Krivács Schrøder
 
+using System.Runtime.ExceptionServices;
 using ilyvion.Laboratory.Extensions;
 using ilyvion.Laboratory.UI;
 using static ColonyManagerRedux.Constants;
@@ -339,6 +340,8 @@ public sealed class Trigger_Threshold : Trigger
         op = DefaultOp;
         maxUpperThreshold = job.MaxUpperThreshold;
         targetCount = settings.DefaultTargetCount;
+
+        TryCountCurrentItems = TryCountCurrentItemsOnMap;
     }
 
     private void ThresholdFilter_SettingsChanged()
@@ -347,18 +350,90 @@ public sealed class Trigger_Threshold : Trigger
         SettingsChanged?.Invoke();
     }
 
-    private int CurrentCountRaw =>
-        Job.Manager.map.CountProducts(ThresholdFilter, stockpile, CountAllOnMap);
+    internal delegate bool TryCountItems(out int count, out AggregateException? failure);
+
+    /// <summary>Counts the items matching the threshold filter; replaceable by tests.</summary>
+    internal TryCountItems TryCountCurrentItems { get; set; }
+
+    private bool TryCountCurrentItemsOnMap(out int count, out AggregateException? failure) =>
+        Job.Manager.map.TryCountProducts(
+            ThresholdFilter,
+            out count,
+            out failure,
+            stockpile,
+            CountAllOnMap
+        );
+
+    private int _lastSuccessfulCount;
+    private ExceptionDispatchInfo? _countFailure;
 
     /// <summary>
-    /// Gets the current count of items matching the threshold filter.
+    /// Gets whether the latest count failed. While it has, the display count is the last
+    /// successful one.
+    /// </summary>
+    public bool CountFailed => _countFailure != null;
+
+    /// <summary>
+    /// Gets the current count of items matching the threshold filter. UI code should use
+    /// <see cref="GetCurrentCountForDisplay"/> instead.
     /// </summary>
     /// <param name="cached">Whether to use the cached value if available.</param>
     /// <returns>The current count.</returns>
-    public int GetCurrentCount(bool cached = true) =>
+    /// <exception cref="AggregateException">Thrown if the latest count failed.</exception>
+    public int GetCurrentCount(bool cached = true)
+    {
+        var count = GetCurrentCountForDisplay(cached);
+        _countFailure?.Throw();
+        return count;
+    }
+
+    /// <summary>
+    /// Gets the current count of items matching the threshold filter without throwing. If the
+    /// latest count failed, returns the last successful count and sets <see cref="CountFailed"/>.
+    /// </summary>
+    /// <param name="cached">Whether to use the cached value if available.</param>
+    /// <returns>The current count, or the last successful one if counting failed.</returns>
+    public int GetCurrentCountForDisplay(bool cached = true) =>
         cached && _cachedCurrentCount.TryGetValue(out var value)
             ? value
-            : _cachedCurrentCount.Update(CurrentCountRaw);
+            : _cachedCurrentCount.Update(CountOrKeepLastSuccessful());
+
+    private int CountOrKeepLastSuccessful()
+    {
+        if (TryCountCurrentItems(out var count, out var failure) || failure is null)
+        {
+            _countFailure = null;
+            return _lastSuccessfulCount = count;
+        }
+
+        // Only the first failure in a row is logged, since a failing count is retried every
+        // time the cache expires.
+        if (_countFailure == null)
+        {
+            ColonyManagerReduxMod.Instance.LogError(
+                $"Counting the threshold items of job {Job.GetUniqueLoadID()} failed; "
+                    + "showing the last successful count, and not logging further failures "
+                    + $"until counting works again:\n{failure}"
+            );
+        }
+        _countFailure = ExceptionDispatchInfo.Capture(failure);
+        return _lastSuccessfulCount;
+    }
+
+    /// <summary>
+    /// Gets the current count for display, marked in red when the latest count failed.
+    /// </summary>
+    public string CurrentCountLabel =>
+        Utilities.CountLabel(GetCurrentCountForDisplay(), CountFailed);
+
+    /// <summary>
+    /// Appends a note explaining the marked counts to <paramref name="tooltip"/> when the latest
+    /// count, or counting the job's <see cref="ManagerJob.ExpectedAdditionalCount"/>, failed.
+    /// </summary>
+    /// <param name="tooltip">The tooltip to append the note to.</param>
+    /// <returns>The tooltip, with the note if a count failed.</returns>
+    public string WithCountFailureNote(string tooltip) =>
+        Utilities.WithCountFailureNote(tooltip, CountFailed || Job.ExpectedAdditionalCountFailed);
 
     /// <summary>
     /// Gets a coroutine that updates the count of items matching the threshold filter.
@@ -412,14 +487,17 @@ public sealed class Trigger_Threshold : Trigger
 
     /// <inheritdoc/>
     public override string StatusTooltip =>
-        Job.ExpectedAdditionalCount > 0
+        Job.ExpectedAdditionalCount > 0 || Job.ExpectedAdditionalCountFailed
             ? "ColonyManagerRedux.Thresholds.ThresholdCountWithExpected".Translate(
-                GetCurrentCount(),
-                Job.ExpectedAdditionalCount,
+                CurrentCountLabel,
+                Utilities.CountLabel(
+                    Job.ExpectedAdditionalCount,
+                    Job.ExpectedAdditionalCountFailed
+                ),
                 TargetLabel
             )
             : "ColonyManagerRedux.Thresholds.ThresholdCount".Translate(
-                GetCurrentCount(),
+                CurrentCountLabel,
                 TargetLabel
             );
 
@@ -429,9 +507,9 @@ public sealed class Trigger_Threshold : Trigger
         progressRect.xMin += progressRect.width - 10;
         DrawVerticalProgressBar(
             progressRect,
-            GetCurrentCount(),
+            GetCurrentCountForDisplay(),
             targetCount,
-            StatusTooltip,
+            WithCountFailureNote(StatusTooltip),
             active,
             Resources.BarBackgroundActiveTexture,
             Job.ExpectedAdditionalCount
@@ -444,9 +522,9 @@ public sealed class Trigger_Threshold : Trigger
         progressRect.height = SmallIconSize;
         DrawHorizontalProgressBar(
             progressRect,
-            GetCurrentCount(),
+            GetCurrentCountForDisplay(),
             targetCount,
-            StatusTooltip,
+            WithCountFailureNote(StatusTooltip),
             active,
             Resources.BarBackgroundActiveTexture,
             Job.ExpectedAdditionalCount
@@ -498,7 +576,7 @@ public sealed class Trigger_Threshold : Trigger
         {
             label =
                 "ColonyManagerRedux.Thresholds.ThresholdCount".Translate(
-                    GetCurrentCount(),
+                    CurrentCountLabel,
                     TargetLabel
                 ) + ":";
         }
@@ -506,12 +584,17 @@ public sealed class Trigger_Threshold : Trigger
         if (tooltip.NullOrEmpty())
         {
             tooltip = "ColonyManagerRedux.Thresholds.ThresholdCountTooltip".Translate(
-                GetCurrentCount(),
+                CurrentCountLabel,
                 TargetLabel
             );
         }
 
-        IlyvionWidgets.Label(thresholdLabelRect, label!, tooltip, TextAnchor.MiddleLeft);
+        IlyvionWidgets.Label(
+            thresholdLabelRect,
+            label!,
+            WithCountFailureNote(tooltip!),
+            TextAnchor.MiddleLeft
+        );
 
         // add a little icon to mark interactivity
         GUI.color = Mouse.IsOver(thresholdLabelRect) ? GenUI.MouseoverColor : Color.white;

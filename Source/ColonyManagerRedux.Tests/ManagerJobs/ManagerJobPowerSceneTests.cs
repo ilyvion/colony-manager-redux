@@ -22,6 +22,33 @@ internal sealed class ManagerJobPowerSceneTests
     private static IntVec3 CellFor(ManagerScene scene, int index) =>
         scene.Cells(1, 1, offsetX: -12, offsetZ: index * 3).First();
 
+    private static Coroutine RefreshThatThrows()
+    {
+        yield return ResumeImmediately.Singleton;
+        throw new InvalidOperationException("Refresh failed on purpose");
+    }
+
+    [Test]
+    [WarningsAllowed("caused exception on coroutine")]
+    [ErrorsAllowed("Refreshing the comp lists of power job .* after loading it failed")]
+    public static void FailedRefreshIsLoggedAsAnErrorWithoutThrowing()
+    {
+        using var scene = new ManagerScene();
+        var job = AddPowerJob(scene);
+
+        // Throwing would break loading or importing the job.
+        var errors = ManagerScene.CaptureErrors(() =>
+            job.RefreshListsOrLogError(RefreshThatThrows(), "comp lists", "loading")
+        );
+
+        Expect.IsTrue(
+            errors.Any(e =>
+                e.Contains(job.GetUniqueLoadID(), StringComparison.Ordinal)
+                && e.Contains("Refresh failed on purpose", StringComparison.Ordinal)
+            )
+        );
+    }
+
     [Test]
     public static void PostImportOfSeveralPowerJobsKeepsOnlyTheImportedOne()
     {

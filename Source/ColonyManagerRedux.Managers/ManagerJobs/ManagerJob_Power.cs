@@ -114,9 +114,9 @@ internal sealed class ManagerJob_Power
                     (Func<ManagerJob_Power, int, Coroutine>)HistoryUpdateCoroutine
                 );
 
-            yield return managerJob.RefreshBuildingLists().ResumeWhenOtherCoroutineIsCompleted();
+            yield return managerJob.RefreshBuildingLists().ResumeWhenOtherCoroutineSucceeds();
             yield return new ResumeAfterTicks(ticksBetweenOperations);
-            yield return managerJob.RefreshCompLists().ResumeWhenOtherCoroutineIsCompleted();
+            yield return managerJob.RefreshCompLists().ResumeWhenOtherCoroutineSucceeds();
             yield return new ResumeAfterTicks(ticksBetweenOperations);
 
             var trade = GetCachedTradeForJob(managerJob).Value;
@@ -311,9 +311,9 @@ internal sealed class ManagerJob_Power
         // Refreshing these lists only updates the job's own bookkeeping fields (_traderBuildings,
         // _batteryBuildings, _traders, _batteries) from a read-only query of the map's buildings;
         // it doesn't change anything in the game itself, so it's safe to do while gathering.
-        yield return RefreshBuildingLists(jobLog).ResumeWhenOtherCoroutineIsCompleted();
+        yield return RefreshBuildingLists(jobLog).ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
-        yield return RefreshCompLists(jobLog).ResumeWhenOtherCoroutineIsCompleted();
+        yield return RefreshCompLists(jobLog).ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         data.Value = new PowerWorkData();
@@ -557,7 +557,7 @@ internal sealed class ManagerJob_Power
             tradingHistory.UpdateThingDefs(TraderDefs);
             _traderBuildings.RemoveWhere(b => b == null);
             _batteryBuildings.RemoveWhere(b => b == null);
-            RefreshCompLists().RunImmediatelyToCompletion(out _);
+            RefreshListsOrLogError(RefreshCompLists(), "comp lists", "loading");
         }
     }
 
@@ -594,9 +594,17 @@ internal sealed class ManagerJob_Power
         }
 
         _cachedAnyPoweredStationOnline.Invalidate();
-        RefreshBuildingLists().RunImmediatelyToCompletion(out _);
-        RefreshCompLists().RunImmediatelyToCompletion(out _);
+        RefreshListsOrLogError(RefreshBuildingLists(), "building lists", "importing");
+        RefreshListsOrLogError(RefreshCompLists(), "comp lists", "importing");
     }
+
+    // A failed refresh leaves the lists partly refreshed until the next refresh of a job run or
+    // history update; throwing here would break loading or importing.
+    internal void RefreshListsOrLogError(Coroutine refresh, string lists, string after) =>
+        _ = refresh.RunImmediatelyToCompletionOrLogError(
+            $"Refreshing the {lists} of power job {GetUniqueLoadID()} on map {Manager.map} "
+                + $"after {after} it"
+        );
 
     /// <summary>
     /// Picks which of <paramref name="current"/> or <paramref name="others"/> should survive a

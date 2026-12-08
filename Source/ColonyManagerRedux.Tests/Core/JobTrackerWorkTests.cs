@@ -14,6 +14,7 @@ internal sealed class JobTrackerWorkTests
 {
     private const string SuspendedLog = "Suspending manager job";
     private const string CoroutineFailedLog = "caused exception on coroutine";
+    private const string ResumeConditionFailedLog = "The resume condition of coroutine .* threw";
 
     private static T AddDueJob<T>(ManagerScene scene, TestManagerJob.Mode mode)
         where T : TestManagerJob
@@ -26,6 +27,12 @@ internal sealed class JobTrackerWorkTests
 
     private static void DoWork(ManagerScene scene) =>
         ManagerScene.RunToCompletion(scene.Manager.TryDoWork());
+
+    private static void DoWorkThatThrows(ManagerScene scene) =>
+        Expect.IsNotNull(
+            ManagerScene.RunToCompletionAllowingExceptions(scene.Manager.TryDoWork()),
+            "The job threw"
+        );
 
     [Test]
     public static void SingleJobWithWorkIsExecutedTouchedAndLogged()
@@ -98,10 +105,29 @@ internal sealed class JobTrackerWorkTests
         var a = AddDueJob<TestManagerJobA>(scene, TestManagerJob.Mode.ThrowMidGather);
         var b = AddDueJob<TestManagerJobB>(scene, TestManagerJob.Mode.Work);
 
-        DoWork(scene);
+        DoWorkThatThrows(scene);
 
         Expect.IsTrue(a.IsSuspended);
         Expect.IsNotNull(a.CausedException);
+        Expect.AreEqual(0, a.ExecuteCount);
+        Expect.AreEqual(1, b.ExecuteCount);
+        Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+    }
+
+    [Test]
+    [ErrorsAllowed(SuspendedLog)]
+    [WarningsAllowed(CoroutineFailedLog, ResumeConditionFailedLog)]
+    public static void ThrowInTypedGatherSuspendsJobAndRunsNextOne()
+    {
+        using var scene = new ManagerScene();
+        var a = scene.AddJob<TestTypedManagerJobThrowingMidGather>();
+        a.Untouch();
+        var b = AddDueJob<TestManagerJobB>(scene, TestManagerJob.Mode.Work);
+
+        DoWorkThatThrows(scene);
+
+        Expect.IsTrue(a.IsSuspended);
+        Expect.IsTrue(a.CausedException is InvalidOperationException);
         Expect.AreEqual(0, a.ExecuteCount);
         Expect.AreEqual(1, b.ExecuteCount);
         Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
@@ -134,7 +160,7 @@ internal sealed class JobTrackerWorkTests
         AnyBoxed<JobTracker.PendingJobWork?> pending = new(null);
         var gather = scene.Manager.TryGatherWork(pending);
         Expect.IsNotNull(gather);
-        ManagerScene.RunToCompletion(gather);
+        Expect.IsNotNull(ManagerScene.RunToCompletionAllowingExceptions(gather), "The job threw");
 
         Expect.IsTrue(a.IsSuspended);
         Expect.IsNull(pending.Value);
@@ -150,7 +176,7 @@ internal sealed class JobTrackerWorkTests
         var a = AddDueJob<TestManagerJobA>(scene, TestManagerJob.Mode.ThrowOnExecute);
         var b = AddDueJob<TestManagerJobB>(scene, TestManagerJob.Mode.Work);
 
-        DoWork(scene);
+        DoWorkThatThrows(scene);
 
         Expect.IsTrue(a.IsSuspended);
         Expect.IsNotNull(a.CausedException);

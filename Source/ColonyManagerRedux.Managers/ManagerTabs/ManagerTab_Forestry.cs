@@ -282,9 +282,9 @@ internal sealed class ManagerTab_Forestry(Manager manager)
     public float DrawThreshold(ManagerJob_Forestry job, Vector2 pos, float width)
     {
         var start = pos;
-        var currentCount = job.TriggerThreshold.GetCurrentCount();
+        var currentCount = job.TriggerThreshold.CurrentCountLabel;
         _ = job.CachedCurrentDesignatedCount.DoUpdateIfNeeded();
-        var designatedCount = job.CachedCurrentDesignatedCount.Value;
+        var designatedCount = job.CachedCurrentDesignatedCount.CountLabel();
         var targetLabel = job.TriggerThreshold.TargetLabel;
 
         job.TriggerThreshold.DrawTriggerConfig(

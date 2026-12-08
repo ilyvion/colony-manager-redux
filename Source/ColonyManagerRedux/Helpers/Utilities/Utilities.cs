@@ -102,17 +102,155 @@ public static class Utilities
     /// <param name="stockpile">Optional stockpile to restrict the search to.</param>
     /// <param name="countAllOnMap">If true, counts all matching products on the map; otherwise, only those in storage.</param>
     /// <returns>The total count of products matching the filter.</returns>
+    /// <exception cref="AggregateException">
+    /// Thrown, after logging an error, if counting failed. UI code should use
+    /// <see cref="TryCountProducts"/> instead.
+    /// </exception>
     public static int CountProducts(
         this Map map,
         ThingFilter filter,
         Zone_Stockpile? stockpile = null,
         bool countAllOnMap = false
+    ) => CountProductsUsing(CountProductsCoroutine, map, filter, stockpile, countAllOnMap);
+
+    internal static int CountProductsUsing(
+        Func<Map, ThingFilter, Boxed<int>, Zone_Stockpile?, bool, Coroutine> countCoroutine,
+        Map map,
+        ThingFilter filter,
+        Zone_Stockpile? stockpile,
+        bool countAllOnMap
     )
     {
-        Boxed<int> count = new();
-        CountProductsCoroutine(map, filter, count, stockpile, countAllOnMap)
-            .RunImmediatelyToCompletion(out _);
-        return count.Value;
+        if (
+            TryCountProductsUsing(
+                countCoroutine,
+                map,
+                filter,
+                stockpile,
+                countAllOnMap,
+                out var count,
+                out var failure
+            )
+        )
+        {
+            return count;
+        }
+        ColonyManagerReduxMod.Instance.LogError(failure!.ToString());
+        throw failure;
+    }
+
+    /// <summary>
+    /// Counts the number of products on the map that match the specified filter, like
+    /// <see cref="CountProducts"/>, but returns the failure instead of logging and throwing it.
+    /// Use this from UI code, which must not throw.
+    /// </summary>
+    /// <param name="map">The map to search for products.</param>
+    /// <param name="filter">The filter to apply to products.</param>
+    /// <param name="count">The total count of products matching the filter, or 0 if counting failed.</param>
+    /// <param name="failure">Why counting failed, or <see langword="null"/> if it succeeded.</param>
+    /// <param name="stockpile">Optional stockpile to restrict the search to.</param>
+    /// <param name="countAllOnMap">If true, counts all matching products on the map; otherwise, only those in storage.</param>
+    /// <returns><see langword="true"/> if counting succeeded.</returns>
+    public static bool TryCountProducts(
+        this Map map,
+        ThingFilter filter,
+        out int count,
+        out AggregateException? failure,
+        Zone_Stockpile? stockpile = null,
+        bool countAllOnMap = false
+    ) =>
+        TryCountProductsUsing(
+            CountProductsCoroutine,
+            map,
+            filter,
+            stockpile,
+            countAllOnMap,
+            out count,
+            out failure
+        );
+
+    internal static bool TryCountProductsUsing(
+        Func<Map, ThingFilter, Boxed<int>, Zone_Stockpile?, bool, Coroutine> countCoroutine,
+        Map map,
+        ThingFilter filter,
+        Zone_Stockpile? stockpile,
+        bool countAllOnMap,
+        out int count,
+        out AggregateException? failure
+    )
+    {
+        Boxed<int> boxedCount = new();
+        countCoroutine(map, filter, boxedCount, stockpile, countAllOnMap)
+            .RunImmediatelyToCompletion(out var exceptions);
+        if (exceptions == null)
+        {
+            count = boxedCount.Value;
+            failure = null;
+            return true;
+        }
+        count = 0;
+        failure = new AggregateException($"Counting products on map {map} failed", exceptions);
+        return false;
+    }
+
+    /// <summary>
+    /// Formats <paramref name="count"/> for display, marked with a red '?' when counting failed
+    /// and it is the last count that worked.
+    /// </summary>
+    /// <param name="count">The count to display.</param>
+    /// <param name="failed">Whether counting failed.</param>
+    /// <returns>The formatted count.</returns>
+    public static string CountLabel(int count, bool failed)
+    {
+        var label = count.ToStringCached();
+        return failed ? (label + "?").Colorize(ColorLibrary.RedReadable) : label;
+    }
+
+    /// <summary>
+    /// Formats the value of <paramref name="cached"/> for display, marked with a red '?' when its
+    /// latest update failed.
+    /// </summary>
+    /// <param name="cached">The cached count to display.</param>
+    /// <returns>The formatted count.</returns>
+    public static string CountLabel(this MultiTickCachedValue<int> cached)
+    {
+        ArgumentNullException.ThrowIfNull(cached);
+        return CountLabel(cached.Value, cached.IsFailed);
+    }
+
+    /// <summary>
+    /// Appends a note explaining the counts marked by <see cref="CountLabel(int, bool)"/> to
+    /// <paramref name="tooltip"/> when <paramref name="anyCountFailed"/> is set.
+    /// </summary>
+    /// <param name="tooltip">The tooltip to append the note to.</param>
+    /// <param name="anyCountFailed">Whether any count the tooltip belongs to failed.</param>
+    /// <returns>The tooltip, with the note if a count failed.</returns>
+    public static string WithCountFailureNote(string tooltip, bool anyCountFailed) =>
+        anyCountFailed
+            ? tooltip + "\n\n" + "ColonyManagerRedux.Thresholds.CountFailed".Translate()
+            : tooltip;
+
+    /// <summary>
+    /// Runs a coroutine, and every coroutine started while it runs, to completion before returning.
+    /// If any of them failed, logs one error naming <paramref name="description"/> and listing the
+    /// exceptions.
+    /// </summary>
+    /// <param name="coroutine">The coroutine to run.</param>
+    /// <param name="description">What the coroutine does, used in the error message.</param>
+    /// <returns>The exceptions that were thrown, or <see langword="null"/> if none were.</returns>
+    public static List<Exception>? RunImmediatelyToCompletionOrLogError(
+        this Coroutine coroutine,
+        string description
+    )
+    {
+        coroutine.RunImmediatelyToCompletion(out var exceptions);
+        if (exceptions != null)
+        {
+            ColonyManagerReduxMod.Instance.LogError(
+                $"{description} failed:\n{string.Join("\n", exceptions)}"
+            );
+        }
+        return exceptions;
     }
 
     /// <summary>

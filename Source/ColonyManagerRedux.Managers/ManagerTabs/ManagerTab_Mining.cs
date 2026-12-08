@@ -600,11 +600,11 @@ internal sealed partial class ManagerTab_Mining(Manager manager)
     {
         var start = pos;
 
-        var currentCount = job.TriggerThreshold.GetCurrentCount();
+        var currentCount = job.TriggerThreshold.CurrentCountLabel;
         _ = job.ChunksCachedValue.DoUpdateIfNeeded();
-        var chunkCount = job.ChunksCachedValue.Value;
+        var chunkCount = job.ChunksCachedValue.CountLabel();
         _ = job.DesignatedCachedValue.DoUpdateIfNeeded();
-        var designatedCount = job.DesignatedCachedValue.Value;
+        var designatedCount = job.DesignatedCachedValue.CountLabel();
         var targetLabel = job.TriggerThreshold.TargetLabel;
         var chunkProductKind = job.GetChunkProductKind();
 

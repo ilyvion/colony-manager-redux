@@ -83,20 +83,20 @@ internal sealed class ManagerJob_Hunting
             {
                 yield return managerJob
                     .TriggerThreshold.GetCurrentCountCoroutine(count)
-                    .ResumeWhenOtherCoroutineIsCompleted();
+                    .ResumeWhenOtherCoroutineSucceeds();
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
             }
             else if (chapterDef == ManagerJobHistoryChapterDefOf.CM_HistoryDesignated)
             {
                 var cachedValue = managerJob.GetYieldInDesignationsCache();
-                yield return cachedValue.ForceUpdate().ResumeWhenOtherCoroutineIsCompleted();
+                yield return cachedValue.ForceUpdate().ResumeWhenOtherCoroutineSucceeds();
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
                 count.Value = cachedValue.Value;
             }
             else if (chapterDef == ManagerJobHistoryChapterDefOf.CM_HistoryCorpses)
             {
                 var cachedValue = managerJob.GetYieldInCorpsesCache();
-                yield return cachedValue.ForceUpdate().ResumeWhenOtherCoroutineIsCompleted();
+                yield return cachedValue.ForceUpdate().ResumeWhenOtherCoroutineSucceeds();
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
                 count.Value = cachedValue.Value;
             }
@@ -455,6 +455,10 @@ internal sealed class ManagerJob_Hunting
         }
     }
 
+    /// <inheritdoc/>
+    public override bool ExpectedAdditionalCountFailed =>
+        GetYieldInCorpsesCache().IsFailed || GetYieldInDesignationsCache().IsFailed;
+
     public MultiTickCachedValue<int> GetYieldInCorpsesCache() =>
         TargetResource == HuntingTargetResource.Meat
             ? _corpseMeatCachedValue
@@ -664,11 +668,11 @@ internal sealed class ManagerJob_Hunting
         // get the total count of meat in storage, expected meat in corpses and
         // expected meat in designations.
         var corpsesCachedValue = GetYieldInCorpsesCache();
-        yield return corpsesCachedValue.ForceUpdate().ResumeWhenOtherCoroutineIsCompleted();
+        yield return corpsesCachedValue.ForceUpdate().ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         var designationsCachedValue = GetYieldInDesignationsCache();
-        yield return designationsCachedValue.ForceUpdate().ResumeWhenOtherCoroutineIsCompleted();
+        yield return designationsCachedValue.ForceUpdate().ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         var count = new Boxed<int>(
@@ -686,7 +690,7 @@ internal sealed class ManagerJob_Hunting
             workData.Kind = HuntingWorkKind.ReduceDesignations;
 
             yield return PlanReduceDesignations(keptDesignations, count, workData)
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
 
             data.Value = workData;
             yield break;
@@ -704,7 +708,7 @@ internal sealed class ManagerJob_Hunting
         // plan unforbidding corpses if allowed
         if (_unforbidCorpses)
         {
-            yield return PlanUnforbidCorpses(count, workData).ResumeWhenOtherCoroutineIsCompleted();
+            yield return PlanUnforbidCorpses(count, workData).ResumeWhenOtherCoroutineSucceeds();
             yield return new ResumeAfterTicks(ticksBetweenOperations);
 
             if (workData.CorpsesToUnforbid.Count > 0 && TriggerThreshold.DoesCountMeetTarget(count))
@@ -735,7 +739,7 @@ internal sealed class ManagerJob_Hunting
                 IsValidUndesignatedHuntingTarget,
                 (p, d) => p.EstimatedYield(TargetResource) / d
             )
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         if (huntableAnimals.Count == 0)
@@ -843,7 +847,7 @@ internal sealed class ManagerJob_Hunting
                 (p, d) => -p.EstimatedYield(TargetResource) / d,
                 d => (Pawn)d.target.Thing
             )
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         var sortedYields = sortedDesignations
@@ -945,16 +949,16 @@ internal sealed class ManagerJob_Hunting
         if (data.Kind == HuntingWorkKind.ReduceDesignations)
         {
             yield return ExecuteReduceDesignations(jobLog, data, workDone)
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
             yield break;
         }
 
         yield return ExecuteUnforbidCorpses(jobLog, data, workDone)
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         yield return ExecuteAddDesignations(jobLog, data, workDone)
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
     }
 
     private bool IsDisallowedDesignation(Designation des) =>

@@ -38,6 +38,12 @@ internal abstract class TestManagerJob : ManagerJob
     public int GatherCount;
     public int ExecuteCount;
     public int LegacyCount;
+    public int ExpectedCount;
+    public bool ExpectedCountFailed;
+
+    public override int ExpectedAdditionalCount => ExpectedCount;
+
+    public override bool ExpectedAdditionalCountFailed => ExpectedCountFailed;
     public bool ThrowOnCleanUp { get; set; }
     public int CleanUpCount;
     public ManagerJobState StateAfterRun = ManagerJobState.Active;
@@ -165,3 +171,41 @@ internal abstract class TestManagerJob : ManagerJob
 internal sealed class TestManagerJobA(Manager manager) : TestManagerJob(manager);
 
 internal sealed class TestManagerJobB(Manager manager) : TestManagerJob(manager);
+
+/// <summary>
+/// <see cref="ManagerJob{TSettings, TWorkData}"/> whose typed gather phase throws, for checking
+/// that the failure reaches <see cref="JobTracker"/> through the untyped gather phase that waits
+/// for it.
+/// </summary>
+internal sealed class TestTypedManagerJobThrowingMidGather : ManagerJob<ManagerSettings, string>
+{
+    public int ExecuteCount;
+
+    public TestTypedManagerJobThrowingMidGather(Manager manager)
+        : base(manager)
+    {
+        _def = DefDatabase<ManagerDef>.GetNamed("CM_LogsManager");
+    }
+
+    public override IEnumerable<string> Targets => [];
+
+    public override WorkTypeDef? WorkTypeDef => null;
+
+    public override void CleanUp(ManagerLog? jobLog = null) { }
+
+    protected override Coroutine GatherJobDataCoroutine(ManagerLog jobLog, AnyBoxed<string?> data)
+    {
+        yield return ResumeImmediately.Singleton;
+        throw new InvalidOperationException("Typed gather failed on purpose");
+    }
+
+    protected override Coroutine ExecuteJobDataCoroutine(
+        ManagerLog jobLog,
+        string data,
+        Boxed<bool> workDone
+    )
+    {
+        ExecuteCount++;
+        yield return ResumeImmediately.Singleton;
+    }
+}

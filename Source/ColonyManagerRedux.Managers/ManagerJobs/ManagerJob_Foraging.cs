@@ -81,14 +81,14 @@ internal sealed class ManagerJob_Foraging
             {
                 yield return managerJob
                     .TriggerThreshold.GetCurrentCountCoroutine(count)
-                    .ResumeWhenOtherCoroutineIsCompleted();
+                    .ResumeWhenOtherCoroutineSucceeds();
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
             }
             else if (chapterDef == ManagerJobHistoryChapterDefOf.CM_HistoryDesignated)
             {
                 yield return managerJob
                     .CachedCurrentDesignatedCount.ForceUpdate()
-                    .ResumeWhenOtherCoroutineIsCompleted();
+                    .ResumeWhenOtherCoroutineSucceeds();
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
                 count.Value = managerJob.CachedCurrentDesignatedCount.Value;
             }
@@ -133,6 +133,9 @@ internal sealed class ManagerJob_Foraging
             return CachedCurrentDesignatedCount.Value;
         }
     }
+
+    /// <inheritdoc/>
+    public override bool ExpectedAdditionalCountFailed => CachedCurrentDesignatedCount.IsFailed;
 
     private bool _plantsLockedToMap = ColonyManagerReduxMod.Settings.NewJobsShouldBeResourceLocked;
     public bool PlantsLockedToMap
@@ -469,9 +472,7 @@ internal sealed class ManagerJob_Foraging
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         // designate plants until trigger is met.
-        yield return CachedCurrentDesignatedCount
-            .ForceUpdate()
-            .ResumeWhenOtherCoroutineIsCompleted();
+        yield return CachedCurrentDesignatedCount.ForceUpdate().ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
         var count = new Boxed<int>(
             TriggerThreshold.GetCurrentCount() + CachedCurrentDesignatedCount.Value
@@ -492,7 +493,7 @@ internal sealed class ManagerJob_Foraging
                     count,
                     workData
                 )
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
 
             data.Value = workData;
             yield break;
@@ -515,7 +516,7 @@ internal sealed class ManagerJob_Foraging
                 count,
                 workData
             )
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
 
         data.Value = workData;
     }
@@ -571,7 +572,7 @@ internal sealed class ManagerJob_Foraging
                 (p, d) => -p.YieldNow() / d,
                 d => (Plant)d.target.Thing
             )
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         // plan reducing designations until we're just above target
@@ -625,7 +626,7 @@ internal sealed class ManagerJob_Foraging
                 IsValidUndesignatedForagingTarget,
                 (p, d) => p.YieldNow() / d
             )
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         if (sortedPlants.Count == 0)
@@ -702,7 +703,7 @@ internal sealed class ManagerJob_Foraging
                     ticksBetweenOperations,
                     workDone
                 )
-                .ResumeWhenOtherCoroutineIsCompleted()
+                .ResumeWhenOtherCoroutineSucceeds()
             : ExecuteAddDesignations(
                     jobLog,
                     data,
@@ -710,7 +711,7 @@ internal sealed class ManagerJob_Foraging
                     ticksBetweenOperations,
                     workDone
                 )
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
     }
 
     private void ExecuteAreaCleanupDesignations(ManagerLog jobLog, ForagingWorkData data)

@@ -758,9 +758,11 @@ internal sealed class ManagerTab_Production(Manager manager)
         // matching how Foraging/Mining/Forestry/Hunting surface expected yield in their own
         // custom labels.
         var label = trigger.StatusTooltip;
-        var tooltip = "ColonyManagerRedux.Thresholds.ThresholdCountTooltip".Translate(
-            trigger.GetCurrentCount(),
-            trigger.TargetLabel
+        var tooltip = trigger.WithCountFailureNote(
+            "ColonyManagerRedux.Thresholds.ThresholdCountTooltip".Translate(
+                trigger.CurrentCountLabel,
+                trigger.TargetLabel
+            )
         );
         IlyvionWidgets.Label(labelRect, label, tooltip, TextAnchor.MiddleLeft);
         pos.y += ListEntryHeight;

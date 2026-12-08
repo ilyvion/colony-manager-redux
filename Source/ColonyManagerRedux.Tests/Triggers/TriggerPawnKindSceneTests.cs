@@ -23,6 +23,79 @@ internal sealed class TriggerPawnKindSceneTests
         return trigger;
     }
 
+    private static Coroutine PlansNothing()
+    {
+        yield return ResumeImmediately.Singleton;
+    }
+
+    private static Coroutine PlansNothingThenThrows()
+    {
+        yield return ResumeImmediately.Singleton;
+        throw new InvalidOperationException("Planning failed on purpose");
+    }
+
+    private static bool AllTrainingWantedSet(Coroutine plan, ref bool planFailed) =>
+        Trigger_PawnKind.AllTrainingWantedSet(
+            plan,
+            new ManagerJob_Livestock.LivestockWorkData(),
+            "Test planning",
+            ref planFailed
+        );
+
+    [Test]
+    public static void AllTrainingWantedSetWhenPlanningSetsNoTraining()
+    {
+        var planFailed = false;
+        Expect.IsTrue(AllTrainingWantedSet(PlansNothing(), ref planFailed));
+        Expect.IsFalse(planFailed);
+    }
+
+    [Test]
+    [WarningsAllowed("caused exception on coroutine")]
+    [ErrorsAllowed("Test planning failed")]
+    public static void FailedTrainingPlanCountsAsTrainingStillWanted()
+    {
+        var allSet = true;
+        var planFailed = false;
+        var errors = ManagerScene.CaptureErrors(() =>
+            allSet = AllTrainingWantedSet(PlansNothingThenThrows(), ref planFailed)
+        );
+
+        Expect.IsFalse(allSet);
+        Expect.IsTrue(planFailed);
+        Expect.IsTrue(
+            errors.Any(e => e.Contains("Planning failed on purpose", StringComparison.Ordinal))
+        );
+    }
+
+    [Test]
+    [WarningsAllowed("caused exception on coroutine")]
+    [ErrorsAllowed("Test planning failed")]
+    public static void RepeatedTrainingPlanFailuresAreLoggedOnceUntilPlanningWorksAgain()
+    {
+        var planFailed = false;
+        var errors = ManagerScene.CaptureErrors(() =>
+        {
+            _ = AllTrainingWantedSet(PlansNothingThenThrows(), ref planFailed);
+            _ = AllTrainingWantedSet(PlansNothingThenThrows(), ref planFailed);
+        });
+        Expect.AreEqual(
+            1,
+            errors.Count(e => e.Contains("Test planning failed", StringComparison.Ordinal))
+        );
+
+        _ = AllTrainingWantedSet(PlansNothing(), ref planFailed);
+        Expect.IsFalse(planFailed);
+        errors = ManagerScene.CaptureErrors(() =>
+            _ = AllTrainingWantedSet(PlansNothingThenThrows(), ref planFailed)
+        );
+
+        Expect.AreEqual(
+            1,
+            errors.Count(e => e.Contains("Test planning failed", StringComparison.Ordinal))
+        );
+    }
+
     [Test]
     public static void StateIsFalseWithoutAPawnKind()
     {

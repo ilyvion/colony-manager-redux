@@ -267,7 +267,42 @@ internal sealed class Trigger_PawnKind : Trigger
         // do a dry run of the training assignment (no assignments are set).
         // this is ridiculously expensive, and should never be called every tick.
         var data = new ManagerJob_Livestock.LivestockWorkData();
-        Job.PlanTrainingJobs(data).RunImmediatelyToCompletion(out _);
-        return data.TrainingsToSet.Count == 0;
+        return AllTrainingWantedSet(
+            Job.PlanTrainingJobs(data),
+            data,
+            $"Planning the training of livestock job {Job.GetUniqueLoadID()} on map "
+                + $"{Job.Manager.map} to check for unset training",
+            ref _trainingPlanFailed
+        );
+    }
+
+    private bool _trainingPlanFailed;
+
+    // A failed plan counts as training still wanted, so the trigger doesn't report no work to do.
+    // Only the first failure in a row is logged, since the plan is retried every time the cached
+    // state expires.
+    internal static bool AllTrainingWantedSet(
+        Coroutine planTrainingJobs,
+        ManagerJob_Livestock.LivestockWorkData data,
+        string description,
+        ref bool planFailed
+    )
+    {
+        planTrainingJobs.RunImmediatelyToCompletion(out var exceptions);
+        if (exceptions == null)
+        {
+            planFailed = false;
+            return data.TrainingsToSet.Count == 0;
+        }
+
+        if (!planFailed)
+        {
+            ColonyManagerReduxMod.Instance.LogError(
+                $"{description} failed; not logging further failures until it works again:\n"
+                    + string.Join("\n", exceptions)
+            );
+        }
+        planFailed = true;
+        return false;
     }
 }

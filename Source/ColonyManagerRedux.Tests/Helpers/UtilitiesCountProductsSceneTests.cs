@@ -36,6 +36,86 @@ internal sealed class UtilitiesCountProductsSceneTests
     private static IntVec3 OutsideCell(ManagerScene scene) =>
         scene.Cells(1, 1, offsetX: 20).First();
 
+    private static Func<
+        Map,
+        ThingFilter,
+        Boxed<int>,
+        Zone_Stockpile?,
+        bool,
+        Coroutine
+    > CountsFiveThenThrows(Exception failure) =>
+        (_, _, count, _, _) => CountFiveThenThrow(count, failure);
+
+    private static Coroutine CountFiveThenThrow(Boxed<int> count, Exception failure)
+    {
+        count.Value = 5;
+        yield return ResumeImmediately.Singleton;
+        throw failure;
+    }
+
+    [Test]
+    [WarningsAllowed("caused exception on coroutine")]
+    [ErrorsAllowed("Counting products on map .* failed")]
+    public static void FailedCountThrowsInsteadOfReturningThePartialCount()
+    {
+        using var scene = new ManagerScene();
+        InvalidOperationException failure = new("Count failed on purpose");
+
+        AggregateException? thrown = null;
+        var errors = ManagerScene.CaptureErrors(() =>
+        {
+            try
+            {
+                _ = Utilities.CountProductsUsing(
+                    CountsFiveThenThrows(failure),
+                    scene.Map,
+                    FilterFor(ThingDefOf.Steel),
+                    null,
+                    false
+                );
+            }
+            catch (AggregateException e)
+            {
+                thrown = e;
+            }
+        });
+
+        Expect.IsTrue(thrown?.InnerExceptions.Contains(failure) == true);
+        Expect.IsTrue(
+            errors.Any(e => e.Contains("Count failed on purpose", StringComparison.Ordinal))
+        );
+    }
+
+    [Test]
+    [WarningsAllowed("caused exception on coroutine")]
+    public static void FailedTryCountReturnsTheFailureWithoutThrowingOrLogging()
+    {
+        using var scene = new ManagerScene();
+        InvalidOperationException failure = new("Count failed on purpose");
+
+        var succeeded = true;
+        var count = -1;
+        AggregateException? returned = null;
+        var errors = ManagerScene.CaptureErrors(() =>
+            succeeded = Utilities.TryCountProductsUsing(
+                CountsFiveThenThrows(failure),
+                scene.Map,
+                FilterFor(ThingDefOf.Steel),
+                null,
+                false,
+                out count,
+                out returned
+            )
+        );
+
+        Expect.IsFalse(succeeded);
+        Expect.AreEqual(0, count);
+        Expect.IsTrue(returned?.InnerExceptions.Contains(failure) == true);
+        Expect.IsFalse(
+            errors.Any(e => e.Contains("Count failed on purpose", StringComparison.Ordinal))
+        );
+    }
+
     [Test]
     public static void ResourceInStockpileIsCountedOnceWithAndWithoutCountAllOnMap()
     {

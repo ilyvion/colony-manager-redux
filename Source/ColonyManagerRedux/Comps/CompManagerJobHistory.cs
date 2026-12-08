@@ -80,9 +80,16 @@ public class CompManagerJobHistory : ManagerJobComp
 
         _ = MultiTickCoroutineManager.StartCoroutine(
             DoHistoryUpdateCoroutine(worker, ticksGame),
+            coroutineFailedCallback: ReportFailedHistoryUpdate,
             debugHandle: "DoHistoryUpdateCoroutine"
         );
     }
+
+    internal void ReportFailedHistoryUpdate(Exception exception) =>
+        ColonyManagerReduxMod.Instance.LogError(
+            $"The history update for job '{Parent.Label}' (ID {Parent.GetUniqueLoadID()}) "
+                + $"failed, so nothing was recorded for it this time:\n{exception}"
+        );
 
     internal static bool ShouldSkipUpdate(
         bool alreadyReported,
@@ -150,7 +157,7 @@ public class CompManagerJobHistory : ManagerJobComp
 
         if (Props.Worker.HistoryUpdateCoroutine(Parent, tick) is { } coroutine)
         {
-            yield return coroutine.ResumeWhenOtherCoroutineIsCompleted();
+            yield return coroutine.ResumeWhenOtherCoroutineSucceeds();
             yield return new ResumeAfterTicks(ticksBetweenOperations);
         }
 
@@ -164,7 +171,7 @@ public class CompManagerJobHistory : ManagerJobComp
             {
                 yield return Props
                     .Worker.GetMaxForHistoryChapterCoroutine(Parent, tick, chapterDef, count)
-                    .ResumeWhenOtherCoroutineIsCompleted();
+                    .ResumeWhenOtherCoroutineSucceeds();
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
                 chapterCounts[i] = count.Value;
             }
@@ -178,7 +185,7 @@ public class CompManagerJobHistory : ManagerJobComp
             var preChapterTick = Find.TickManager.TicksGame;
             yield return Props
                 .Worker.GetCountForHistoryChapterCoroutine(Parent, tick, chapterDef, count)
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
             yield return new ResumeAfterTicks(ticksBetweenOperations);
             // ColonyManagerReduxMod.Instance.LogDebug(
             //     $"{nameof(HistoryWorker.GetCountForHistoryChapterCoroutine)} for chapter "
@@ -190,7 +197,7 @@ public class CompManagerJobHistory : ManagerJobComp
             preChapterTick = Find.TickManager.TicksGame;
             yield return Props
                 .Worker.GetTargetForHistoryChapterCoroutine(Parent, tick, chapterDef, count)
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
             yield return new ResumeAfterTicks(ticksBetweenOperations);
             // ColonyManagerReduxMod.Instance.LogDebug(
             //     $"{nameof(HistoryWorker.GetTargetForHistoryChapterCoroutine)} for chapter "

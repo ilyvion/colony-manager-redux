@@ -57,8 +57,7 @@ public abstract class ManagerJob<TSettings, TWorkData>(Manager manager)
         ArgumentNullException.ThrowIfNull(data);
 
         AnyBoxed<TWorkData?> typedData = new(default);
-        yield return GatherJobDataCoroutine(jobLog, typedData)
-            .ResumeWhenOtherCoroutineIsCompleted();
+        yield return GatherJobDataCoroutine(jobLog, typedData).ResumeWhenOtherCoroutineSucceeds();
         data.Value = typedData.Value;
     }
 
@@ -261,6 +260,12 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     /// felling), for use as a "pending" overlay on top of the current-stock progress bar.
     /// </summary>
     public virtual int ExpectedAdditionalCount => 0;
+
+    /// <summary>
+    /// Gets whether counting <see cref="ExpectedAdditionalCount"/> failed, so that it is the last
+    /// count that worked. The UI marks such a count.
+    /// </summary>
+    public virtual bool ExpectedAdditionalCountFailed => false;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ManagerJob"/> class with the specified manager.
@@ -994,7 +999,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
                 position,
                 targetDistances
             )
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
 
         var origins = new List<TOrigin>(targets.Count);
         var things = new List<TThing>(targets.Count);

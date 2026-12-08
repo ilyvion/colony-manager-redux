@@ -239,11 +239,57 @@ internal sealed class ManagerScene : IDisposable
     }
 
     /// <summary>
-    /// Runs a coroutine to completion without needing game ticks. Exceptions it throws are logged
-    /// but not rethrown, since some tests throw on purpose.
+    /// Runs a coroutine to completion without needing game ticks.
     /// </summary>
-    public static void RunToCompletion(Coroutine? coroutine) =>
-        coroutine?.RunImmediatelyToCompletion(out _);
+    /// <exception cref="AggregateException">
+    /// Thrown if the coroutine, or a coroutine started while it ran, threw.
+    /// </exception>
+    public static void RunToCompletion(Coroutine? coroutine)
+    {
+        if (RunToCompletionAllowingExceptions(coroutine) is { } exceptions)
+        {
+            throw new AggregateException("A coroutine threw an exception", exceptions);
+        }
+    }
+
+    /// <summary>
+    /// Runs a coroutine to completion without needing game ticks, for tests that throw inside
+    /// coroutines on purpose.
+    /// </summary>
+    /// <returns>
+    /// The exceptions thrown by the coroutine and the coroutines started while it ran, or
+    /// <see langword="null"/> if none threw.
+    /// </returns>
+    public static List<Exception>? RunToCompletionAllowingExceptions(Coroutine? coroutine)
+    {
+        List<Exception>? exceptions = null;
+        coroutine?.RunImmediatelyToCompletion(out exceptions);
+        return exceptions;
+    }
+
+    /// <summary>Runs <paramref name="action"/> and returns the errors it logged.</summary>
+    public static List<string> CaptureErrors(Action action)
+    {
+        var errors = new List<string>();
+        void Handler(string message, string stackTrace, LogType type)
+        {
+            if (type is LogType.Error or LogType.Exception)
+            {
+                errors.Add(message);
+            }
+        }
+
+        Application.logMessageReceived += Handler;
+        try
+        {
+            action();
+        }
+        finally
+        {
+            Application.logMessageReceived -= Handler;
+        }
+        return errors;
+    }
 
     public void Dispose()
     {

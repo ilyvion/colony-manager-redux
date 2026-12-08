@@ -18,6 +18,7 @@ internal sealed class CompManagerJobHistorySceneTests
         public List<string> Events = [];
         public bool Open = true;
         public bool ThrowOnUpdate;
+        public bool ThrowInSecondCount;
         public bool UpdatesMaxValue;
         public int CountCalls;
 
@@ -56,6 +57,10 @@ internal sealed class CompManagerJobHistorySceneTests
         {
             CountCalls++;
             yield return new ResumeWhenTrue(() => Open);
+            if (ThrowInSecondCount && kind == "count" && chapterDef.defName == "Second")
+            {
+                throw new InvalidOperationException("Count failed on purpose");
+            }
             Events.Add($"{Name}:{kind}:{chapterDef.defName}");
             result.Value = factor * (chapterDef.defName == "First" ? 1 : 2);
         }
@@ -175,12 +180,40 @@ internal sealed class CompManagerJobHistorySceneTests
             var (comp, worker) = NewComp(scene.AddJob<TestManagerJobA>(), "A", []);
             worker.ThrowOnUpdate = true;
 
-            ManagerScene.RunToCompletion(comp.DoHistoryUpdateCoroutine(worker, 0));
+            Expect.IsNotNull(
+                ManagerScene.RunToCompletionAllowingExceptions(
+                    comp.DoHistoryUpdateCoroutine(worker, 0)
+                ),
+                "The update threw"
+            );
 
             Expect.IsFalse(CompManagerJobHistory._isRecordingHistory);
             Expect.AreEqual(0, CompManagerJobHistory._queuedToRecord);
             Expect.IsFalse(comp._reportedSkippedUpdateTick);
             Expect.IsFalse(comp._currentUpdateTick.HasValue);
+        });
+
+    [Test]
+    [WarningsAllowed("caused exception on coroutine", "The resume condition of coroutine .* threw")]
+    public static void ExceptionInAChapterCountFailsTheUpdateAndRecordsNothing() =>
+        RunTest(scene =>
+        {
+            var (comp, worker) = NewComp(scene.AddJob<TestManagerJobA>(), "A", []);
+            worker.ThrowInSecondCount = true;
+            int Size(int chapter)
+            {
+                return comp.History._chapters[chapter].counts[(int)Period.Day].Size;
+            }
+
+            var sizesBefore = (Size(0), Size(1));
+
+            var exceptions = ManagerScene.RunToCompletionAllowingExceptions(
+                comp.DoHistoryUpdateCoroutine(worker, 0)
+            );
+
+            Expect.IsNotNull(exceptions, "The update threw");
+            Expect.AreEqual(sizesBefore, (Size(0), Size(1)));
+            Expect.IsFalse(CompManagerJobHistory._isRecordingHistory);
         });
 
     [Test]

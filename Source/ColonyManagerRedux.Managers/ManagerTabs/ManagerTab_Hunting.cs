@@ -474,13 +474,13 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
         var start = pos;
 
         // target count (1)
-        var currentCount = job.TriggerThreshold.GetCurrentCount();
+        var currentCount = job.TriggerThreshold.CurrentCountLabel;
         var corpsesCache = job.GetYieldInCorpsesCache();
         _ = corpsesCache.DoUpdateIfNeeded();
-        var corpseCount = corpsesCache.Value;
+        var corpseCount = corpsesCache.CountLabel();
         var designationsCache = job.GetYieldInDesignationsCache();
         _ = designationsCache.DoUpdateIfNeeded();
-        var designatedCount = designationsCache.Value;
+        var designatedCount = designationsCache.CountLabel();
         var targetLabel = job.TriggerThreshold.TargetLabel;
 
         job.TriggerThreshold.DrawTriggerConfig(

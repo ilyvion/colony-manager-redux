@@ -185,6 +185,140 @@ internal sealed class TriggerThresholdSceneTests
         Expect.IsFalse(trigger.State);
     }
 
+    // Failed counts
+
+    private const string CountFailedLog = "Counting the threshold items of job";
+
+    private static void FailCounting(Trigger_Threshold trigger, Exception failure) =>
+        trigger.TryCountCurrentItems = (out count, out thrown) =>
+        {
+            count = 0;
+            thrown = new AggregateException("Counting failed", failure);
+            return false;
+        };
+
+    private static int CountFailedErrors(List<string> errors) =>
+        errors.Count(e => e.Contains(CountFailedLog, StringComparison.Ordinal));
+
+    [Test]
+    [ErrorsAllowed(CountFailedLog)]
+    public static void FailedCountShowsTheLastSuccessfulCountWithoutThrowing()
+    {
+        using var scene = new ManagerScene();
+        var stockpile = scene.AddStockpile(scene.Cells(2, 1));
+        _ = scene.SpawnThing(ThingDefOf.Steel, scene.Cells(1, 1).First(), 60);
+        var trigger = AddSteelTrigger(scene, stockpile, out _);
+        Expect.AreEqual(60, trigger.GetCurrentCount());
+        InvalidOperationException failure = new("Count failed on purpose");
+        FailCounting(trigger, failure);
+
+        var errors = ManagerScene.CaptureErrors(() =>
+            Expect.AreEqual(60, trigger.GetCurrentCountForDisplay(cached: false))
+        );
+
+        Expect.IsTrue(trigger.CountFailed);
+        Expect.AreEqual(1, CountFailedErrors(errors));
+        Expect.IsTrue(trigger.CurrentCountLabel.Contains("60?", StringComparison.Ordinal));
+        Expect.IsTrue(trigger.StatusTooltip.Contains("60?", StringComparison.Ordinal));
+        Expect.AreNotEqual("tooltip", trigger.WithCountFailureNote("tooltip"));
+    }
+
+    [Test]
+    [ErrorsAllowed(CountFailedLog)]
+    public static void FailedCountThrowsForJobCode()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out _);
+        InvalidOperationException failure = new("Count failed on purpose");
+        FailCounting(trigger, failure);
+
+        var thrown = Expect.Throws<AggregateException>(() => _ = trigger.GetCurrentCount());
+        Expect.IsTrue(thrown.InnerExceptions.Contains(failure));
+        // The cached failure keeps failing the job until the count is refreshed.
+        _ = Expect.Throws<AggregateException>(() => _ = trigger.State);
+    }
+
+    [Test]
+    [ErrorsAllowed(CountFailedLog)]
+    public static void RepeatedCountFailuresAreLoggedOnceUntilCountingWorksAgain()
+    {
+        using var scene = new ManagerScene();
+        var stockpile = scene.AddStockpile(scene.Cells(2, 1));
+        _ = scene.SpawnThing(ThingDefOf.Steel, scene.Cells(1, 1).First(), 60);
+        var trigger = AddSteelTrigger(scene, stockpile, out _);
+        var countOnMap = trigger.TryCountCurrentItems;
+        FailCounting(trigger, new InvalidOperationException("Count failed on purpose"));
+
+        var errors = ManagerScene.CaptureErrors(() =>
+        {
+            _ = trigger.GetCurrentCountForDisplay(cached: false);
+            _ = trigger.GetCurrentCountForDisplay(cached: false);
+        });
+        Expect.AreEqual(1, CountFailedErrors(errors));
+
+        trigger.TryCountCurrentItems = countOnMap;
+        Expect.AreEqual(60, trigger.GetCurrentCount(cached: false));
+        Expect.IsFalse(trigger.CountFailed);
+        Expect.AreEqual("60", trigger.CurrentCountLabel);
+        Expect.AreEqual("tooltip", trigger.WithCountFailureNote("tooltip"));
+
+        FailCounting(trigger, new InvalidOperationException("Count failed on purpose"));
+        errors = ManagerScene.CaptureErrors(() =>
+            _ = trigger.GetCurrentCountForDisplay(cached: false)
+        );
+        Expect.AreEqual(1, CountFailedErrors(errors));
+    }
+
+    [Test]
+    public static void FailedExpectedCountIsMarkedAndNoted()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out var job);
+        job.ExpectedCount = 0;
+        job.ExpectedCountFailed = true;
+
+        // Shown even at 0, since that is only the last count that worked.
+        Expect.IsTrue(trigger.StatusTooltip.Contains("0?", StringComparison.Ordinal));
+        Expect.AreNotEqual("tooltip", trigger.WithCountFailureNote("tooltip"));
+
+        job.ExpectedCountFailed = false;
+        Expect.IsFalse(trigger.StatusTooltip.Contains('?', StringComparison.Ordinal));
+        Expect.AreEqual("tooltip", trigger.WithCountFailureNote("tooltip"));
+    }
+
+    [Test]
+    public static void CountLabelIsMarkedOnlyWhenCountingFailed()
+    {
+        Expect.AreEqual("12", Utilities.CountLabel(12, failed: false));
+        var marked = Utilities.CountLabel(12, failed: true);
+        Expect.IsTrue(marked.Contains("12?", StringComparison.Ordinal));
+        Expect.AreNotEqual("12?", marked);
+    }
+
+    private static Coroutine FailingUpdater(AnyBoxed<int> count)
+    {
+        yield return ResumeImmediately.Singleton;
+        throw new InvalidOperationException("Update failed on purpose");
+    }
+
+    [Test]
+    [WarningsAllowed("MultiTickCachedValue's updater failed")]
+    public static void CachedCountLabelIsMarkedWhenItsUpdateFailed()
+    {
+        MultiTickCachedValue<int> cached = new(12, FailingUpdater);
+        Expect.AreEqual("12", cached.CountLabel());
+
+        _ = ManagerScene.RunToCompletionAllowingExceptions(ForceUpdate(cached));
+
+        Expect.IsTrue(cached.CountLabel().Contains("12?", StringComparison.Ordinal));
+    }
+
+    // Starts the update from inside the coroutine, so it runs as part of the immediate run.
+    private static Coroutine ForceUpdate(MultiTickCachedValue<int> cached)
+    {
+        yield return cached.ForceUpdate().ResumeWhenOtherCoroutineIsCompleted();
+    }
+
     // CORE-3: stockpile round trip by label
 
     private static (string xml, TestManagerJobA job) SaveTriggerJob(

@@ -93,14 +93,14 @@ internal sealed class ManagerJob_Forestry
             {
                 yield return managerJob
                     .TriggerThreshold.GetCurrentCountCoroutine(count)
-                    .ResumeWhenOtherCoroutineIsCompleted();
+                    .ResumeWhenOtherCoroutineSucceeds();
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
             }
             else if (chapterDef == ManagerJobHistoryChapterDefOf.CM_HistoryDesignated)
             {
                 yield return managerJob
                     .CachedCurrentDesignatedCount.ForceUpdate()
-                    .ResumeWhenOtherCoroutineIsCompleted();
+                    .ResumeWhenOtherCoroutineSucceeds();
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
                 count.Value = managerJob.CachedCurrentDesignatedCount.Value;
             }
@@ -153,6 +153,9 @@ internal sealed class ManagerJob_Forestry
             return CachedCurrentDesignatedCount.Value;
         }
     }
+
+    /// <inheritdoc/>
+    public override bool ExpectedAdditionalCountFailed => CachedCurrentDesignatedCount.IsFailed;
 
     private bool _plantsLockedToMap = ColonyManagerReduxMod.Settings.NewJobsShouldBeResourceLocked;
     public bool PlantsLockedToMap
@@ -646,14 +649,14 @@ internal sealed class ManagerJob_Forestry
         switch (Type)
         {
             case ForestryJobType.Logging:
-                yield return PlanLoggingJob(jobLog, workData).ResumeWhenOtherCoroutineIsCompleted();
+                yield return PlanLoggingJob(jobLog, workData).ResumeWhenOtherCoroutineSucceeds();
                 break;
             case ForestryJobType.ClearArea:
                 if (ClearAreas.Any())
                 {
                     workData.Kind = ForestryWorkKind.ClearArea;
                     yield return PlanClearAreas(jobLog, workData)
-                        .ResumeWhenOtherCoroutineIsCompleted();
+                        .ResumeWhenOtherCoroutineSucceeds();
                 }
                 break;
             default:
@@ -695,9 +698,7 @@ internal sealed class ManagerJob_Forestry
         ];
 
         // get current lumber count
-        yield return CachedCurrentDesignatedCount
-            .ForceUpdate()
-            .ResumeWhenOtherCoroutineIsCompleted();
+        yield return CachedCurrentDesignatedCount.ForceUpdate().ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
         var count = new Boxed<int>(
             TriggerThreshold.GetCurrentCount() + CachedCurrentDesignatedCount.Value
@@ -714,7 +715,7 @@ internal sealed class ManagerJob_Forestry
             data.Kind = ForestryWorkKind.ReduceDesignations;
 
             yield return PlanReduceDesignations(keptDesignations, count, data)
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
 
             yield break;
         }
@@ -729,7 +730,7 @@ internal sealed class ManagerJob_Forestry
         );
 
         yield return PlanAddDesignations(jobLog, keptDesignations.Count, count, data)
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
     }
 
     [CoroutineSettingsMethod]
@@ -755,7 +756,7 @@ internal sealed class ManagerJob_Forestry
                 (p, d) => -p.YieldNow() / d,
                 d => (Plant)d.target.Thing
             )
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         // plan reducing designations until we're just above target
@@ -816,7 +817,7 @@ internal sealed class ManagerJob_Forestry
                 IsValidUndesignatedForestryTarget,
                 (p, d) => p.YieldNow() / d
             )
-            .ResumeWhenOtherCoroutineIsCompleted();
+            .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         if (sortedTrees.Count == 0)
@@ -857,9 +858,7 @@ internal sealed class ManagerJob_Forestry
         foreach (var area in ClearAreas)
         {
             yield return PlanClearAreaDesignations(jobLog, area, data)
-                .ResumeWhenOtherCoroutineIsCompleted(
-                    debugHandle: nameof(PlanClearAreaDesignations)
-                );
+                .ResumeWhenOtherCoroutineSucceeds(debugHandle: nameof(PlanClearAreaDesignations));
         }
     }
 
@@ -958,7 +957,7 @@ internal sealed class ManagerJob_Forestry
         if (data.Kind == ForestryWorkKind.ClearArea)
         {
             yield return ExecuteClearAreaDesignations(jobLog, data, workDone)
-                .ResumeWhenOtherCoroutineIsCompleted();
+                .ResumeWhenOtherCoroutineSucceeds();
             yield break;
         }
 
@@ -973,9 +972,8 @@ internal sealed class ManagerJob_Forestry
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         yield return data.Kind == ForestryWorkKind.ReduceDesignations
-            ? ExecuteReduceDesignations(jobLog, data, workDone)
-                .ResumeWhenOtherCoroutineIsCompleted()
-            : ExecuteAddDesignations(jobLog, data, workDone).ResumeWhenOtherCoroutineIsCompleted();
+            ? ExecuteReduceDesignations(jobLog, data, workDone).ResumeWhenOtherCoroutineSucceeds()
+            : ExecuteAddDesignations(jobLog, data, workDone).ResumeWhenOtherCoroutineSucceeds();
     }
 
     [CoroutineSettingsMethod]
