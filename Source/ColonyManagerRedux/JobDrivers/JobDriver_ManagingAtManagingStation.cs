@@ -119,7 +119,7 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
             defaultCompleteMode = ToilCompleteMode.Never,
             initAction = () =>
             {
-                ColonyManagerReduxMod.Instance.LogVerboseMessage(
+                ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                     $"Pawn {pawn.Name} began toiling with managing at {station.Label}."
                 );
 
@@ -156,7 +156,7 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
 
                 JobDriverPhase StartGathering()
                 {
-                    ColonyManagerReduxMod.Instance.LogVerboseMessage(
+                    ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                         $"Setting up a job's gather phase due to pawn {pawn.Name} toiling with managing at {station.Label} having managing speed {managingSpeed}..."
                     );
                     AnyBoxed<JobTracker.PendingJobWork?> pendingWork = new(null);
@@ -170,7 +170,7 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
                     }
 
                     var startTick = Find.TickManager.TicksGame;
-                    ColonyManagerReduxMod.Instance.LogVerboseMessage(
+                    ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                         $"...job's gather phase started @ game tick {startTick}."
                     );
                     var handle = MultiTickCoroutineManager.StartCoroutine(
@@ -211,7 +211,7 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
                         return;
                     }
 
-                    ColonyManagerReduxMod.Instance.LogVerboseMessage(
+                    ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                         $"Setting up a job's execute phase due to pawn {pawn.Name} toiling with managing at {station.Label}..."
                     );
                     var executeCoroutine = Manager
@@ -244,7 +244,7 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
                     }
 
                     var tickCount = Find.TickManager.TicksGame - executing.StartTick;
-                    ColonyManagerReduxMod.Instance.LogVerboseMessage(
+                    ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                         $"Pawn {pawn.Name} toiling with managing at {station.Label} having managing speed {managingSpeed} took {tickCount} ticks to complete"
                     );
 
@@ -264,13 +264,13 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
             switch (phase)
             {
                 case JobDriverPhase.Executing { Handle.IsCompleted: false } executing:
-                    ColonyManagerReduxMod.Instance.LogVerboseMessage(
+                    ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                         $"Cancelling managing job's execute phase because pawn {pawn.Name} toiling with managing at {station.Label} was interrupted."
                     );
                     executing.Handle.Cancel();
                     break;
                 case JobDriverPhase.Gathering { Handle.IsCompleted: false } gathering:
-                    ColonyManagerReduxMod.Instance.LogVerboseMessage(
+                    ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                         $"Cancelling managing job's gather phase because pawn {pawn.Name} toiling with managing at {station.Label} was interrupted."
                     );
                     gathering.Handle.Cancel();

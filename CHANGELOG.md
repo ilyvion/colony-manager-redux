@@ -16,8 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The 'Creating new settings instance' messages, which a fresh install or a newly added manager feature printed once per manager, now only appear with the mod's verbose logging turned on.
-- The 'No power job found, creating a new one' message, printed when the Power tab first creates its job, now only appears with the mod's verbose logging turned on.
+- The 'Creating new settings instance' messages, which a fresh install or a newly added manager feature printed once per manager, now only appear with verbose logging turned on.
+- The 'No power job found, creating a new one' message, printed when the Power tab first creates its job, now only appears with verbose logging turned on.
+- The mod's verbose log messages now follow RimWorld's own 'Verbose logging' developer option. The mod's separate 'DEV: Enable verbose logging' setting is gone.
 
 ### Fixed
 

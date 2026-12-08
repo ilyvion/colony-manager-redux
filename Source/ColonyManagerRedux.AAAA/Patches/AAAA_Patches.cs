@@ -21,7 +21,9 @@ internal static class AllowedAreaAutomaticAdapter_Watcher_AllowedAreaChangeDange
 {
     internal static void Postfix(Map map)
     {
-        ColonyManagerReduxMod.Instance.LogVerboseMessage($"AAAA entering danger mode for {map}");
+        ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+            $"AAAA entering danger mode for {map}"
+        );
 
         foreach (var job in Manager.For(map).JobTracker.Jobs)
         {
@@ -38,7 +40,9 @@ internal static class AllowedAreaAutomaticAdapter_Watcher_AllowedAreaChangeNorma
 {
     internal static void Postfix(Map map)
     {
-        ColonyManagerReduxMod.Instance.LogVerboseMessage($"AAAA entering normal mode for {map}");
+        ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+            $"AAAA entering normal mode for {map}"
+        );
 
         foreach (var job in Manager.For(map).JobTracker.Jobs)
         {

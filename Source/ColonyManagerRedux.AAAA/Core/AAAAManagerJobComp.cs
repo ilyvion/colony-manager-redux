@@ -158,14 +158,14 @@ internal sealed class AAAAManagerJobCompField(
             var safeArea = GetSafeAreaFor(previousArea);
             if (safeArea != null)
             {
-                ColonyManagerReduxMod.Instance.LogVerboseMessage(
+                ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                     $"[AAAAManagerJobComp] Setting job '{parent.Def.defName}' area from '{previousArea?.Label ?? "null"}' to '{safeArea.Label}'"
                 );
                 jobAreaField.SetValue(parent, safeArea);
             }
             else
             {
-                ColonyManagerReduxMod.Instance.LogVerboseMessage(
+                ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                     $"[AAAAManagerJobComp] Could not find safe area for job '{parent.Def.defName}'"
                 );
             }

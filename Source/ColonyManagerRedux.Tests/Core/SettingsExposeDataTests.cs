@@ -29,7 +29,6 @@ internal sealed class SettingsExposeDataTests
     {
         var settings = LoadFrom(EmptyDocument);
 
-        Expect.AreEqual(false, settings.DoVerboseLogging);
         Expect.AreEqual(GenDate.TicksPerDay, settings.DefaultUpdateIntervalTicks);
         Expect.AreEqual(UpdateInterval.Daily.Ticks, settings.DefaultUpdateInterval.Ticks);
         Expect.AreEqual(500, settings.DefaultTargetCount);
@@ -75,7 +74,6 @@ internal sealed class SettingsExposeDataTests
     {
         var saved = new Settings
         {
-            DoVerboseLogging = true,
             DefaultTargetCount = 123,
             DefaultShouldCheckReachable = false,
             DefaultUsePathBasedDistance = true,
@@ -105,7 +103,6 @@ internal sealed class SettingsExposeDataTests
         var loaded = new Settings();
         ScribeRoundTrip.Run(saved, loaded);
 
-        Expect.AreEqual(true, loaded.DoVerboseLogging);
         Expect.AreEqual(123, loaded.DefaultTargetCount);
         Expect.AreEqual(false, loaded.DefaultShouldCheckReachable);
         Expect.AreEqual(true, loaded.DefaultUsePathBasedDistance);

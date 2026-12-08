@@ -1634,7 +1634,7 @@ internal sealed class ManagerJob_Mining
     private void PlanDeepDrillUpdates(ManagerLog? jobLog, Boxed<int>? count, MiningWorkData data)
     {
         var drills = _cachedDeepDrills.Value;
-        ColonyManagerReduxMod.Instance.LogVerboseMessage(
+        ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
             $"Found {drills.Count} deep drills on map {Manager.map.Tile}"
         );
         data.ShouldEnableDrills = ShouldEnableDrills(
@@ -1654,7 +1654,7 @@ internal sealed class ManagerJob_Mining
             );
             if (plan == DrillPlan.SkipNotCounted)
             {
-                ColonyManagerReduxMod.Instance.LogVerboseMessage(
+                ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                     $"Skipping deep drill {building.Label} - not counted because {resDef.label} is not counted"
                 );
                 continue;
@@ -1662,7 +1662,7 @@ internal sealed class ManagerJob_Mining
 
             if (plan == DrillPlan.SkipForbidden)
             {
-                ColonyManagerReduxMod.Instance.LogVerboseMessage(
+                ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                     $"Skipping deep drill {building.Label} - forbidden"
                 );
                 jobLog?.AddDetail(
@@ -2138,10 +2138,10 @@ internal sealed class ManagerJob_Mining
                 continue;
             }
 
-            ColonyManagerReduxMod.Instance.LogVerboseMessage(
+            ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                 $"Flicking deep drill {flickable.parent.Label} "
-                    + $"{(data.ShouldEnableDrills ? "on" : "off")} - currently "
-                    + $"{(flickable.SwitchIsOn ? "on" : "off")}"
+                + $"{(data.ShouldEnableDrills ? "on" : "off")} - currently "
+                + $"{(flickable.SwitchIsOn ? "on" : "off")}"
             );
             flickable.wantSwitchOn = data.ShouldEnableDrills;
             FlickUtility.UpdateFlickDesignation(flickable.parent);

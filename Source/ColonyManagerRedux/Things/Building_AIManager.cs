@@ -185,7 +185,7 @@ public class Building_AIManager : Building
                 var coroutine = Manager.For(Map).TryDoWork();
                 if (coroutine != null)
                 {
-                    ColonyManagerReduxMod.Instance.LogVerboseMessage(
+                    ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                         $"...job started @ game tick {Find.TickManager.TicksGame}."
                     );
                     PrimaryColour = Color.green;

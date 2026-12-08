@@ -26,17 +26,6 @@ public class Settings : ModSettings
     private List<ManagerDefaultSettings> _managerDefaultSettings = [];
     private Tab _currentManagerSettings;
 
-    private bool _doVerboseLogging;
-
-    /// <summary>
-    /// Gets whether verbose logging is enabled.
-    /// </summary>
-    public bool DoVerboseLogging
-    {
-        get => _doVerboseLogging;
-        internal set => _doVerboseLogging = value;
-    }
-
     private int _defaultUpdateIntervalTicks = GenDate.TicksPerDay;
 
     /// <summary>
@@ -801,17 +790,6 @@ public class Settings : ModSettings
     {
         var start = pos;
 
-        if (Prefs.DevMode)
-        {
-            Utilities.DrawToggle(
-                ref pos,
-                width,
-                "ColonyManagerRedux.DoVerboseLogging".Translate(),
-                "ColonyManagerRedux.DoVerboseLogging.Tip".Translate(),
-                ref _doVerboseLogging
-            );
-        }
-
         var rect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         pos.y += ListEntryHeight;
 
@@ -1542,7 +1520,6 @@ public class Settings : ModSettings
     /// <inheritdoc/>
     public override void ExposeData()
     {
-        Scribe_Values.Look(ref _doVerboseLogging, "doVerboseLogging", false);
         Scribe_Values.Look(
             ref _defaultUpdateIntervalTicks,
             "defaultUpdateInterval",
@@ -1762,7 +1739,7 @@ public class Settings : ModSettings
         var presentManagerDefs = settingsList.Select(s => s.Def).ToHashSet();
         foreach (var missingDef in FindMissingManagerDefs(allManagerDefs, presentManagerDefs))
         {
-            ColonyManagerReduxMod.Instance.LogVerboseMessage(
+            ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                 $"Creating new settings instance for {missingDef} since it was missing"
             );
             settingsList.Add(factory(missingDef));

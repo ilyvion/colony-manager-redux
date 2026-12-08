@@ -248,7 +248,7 @@ public class JobTracker(Manager manager) : IExposable
     )
     {
         var job = NextJob;
-        ColonyManagerReduxMod.Instance.LogVerboseMessage(
+        ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
             $"Manager.TryDoWork called with {job} as next job."
         );
         return job == null ? null : TryGatherNextJobWorkInner();
