@@ -152,7 +152,7 @@ public class ManagerJobHistoryChapterDefLabel : HistoryLabel
     /// <summary>
     /// Gets the label string from the ManagerJobHistoryChapterDef.
     /// </summary>
-    public override string Label => historyChapterDef.historyLabel.Label;
+    public override string Label => historyChapterDef?.historyLabel?.Label ?? "<null>";
 
     /// <summary>
     /// Exposes data for saving and loading the ManagerJobHistoryChapterDef label.

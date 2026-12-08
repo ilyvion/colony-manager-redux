@@ -52,4 +52,50 @@ internal sealed class HistoryLabelTests
 
         Expect.AreEqual("TestThing", new DefHistoryLabel<ThingDef>(def).Label);
     }
+
+    [Test]
+    public static void ChapterDefLabelUsesTheChapterDefsHistoryLabel()
+    {
+        var def = new ManagerJobHistoryChapterDef
+        {
+            defName = "TestChapter",
+            historyLabel = new DirectHistoryLabel("Steel"),
+        };
+
+        Expect.AreEqual("Steel", new ManagerJobHistoryChapterDefLabel(def).Label);
+    }
+
+    [Test]
+    public static void NullChapterDefLabelIsPlaceholder()
+    {
+        var label = new ManagerJobHistoryChapterDefLabel(null!);
+
+        Expect.AreEqual("<null>", label.Label);
+        Expect.AreEqual("<null>", label.ToString());
+    }
+
+    [Test]
+    public static void ChapterDefWithoutAHistoryLabelIsPlaceholder()
+    {
+        var def = new ManagerJobHistoryChapterDef { defName = "TestChapter" };
+
+        Expect.AreEqual("<null>", new ManagerJobHistoryChapterDefLabel(def).Label);
+    }
+
+    [Test]
+    [WarningsAllowed("Could not load reference")]
+    [ErrorsAllowed("Could not load reference")]
+    public static void ChapterDefLabelLoadedWithAnUnknownDefIsPlaceholder()
+    {
+        var label = new ManagerJobHistoryChapterDefLabel();
+
+        ScribeRoundTrip.Load(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+                + "<root><historyChapterDef>ColonyManagerRedux_NonexistentChapter</historyChapterDef></root>",
+            label
+        );
+
+        Expect.AreEqual("<null>", label.Label);
+        Expect.AreEqual("<null>", label.ToString());
+    }
 }
