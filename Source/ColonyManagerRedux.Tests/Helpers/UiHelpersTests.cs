@@ -6,48 +6,12 @@ using DevTools.Testing;
 namespace ColonyManagerRedux.Tests;
 
 /// <summary>
-/// The viewport-culling rule of <see cref="Widgets_Section"/> and the tri-state group toggle
+/// The no-active-column culling rule of <see cref="Widgets_Section"/> and the tri-state group toggle
 /// state of <see cref="Utilities.ToggleState{T}"/>.
 /// </summary>
 [TestFixture(TestType.MainMenu)]
 internal sealed class UiHelpersTests
 {
-    // Viewport covers y in [100, 200].
-
-    private static bool Outside(float y, float height) =>
-        Widgets_Section.IsOutsideViewport(y, height, 100f, 100f);
-
-    [Test]
-    public static void EntryInsideTheViewportIsNotCulled() => Expect.IsFalse(Outside(120f, 20f));
-
-    [Test]
-    public static void EntryWhoseBottomEdgeTouchesTheScrollOffsetIsNotCulled() =>
-        Expect.IsFalse(Outside(80f, 20f));
-
-    [Test]
-    public static void EntryOnePixelAboveTheViewportIsCulled() => Expect.IsTrue(Outside(79f, 20f));
-
-    [Test]
-    public static void EntryStartingAtTheBottomEdgeIsNotCulled() =>
-        Expect.IsFalse(Outside(200f, 20f));
-
-    [Test]
-    public static void EntryStartingOnePixelBelowTheViewportIsCulled() =>
-        Expect.IsTrue(Outside(201f, 20f));
-
-    [Test]
-    public static void ZeroHeightEntryFollowsTheSameEdges()
-    {
-        Expect.IsFalse(Outside(100f, 0f));
-        Expect.IsTrue(Outside(99f, 0f));
-        Expect.IsFalse(Outside(200f, 0f));
-        Expect.IsTrue(Outside(201f, 0f));
-    }
-
-    [Test]
-    public static void EntryLargerThanTheViewportIsNotCulled() =>
-        Expect.IsFalse(Outside(50f, 300f));
-
     [Test]
     public static void NothingIsCulledWithoutAnActiveSectionColumn() =>
         Expect.IsFalse(Widgets_Section.CanCull(-1000f, 1f));

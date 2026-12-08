@@ -139,14 +139,14 @@ public class DetailedLegendRenderer : IExposable
     /// </summary>
     /// <param name="history">The history to render the legend for.</param>
     /// <param name="canvas">The rectangle in which to draw.</param>
-    /// <param name="scrollPos">Reference to the scroll position.</param>
+    /// <param name="scrollViewStatus">The legend's scroll view state.</param>
     /// <param name="max">Optional maximum value for scaling bars.</param>
     /// <param name="positiveOnly">Whether to show only positive chapters.</param>
     /// <param name="negativeOnly">Whether to show only negative chapters.</param>
     public void DrawDetailedLegend(
         History history,
         Rect canvas,
-        ref Vector2 scrollPos,
+        ScrollViewStatus scrollViewStatus,
         int? max,
         bool positiveOnly = false,
         bool negativeOnly = false
@@ -202,16 +202,15 @@ public class DetailedLegendRenderer : IExposable
         var n = _tmpChaptersOrdered.Count;
 
         // scrolling region
-        var viewRect = canvas;
-        viewRect.height = n * height;
-        if (viewRect.height > canvas.height)
+        if (n * height > canvas.height)
         {
-            viewRect.width -= 16f + Margin;
             canvas.width -= Margin;
             canvas.height -= 1f;
         }
 
-        Widgets.BeginScrollView(canvas, ref scrollPos, viewRect);
+        using var scrollView = GUIScope.ScrollView(canvas, scrollViewStatus);
+        scrollView.Height = n * height;
+        var viewRect = scrollView.ViewRect;
         for (var i = 0; i < n; i++)
         {
             var chapter = _tmpChaptersOrdered[i];
@@ -227,7 +226,7 @@ public class DetailedLegendRenderer : IExposable
                 height
             );
 
-            if (row.yMax < scrollPos.y || row.y > scrollPos.y + canvas.height)
+            if (scrollView.CanCull(row.height, row.y))
             {
                 continue;
             }
@@ -254,8 +253,6 @@ public class DetailedLegendRenderer : IExposable
                 sign,
                 MaxPerChapter ? chapter.TrueMax : _max
             );
-
-            GUI.BeginGroup(viewRect);
 
             // if DrawIcons and a thing is set, draw the icon.
             var thing = chapter.ThingDefCount.thingDef;
@@ -394,11 +391,7 @@ public class DetailedLegendRenderer : IExposable
             {
                 GUI.DrawTexture(row.ContractedBy(1f), Resources.SlightlyDarkBackground);
             }
-
-            GUI.EndGroup();
         }
-
-        Widgets.EndScrollView();
     }
 
     /// <inheritdoc/>

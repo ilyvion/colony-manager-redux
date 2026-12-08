@@ -4,6 +4,6 @@
         <defName>CMR_VersionCheck</defName>
         <modName>Colony Manager Redux</modName>
         <majorVersion>0</majorVersion>
-        <minorVersion>27</minorVersion>
+        <minorVersion>30</minorVersion>
     </ilyvion.Laboratory.VersionCheckDef>
 </Defs>

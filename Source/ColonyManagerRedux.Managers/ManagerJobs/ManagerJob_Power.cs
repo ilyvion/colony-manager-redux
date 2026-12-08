@@ -557,7 +557,7 @@ internal sealed class ManagerJob_Power
             tradingHistory.UpdateThingDefs(TraderDefs);
             _traderBuildings.RemoveWhere(b => b == null);
             _batteryBuildings.RemoveWhere(b => b == null);
-            RefreshCompLists().RunImmediatelyToCompletion();
+            RefreshCompLists().RunImmediatelyToCompletion(out _);
         }
     }
 
@@ -594,8 +594,8 @@ internal sealed class ManagerJob_Power
         }
 
         _cachedAnyPoweredStationOnline.Invalidate();
-        RefreshBuildingLists().RunImmediatelyToCompletion();
-        RefreshCompLists().RunImmediatelyToCompletion();
+        RefreshBuildingLists().RunImmediatelyToCompletion(out _);
+        RefreshCompLists().RunImmediatelyToCompletion(out _);
     }
 
     /// <summary>

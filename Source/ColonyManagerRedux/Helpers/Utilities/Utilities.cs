@@ -111,7 +111,7 @@ public static class Utilities
     {
         Boxed<int> count = new();
         CountProductsCoroutine(map, filter, count, stockpile, countAllOnMap)
-            .RunImmediatelyToCompletion();
+            .RunImmediatelyToCompletion(out _);
         return count.Value;
     }
 

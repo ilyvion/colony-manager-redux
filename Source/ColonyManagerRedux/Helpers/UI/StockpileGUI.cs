@@ -4,6 +4,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using ilyvion.Laboratory.Extensions;
+using ilyvion.Laboratory.UI;
 using Verse.Sound;
 
 namespace ColonyManagerRedux;
@@ -25,7 +26,7 @@ public static class StockpileGUI
     private static readonly List<Color> _textureColors = [];
     private static readonly List<Color> _tmpColors = [];
 
-    private static Vector2 _scrollPosition;
+    private static readonly ScrollViewStatus _scrollViewStatus = new();
     private static readonly List<Zone_Stockpile> _tmpStockpiles = [];
 
     /// <summary>
@@ -56,9 +57,6 @@ public static class StockpileGUI
             StockPilesPerRow,
             MaxRowsWithoutScroll
         );
-        var viewWidth = needsScrollbars ? width - 16f : width;
-        var widthPerCell = viewWidth / StockPilesPerRow;
-
         // create colour swatch
         _tmpColors.Clear();
         foreach (var stockpile in _tmpStockpiles)
@@ -75,49 +73,48 @@ public static class StockpileGUI
         Text.WordWrap = false;
         Text.Font = GameFont.Tiny;
 
-        Widgets.BeginScrollView(
-            new Rect(position.x, position.y, width, 3 * Constants.ListEntryHeight),
-            ref _scrollPosition,
-            new Rect(position.x, position.y, viewWidth, rowCount * Constants.ListEntryHeight),
-            needsScrollbars
-        );
-
-        for (var j = 0; j < stockPileCount; j++)
+        using (
+            var scrollView = GUIScope.ScrollView(
+                new Rect(position.x, position.y, width, 3 * Constants.ListEntryHeight),
+                _scrollViewStatus,
+                needsScrollbars
+            )
+        )
         {
-            if (j == 0)
-            {
-                var nullAreaRect = new Rect(
-                    position.x,
-                    position.y,
-                    widthPerCell,
-                    Constants.ListEntryHeight
-                );
-                DoZoneSelector(nullAreaRect, ref activeStockpile, null, BaseContent.GreyTex);
-            }
-            else
-            {
-                var origin = CellOrigin(
-                    j,
-                    StockPilesPerRow,
-                    widthPerCell,
-                    Constants.ListEntryHeight
-                );
-                var stockpileRect = new Rect(
-                    position.x + origin.x,
-                    position.y + origin.y,
-                    widthPerCell,
-                    Constants.ListEntryHeight
-                );
-                DoZoneSelector(
-                    stockpileRect,
-                    ref activeStockpile,
-                    _tmpStockpiles[j - 1],
-                    textures[j - 1]
-                );
-            }
-        }
+            var widthPerCell = scrollView.ViewRect.width / StockPilesPerRow;
 
-        Widgets.EndScrollView();
+            for (var j = 0; j < stockPileCount; j++)
+            {
+                if (j == 0)
+                {
+                    var nullAreaRect = new Rect(0f, 0f, widthPerCell, Constants.ListEntryHeight);
+                    DoZoneSelector(nullAreaRect, ref activeStockpile, null, BaseContent.GreyTex);
+                }
+                else
+                {
+                    var origin = CellOrigin(
+                        j,
+                        StockPilesPerRow,
+                        widthPerCell,
+                        Constants.ListEntryHeight
+                    );
+                    var stockpileRect = new Rect(
+                        origin.x,
+                        origin.y,
+                        widthPerCell,
+                        Constants.ListEntryHeight
+                    );
+                    DoZoneSelector(
+                        stockpileRect,
+                        ref activeStockpile,
+                        _tmpStockpiles[j - 1],
+                        textures[j - 1]
+                    );
+                }
+            }
+
+            scrollView.Height = rowCount * Constants.ListEntryHeight;
+        }
 
         Text.WordWrap = true;
         Text.Font = GameFont.Small;

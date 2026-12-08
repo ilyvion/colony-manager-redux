@@ -21,7 +21,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
     private string[] _newCounts = ["", "", "", ""];
     private string _trainingLimitBuffer = "";
 
-    private Vector2 _scrollPosition = Vector2.zero;
+    private readonly ScrollViewStatus _availableScrollViewStatus = new();
     private PawnKindDef? _selectedAvailable;
 
     protected override bool CreateNewSelectedJobOnMake => false;
@@ -643,17 +643,9 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
     {
         Widgets.DrawMenuSection(rect);
 
-        // set sizes
-        var viewRect = rect.AtZero();
-
-        viewRect.height = _availablePawnKinds.Count * LargeListEntryHeight;
-        if (viewRect.height > rect.height)
-        {
-            viewRect.width -= GenUI.ScrollBarWidth;
-        }
-
-        Widgets.BeginScrollView(rect, ref _scrollPosition, viewRect);
-        GUI.BeginGroup(viewRect);
+        using var scrollView = GUIScope.ScrollView(rect, _availableScrollViewStatus);
+        scrollView.Height = _availablePawnKinds.Count * LargeListEntryHeight;
+        var viewRect = scrollView.ViewRect;
 
         for (var i = 0; i < _availablePawnKinds.Count; i++)
         {
@@ -662,7 +654,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
             // set up rect
             var row = new Rect(0f, LargeListEntryHeight * i, viewRect.width, LargeListEntryHeight);
 
-            if (row.yMax < _scrollPosition.y || row.y > _scrollPosition.y + rect.height)
+            if (scrollView.CanCull(row.height, row.y))
             {
                 continue;
             }
@@ -925,9 +917,6 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
                 Selected = MakeNewJob(animalDef);
             }
         }
-
-        GUI.EndGroup();
-        Widgets.EndScrollView();
 
         static bool CheckAndReportIfInvalidMeatDef(PawnKindDef def)
         {

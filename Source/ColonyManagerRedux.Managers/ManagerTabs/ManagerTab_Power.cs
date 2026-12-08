@@ -2,6 +2,7 @@
 // Copyright Karel Kroeze, 2020-2020
 // Copyright (c) 2024–2026 Alexander Krivács Schrøder
 
+using ilyvion.Laboratory.UI;
 using static ColonyManagerRedux.Constants;
 
 namespace ColonyManagerRedux.Managers;
@@ -10,11 +11,11 @@ namespace ColonyManagerRedux.Managers;
 internal sealed class ManagerTab_Power(Manager manager)
     : ManagerTab<ManagerJob_Power, ManagerSettings_Power>(manager)
 {
-    private Vector2 _consumptionScrollPos = Vector2.zero;
+    private readonly ScrollViewStatus _consumptionScrollViewStatus = new();
 
-    private Vector2 _overallScrollPos = Vector2.zero;
+    private readonly ScrollViewStatus _overallScrollViewStatus = new();
 
-    private Vector2 _productionScrollPos = Vector2.zero;
+    private readonly ScrollViewStatus _productionScrollViewStatus = new();
 
     private readonly DetailedLegendRenderer _detailedLegendRendererTrading = new()
     {
@@ -214,7 +215,7 @@ internal sealed class ManagerTab_Power(Manager manager)
         _detailedLegendRendererTrading.DrawDetailedLegend(
             tradingHistory,
             legendRect,
-            ref _consumptionScrollPos,
+            _consumptionScrollViewStatus,
             null,
             false,
             true
@@ -257,7 +258,7 @@ internal sealed class ManagerTab_Power(Manager manager)
         _detailedLegendRendererOverall.DrawDetailedLegend(
             overallHistory,
             legendRect,
-            ref _overallScrollPos,
+            _overallScrollViewStatus,
             null
         );
 
@@ -342,7 +343,7 @@ internal sealed class ManagerTab_Power(Manager manager)
         _detailedLegendRendererTrading.DrawDetailedLegend(
             tradingHistory,
             legendRect,
-            ref _productionScrollPos,
+            _productionScrollViewStatus,
             null,
             true
         );

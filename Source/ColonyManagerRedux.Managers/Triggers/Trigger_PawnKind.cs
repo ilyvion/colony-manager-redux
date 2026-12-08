@@ -267,7 +267,7 @@ internal sealed class Trigger_PawnKind : Trigger
         // do a dry run of the training assignment (no assignments are set).
         // this is ridiculously expensive, and should never be called every tick.
         var data = new ManagerJob_Livestock.LivestockWorkData();
-        Job.PlanTrainingJobs(data).RunImmediatelyToCompletion();
+        Job.PlanTrainingJobs(data).RunImmediatelyToCompletion(out _);
         return data.TrainingsToSet.Count == 0;
     }
 }

@@ -151,9 +151,10 @@ internal sealed class Dialog_ImportJobs : Window
 
         Rect jobsRect = new(inRect) { y = nextY };
         jobsRect.height -= nextY + ButtonSize.y + 5f;
-        Widgets.BeginGroup(jobsRect);
-        DoJobListGUI(jobsRect.AtZero());
-        Widgets.EndGroup();
+        using (GUIScope.WidgetGroup(jobsRect))
+        {
+            DoJobListGUI(jobsRect.AtZero());
+        }
 
         if (
             Widgets.ButtonText(

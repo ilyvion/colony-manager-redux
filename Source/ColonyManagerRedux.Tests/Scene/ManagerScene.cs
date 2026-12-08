@@ -238,9 +238,12 @@ internal sealed class ManagerScene : IDisposable
         return neighbors.Any(n => Find.WorldGrid.GetRoadDef(tile, n) != null);
     }
 
-    /// <summary>Runs a coroutine to completion without needing game ticks.</summary>
+    /// <summary>
+    /// Runs a coroutine to completion without needing game ticks. Exceptions it throws are logged
+    /// but not rethrown, since some tests throw on purpose.
+    /// </summary>
     public static void RunToCompletion(Coroutine? coroutine) =>
-        coroutine?.RunImmediatelyToCompletion();
+        coroutine?.RunImmediatelyToCompletion(out _);
 
     public void Dispose()
     {

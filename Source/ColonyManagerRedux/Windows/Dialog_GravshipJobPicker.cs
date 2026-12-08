@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
 #if !v1_5
+using ilyvion.Laboratory.UI;
 using Verse.Sound;
 using static ColonyManagerRedux.Constants;
 
@@ -28,8 +29,8 @@ internal sealed class Dialog_GravshipJobPicker(
     private readonly HashSet<ManagerJob> _keptLocalJobs = [.. localJobs];
     private readonly HashSet<ManagerJob> _keptGravshipJobs = [.. gravshipJobs];
 
-    private Vector2 _localScrollPosition = Vector2.zero;
-    private Vector2 _gravshipScrollPosition = Vector2.zero;
+    private readonly ScrollViewStatus _localScrollViewStatus = new();
+    private readonly ScrollViewStatus _gravshipScrollViewStatus = new();
 
     public override Vector2 InitialSize => new(760f, 560f);
 
@@ -97,13 +98,13 @@ internal sealed class Dialog_GravshipJobPicker(
             new Rect(0f, y, columnWidth, listHeight),
             localJobs,
             _keptLocalJobs,
-            ref _localScrollPosition
+            _localScrollViewStatus
         );
         DoJobList(
             new Rect(columnWidth + 20f, y, columnWidth, listHeight),
             gravshipJobs,
             _keptGravshipJobs,
-            ref _gravshipScrollPosition
+            _gravshipScrollViewStatus
         );
 
         var confirmRect = new Rect(
@@ -130,13 +131,13 @@ internal sealed class Dialog_GravshipJobPicker(
         Rect rect,
         List<ManagerJob> jobs,
         HashSet<ManagerJob> kept,
-        ref Vector2 scrollPosition
+        ScrollViewStatus scrollViewStatus
     )
     {
         Widgets.DrawMenuSection(rect);
 
-        var viewRect = new Rect(0f, 0f, rect.width - 16f, jobs.Count * RowHeight);
-        Widgets.BeginScrollView(rect, ref scrollPosition, viewRect);
+        using var scrollView = GUIScope.ScrollView(rect, scrollViewStatus);
+        var viewRect = scrollView.ViewRect;
         for (var i = 0; i < jobs.Count; i++)
         {
             var job = jobs[i];
@@ -170,7 +171,7 @@ internal sealed class Dialog_GravshipJobPicker(
 
             UpdateInterval.Draw(lastUpdateRect, job, exporting: true, suspended: job.IsSuspended);
         }
-        Widgets.EndScrollView();
+        scrollView.Height = jobs.Count * RowHeight;
     }
 }
 #endif // !v1_5
