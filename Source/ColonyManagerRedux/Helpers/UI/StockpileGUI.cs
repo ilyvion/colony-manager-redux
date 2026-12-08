@@ -73,9 +73,10 @@ public static class StockpileGUI
         Text.WordWrap = false;
         Text.Font = GameFont.Tiny;
 
+        var outerHeight = OuterHeight(rowCount, MaxRowsWithoutScroll, Constants.ListEntryHeight);
         using (
             var scrollView = GUIScope.ScrollView(
-                new Rect(position.x, position.y, width, 3 * Constants.ListEntryHeight),
+                new Rect(position.x, position.y, width, outerHeight),
                 _scrollViewStatus,
                 needsScrollbars
             )
@@ -119,8 +120,33 @@ public static class StockpileGUI
         Text.WordWrap = true;
         Text.Font = GameFont.Small;
 
-        return rowCount * Constants.ListEntryHeight;
+        return outerHeight;
     }
+
+    /// <summary>
+    /// The height <see cref="DoStockpileSelectors"/> draws for the stockpiles on
+    /// <paramref name="map"/>.
+    /// </summary>
+    /// <param name="map">The map containing the stockpiles.</param>
+    /// <returns>The height of the selector area.</returns>
+    public static float SelectorsHeight(Map map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+
+        var (rowCount, _) = ComputeGrid(
+            map.zoneManager.AllZones.OfType<Zone_Stockpile>().Count() + 1,
+            StockPilesPerRow,
+            MaxRowsWithoutScroll
+        );
+        return OuterHeight(rowCount, MaxRowsWithoutScroll, Constants.ListEntryHeight);
+    }
+
+    /// <summary>
+    /// The height of the selector area for <paramref name="rows"/> rows: all of them, up to
+    /// <paramref name="maxRowsWithoutScroll"/>, past which the rest scroll.
+    /// </summary>
+    internal static float OuterHeight(int rows, int maxRowsWithoutScroll, float rowHeight) =>
+        Math.Min(rows, maxRowsWithoutScroll) * rowHeight;
 
     /// <summary>
     /// The number of rows needed to lay out <paramref name="itemCount"/> cells

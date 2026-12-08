@@ -25,18 +25,7 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
     /// <inheritdoc/>
     public override void DoWindowContents(Rect inRect)
     {
-        var zoneRectRows = Math.Min(
-            (int)
-                Math.Ceiling(
-                    (double)(
-                        _trigger
-                            .Job.Manager.map.zoneManager.AllZones.OfType<Zone_Stockpile>()
-                            .Count() + 1
-                    ) / StockpileGUI.StockPilesPerRow
-                ),
-            3
-        );
-        var zoneRectHeight = zoneRectRows * Constants.ListEntryHeight;
+        var zoneRectHeight = StockpileGUI.SelectorsHeight(_trigger.Job.Manager.map);
 
         // set up rects
         var filterRect = new Rect(inRect.ContractedBy(6f));

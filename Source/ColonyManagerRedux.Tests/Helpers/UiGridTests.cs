@@ -46,6 +46,17 @@ internal sealed class UiGridTests
         Expect.AreEqual(new Vector2(100f, 60f), StockpileGUI.CellOrigin(5, 2, 100f, 30f));
     }
 
+    // StockpileGUI.OuterHeight
+
+    [Test]
+    public static void StockpileSelectorsAreAsTallAsTheirRowsUpToTheScrollLimit()
+    {
+        foreach (var (rows, height) in new[] { (1, 30f), (2, 60f), (3, 90f), (4, 90f), (10, 90f) })
+        {
+            Expect.AreEqual(height, StockpileGUI.OuterHeight(rows, 3, 30f), $"height for {rows}");
+        }
+    }
+
     // StockpileGUI.ShouldRebuildTextures
 
     private static readonly Color Red = Color.red;
