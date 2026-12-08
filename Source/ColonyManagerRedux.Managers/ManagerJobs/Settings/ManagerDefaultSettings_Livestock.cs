@@ -801,6 +801,9 @@ internal sealed class PawnKindSettings : IExposable
 
     private bool? _oldDefaultCullExcessValue;
 
+    private string MigrationTarget =>
+        _def is null ? "animals without an override" : $"pawn kind '{_def.defName}'";
+
     private void ForwardCompatibleButcherExcess()
     {
         if (Scribe.mode == LoadSaveMode.LoadingVars)
@@ -813,7 +816,8 @@ internal sealed class PawnKindSettings : IExposable
                 _oldDefaultCullExcessValue = oldDefaultCullExcess;
 
                 ColonyManagerReduxMod.Instance.LogMessage(
-                    "Detected old 'defaultButcherExcess' value while loading livestock job. "
+                    "Detected old 'defaultButcherExcess' value while loading livestock default "
+                        + $"settings for {MigrationTarget}. "
                         + "This setting has been replaced with a more flexible 'culling strategy' setting. "
                         + $"The old value was '{oldDefaultCullExcess}'. "
                         + "If it was 'false', culling strategy has been set to 'None'. "
