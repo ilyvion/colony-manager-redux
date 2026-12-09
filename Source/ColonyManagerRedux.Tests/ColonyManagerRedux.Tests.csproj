@@ -3,6 +3,7 @@
         <UseLaboratory>true</UseLaboratory>
         <RootNamespace>ColonyManagerRedux.Tests</RootNamespace>
         <AssemblyName>ColonyManagerRedux.Tests</AssemblyName>
+        <UseTestKit>true</UseTestKit>
     </PropertyGroup>
     <!--
         Without the DevTools reference (see below), this project has no Publicize items of its

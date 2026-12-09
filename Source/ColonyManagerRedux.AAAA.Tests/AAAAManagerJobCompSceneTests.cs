@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using ColonyManagerRedux.AAAA.Core;
 using ColonyManagerRedux.AAAA.Patches;
 using ColonyManagerRedux.Managers;
+using ColonyManagerRedux.Tests;
 using DevTools.Testing;
 using seekiworks_AllowedAreaAutomaticAdapter;
 
@@ -16,56 +17,9 @@ namespace ColonyManagerRedux.AAAA.Tests;
 [TestFixture(TestType.Playing)]
 internal sealed class AAAAManagerJobCompSceneTests
 {
-    private sealed class Scene : IDisposable
-    {
-        private readonly List<Area> _areas = [];
-
-        public Map Map { get; } = Find.CurrentMap;
-        public Manager Manager { get; }
-
-        public Scene()
-        {
-            Manager = Manager.For(Map);
-            Expect.IsTrue(
-                Manager.JobTracker.HasNoJobs,
-                "The previous test left manager jobs behind on the shared map."
-            );
-        }
-
-        public T AddJob<T>(string managerDefName)
-            where T : ManagerJob
-        {
-            var def = DefDatabase<ManagerDef>.GetNamed(managerDefName);
-            var job = (T)ManagerDefMaker.MakeManagerJob(def, Manager)!;
-            job.IsManaged = true;
-            Manager.JobTracker.Add(job);
-            return job;
-        }
-
-        public Area_Allowed AddArea(string label)
-        {
-            _ = Map.areaManager.TryMakeNewAllowed(out var area);
-            area.SetLabel(label);
-            _areas.Add(area);
-            return area;
-        }
-
-        // AAAA's suffix is a regex ending in '$'; the label it matches is the unescaped rest.
-        public Area_Allowed AddSafeArea(string label) =>
-            AddArea(label + Regex.Unescape(Utility.GetSuffix.TrimEnd('$')));
-
-        public void Dispose()
-        {
-            foreach (var job in Manager.JobTracker.Jobs.ToList())
-            {
-                Manager.JobTracker.Delete(job);
-            }
-            foreach (var area in _areas.Where(Map.areaManager.AllAreas.Contains))
-            {
-                area.Delete();
-            }
-        }
-    }
+    // AAAA's suffix is a regex ending in '$'; the label it matches is the unescaped rest.
+    private static Area_Allowed AddSafeArea(ManagerScene scene, string label) =>
+        scene.AddArea(label + Regex.Unescape(Utility.GetSuffix.TrimEnd('$')));
 
     private static AAAAManagerJobCompField Field(
         ManagerJob job,
@@ -95,10 +49,10 @@ internal sealed class AAAAManagerJobCompSceneTests
     [Test]
     public static void DangerModeSwapsAreaToTheSafeAreaAndNormalModeRestoresIt()
     {
-        using var scene = new Scene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
         var home = scene.AddArea("CMRTest-Home");
-        var safe = scene.AddSafeArea("CMRTest-Home");
+        var safe = AddSafeArea(scene, "CMRTest-Home");
         job.HuntingGrounds = home;
         var field = Field(job, nameof(ManagerJob_Hunting.HuntingGrounds));
 
@@ -112,7 +66,7 @@ internal sealed class AAAAManagerJobCompSceneTests
     [Test]
     public static void MissingSafeAreaLeavesTheAreaUnchangedAndRestoreStillWorks()
     {
-        using var scene = new Scene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
         var home = scene.AddArea("CMRTest-NoSafe");
         job.HuntingGrounds = home;
@@ -128,11 +82,11 @@ internal sealed class AAAAManagerJobCompSceneTests
     [Test]
     public static void AreaLabelWithRegexMetacharactersIsMatchedLiterally()
     {
-        using var scene = new Scene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
         var home = scene.AddArea("CMRTest a.b*c (1)");
-        _ = scene.AddSafeArea("CMRTest aXbXXXc X1X");
-        var safe = scene.AddSafeArea("CMRTest a.b*c (1)");
+        _ = AddSafeArea(scene, "CMRTest aXbXXXc X1X");
+        var safe = AddSafeArea(scene, "CMRTest a.b*c (1)");
         job.HuntingGrounds = home;
         var field = Field(job, nameof(ManagerJob_Hunting.HuntingGrounds));
 
@@ -144,10 +98,10 @@ internal sealed class AAAAManagerJobCompSceneTests
     [Test]
     public static void DisabledFieldDoesNothing()
     {
-        using var scene = new Scene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
         var home = scene.AddArea("CMRTest-Disabled");
-        _ = scene.AddSafeArea("CMRTest-Disabled");
+        _ = AddSafeArea(scene, "CMRTest-Disabled");
         job.HuntingGrounds = home;
         var field = Field(job, nameof(ManagerJob_Hunting.HuntingGrounds), enabled: false);
 
@@ -162,11 +116,11 @@ internal sealed class AAAAManagerJobCompSceneTests
     [Test]
     public static void DangerModeSwapsEveryAreaInACollectionAndNormalModeRestoresThem()
     {
-        using var scene = new Scene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
         var homeA = scene.AddArea("CMRTest-A");
         var homeB = scene.AddArea("CMRTest-B");
-        var safeA = scene.AddSafeArea("CMRTest-A");
+        var safeA = AddSafeArea(scene, "CMRTest-A");
         _ = job.ClearAreas.Add(homeA);
         _ = job.ClearAreas.Add(homeB);
         var field = Field(job, nameof(ManagerJob_Forestry.ClearAreas));
@@ -189,10 +143,10 @@ internal sealed class AAAAManagerJobCompSceneTests
     [Test]
     public static void DangerModeSwapsAnAreaArrayInPlace()
     {
-        using var scene = new Scene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
         var home = scene.AddArea("CMRTest-Pen");
-        var safe = scene.AddSafeArea("CMRTest-Pen");
+        var safe = AddSafeArea(scene, "CMRTest-Pen");
         var array = job.RestrictArea;
         array[0] = home;
         var field = Field(job, nameof(ManagerJob_Livestock.RestrictArea));
@@ -207,34 +161,14 @@ internal sealed class AAAAManagerJobCompSceneTests
 
     // Misconfigured fields
 
-    private static string CaptureErrors(Action action)
-    {
-        var errors = new List<string>();
-        void Handler(string message, string stackTrace, LogType type)
-        {
-            if (type is LogType.Error or LogType.Exception)
-            {
-                errors.Add(message);
-            }
-        }
-
-        Application.logMessageReceived += Handler;
-        try
-        {
-            action();
-        }
-        finally
-        {
-            Application.logMessageReceived -= Handler;
-        }
-        return string.Join("\n", errors);
-    }
+    private static string CaptureErrors(Action action) =>
+        string.Join("\n", LogCapture.Errors(action));
 
     [Test]
     [ErrorsAllowed("Could not find field")]
     public static void UnknownAreaFieldIsReportedByNameAndLeavesTheJobAlone()
     {
-        using var scene = new Scene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
         var home = scene.AddArea("CMRTest-Unknown");
         job.HuntingGrounds = home;
@@ -250,7 +184,7 @@ internal sealed class AAAAManagerJobCompSceneTests
     [ErrorsAllowed("is of type")]
     public static void WrongTypedBooleanFieldIsReportedUnderItsOwnName()
     {
-        using var scene = new Scene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
         var field = Field(
             job,
@@ -298,11 +232,11 @@ internal sealed class AAAAManagerJobCompSceneTests
     [Test]
     public static void PostfixesNotifyEveryJobCompOnTheMap()
     {
-        using var scene = new Scene();
+        using var scene = new ManagerScene();
         var hunting = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
         var forestry = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
         var home = scene.AddArea("CMRTest-Watched");
-        var safe = scene.AddSafeArea("CMRTest-Watched");
+        var safe = AddSafeArea(scene, "CMRTest-Watched");
         hunting.HuntingGrounds = home;
         forestry.LoggingArea = home;
         var comps = new ManagerJob[] { hunting, forestry }

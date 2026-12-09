@@ -105,8 +105,6 @@ internal sealed class CompManagerJobHistorySceneTests
 
     private static void RunTest(Action<ManagerScene> test)
     {
-        var speed = Find.TickManager.CurTimeSpeed;
-        Find.TickManager.CurTimeSpeed = TimeSpeed.Paused;
         ResetSharedState();
         try
         {
@@ -116,7 +114,6 @@ internal sealed class CompManagerJobHistorySceneTests
         finally
         {
             ResetSharedState();
-            Find.TickManager.CurTimeSpeed = speed;
         }
     }
 

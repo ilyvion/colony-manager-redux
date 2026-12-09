@@ -8,24 +8,21 @@ namespace ColonyManagerRedux.Tests;
 
 /// <summary>
 /// Shared, disposable scene for in-game manager tests. Everything a test adds through it is
-/// removed again in <see cref="Dispose"/>, since all <c>Playing</c> fixtures share one map.
+/// removed again on dispose, since all <c>Playing</c> fixtures share one map.
 /// </summary>
-internal sealed class ManagerScene : IDisposable
+internal sealed class ManagerScene : TestScene
 {
-    private readonly List<ManagerJob> _jobs = [];
-    private readonly List<Thing> _things = [];
     private readonly List<Zone> _zones = [];
     private readonly List<Area> _areas = [];
     private readonly List<string> _templates = [];
     private readonly List<(Map Map, MapParent Parent)> _extraMaps = [];
     private readonly HashSet<ManagerLog> _logsBefore;
 
-    public Map Map { get; }
     public Manager Manager { get; }
 
     public ManagerScene(Map? map = null)
+        : base(map ?? Find.CurrentMap)
     {
-        Map = map ?? Find.CurrentMap;
         Manager = Manager.For(Map);
 
         Expect.IsTrue(
@@ -71,11 +68,10 @@ internal sealed class ManagerScene : IDisposable
     {
         job.IsManaged = managed;
         Manager.JobTracker.Add(job);
-        _jobs.Add(job);
         return job;
     }
 
-    /// <summary>Remembers a template name so <see cref="Dispose"/> deletes its file.</summary>
+    /// <summary>Remembers a template name so dispose deletes its file.</summary>
     public string NewTemplateName(string suffix = "")
     {
         var name = "CMRTest-" + suffix + Guid.NewGuid().ToString("N");
@@ -84,47 +80,27 @@ internal sealed class ManagerScene : IDisposable
     }
 
     /// <summary>Spawns a thing and removes it again on dispose.</summary>
-    public Thing SpawnThing(ThingDef def, IntVec3 cell, int count = 1, ThingDef? stuff = null)
-    {
-        var thing = ThingMaker.MakeThing(def, stuff ?? GenStuff.DefaultStuffFor(def));
-        thing.stackCount = count;
-        _ = GenSpawn.Spawn(thing, cell, Map);
-        _things.Add(thing);
-        return thing;
-    }
+    public Thing SpawnThing(ThingDef def, IntVec3 cell, int count = 1, ThingDef? stuff = null) =>
+        Spawn(def, cell, stuff, count);
 
     /// <summary>Spawns a free colonist and removes it again on dispose.</summary>
-    public Pawn SpawnColonist(IntVec3 cell)
-    {
-        var pawn = PawnGenerator.GeneratePawn(PawnKindDefOf.Colonist, Faction.OfPlayer);
-        _ = GenSpawn.Spawn(pawn, cell, Map);
-        _things.Add(pawn);
-        return pawn;
-    }
+    public Pawn SpawnColonist(IntVec3 cell) => SpawnColonist((IntVec3?)cell);
 
     /// <summary>
     /// Spawns an animal of <paramref name="kind"/> (wild unless <paramref name="faction"/> is
     /// given) and removes it again on dispose.
     /// </summary>
-    public Pawn SpawnAnimal(PawnKindDef kind, IntVec3 cell, Faction? faction = null)
-    {
-        var pawn = PawnGenerator.GeneratePawn(kind, faction);
-        _ = GenSpawn.Spawn(pawn, cell, Map);
-        _things.Add(pawn);
-        return pawn;
-    }
+    public Pawn SpawnAnimal(PawnKindDef kind, IntVec3 cell, Faction? faction = null) =>
+        SpawnPawn(PawnGenerator.GeneratePawn(kind, faction), cell);
 
     /// <summary>
     /// Spawns a dead animal of <paramref name="kind"/> and removes its corpse again on dispose.
     /// </summary>
     public Corpse SpawnCorpse(PawnKindDef kind, IntVec3 cell)
     {
-        var pawn = PawnGenerator.GeneratePawn(kind, null);
-        _ = GenSpawn.Spawn(pawn, cell, Map);
+        var pawn = SpawnPawn(PawnGenerator.GeneratePawn(kind, null), cell);
         pawn.Kill(null);
-        var corpse = pawn.Corpse;
-        _things.Add(corpse);
-        return corpse;
+        return pawn.Corpse;
     }
 
     /// <summary>Spawns a colony-owned building and removes it again on dispose.</summary>
@@ -132,9 +108,7 @@ internal sealed class ManagerScene : IDisposable
     {
         var building = (Building)ThingMaker.MakeThing(def, GenStuff.DefaultStuffFor(def));
         building.SetFactionDirect(Faction.OfPlayer);
-        _ = GenSpawn.Spawn(building, cell, Map);
-        _things.Add(building);
-        return building;
+        return Spawn(building, cell);
     }
 
     /// <summary>Creates a stockpile zone over <paramref name="cells"/>.</summary>
@@ -165,12 +139,12 @@ internal sealed class ManagerScene : IDisposable
         return zone;
     }
 
-    /// <summary>Creates an allowed area with the given label over <paramref name="cells"/>.</summary>
-    public Area_Allowed AddArea(string label, IEnumerable<IntVec3> cells)
+    /// <summary>Creates an allowed area with the given label over <paramref name="cells"/>, if any.</summary>
+    public Area_Allowed AddArea(string label, IEnumerable<IntVec3>? cells = null)
     {
         _ = Map.areaManager.TryMakeNewAllowed(out var area);
         area.SetLabel(label);
-        foreach (var cell in cells)
+        foreach (var cell in cells ?? [])
         {
             area[cell] = true;
         }
@@ -268,42 +242,14 @@ internal sealed class ManagerScene : IDisposable
     }
 
     /// <summary>Runs <paramref name="action"/> and returns the errors it logged.</summary>
-    public static List<string> CaptureErrors(Action action)
-    {
-        var errors = new List<string>();
-        void Handler(string message, string stackTrace, LogType type)
-        {
-            if (type is LogType.Error or LogType.Exception)
-            {
-                errors.Add(message);
-            }
-        }
+    public static List<string> CaptureErrors(Action action) => LogCapture.Errors(action);
 
-        Application.logMessageReceived += Handler;
-        try
-        {
-            action();
-        }
-        finally
-        {
-            Application.logMessageReceived -= Handler;
-        }
-        return errors;
-    }
-
-    public void Dispose()
+    protected override void CleanUp()
     {
         foreach (var job in Manager.JobTracker.Jobs.ToList())
         {
             Manager.JobTracker.Delete(job);
         }
-        _jobs.Clear();
-
-        foreach (var thing in _things.Where(t => !t.Destroyed))
-        {
-            thing.Destroy();
-        }
-        _things.Clear();
 
         foreach (var zone in _zones.Where(Map.zoneManager.AllZones.Contains))
         {
