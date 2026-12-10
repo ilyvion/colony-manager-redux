@@ -1,0 +1,9 @@
+name: Update Steam Description
+
+on:
+    workflow_dispatch:
+
+jobs:
+    update:
+        uses: ilyvion/rimworld-utils/.github/workflows/update_steam_description.yml@main
+        secrets: inherit
