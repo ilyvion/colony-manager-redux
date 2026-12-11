@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > [!IMPORTANT]  
 > This release requires an update to ilyvion's Laboratory!
 
+### Added
+
+- The padlock and refresh buttons above the target lists on the Hunting, Mining, Forestry and Foraging tabs now have tooltips explaining what they do. The padlock's tooltip also says whether the list is currently locked to the map's own targets or shows every target in the game.
+
 ### Changed
 
 - The 'Creating new settings instance' messages, which a fresh install or a newly added manager feature printed once per manager, now only appear with verbose logging turned on.
@@ -29,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - If counting fails for one of a job's numbers (its threshold items, or the designated, chunk and corpse counts shown by foraging, forestry, mining and hunting jobs), the UI now shows the last count that worked, marked with a red '?' and explained in the tooltip. The error is logged once rather than every time the count is refreshed, and the same applies to livestock jobs' training check.
 - After leaving a game while a job history update was in progress, starting a new game or loading a save no longer skips each job's first history update with a warning, and later slow history updates are reported again.
 - A job history with an entry from a mod that's no longer installed no longer throws errors when its graph is drawn, or when a save with it is loaded with verbose logging turned on. The entry is labelled '<null>' instead.
+- Unlocking the Hunting tab's animal list from the map now lists every animal in alphabetical order, like the other tabs do.
 
 ## [0.24.2] - 2026-11-16
 

@@ -78,7 +78,7 @@ internal sealed class ManagerTab_Foraging(Manager manager)
             SmallIconSize,
             SmallIconSize
         );
-        if (Widgets.ButtonImage(refreshRect, Resources.Refresh, Color.grey))
+        if (Utilities_TargetList.DrawRefreshTargetsButton(refreshRect))
         {
             SelectedForagingJob.RefreshAllPlants();
         }
@@ -90,12 +90,9 @@ internal sealed class ManagerTab_Foraging(Manager manager)
             SmallIconSize
         );
         if (
-            Widgets.ButtonImage(
+            Utilities_TargetList.DrawLockToMapButton(
                 padlockRect,
                 SelectedForagingJob.PlantsLockedToMap
-                    ? Resources.PadlockClosed
-                    : Resources.PadlockOpen,
-                Color.grey
             )
         )
         {

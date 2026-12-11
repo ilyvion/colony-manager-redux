@@ -791,7 +791,7 @@ internal sealed partial class ManagerTab_Mining(Manager manager)
             SmallIconSize,
             SmallIconSize
         );
-        if (Widgets.ButtonImage(refreshRect, Resources.Refresh, Color.grey))
+        if (Utilities_TargetList.DrawRefreshTargetsButton(refreshRect))
         {
             SelectedMiningJob.RefreshAllBuildingsAndMinerals();
         }
@@ -803,12 +803,9 @@ internal sealed partial class ManagerTab_Mining(Manager manager)
             SmallIconSize
         );
         if (
-            Widgets.ButtonImage(
+            Utilities_TargetList.DrawLockToMapButton(
                 mineralsPadlockRect,
                 SelectedMiningJob.MineralsLockedToMap
-                    ? Resources.PadlockClosed
-                    : Resources.PadlockOpen,
-                Color.grey
             )
         )
         {
@@ -841,12 +838,9 @@ internal sealed partial class ManagerTab_Mining(Manager manager)
                 SmallIconSize
             );
             if (
-                Widgets.ButtonImage(
+                Utilities_TargetList.DrawLockToMapButton(
                     buildingsPadlockRect,
                     SelectedMiningJob.BuildingsLockedToMap
-                        ? Resources.PadlockClosed
-                        : Resources.PadlockOpen,
-                    Color.grey
                 )
             )
             {

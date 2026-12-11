@@ -88,7 +88,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             SmallIconSize,
             SmallIconSize
         );
-        if (Widgets.ButtonImage(refreshRect, Resources.Refresh, Color.grey))
+        if (Utilities_TargetList.DrawRefreshTargetsButton(refreshRect))
         {
             SelectedHuntingJob.RefreshAllAnimals();
         }
@@ -100,12 +100,9 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             SmallIconSize
         );
         if (
-            Widgets.ButtonImage(
+            Utilities_TargetList.DrawLockToMapButton(
                 padlockRect,
                 SelectedHuntingJob.AnimalsLockedToMap
-                    ? Resources.PadlockClosed
-                    : Resources.PadlockOpen,
-                Color.grey
             )
         )
         {

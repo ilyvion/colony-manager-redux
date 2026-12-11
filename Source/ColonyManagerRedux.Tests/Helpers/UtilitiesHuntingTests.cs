@@ -46,6 +46,22 @@ internal sealed class UtilitiesHuntingTests
     }
 
     [Test]
+    public static void GetMapPawnKindDefsWithoutMapOrdersByLabel()
+    {
+        var animals = DefDatabase<PawnKindDef>
+            .AllDefsListForReading.Where(pkd => pkd.RaceProps?.Animal ?? false)
+            .ToList();
+        var expected = animals.OrderBy(pk => pk.label).ToList();
+        // The def database's own order must differ from label order, or this test can't tell
+        // a sorted result from an unsorted one.
+        Expect.IsFalse(animals.SequenceEqual(expected));
+
+        var result = Utilities_Hunting.GetMapPawnKindDefs(null).ToList();
+
+        Expect.IsTrue(result.SequenceEqual(expected));
+    }
+
+    [Test]
     public static void GetWildAnimalsSafelyReturnsResultWhenAccessorSucceeds()
     {
         var muffalo = Kind("Muffalo");

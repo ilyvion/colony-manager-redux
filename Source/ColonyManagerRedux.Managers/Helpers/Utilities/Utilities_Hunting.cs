@@ -61,9 +61,11 @@ internal static class Utilities_Hunting
         }
         else
         {
-            return DefDatabase<PawnKindDef>.AllDefsListForReading.Where(pkd =>
-                !animalsOnly || (pkd.RaceProps?.Animal ?? false)
-            );
+            return DefDatabase<PawnKindDef>
+                .AllDefsListForReading.Where(pkd =>
+                    !animalsOnly || (pkd.RaceProps?.Animal ?? false)
+                )
+                .OrderBy(pk => pk.label);
         }
     }
 

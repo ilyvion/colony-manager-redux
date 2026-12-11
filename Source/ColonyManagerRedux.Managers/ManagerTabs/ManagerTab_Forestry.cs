@@ -121,7 +121,7 @@ internal sealed class ManagerTab_Forestry(Manager manager)
             SmallIconSize,
             SmallIconSize
         );
-        if (Widgets.ButtonImage(refreshRect, Resources.Refresh, Color.grey))
+        if (Utilities_TargetList.DrawRefreshTargetsButton(refreshRect))
         {
             SelectedForestryJob.RefreshAllTrees();
         }
@@ -133,12 +133,9 @@ internal sealed class ManagerTab_Forestry(Manager manager)
             SmallIconSize
         );
         if (
-            Widgets.ButtonImage(
+            Utilities_TargetList.DrawLockToMapButton(
                 padlockRect,
                 SelectedForestryJob.PlantsLockedToMap
-                    ? Resources.PadlockClosed
-                    : Resources.PadlockOpen,
-                Color.grey
             )
         )
         {

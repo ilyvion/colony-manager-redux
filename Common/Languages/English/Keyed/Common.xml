@@ -21,6 +21,9 @@
     <ColonyManagerRedux.Common.None>None</ColonyManagerRedux.Common.None>
     <ColonyManagerRedux.Common.Expensive.Tip>Enabling this setting may decrease performance, particularly on large maps, mountainous maps, jobs with many potential targets, and colonies with high numbers of colonists.</ColonyManagerRedux.Common.Expensive.Tip>
     <ColonyManagerRedux.Common.GoToJob>Go to {0} job</ColonyManagerRedux.Common.GoToJob>
+    <ColonyManagerRedux.Common.RefreshTargets.Tip>Refresh the list of targets, picking up any that have become available on this map since the list was last built.</ColonyManagerRedux.Common.RefreshTargets.Tip>
+    <ColonyManagerRedux.Common.TargetsLockedToMap.Tip>Targets are locked to this map: only those that can be found here are listed.\n\nClick to list every target in the game, including those this map can't provide.</ColonyManagerRedux.Common.TargetsLockedToMap.Tip>
+    <ColonyManagerRedux.Common.TargetsUnlocked.Tip>Targets are unlocked: every target in the game is listed, including those this map can't provide.\n\nClick to list only those that can be found on this map.</ColonyManagerRedux.Common.TargetsUnlocked.Tip>
     <!-- Jobs -->
     <ColonyManagerRedux.Job.New>New job</ColonyManagerRedux.Job.New>
     <ColonyManagerRedux.Job.NeverUpdatedTooltip>This job has never been updated.</ColonyManagerRedux.Job.NeverUpdatedTooltip>
