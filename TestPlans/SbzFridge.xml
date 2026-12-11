@@ -1,0 +1,18 @@
+<TestPlan>
+    <name>SbzFridge</name>
+    <jobs>
+        <li>
+            <name>[sbz] Fridge integration</name>
+            <commandLineArgs>--test --where "class == ManagerJobHuntingFridgeSceneTests"</commandLineArgs>
+            <loadWithMods>
+                <li>brrainz.harmony</li>
+                <li>ilyvion.laboratory</li>
+                <li>ludeon.rimworld</li>
+                <li>adaptive.storage.framework</li>
+                <li>sbz.neatstoragefridge</li>
+                <li>ilyvion.colonymanagerredux</li>
+            </loadWithMods>
+            <timeOut>600</timeOut>
+        </li>
+    </jobs>
+</TestPlan>
