@@ -13,7 +13,8 @@ namespace ColonyManagerRedux.Managers;
 /// </summary>
 /// <remarks>
 /// The trade is planned and made synchronously in a single toil, once the pawn has finished
-/// negotiating. It's always planned anew, never taken from the job's caches.
+/// negotiating. If there turns out to be nothing to trade, the player is told so, and the trader
+/// counts as dealt with for the rest of their visit.
 /// </remarks>
 [HotSwappable]
 internal sealed class JobDriver_Trading : JobDriver
@@ -108,7 +109,7 @@ internal sealed class JobDriver_Trading : JobDriver
             case Pawn { CanTradeNow: true, mindState.traderDismissed: false } traderPawn
                 when traderPawn.GetLord() is { } lord
                     && ManagerJob_Trading.IsAvailableToTrade(traderPawn, lord)
-                    && ManagerJob_Trading.MayTradeWith(pawn, traderPawn):
+                    && tradingJob.ShouldApproach(pawn, traderPawn):
                 TradeWithCaravan(tradingJob, traderPawn);
                 break;
             default:
@@ -120,13 +121,19 @@ internal sealed class JobDriver_Trading : JobDriver
     {
         var tradeShip = tradingJob
             .CandidateTradeShips()
-            .FirstOrDefault(ts => tradingJob.HasTradeFor(pawn, ts));
+            .FirstOrDefault(ts => tradingJob.ShouldApproach(pawn, ts));
         if (tradeShip == null)
         {
             return;
         }
 
         var desired = tradingJob.ComputeDesiredTrade(tradeShip, pawn);
+        if (desired.Count == 0)
+        {
+            SendNothingToTradeMessage(pawn, tradeShip.TraderName);
+            tradingJob.MarkSuppressed(tradeShip);
+            return;
+        }
 
         if (tradingJob.Mode == TradeMode.PreTrade)
         {
@@ -171,6 +178,12 @@ internal sealed class JobDriver_Trading : JobDriver
     private void TradeWithCaravan(ManagerJob_Trading tradingJob, Pawn traderPawn)
     {
         var desired = tradingJob.ComputeDesiredTrade(traderPawn, pawn);
+        if (desired.Count == 0)
+        {
+            SendNothingToTradeMessage(pawn, traderPawn.TraderName);
+            tradingJob.MarkSuppressed(traderPawn);
+            return;
+        }
 
         if (tradingJob.Mode == TradeMode.PreTrade)
         {
@@ -323,15 +336,6 @@ internal sealed class JobDriver_Trading : JobDriver
     )
     {
         var deal = TradeSession.deal;
-        if (
-            deal.CurrencyTradeable is not { } currencyTradeable
-            || currencyTradeable.CountPostDealFor(Transactor.Colony) < 0
-            || !deal.DoesTraderHaveEnoughSilver()
-        )
-        {
-            TradeSession.Close();
-            return;
-        }
 
         // The currency tradeable itself (silver changing hands to pay for the deal) is not a
         // bought/sold item in its own right, so it's excluded here the same way vanilla's own
@@ -360,6 +364,24 @@ internal sealed class JobDriver_Trading : JobDriver
                 (ManagerJob_Trading.TradedDefOf(t)!, t.CountToTransfer, t.GetPriceFor(t.ActionToDo))
             )
             .ToList();
+
+        // A planned trade can still come to nothing, e.g. when neither side can pay for any of it.
+        if (sold.Count == 0 && bought.Count == 0)
+        {
+            TradeSession.Close();
+            SendNothingToTradeMessage(tradingPawn, traderName);
+            return;
+        }
+
+        if (
+            deal.CurrencyTradeable is not { } currencyTradeable
+            || currencyTradeable.CountPostDealFor(Transactor.Colony) < 0
+            || !deal.DoesTraderHaveEnoughSilver()
+        )
+        {
+            TradeSession.Close();
+            return;
+        }
 
         if (!ExecuteTradeDeal(deal))
         {
@@ -434,6 +456,17 @@ internal sealed class JobDriver_Trading : JobDriver
                 "ColonyManagerRedux.Trading.Logs.AgreedTotalSpent"
             );
     }
+
+    private static void SendNothingToTradeMessage(Pawn tradingPawn, string traderName) =>
+        Messages.Message(
+            "ColonyManagerRedux.Trading.Messages.NothingToTrade".Translate(
+                tradingPawn.LabelShortCap,
+                traderName
+            ),
+            tradingPawn,
+            MessageTypeDefOf.NeutralEvent,
+            false
+        );
 
     private static void SendCompletedTradeMessage(
         Pawn tradingPawn,

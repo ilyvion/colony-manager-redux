@@ -53,6 +53,7 @@
     <ColonyManagerRedux.Trading.Messages.AutoTradeSold>{0} automatically traded with {1}: sold {2} items for {3}.</ColonyManagerRedux.Trading.Messages.AutoTradeSold>
     <ColonyManagerRedux.Trading.Messages.AutoTradeBought>{0} automatically traded with {1}: bought {2} items for {3}.</ColonyManagerRedux.Trading.Messages.AutoTradeBought>
     <ColonyManagerRedux.Trading.Messages.AutoTradeSoldAndBought>{0} automatically traded with {1}: sold {2} items for {3} and bought {4} items for {5}.</ColonyManagerRedux.Trading.Messages.AutoTradeSoldAndBought>
+    <ColonyManagerRedux.Trading.Messages.NothingToTrade>{0} talked to {1}, but there was nothing to trade.</ColonyManagerRedux.Trading.Messages.NothingToTrade>
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Label>Auto-trade: {0}</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Label>
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Text>{0} completed an automatic trade with {1}.</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Text>
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Sold>Sold</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Sold>

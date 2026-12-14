@@ -10,9 +10,9 @@ namespace ColonyManagerRedux.Managers;
 /// Sends a colonist to trade with a visiting caravan or orbital trader on the colony's behalf,
 /// per the <see cref="ManagerJob_Trading"/> job's entries. Unlike <c>WorkGiver_Manage</c> (which
 /// only ever walks a pawn to a manager station and lets the job's own coroutine machinery decide
-/// what to do there), this WorkGiver decides "is there a trade opportunity worth sending a pawn
-/// for" directly at scan time. Planning a trade scans the map's stock, so it asks
-/// <see cref="ManagerJob_Trading.CachedHasTradeFor"/>.
+/// what to do there), this WorkGiver decides "is there a trader to approach" directly at scan
+/// time, per <see cref="ManagerJob_Trading.ShouldApproach"/>. Whether there's anything to trade is
+/// only found out by <see cref="JobDriver_Trading"/>, once the pawn has talked to the trader.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage(
     "Microsoft.Performance",
@@ -29,8 +29,8 @@ internal sealed class WorkGiver_Trading : WorkGiver_Scanner
     private static bool PawnIsEligible(Pawn pawn, ManagerJob_Trading job) =>
         !job.ExcludeImpairedPawns || !ManagerJob_Trading.IsTradingAbilityImpaired(pawn);
 
-    private static bool HasTradeWithAnyShip(Pawn pawn, ManagerJob_Trading job) =>
-        job.CandidateTradeShips().Any(ts => job.CachedHasTradeFor(pawn, ts));
+    private static bool ShouldCallAnyShip(Pawn pawn, ManagerJob_Trading job) =>
+        job.CandidateTradeShips().Any(ts => job.ShouldApproach(pawn, ts));
 
     public override IEnumerable<Thing> PotentialWorkThingsGlobal(Pawn pawn)
     {
@@ -43,7 +43,7 @@ internal sealed class WorkGiver_Trading : WorkGiver_Scanner
             .Map.listerBuildings.AllBuildingsColonistOfClass<Building_CommsConsole>()
             .Where(c => c.CanUseCommsNow)
             .ToList();
-        if (usableConsoles.Count > 0 && HasTradeWithAnyShip(pawn, job))
+        if (usableConsoles.Count > 0 && ShouldCallAnyShip(pawn, job))
         {
             foreach (var commsConsole in usableConsoles)
             {
@@ -53,7 +53,7 @@ internal sealed class WorkGiver_Trading : WorkGiver_Scanner
 
         foreach (var traderPawn in job.CandidateCaravanTraders())
         {
-            if (job.CachedHasTradeFor(pawn, traderPawn))
+            if (job.ShouldApproach(pawn, traderPawn))
             {
                 yield return traderPawn;
             }
@@ -76,7 +76,7 @@ internal sealed class WorkGiver_Trading : WorkGiver_Scanner
                     Danger.Some,
                     ignoreOtherReservations: forced
                 )
-                && HasTradeWithAnyShip(pawn, job),
+                && ShouldCallAnyShip(pawn, job),
             Pawn traderPawn => traderPawn.CanTradeNow
                 && !traderPawn.mindState.traderDismissed
                 && traderPawn.GetLord() is { } lord
@@ -91,7 +91,7 @@ internal sealed class WorkGiver_Trading : WorkGiver_Scanner
                     Danger.Some,
                     ignoreOtherReservations: forced
                 )
-                && job.CachedHasTradeFor(pawn, traderPawn),
+                && job.ShouldApproach(pawn, traderPawn),
             _ => false,
         };
 

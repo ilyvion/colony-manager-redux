@@ -216,7 +216,7 @@ internal sealed class ManagerJob_Trading
     /// <summary>
     /// Marks <paramref name="trader"/> as suppressed for this visit - called unconditionally once
     /// a <c>JobDriver_Trading</c> run has engaged this trader (opened the dialog for Pre-trade,
-    /// or attempted to commit the trade for Auto-trade).
+    /// attempted to commit the trade for Auto-trade, or found nothing to trade).
     /// </summary>
     internal void MarkSuppressed(Pawn trader)
     {
@@ -742,6 +742,59 @@ internal sealed class ManagerJob_Trading
         kind?.WillTrade(def) == true;
 
     /// <summary>
+    /// Whether traders of <paramref name="kind"/> can have <paramref name="def"/> for sale. Some
+    /// of what <see cref="TraderKindDef.WillTrade"/> accepts is only ever bought by them.
+    /// </summary>
+    internal static bool TraderSellsKind(TraderKindDef kind, ThingDef def) =>
+        kind.stockGenerators.Any(g => g.TradeabilityFor(def).TraderCanSell());
+
+    /// <summary>What an entry covers, regardless of how many of it are wanted.</summary>
+    private readonly record struct EntryTarget(
+        bool Sells,
+        ThingDef? Thing,
+        ThingCategoryDef? Category,
+        TradeEntry.ItemTraits Traits
+    );
+
+    private List<EntryTarget> _dealsInWantedGoodsTargets = [];
+    private readonly Dictionary<TraderKindDef, bool> _dealsInWantedGoods = [];
+
+    /// <summary>
+    /// Whether traders of <paramref name="kind"/> deal in anything this job's entries cover: they
+    /// buy something a sell entry covers, or can sell something a buy entry covers. Says nothing
+    /// about what a particular trader has in stock. Cached per kind until what the entries cover
+    /// changes.
+    /// </summary>
+    internal bool DealsInWantedGoods(TraderKindDef kind)
+    {
+        List<EntryTarget> targets =
+        [
+            .. SellEntries.Select(e => new EntryTarget(true, e.Thing, e.Category, e.AllowedTraits)),
+            .. BuyEntries.Select(e => new EntryTarget(false, e.Thing, e.Category, e.AllowedTraits)),
+        ];
+        if (!targets.SequenceEqual(_dealsInWantedGoodsTargets))
+        {
+            _dealsInWantedGoodsTargets = targets;
+            _dealsInWantedGoods.Clear();
+        }
+
+        if (!_dealsInWantedGoods.TryGetValue(kind, out var result))
+        {
+            result =
+                SellEntries
+                    .Where(e => e.HasTarget)
+                    .SelectMany(e => e.ResolvedThingDefs)
+                    .Any(d => d.tradeability.PlayerCanSell() && TraderBuysKind(kind, d))
+                || BuyEntries
+                    .Where(e => e.HasTarget)
+                    .SelectMany(e => e.ResolvedThingDefs)
+                    .Any(d => TraderSellsKind(kind, d));
+            _dealsInWantedGoods[kind] = result;
+        }
+        return result;
+    }
+
+    /// <summary>
     /// The items of a <see cref="ThingDef"/> that pass an entry's sell or buy
     /// <see cref="TradeItemFilter"/>.
     /// </summary>
@@ -754,8 +807,7 @@ internal sealed class ManagerJob_Trading
     /// filter (see <see cref="ComputeStockFor"/>), less those earlier sell entries sell, or plus
     /// those earlier buy entries buy.
     /// Synchronous, and scans the colony's stock of everything the entries resolve to, so anything
-    /// that asks often must use <see cref="CachedHasTradeFor"/> or
-    /// <see cref="CachedHasAnyCurrentTradeOpportunity"/>.
+    /// that asks often must use <see cref="CachedHasAnyCurrentTradeOpportunity"/>.
     /// </summary>
     internal List<(TradeGood Good, int SignedCount)> ComputeDesiredTrade(
         ITrader trader,
@@ -965,37 +1017,16 @@ internal sealed class ManagerJob_Trading
         && negotiator.CanTradeWith(trader.Faction, trader.TraderKind).Accepted;
 
     /// <summary>
-    /// Whether <paramref name="negotiator"/> may trade with <paramref name="trader"/> and this job
-    /// wants to buy or sell something there. Always plans the trade anew.
+    /// Whether <paramref name="negotiator"/> should go and talk to <paramref name="trader"/>: the
+    /// game lets them trade, and the trader's kind deals in something the entries cover. Colonists
+    /// can tell what kind of trader it is, but only learn what it has by talking to it, so this
+    /// doesn't depend on there being a trade to make.
     /// </summary>
-    internal bool HasTradeFor(Pawn negotiator, ITrader trader) =>
-        MayTradeWith(negotiator, trader) && ComputeDesiredTrade(trader, negotiator).Count > 0;
-
-    // Holds both pawns and traders weakly, so it doesn't keep departed ones alive.
-    private readonly WeakTable<Pawn, WeakTable<ITrader, CachedValue<bool>>> _cachedHasTrade = [];
+    internal bool ShouldApproach(Pawn negotiator, ITrader trader) =>
+        MayTradeWith(negotiator, trader) && DealsInWantedGoods(trader.TraderKind);
 
     /// <summary>
-    /// <see cref="HasTradeFor"/>, planning the trade at most once every
-    /// <see cref="TradeOpportunityCacheTicks"/> ticks for each negotiator and trader unless
-    /// invalidated, used for work scans.
-    /// </summary>
-    internal bool CachedHasTradeFor(Pawn negotiator, ITrader trader)
-    {
-        if (!MayTradeWith(negotiator, trader))
-        {
-            return false;
-        }
-
-        var cached = _cachedHasTrade
-            .GetOrCreateValue(negotiator)
-            .GetValue(trader, _ => new(false, updated: false, TradeOpportunityCacheTicks));
-        return cached.TryGetValue(out var hasTrade)
-            ? hasTrade
-            : cached.Update(ComputeDesiredTrade(trader, negotiator).Count > 0);
-    }
-
-    /// <summary>
-    /// Whether there's currently any trader on the map this job would want to send a pawn to, and
+    /// Whether there's currently any trader on the map this job has a trade to make with, and
     /// a colonist who may trade with them. This plans a trade per trader, so anything that asks
     /// every frame must use <see cref="CachedHasAnyCurrentTradeOpportunity"/>.
     /// </summary>
@@ -1011,8 +1042,7 @@ internal sealed class ManagerJob_Trading
             );
 
     /// <summary>
-    /// How many ticks <see cref="CachedHasAnyCurrentTradeOpportunity"/> and
-    /// <see cref="CachedHasTradeFor"/> stay fresh.
+    /// How many ticks <see cref="CachedHasAnyCurrentTradeOpportunity"/> stays fresh.
     /// </summary>
     internal const int TradeOpportunityCacheTicks = 250;
 
@@ -1026,15 +1056,10 @@ internal sealed class ManagerJob_Trading
     internal bool CachedHasAnyCurrentTradeOpportunity => _cachedTradeOpportunity.Value;
 
     /// <summary>
-    /// Makes <see cref="CachedHasAnyCurrentTradeOpportunity"/> and <see cref="CachedHasTradeFor"/>
-    /// recompute on their next use. Needed after changes the player can make while the game is
-    /// paused, since the caches age in ticks.
+    /// Makes <see cref="CachedHasAnyCurrentTradeOpportunity"/> recompute on its next use. Needed
+    /// after changes the player can make while the game is paused, since the cache ages in ticks.
     /// </summary>
-    internal void InvalidateTradeOpportunity()
-    {
-        _cachedTradeOpportunity.Invalidate();
-        _cachedHasTrade.Clear();
-    }
+    internal void InvalidateTradeOpportunity() => _cachedTradeOpportunity.Invalidate();
 
     public override void PostImport()
     {

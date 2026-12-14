@@ -45,15 +45,27 @@ internal sealed class WorkGiverTradingSceneTests
         Expect.IsTrue(Giver.PotentialWorkThingsGlobal(scene.Negotiator).Contains(scene.Console));
     }
 
+    // A colonist can't know what a trader has before talking to them.
     [Test]
-    public static void NothingToTradeGivesNoWork()
+    public static void OrbitalTraderWithNothingToTradeStillGivesWork()
+    {
+        using var scene = new TradeScene();
+        _ = scene.AddTradeShip((ThingDefOf.WoodLog, 200));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+
+        Expect.IsTrue(GivesWork(scene, scene.Console));
+    }
+
+    [Test]
+    public static void JobWithoutEntriesGivesNoWork()
     {
         using var scene = new TradeScene();
         _ = scene.StockColony(ThingDefOf.Silver, 1000);
         _ = scene.AddTradeShip((ThingDefOf.Steel, 200));
+        var trader = VisitingTrader(scene);
 
-        Expect.IsFalse(Giver.HasJobOnThing(scene.Negotiator, scene.Console));
-        Expect.IsEmpty(Giver.PotentialWorkThingsGlobal(scene.Negotiator));
+        Expect.IsFalse(GivesWork(scene, scene.Console));
+        Expect.IsFalse(GivesWork(scene, trader));
     }
 
     [Test]
@@ -193,16 +205,14 @@ internal sealed class WorkGiverTradingSceneTests
     }
 
     [Test]
-    public static void VisitingTraderWithNothingWantedGivesNoWork()
+    public static void VisitingTraderWithNothingToTradeStillGivesWork()
     {
         using var scene = new TradeScene();
-        _ = scene.StockColony(ThingDefOf.Silver, 1000);
-        var trader = VisitingTrader(scene);
+        var trader = scene.AddCaravanTrader(travelling: false, (ThingDefOf.Cloth, 200));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
 
-        Expect.IsFalse(Giver.HasJobOnThing(scene.Negotiator, trader));
+        Expect.IsTrue(GivesWork(scene, trader));
     }
-
-    // Caching of the planned trades
 
     private static bool GivesWork(TradeScene scene, Thing target)
     {
@@ -214,63 +224,110 @@ internal sealed class WorkGiverTradingSceneTests
         return givesWork;
     }
 
-    private static void ExpectWorkIsOnlyReplannedOnceTheCacheExpires(TradeScene scene, Thing target)
-    {
-        _ = scene.StockColony(ThingDefOf.Silver, 1000);
-        Expect.IsFalse(GivesWork(scene, target));
+    // Kinds of traders
 
+    [Test]
+    public static void OrbitalTraderOfAKindThatNeverSellsWhatIsWantedGivesNoWork()
+    {
+        using var scene = new TradeScene();
+        _ = scene.AddTradeShipOfKind("Orbital_PirateMerchant", (ThingDefOf.Chemfuel, 50));
         _ = scene.WantToBuy(ThingDefOf.Steel, 100);
-        Expect.IsFalse(GivesWork(scene, target));
-
-        scene.SkipTicks(ManagerJob_Trading.TradeOpportunityCacheTicks + 1);
-        Expect.IsTrue(GivesWork(scene, target));
-    }
-
-    [Test]
-    public static void OrbitalTradeIsOnlyReplannedOnceTheCacheExpires()
-    {
-        using var scene = new TradeScene();
-        _ = scene.AddTradeShip((ThingDefOf.Steel, 200));
-
-        ExpectWorkIsOnlyReplannedOnceTheCacheExpires(scene, scene.Console);
-    }
-
-    [Test]
-    public static void VisitingTradeIsOnlyReplannedOnceTheCacheExpires()
-    {
-        using var scene = new TradeScene();
-
-        ExpectWorkIsOnlyReplannedOnceTheCacheExpires(scene, VisitingTrader(scene));
-    }
-
-    [Test]
-    public static void PlannedTradesAreCachedPerColonistAndTrader()
-    {
-        using var scene = new TradeScene();
-        _ = scene.StockColony(ThingDefOf.Silver, 1000);
-        var trader = VisitingTrader(scene);
-        var otherTrader = VisitingTrader(scene);
-        var otherColonist = scene.SpawnCapableColonist(scene.Scene.Cells(1, 1, 33, 4).First());
-        Expect.IsFalse(scene.Job.CachedHasTradeFor(scene.Negotiator, trader));
-
-        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
-
-        Expect.IsFalse(scene.Job.CachedHasTradeFor(scene.Negotiator, trader));
-        Expect.IsTrue(scene.Job.CachedHasTradeFor(scene.Negotiator, otherTrader));
-        Expect.IsTrue(scene.Job.CachedHasTradeFor(otherColonist, trader));
-    }
-
-    [Test]
-    public static void InvalidatingReplansTheTrade()
-    {
-        using var scene = new TradeScene();
-        _ = ShipWithSomethingToBuy(scene);
-        Expect.IsTrue(GivesWork(scene, scene.Console));
-
-        scene.Job.BuyEntries.Clear();
-        scene.Job.InvalidateTradeOpportunity();
 
         Expect.IsFalse(GivesWork(scene, scene.Console));
+
+        _ = scene.WantToBuy(ThingDefOf.ComponentIndustrial, 10);
+
+        Expect.IsTrue(GivesWork(scene, scene.Console));
+    }
+
+    [Test]
+    public static void VisitingTraderOfAKindThatNeverSellsWhatIsWantedGivesNoWork()
+    {
+        using var scene = new TradeScene();
+        var trader = scene.AddCaravanTraderOfKind(
+            "Caravan_Neolithic_Slaver",
+            (ThingDefOf.MedicineHerbal, 10)
+        );
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+
+        Expect.IsFalse(GivesWork(scene, trader));
+
+        _ = scene.WantToBuy(ThingDefOf.MedicineHerbal, 100);
+
+        Expect.IsTrue(GivesWork(scene, trader));
+    }
+
+    [Test]
+    public static void ATraderThatOnlyBuysSomethingIsOnlyOfInterestForSellingIt()
+    {
+        using var scene = new TradeScene();
+        var kind = DefDatabase<TraderKindDef>.GetNamed("Orbital_PirateMerchant");
+        Expect.IsTrue(kind.WillTrade(ThingDefOf.Gold));
+        _ = scene.WantToBuy(ThingDefOf.Gold, 100);
+
+        Expect.IsFalse(scene.Job.DealsInWantedGoods(kind));
+
+        _ = scene.WantToSell(ThingDefOf.Gold, 200);
+
+        Expect.IsTrue(scene.Job.DealsInWantedGoods(kind));
+    }
+
+    [Test]
+    public static void ATraderIsOfInterestWhenItDealsInPartOfACategory()
+    {
+        using var scene = new TradeScene();
+        var kind = DefDatabase<TraderKindDef>.GetNamed("Orbital_BulkGoods");
+        scene.Job.BuyEntries.Add(new(ThingCategoryDefOf.Weapons, TradeDirection.Buy));
+        Expect.IsFalse(scene.Job.DealsInWantedGoods(kind));
+
+        scene.Job.BuyEntries.Clear();
+        scene.Job.BuyEntries.Add(new(ThingCategoryDefOf.Apparel, TradeDirection.Buy));
+
+        Expect.IsTrue(scene.Job.DealsInWantedGoods(kind));
+    }
+
+    private sealed class CountingStockGenerator : StockGenerator
+    {
+        public int Calls { get; private set; }
+
+        public override IEnumerable<Thing> GenerateThings(
+#if v1_5
+            int forTile,
+#else
+            RimWorld.Planet.PlanetTile forTile,
+#endif
+            Faction? faction = null) => [];
+
+        public override bool HandlesThingDef(ThingDef thingDef)
+        {
+            Calls++;
+            return false;
+        }
+    }
+
+    [Test]
+    public static void ATraderKindIsOnlyCheckedAgainOnceWhatTheEntriesCoverChanges()
+    {
+        using var scene = new TradeScene();
+        var generator = new CountingStockGenerator();
+        var kind = new TraderKindDef
+        {
+            defName = "CMR_TestCountingTraderKind",
+            stockGenerators = [generator],
+        };
+        var entry = scene.WantToBuy(ThingDefOf.Steel, 100);
+        _ = scene.Job.DealsInWantedGoods(kind);
+        var calls = generator.Calls;
+        Expect.IsTrue(calls > 0);
+
+        _ = scene.Job.DealsInWantedGoods(kind);
+        entry.Count = 200;
+        _ = scene.Job.DealsInWantedGoods(kind);
+        Expect.AreEqual(calls, generator.Calls);
+
+        entry.Thing = ThingDefOf.Plasteel;
+        _ = scene.Job.DealsInWantedGoods(kind);
+        Expect.IsTrue(generator.Calls > calls);
     }
 
     [Test]
@@ -291,46 +348,5 @@ internal sealed class WorkGiverTradingSceneTests
         Expect.IsTrue(targets.Contains(scene.Console));
         Expect.IsTrue(targets.Contains(otherConsole));
         Expect.AreEqual(1, integration.WillTradeCalls);
-    }
-
-    [Test]
-    public static void TradingIgnoresTheCachedAnswer()
-    {
-        using var scene = new TradeScene();
-        _ = scene.StockColony(ThingDefOf.Silver, 1000);
-        var ship = scene.AddTradeShip((ThingDefOf.Steel, 200));
-        Expect.IsFalse(Giver.HasJobOnThing(scene.Negotiator, scene.Console));
-        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
-
-        var job = Giver.JobOnThing(scene.Negotiator, scene.Console);
-        ((JobDriver_Trading)job.MakeDriver(scene.Negotiator)).DoTrade();
-
-        Expect.IsTrue(scene.Job.IsSuppressed(ship));
-    }
-
-    // Not inlined, so no local of the test keeps the ship alive.
-    [System.Runtime.CompilerServices.MethodImpl(
-        System.Runtime.CompilerServices.MethodImplOptions.NoInlining
-    )]
-    private static WeakReference CacheTradeWithAShipThatLeaves(TradeScene scene)
-    {
-        var ship = new TradeShip(DefDatabase<TraderKindDef>.GetNamed("Orbital_BulkGoods"));
-        scene.Map.passingShipManager.AddShip(ship);
-        _ = scene.Job.CachedHasTradeFor(scene.Negotiator, ship);
-        scene.Map.passingShipManager.RemoveShip(ship);
-        return new WeakReference(ship);
-    }
-
-    [Test]
-    public static void CacheDoesNotKeepDepartedTradersAlive()
-    {
-        using var scene = new TradeScene();
-        var ship = CacheTradeWithAShipThatLeaves(scene);
-
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
-
-        Expect.IsFalse(ship.IsAlive);
     }
 }

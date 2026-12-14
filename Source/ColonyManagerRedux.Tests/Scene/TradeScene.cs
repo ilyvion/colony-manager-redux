@@ -166,6 +166,20 @@ internal sealed class TradeScene : IDisposable
         );
 
     /// <summary>
+    /// Creates an orbital trader of the given kind stocking <paramref name="goods"/> and puts it
+    /// in orbit.
+    /// </summary>
+    public TradeShip AddTradeShipOfKind(
+        string traderKind,
+        params (ThingDef Def, int Count)[] goods
+    ) =>
+        AddTradeShip(
+            DefDatabase<TraderKindDef>.GetNamed(traderKind),
+            faction: null,
+            [.. goods.Select(MakeStack)]
+        );
+
+    /// <summary>
     /// Creates an Empire orbital trader, which only trades with holders of
     /// <see cref="OrbitalPermit"/>, and puts it in orbit. Requires Royalty.
     /// </summary>
@@ -202,6 +216,14 @@ internal sealed class TradeScene : IDisposable
     /// </summary>
     public Pawn AddCaravanTrader(bool travelling, params (ThingDef Def, int Count)[] goods) =>
         AddCaravanTrader(travelling, atTravelDestination: false, goods);
+
+    /// <summary>
+    /// Puts an arrived trader of the given kind on the map, stocking <paramref name="goods"/>.
+    /// </summary>
+    public Pawn AddCaravanTraderOfKind(
+        string traderKind,
+        params (ThingDef Def, int Count)[] goods
+    ) => AddCaravanTrader(travelling: false, atTravelDestination: false, goods, traderKind);
 
     /// <summary>
     /// Puts an arrived Empire trader on the map, which only trades with holders of

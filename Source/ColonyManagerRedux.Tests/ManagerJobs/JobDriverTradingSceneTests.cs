@@ -503,17 +503,153 @@ internal sealed class JobDriverTradingSceneTests
         Expect.IsEmpty(scene.Job.ComputeDesiredTrade(ship, scene.Negotiator));
     }
 
+    // Nothing to trade
+
+    private static void Trade(TradeScene scene, Thing target)
+    {
+        var job = JobMaker.MakeJob(TradingJobDefOf.CMR_TradeWithVisitor, target);
+        ((JobDriver_Trading)job.MakeDriver(scene.Negotiator)).DoTrade();
+    }
+
+    // Trades with the target and expects nothing to come of it but a message saying so.
+    private static void ExpectOnlyToldThereWasNothingToTrade(
+        TradeScene scene,
+        Thing target,
+        string traderName
+    )
+    {
+        // Only so many messages are kept, so earlier ones could hide the new one.
+        Messages.Clear();
+        var lettersBefore = Find.LetterStack.LettersListForReading.Count;
+        try
+        {
+            Trade(scene, target);
+
+            Expect.AreEqual(1, Messages.liveMessages.Count);
+            Expect.AreEqual(
+                "ColonyManagerRedux.Trading.Messages.NothingToTrade"
+                    .Translate(scene.Negotiator.LabelShortCap, traderName)
+                    .ToString(),
+                Messages.liveMessages[^1].text
+            );
+        }
+        finally
+        {
+            Messages.Clear();
+        }
+        Expect.IsFalse(TradeSession.Active);
+        Expect.IsNull(Find.WindowStack.WindowOfType<Dialog_Trade>());
+        Expect.IsEmpty(scene.Scene.NewLogs);
+        Expect.AreEqual(lettersBefore, Find.LetterStack.LettersListForReading.Count);
+    }
+
+    [TestCase(TradeMode.AutoTrade)]
+    [TestCase(TradeMode.PreTrade)]
+    public static void OrbitalTraderWithNothingToTradeIsReportedAndNotCalledAgain(TradeMode mode)
+    {
+        using var scene = new TradeScene();
+        using var integration = new FakeOrbitalTradeIntegration();
+        _ = scene.StockColony(ThingDefOf.Silver, 1000);
+        var ship = scene.AddTradeShip((ThingDefOf.WoodLog, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = mode;
+        scene.Job.SendAutoTradeLetter = true;
+
+        ExpectOnlyToldThereWasNothingToTrade(scene, scene.Console, ship.TraderName);
+
+        Expect.IsTrue(scene.Job.IsSuppressed(ship));
+        Expect.IsEmpty(integration.Calls);
+    }
+
+    [TestCase(TradeMode.AutoTrade)]
+    [TestCase(TradeMode.PreTrade)]
+    public static void VisitingTraderWithNothingToTradeIsReportedAndNotApproachedAgain(
+        TradeMode mode
+    )
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 1000);
+        var trader = scene.AddCaravanTrader(travelling: false, (ThingDefOf.Cloth, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = mode;
+        scene.Job.SendAutoTradeLetter = true;
+
+        ExpectOnlyToldThereWasNothingToTrade(scene, trader, trader.TraderName);
+
+        Expect.IsTrue(scene.Job.IsSuppressed(trader));
+    }
+
     [Test]
-    public static void AutoTradeWithNothingToDoLogsNothingAndDoesNotSuppress()
+    public static void AutoTradeTheColonyCannotAffordAnyOfIsReportedAsNothingToTrade()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 1);
+        var ship = scene.AddTradeShip((ThingDefOf.ComponentIndustrial, 10));
+        _ = scene.WantToBuy(ThingDefOf.ComponentIndustrial, 10);
+        scene.Job.Mode = TradeMode.AutoTrade;
+        Expect.IsNotEmpty(scene.Job.ComputeDesiredTrade(ship, scene.Negotiator));
+
+        ExpectOnlyToldThereWasNothingToTrade(scene, scene.Console, ship.TraderName);
+
+        Expect.IsTrue(scene.Job.IsSuppressed(ship));
+    }
+
+    [Test]
+    public static void OrbitalTradersAreCalledInTurnEvenWhenOnlyALaterOneHasATrade()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        var first = scene.AddTradeShip((ThingDefOf.WoodLog, 300));
+        var second = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        Trade(scene, scene.Console);
+
+        Expect.IsTrue(scene.Job.IsSuppressed(first));
+        Expect.IsFalse(scene.Job.IsSuppressed(second));
+
+        Trade(scene, scene.Console);
+
+        Messages.Clear();
+        Expect.IsTrue(scene.Job.IsSuppressed(second));
+        Expect.AreEqual(200, Held(second, ThingDefOf.Steel));
+    }
+
+    [Test]
+    public static void OrbitalTraderOfAKindThatNeverSellsWhatIsWantedIsPassedOver()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        var pirate = scene.AddTradeShipOfKind("Orbital_PirateMerchant", (ThingDefOf.Chemfuel, 50));
+        var bulk = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        Trade(scene, scene.Console);
+
+        Messages.Clear();
+        Expect.IsFalse(scene.Job.IsSuppressed(pirate));
+        Expect.IsTrue(scene.Job.IsSuppressed(bulk));
+        Expect.AreEqual(200, Held(bulk, ThingDefOf.Steel));
+    }
+
+    [Test]
+    public static void JobWithoutEntriesEngagesNoTrader()
     {
         using var scene = new TradeScene();
         _ = scene.StockColony(ThingDefOf.Silver, 1000);
         var ship = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        var trader = scene.AddCaravanTrader(travelling: false, (ThingDefOf.Steel, 300));
+        Messages.Clear();
 
-        DriverFor(scene).DoTrade();
+        Trade(scene, scene.Console);
+        Trade(scene, trader);
 
+        Expect.IsEmpty(Messages.liveMessages);
         Expect.IsEmpty(scene.Scene.NewLogs);
         Expect.IsFalse(scene.Job.IsSuppressed(ship));
+        Expect.IsFalse(scene.Job.IsSuppressed(trader));
     }
 
     // Pre-trade
