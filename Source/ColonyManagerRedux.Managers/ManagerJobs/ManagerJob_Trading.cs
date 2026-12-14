@@ -472,23 +472,36 @@ internal sealed class ManagerJob_Trading
     }
 
     /// <summary>
-    /// Spreads <paramref name="totalDesired"/> units across a trade deal's tradeables for a
-    /// single <see cref="ThingDef"/>, in the given order, taking no more from each than its
-    /// entry in <paramref name="available"/>. Returns the count for each tradeable, in the same
-    /// order.
+    /// Claims up to <paramref name="count"/> units of <paramref name="things"/> not yet in
+    /// <paramref name="claims"/>, adding them to it. Claims in order of
+    /// <see cref="Verse.Thing.thingIDNumber"/>, so planning a trade and applying it to the deal
+    /// pick the same things.
     /// </summary>
-    internal static int[] DistributeAcrossTradeables(IReadOnlyList<int> available, int totalDesired)
+    internal static void ClaimUnits(
+        IEnumerable<Thing> things,
+        Dictionary<Thing, int> claims,
+        int count
+    )
     {
-        ArgumentNullException.ThrowIfNull(available);
+        ArgumentNullException.ThrowIfNull(things);
+        ArgumentNullException.ThrowIfNull(claims);
 
-        var result = new int[available.Count];
-        var remaining = totalDesired;
-        for (var i = 0; i < available.Count && remaining > 0; i++)
+        var remaining = count;
+        foreach (var thing in things.OrderBy(t => t.thingIDNumber))
         {
-            result[i] = Math.Min(remaining, Math.Max(0, available[i]));
-            remaining -= result[i];
+            if (remaining <= 0)
+            {
+                break;
+            }
+
+            var claimed = claims.GetValueOrDefault(thing);
+            var take = Math.Min(remaining, thing.stackCount - claimed);
+            if (take > 0)
+            {
+                claims[thing] = claimed + take;
+                remaining -= take;
+            }
         }
-        return result;
     }
 
     /// <summary>
@@ -651,7 +664,8 @@ internal sealed class ManagerJob_Trading
     /// Computes what this job wants to buy/sell against <paramref name="trader"/> right now:
     /// one entry per <see cref="ThingDef"/> and filter, positive count meaning "sell this many",
     /// negative meaning "buy this many". Each entry counts only the items that pass its own
-    /// filter. Deliberately synchronous (not a coroutine) - unlike
+    /// filter, less those earlier sell entries sell, or plus those earlier buy entries buy.
+    /// Deliberately synchronous (not a coroutine) - unlike
     /// Power's periodic all-map scan, this only ever runs once a <c>JobDriver_Trading</c> has a
     /// live pawn standing at a trader, and only iterates this job's own (small) entry list.
     /// </summary>
@@ -666,11 +680,31 @@ internal sealed class ManagerJob_Trading
         var traderGoods = trader
             .Goods.GroupBy(TradedDefOf)
             .ToDictionary(g => g.Key, g => g.ToList());
-        var traderWillBuy = trader
+        var colonyGoods = trader
             .ColonyThingsWillingToBuy(negotiator)
-            .Select(TradedDefOf)
-            .Where(def => TraderBuysKind(trader.TraderKind, def))
-            .ToHashSet();
+            .GroupBy(TradedDefOf)
+            .Where(g => TraderBuysKind(trader.TraderKind, g.Key))
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var sellClaims = new Dictionary<Thing, int>();
+        var buyClaims = new Dictionary<Thing, int>();
+
+        static int Claimed(Dictionary<Thing, int> claims, ThingDef def, TradeItemFilter filter)
+        {
+            return claims
+                .Where(c => TradedDefOf(c.Key) == def && filter.Allows(c.Key))
+                .Sum(c => c.Value);
+        }
+
+        int StockAfterSells(ThingDef def, TradeItemFilter filter)
+        {
+            return ComputeColonyStock(def, filter) - Claimed(sellClaims, def, filter);
+        }
+
+        int StockAfterBuys(ThingDef def, TradeItemFilter filter)
+        {
+            return ComputeColonyStock(def, filter) + Claimed(buyClaims, def, filter);
+        }
 
         int TraderStock(ThingDef def, TradeItemFilter filter)
         {
@@ -692,27 +726,41 @@ internal sealed class ManagerJob_Trading
 
             var filter = entry.Filter;
             var surplus = ComputeDesiredSignedCount(
-                resolvedDefs.Sum(d => ComputeColonyStock(d, filter)),
+                resolvedDefs.Sum(d => StockAfterSells(d, filter)),
                 entry.Count,
                 null
             );
             if (surplus > 0)
             {
                 var members = resolvedDefs
-                    .Where(traderWillBuy.Contains)
+                    .Where(colonyGoods.ContainsKey)
                     .Select(d =>
                         (
                             Def: d,
-                            Available: ComputeColonyStock(d, filter),
+                            Available: StockAfterSells(d, filter),
                             UnitValue: d.BaseMarketValue
                         )
                     )
                     .Where(m => m.Available > 0)
                     .ToList();
-                sellPlan.AddRange(
-                    DistributeAcrossCategoryMembers(members, surplus, highestValueFirst: true)
-                        .Select(s => (new TradeGood(s.Def, filter), s.Count))
-                );
+                foreach (
+                    var (def, count) in DistributeAcrossCategoryMembers(
+                        members,
+                        surplus,
+                        highestValueFirst: true
+                    )
+                )
+                {
+                    sellPlan.Add((new TradeGood(def, filter), count));
+                    ClaimUnits(
+                        colonyGoods[def]
+                            .Where(t =>
+                                filter.Allows(t) && TradeUtility.PlayerSellableNow(t, trader)
+                            ),
+                        sellClaims,
+                        count
+                    );
+                }
             }
         }
 
@@ -726,7 +774,7 @@ internal sealed class ManagerJob_Trading
 
             var filter = entry.Filter;
             var shortfall = -ComputeDesiredSignedCount(
-                resolvedDefs.Sum(d => ComputeColonyStock(d, filter)),
+                resolvedDefs.Sum(d => StockAfterBuys(d, filter)),
                 null,
                 entry.Count
             );
@@ -734,14 +782,25 @@ internal sealed class ManagerJob_Trading
             {
                 var members = resolvedDefs
                     .Select(d =>
-                        (Def: d, Available: TraderStock(d, filter), UnitValue: d.BaseMarketValue)
+                        (
+                            Def: d,
+                            Available: TraderStock(d, filter) - Claimed(buyClaims, d, filter),
+                            UnitValue: d.BaseMarketValue
+                        )
                     )
                     .Where(m => m.Available > 0 && m.UnitValue > 0f)
                     .ToList();
-                buyRequests.AddRange(
-                    DistributeAcrossCategoryMembers(members, shortfall, highestValueFirst: false)
-                        .Select(d => (new TradeGood(d.Def, filter), d.Count, d.Def.BaseMarketValue))
-                );
+                foreach (
+                    var (def, count) in DistributeAcrossCategoryMembers(
+                        members,
+                        shortfall,
+                        highestValueFirst: false
+                    )
+                )
+                {
+                    buyRequests.Add((new TradeGood(def, filter), count, def.BaseMarketValue));
+                    ClaimUnits(traderGoods[def].Where(filter.Allows), buyClaims, count);
+                }
             }
         }
 

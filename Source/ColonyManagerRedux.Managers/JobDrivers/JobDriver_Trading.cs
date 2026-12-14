@@ -210,7 +210,7 @@ internal sealed class JobDriver_Trading : JobDriver
         // Several rows (entries sharing a target, or a thing entry and a category entry covering
         // it) can land on the same tradeable, so each row claims units of specific held things,
         // and every tradeable is set once to the sum of its claims.
-        var claims = new Dictionary<(Tradeable Tradeable, bool Selling), Dictionary<Thing, int>>();
+        var claims = new Dictionary<Thing, int>();
         var touched = new List<Tradeable>();
         // ForceTo doesn't clamp, and the deal can hold less of a def than desired (e.g. colony
         // stock outside trade beacon range) or split it across several tradeables.
@@ -220,70 +220,31 @@ internal sealed class JobDriver_Trading : JobDriver
             var tradeables = deal
                 .AllTradeables.Where(t => ManagerJob_Trading.TradedDefOf(t) == def)
                 .ToList();
-            var tradeableClaims = tradeables
-                .Select(t =>
-                {
-                    if (!claims.TryGetValue((t, selling), out var claimed))
-                    {
-                        claimed = [];
-                        claims[(t, selling)] = claimed;
-                    }
-                    return claimed;
-                })
-                .ToList();
-            var counts = ManagerJob_Trading.DistributeAcrossTradeables(
-                [
-                    .. tradeables.Select(
-                        (t, i) =>
-                            HeldThings(t, selling)
-                                .Where(filter.Allows)
-                                .Sum(thing => Unclaimed(thing, tradeableClaims[i]))
-                    ),
-                ],
+            ManagerJob_Trading.ClaimUnits(
+                tradeables.SelectMany(t => HeldThings(t, selling)).Where(filter.Allows),
+                claims,
                 Math.Abs(signedCount)
             );
-            for (var i = 0; i < tradeables.Count; i++)
-            {
-                if (counts[i] <= 0)
-                {
-                    continue;
-                }
-                var remaining = counts[i];
-                foreach (var thing in HeldThings(tradeables[i], selling).Where(filter.Allows))
-                {
-                    var take = Math.Min(remaining, Unclaimed(thing, tradeableClaims[i]));
-                    if (take <= 0)
-                    {
-                        continue;
-                    }
-                    tradeableClaims[i][thing] = tradeableClaims[i].GetValueOrDefault(thing) + take;
-                    remaining -= take;
-                    if (remaining <= 0)
-                    {
-                        break;
-                    }
-                }
-                if (!touched.Contains(tradeables[i]))
-                {
-                    touched.Add(tradeables[i]);
-                }
-            }
+            touched.AddRange(
+                tradeables.Where(t =>
+                    !touched.Contains(t) && HeldThings(t, selling).Any(claims.ContainsKey)
+                )
+            );
         }
 
         var buys = new List<Tradeable>();
         var sells = new List<Tradeable>();
         foreach (var tradeable in touched)
         {
-            var sold = claims.GetValueOrDefault((tradeable, true));
-            var bought = claims.GetValueOrDefault((tradeable, false));
-            var count = (bought?.Values.Sum() ?? 0) - (sold?.Values.Sum() ?? 0);
+            var count =
+                tradeable.thingsTrader.Sum(t => claims.GetValueOrDefault(t))
+                - tradeable.thingsColony.Sum(t => claims.GetValueOrDefault(t));
             if (count == 0)
             {
                 continue;
             }
             var selling = count < 0;
-            var claimed = (selling ? sold : bought)!;
-            MoveToFront(HeldThings(tradeable, selling), claimed.ContainsKey);
+            MoveToFront(HeldThings(tradeable, selling), claims.ContainsKey);
             tradeable.ForceTo(count);
             (selling ? sells : buys).Add(tradeable);
         }
@@ -332,9 +293,6 @@ internal sealed class JobDriver_Trading : JobDriver
 
     private static List<Thing> HeldThings(Tradeable tradeable, bool colony) =>
         colony ? tradeable.thingsColony : tradeable.thingsTrader;
-
-    private static int Unclaimed(Thing thing, Dictionary<Thing, int> claimed) =>
-        thing.stackCount - claimed.GetValueOrDefault(thing);
 
     /// <summary>
     /// Reorders <paramref name="things"/> so those <paramref name="predicate"/> accepts come

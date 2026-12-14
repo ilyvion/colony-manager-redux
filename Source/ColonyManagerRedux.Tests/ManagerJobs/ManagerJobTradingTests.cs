@@ -292,34 +292,57 @@ internal sealed class ManagerJobTradingTests
         Expect.AreEqual(15, result[0].Count);
     }
 
-    // ---- DistributeAcrossTradeables: a def's count spread over a deal's tradeables ----
+    // ---- ClaimUnits: a count spread over the things of a trade ----
+
+    private static readonly ThingDef StackDef = new() { defName = "CMR_TestClaimedStack" };
+
+    private static Thing Stack(int id, int count) =>
+        new()
+        {
+            def = StackDef,
+            thingIDNumber = id,
+            stackCount = count,
+        };
 
     [Test]
-    public static void TradeableDistributionNeverExceedsWhatEachTradeableHolds()
+    public static void ClaimingNeverExceedsWhatEachThingHolds()
     {
-        var result = ManagerJob_Trading.DistributeAcrossTradeables([30, 50], 200);
+        var first = Stack(1, 30);
+        var second = Stack(2, 50);
+        var claims = new Dictionary<Thing, int>();
 
-        Expect.AreEqual(30, result[0]);
-        Expect.AreEqual(50, result[1]);
+        ManagerJob_Trading.ClaimUnits([first, second], claims, 200);
+
+        Expect.AreEqual(30, claims[first]);
+        Expect.AreEqual(50, claims[second]);
     }
 
     [Test]
-    public static void TradeableDistributionFillsInOrderAndStopsOnceMet()
+    public static void ClaimingPicksTheSameThingsWhateverOrderTheyAreGivenIn()
     {
-        var result = ManagerJob_Trading.DistributeAcrossTradeables([30, 50, 40], 60);
+        var first = Stack(1, 30);
+        var second = Stack(2, 50);
+        var third = Stack(3, 40);
+        var claims = new Dictionary<Thing, int>();
 
-        Expect.AreEqual(30, result[0]);
-        Expect.AreEqual(30, result[1]);
-        Expect.AreEqual(0, result[2]);
+        ManagerJob_Trading.ClaimUnits([third, second, first], claims, 60);
+
+        Expect.AreEqual(2, claims.Count);
+        Expect.AreEqual(30, claims[first]);
+        Expect.AreEqual(30, claims[second]);
     }
 
     [Test]
-    public static void TradeableDistributionSkipsEmptyTradeables()
+    public static void ClaimingOnlyTakesUnitsNotYetClaimed()
     {
-        var result = ManagerJob_Trading.DistributeAcrossTradeables([0, 20], 15);
+        var first = Stack(1, 30);
+        var second = Stack(2, 50);
+        var claims = new Dictionary<Thing, int> { [first] = 20 };
 
-        Expect.AreEqual(0, result[0]);
-        Expect.AreEqual(15, result[1]);
+        ManagerJob_Trading.ClaimUnits([first, second], claims, 15);
+
+        Expect.AreEqual(30, claims[first]);
+        Expect.AreEqual(5, claims[second]);
     }
 
     // ---- PruneSuppressed: suppression-set pruning given fake presence checks ----

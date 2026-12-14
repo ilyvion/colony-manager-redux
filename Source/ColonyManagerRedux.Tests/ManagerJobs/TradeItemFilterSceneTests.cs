@@ -212,9 +212,33 @@ internal sealed class TradeItemFilterSceneTests
         var desired = scene.Job.ComputeDesiredTrade(ship, scene.Negotiator);
         DriverFor(scene).DoTrade();
 
-        Expect.AreEqual(2, desired.Sum(d => d.SignedCount));
+        Expect.AreEqual(1, desired.Sum(d => d.SignedCount));
         Expect.IsFalse(poor.Spawned, "The poor duster was not sold.");
         Expect.AreEqual(1, HeldDusters(ship).Count);
+    }
+
+    [Test]
+    public static void ALaterSellEntryOnlyDeductsTheSoldItemsItsOwnRangesAllow()
+    {
+        using var scene = new TradeScene();
+        var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        // The first entry sells the oldest two: one duster inside the second entry's range and one
+        // outside it. The good dusters share a tradeable, with the poor one between them.
+        var soldGood = scene.StockColonyItem(Duster, QualityCategory.Good);
+        var soldPoor = scene.StockColonyItem(Duster, QualityCategory.Poor);
+        var keptGood = scene.StockColonyItem(Duster, QualityCategory.Good);
+        var otherPoor = scene.StockColonyItem(Duster, QualityCategory.Poor);
+        ExpectTraderBuysDusters(scene, ship);
+        _ = scene.WantToSell(Duster, 2);
+        scene.WantToSell(Duster, 1).Filter = NormalOrWorse;
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.IsFalse(soldGood.Spawned, "The first good duster was not sold.");
+        Expect.IsFalse(soldPoor.Spawned, "The first poor duster was not sold.");
+        Expect.IsTrue(keptGood.Spawned, "The second good duster was sold.");
+        Expect.IsTrue(otherPoor.Spawned, "The second poor duster was sold past its threshold.");
     }
 
     [Test]

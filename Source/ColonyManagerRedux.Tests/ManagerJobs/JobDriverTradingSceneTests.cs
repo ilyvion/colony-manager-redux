@@ -545,6 +545,67 @@ internal sealed class JobDriverTradingSceneTests
         Expect.IsTrue(scene.Job.IsSuppressed(ship));
     }
 
+    // Overlapping entries
+
+    [TestCase(100, 100, 100)]
+    [TestCase(100, 120, 100)]
+    [TestCase(120, 100, 100)]
+    public static void OverlappingSellEntriesSellDownToTheLowestThreshold(
+        int firstKeep,
+        int secondKeep,
+        int expectedLeft
+    )
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Steel, 150);
+        _ = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        _ = scene.WantToSell(ThingDefOf.Steel, firstKeep);
+        _ = scene.WantToSell(ThingDefOf.Steel, secondKeep);
+
+        scene.Job.Mode = TradeMode.AutoTrade;
+        DriverFor(scene).DoTrade();
+
+        Expect.AreEqual(expectedLeft, OnMap(scene, ThingDefOf.Steel));
+    }
+
+    [Test]
+    public static void ACategorySellEntryDeductsWhatAnItemEntryAlreadySells()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Steel, 150);
+        _ = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        _ = scene.WantToSell(ThingDefOf.Steel, 100);
+        scene.Job.SellEntries.Add(
+            new TradeEntry(ThingCategoryDefOf.ResourcesRaw, TradeDirection.Sell) { Count = 100 }
+        );
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.AreEqual(100, OnMap(scene, ThingDefOf.Steel));
+    }
+
+    [TestCase(100, 100, 100)]
+    [TestCase(100, 80, 100)]
+    [TestCase(80, 100, 100)]
+    public static void OverlappingBuyEntriesBuyUpToTheHighestThreshold(
+        int firstTarget,
+        int secondTarget,
+        int expectedBought
+    )
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, firstTarget);
+        _ = scene.WantToBuy(ThingDefOf.Steel, secondTarget);
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.AreEqual(300 - expectedBought, Held(ship, ThingDefOf.Steel));
+    }
+
     // Applying quantities and committing
 
     [Test]
