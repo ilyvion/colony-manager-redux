@@ -59,6 +59,17 @@ internal sealed class TradeScene : IDisposable
         _ = Scene.AddStockpile(StockCells);
     }
 
+    /// <summary>Moves the game clock forward without running the ticks in between.</summary>
+    public void SkipTicks(int ticks)
+    {
+        var tickManager = Find.TickManager;
+        Scene.Set(
+            () => tickManager.TicksGame,
+            tickManager.DebugSetTicksGame,
+            tickManager.TicksGame + ticks
+        );
+    }
+
     private List<Thing> SkyfallersOnMap() =>
         Map.listerThings.ThingsOfDef(ThingDefOf.DropPodIncoming);
 

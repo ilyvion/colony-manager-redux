@@ -12,11 +12,8 @@ namespace ColonyManagerRedux.Managers;
 /// <see cref="NegotiationTicks"/>, and executes (or sets up) a trade on the colony's behalf, per <see cref="ManagerJob_Trading"/>'s entries.
 /// </summary>
 /// <remarks>
-/// Deliberately much simpler than <c>JobDriver_ManagingAtManagingStation</c>'s coroutine-driven
-/// phase state machine: unlike Power's periodic all-map scan (throttled across many ticks
-/// because it's a large passive background scan), this job's trade computation only ever runs
-/// once a pawn is already standing at a live trader, is fast (iterating this job's own small
-/// entry list), and so runs synchronously in a single toil.
+/// The trade is planned and made synchronously in a single toil, once the pawn has finished
+/// negotiating. It's always planned anew, never taken from the job's caches.
 /// </remarks>
 [HotSwappable]
 internal sealed class JobDriver_Trading : JobDriver

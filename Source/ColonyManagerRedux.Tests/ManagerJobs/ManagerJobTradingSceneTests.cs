@@ -173,16 +173,6 @@ internal sealed class ManagerJobTradingSceneTests
     private static string PendingLabel =>
         "ColonyManagerRedux.Trading.SubLabel.TradePending".Translate();
 
-    private static void SkipTicks(TradeScene scene, int ticks)
-    {
-        var tickManager = Find.TickManager;
-        scene.Scene.Set(
-            () => tickManager.TicksGame,
-            tickManager.DebugSetTicksGame,
-            tickManager.TicksGame + ticks
-        );
-    }
-
     // The Overview tab asks for the label on every draw, and planning a trade scans the map.
     [Test]
     public static void OverviewLabelIsOnlyRecomputedOnceTheCacheExpires()
@@ -194,7 +184,7 @@ internal sealed class ManagerJobTradingSceneTests
         _ = scene.AddTradeShip((ThingDefOf.Steel, 200));
         Expect.AreNotEqual(PendingLabel, OverviewLabel(scene));
 
-        SkipTicks(scene, ManagerJob_Trading.TradeOpportunityCacheTicks + 1);
+        scene.SkipTicks(ManagerJob_Trading.TradeOpportunityCacheTicks + 1);
         Expect.AreEqual(PendingLabel, OverviewLabel(scene));
     }
 

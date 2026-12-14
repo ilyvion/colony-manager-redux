@@ -753,9 +753,9 @@ internal sealed class ManagerJob_Trading
     /// negative meaning "buy this many". Each entry counts only the items that pass its own
     /// filter (see <see cref="ComputeStockFor"/>), less those earlier sell entries sell, or plus
     /// those earlier buy entries buy.
-    /// Deliberately synchronous (not a coroutine) - unlike
-    /// Power's periodic all-map scan, this only ever runs once a <c>JobDriver_Trading</c> has a
-    /// live pawn standing at a trader, and only iterates this job's own (small) entry list.
+    /// Synchronous, and scans the colony's stock of everything the entries resolve to, so anything
+    /// that asks often must use <see cref="CachedHasTradeFor"/> or
+    /// <see cref="CachedHasAnyCurrentTradeOpportunity"/>.
     /// </summary>
     internal List<(TradeGood Good, int SignedCount)> ComputeDesiredTrade(
         ITrader trader,
@@ -966,10 +966,33 @@ internal sealed class ManagerJob_Trading
 
     /// <summary>
     /// Whether <paramref name="negotiator"/> may trade with <paramref name="trader"/> and this job
-    /// wants to buy or sell something there.
+    /// wants to buy or sell something there. Always plans the trade anew.
     /// </summary>
     internal bool HasTradeFor(Pawn negotiator, ITrader trader) =>
         MayTradeWith(negotiator, trader) && ComputeDesiredTrade(trader, negotiator).Count > 0;
+
+    // Holds both pawns and traders weakly, so it doesn't keep departed ones alive.
+    private readonly WeakTable<Pawn, WeakTable<ITrader, CachedValue<bool>>> _cachedHasTrade = [];
+
+    /// <summary>
+    /// <see cref="HasTradeFor"/>, planning the trade at most once every
+    /// <see cref="TradeOpportunityCacheTicks"/> ticks for each negotiator and trader unless
+    /// invalidated, used for work scans.
+    /// </summary>
+    internal bool CachedHasTradeFor(Pawn negotiator, ITrader trader)
+    {
+        if (!MayTradeWith(negotiator, trader))
+        {
+            return false;
+        }
+
+        var cached = _cachedHasTrade
+            .GetOrCreateValue(negotiator)
+            .GetValue(trader, _ => new(false, updated: false, TradeOpportunityCacheTicks));
+        return cached.TryGetValue(out var hasTrade)
+            ? hasTrade
+            : cached.Update(ComputeDesiredTrade(trader, negotiator).Count > 0);
+    }
 
     /// <summary>
     /// Whether there's currently any trader on the map this job would want to send a pawn to, and
@@ -987,7 +1010,10 @@ internal sealed class ManagerJob_Trading
                 && ComputeDesiredTrade(trader, negotiator).Count > 0
             );
 
-    /// <summary>How many ticks <see cref="CachedHasAnyCurrentTradeOpportunity"/> stays fresh.</summary>
+    /// <summary>
+    /// How many ticks <see cref="CachedHasAnyCurrentTradeOpportunity"/> and
+    /// <see cref="CachedHasTradeFor"/> stay fresh.
+    /// </summary>
     internal const int TradeOpportunityCacheTicks = 250;
 
     private readonly CachedValue<bool> _cachedTradeOpportunity;
@@ -1000,10 +1026,15 @@ internal sealed class ManagerJob_Trading
     internal bool CachedHasAnyCurrentTradeOpportunity => _cachedTradeOpportunity.Value;
 
     /// <summary>
-    /// Makes <see cref="CachedHasAnyCurrentTradeOpportunity"/> recompute on its next use. Needed
-    /// after changes the player can make while the game is paused, since the cache ages in ticks.
+    /// Makes <see cref="CachedHasAnyCurrentTradeOpportunity"/> and <see cref="CachedHasTradeFor"/>
+    /// recompute on their next use. Needed after changes the player can make while the game is
+    /// paused, since the caches age in ticks.
     /// </summary>
-    internal void InvalidateTradeOpportunity() => _cachedTradeOpportunity.Invalidate();
+    internal void InvalidateTradeOpportunity()
+    {
+        _cachedTradeOpportunity.Invalidate();
+        _cachedHasTrade.Clear();
+    }
 
     public override void PostImport()
     {

@@ -28,7 +28,14 @@ internal sealed class FakeOrbitalTradeIntegration : OrbitalTradeIntegration, IDi
 
     private TradeShip? _ship;
 
-    internal override bool WillTrade(TradeShip tradeShip) => !Unwilling.Contains(tradeShip);
+    /// <summary>How many times the job asked whether a trader will trade.</summary>
+    public int WillTradeCalls { get; private set; }
+
+    internal override bool WillTrade(TradeShip tradeShip)
+    {
+        WillTradeCalls++;
+        return !Unwilling.Contains(tradeShip);
+    }
 
     internal override bool DeliversGoodsLater => DeliversLater;
 

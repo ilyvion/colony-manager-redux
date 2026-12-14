@@ -201,4 +201,136 @@ internal sealed class WorkGiverTradingSceneTests
 
         Expect.IsFalse(Giver.HasJobOnThing(scene.Negotiator, trader));
     }
+
+    // Caching of the planned trades
+
+    private static bool GivesWork(TradeScene scene, Thing target)
+    {
+        var givesWork = Giver.HasJobOnThing(scene.Negotiator, target);
+        Expect.AreEqual(
+            givesWork,
+            Giver.PotentialWorkThingsGlobal(scene.Negotiator).Contains(target)
+        );
+        return givesWork;
+    }
+
+    private static void ExpectWorkIsOnlyReplannedOnceTheCacheExpires(TradeScene scene, Thing target)
+    {
+        _ = scene.StockColony(ThingDefOf.Silver, 1000);
+        Expect.IsFalse(GivesWork(scene, target));
+
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        Expect.IsFalse(GivesWork(scene, target));
+
+        scene.SkipTicks(ManagerJob_Trading.TradeOpportunityCacheTicks + 1);
+        Expect.IsTrue(GivesWork(scene, target));
+    }
+
+    [Test]
+    public static void OrbitalTradeIsOnlyReplannedOnceTheCacheExpires()
+    {
+        using var scene = new TradeScene();
+        _ = scene.AddTradeShip((ThingDefOf.Steel, 200));
+
+        ExpectWorkIsOnlyReplannedOnceTheCacheExpires(scene, scene.Console);
+    }
+
+    [Test]
+    public static void VisitingTradeIsOnlyReplannedOnceTheCacheExpires()
+    {
+        using var scene = new TradeScene();
+
+        ExpectWorkIsOnlyReplannedOnceTheCacheExpires(scene, VisitingTrader(scene));
+    }
+
+    [Test]
+    public static void PlannedTradesAreCachedPerColonistAndTrader()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 1000);
+        var trader = VisitingTrader(scene);
+        var otherTrader = VisitingTrader(scene);
+        var otherColonist = scene.SpawnCapableColonist(scene.Scene.Cells(1, 1, 33, 4).First());
+        Expect.IsFalse(scene.Job.CachedHasTradeFor(scene.Negotiator, trader));
+
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+
+        Expect.IsFalse(scene.Job.CachedHasTradeFor(scene.Negotiator, trader));
+        Expect.IsTrue(scene.Job.CachedHasTradeFor(scene.Negotiator, otherTrader));
+        Expect.IsTrue(scene.Job.CachedHasTradeFor(otherColonist, trader));
+    }
+
+    [Test]
+    public static void InvalidatingReplansTheTrade()
+    {
+        using var scene = new TradeScene();
+        _ = ShipWithSomethingToBuy(scene);
+        Expect.IsTrue(GivesWork(scene, scene.Console));
+
+        scene.Job.BuyEntries.Clear();
+        scene.Job.InvalidateTradeOpportunity();
+
+        Expect.IsFalse(GivesWork(scene, scene.Console));
+    }
+
+    [Test]
+    public static void ScanEvaluatesShipsOnceHoweverManyConsolesThereAre()
+    {
+        using var scene = new TradeScene();
+        using var integration = new FakeOrbitalTradeIntegration();
+        _ = ShipWithSomethingToBuy(scene);
+        var otherConsole = (Building_CommsConsole)
+            scene.Scene.SpawnBuilding(
+                ThingDefOf.CommsConsole,
+                scene.Scene.Cells(1, 1, 36, 10).First()
+            );
+        otherConsole.GetComp<CompPowerTrader>().PowerOn = true;
+
+        var targets = Giver.PotentialWorkThingsGlobal(scene.Negotiator).ToList();
+
+        Expect.IsTrue(targets.Contains(scene.Console));
+        Expect.IsTrue(targets.Contains(otherConsole));
+        Expect.AreEqual(1, integration.WillTradeCalls);
+    }
+
+    [Test]
+    public static void TradingIgnoresTheCachedAnswer()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 1000);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 200));
+        Expect.IsFalse(Giver.HasJobOnThing(scene.Negotiator, scene.Console));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+
+        var job = Giver.JobOnThing(scene.Negotiator, scene.Console);
+        ((JobDriver_Trading)job.MakeDriver(scene.Negotiator)).DoTrade();
+
+        Expect.IsTrue(scene.Job.IsSuppressed(ship));
+    }
+
+    // Not inlined, so no local of the test keeps the ship alive.
+    [System.Runtime.CompilerServices.MethodImpl(
+        System.Runtime.CompilerServices.MethodImplOptions.NoInlining
+    )]
+    private static WeakReference CacheTradeWithAShipThatLeaves(TradeScene scene)
+    {
+        var ship = new TradeShip(DefDatabase<TraderKindDef>.GetNamed("Orbital_BulkGoods"));
+        scene.Map.passingShipManager.AddShip(ship);
+        _ = scene.Job.CachedHasTradeFor(scene.Negotiator, ship);
+        scene.Map.passingShipManager.RemoveShip(ship);
+        return new WeakReference(ship);
+    }
+
+    [Test]
+    public static void CacheDoesNotKeepDepartedTradersAlive()
+    {
+        using var scene = new TradeScene();
+        var ship = CacheTradeWithAShipThatLeaves(scene);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Expect.IsFalse(ship.IsAlive);
+    }
 }
