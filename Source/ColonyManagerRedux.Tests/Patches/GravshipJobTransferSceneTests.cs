@@ -157,6 +157,56 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    public static void TradingJobFindsItsStockAreaByNameOnTheLandingMap()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Trading>("CM_TradingManager");
+        var departureArea = scene.AddArea("CMRTest-stock");
+        job.StockArea = departureArea;
+
+        var bytes = Verse_WorldComponent_GravshipController_InitiateTakeoff.SerializeJobs(
+            scene.Manager
+        );
+        // The landing map has its own area of the same name, with a different load ID.
+        departureArea.SetLabel("CMRTest-departed");
+        var landingArea = scene.AddArea("CMRTest-stock");
+        var loaded = (ManagerJob_Trading)Load(bytes, scene.Manager).Single();
+
+        Expect.ReferencesAreEqual(landingArea, loaded.StockArea);
+    }
+
+    [Test]
+    public static void TradingJobWithoutAStockAreaLandsWithoutOne()
+    {
+        using var scene = new ManagerScene();
+        _ = scene.AddJob<ManagerJob_Trading>("CM_TradingManager");
+        _ = scene.AddArea("CMRTest-stock");
+
+        var loaded = (ManagerJob_Trading)ExportAndLoad(scene).Single();
+
+        Expect.IsNull(loaded.StockArea);
+    }
+
+    // An exported reference to a trader can't be resolved on landing, and the warning that logs
+    // fails the test.
+    [Test]
+    public static void TradingJobLeavesItsSuppressedTradersBehind()
+    {
+        using var scene = new TradeScene();
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 10));
+        var trader = scene.AddCaravanTraderAtTravelDestination((ThingDefOf.Steel, 10));
+        scene.Job.MarkSuppressed(ship);
+        scene.Job.MarkSuppressed(trader);
+
+        var loaded = (ManagerJob_Trading)ExportAndLoad(scene.Scene).Single();
+
+        Expect.IsFalse(loaded.IsSuppressed(ship));
+        Expect.IsFalse(loaded.IsSuppressed(trader));
+        Expect.IsTrue(scene.Job.IsSuppressed(ship), "Exporting leaves the original job alone.");
+        Expect.IsTrue(scene.Job.IsSuppressed(trader), "Exporting leaves the original job alone.");
+    }
+
+    [Test]
     public static void PreAndPostExportRunOncePerExportedJob()
     {
         using var scene = new ManagerScene();

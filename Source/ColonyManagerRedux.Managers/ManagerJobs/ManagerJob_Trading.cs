@@ -952,6 +952,8 @@ internal sealed class ManagerJob_Trading
         }
     }
 
+    private string? _tmpStockAreaLabel;
+
     public override void ExposeData()
     {
         base.ExposeData();
@@ -961,21 +963,37 @@ internal sealed class ManagerJob_Trading
         Scribe_Collections.Look(ref _buyEntries, "buyEntries", LookMode.Deep);
         _buyEntries ??= [];
 
-        Scribe_References.Look(ref StockArea, "stockArea");
-
         Scribe_Values.Look(ref Mode, "mode", TradeMode.PreTrade);
         Scribe_Values.Look(ref ReserveSilver, "reserveSilver");
         Scribe_Values.Look(ref ExcludeImpairedPawns, "excludeImpairedPawns", true);
         Scribe_Values.Look(ref SendAutoTradeLetter, "sendAutoTradeLetter");
 
-        Scribe_Collections.Look(ref _suppressedTraders, "suppressedTraders", LookMode.Reference);
-        _suppressedTraders ??= [];
-        Scribe_Collections.Look(
-            ref _suppressedTradeShips,
-            "suppressedTradeShips",
-            LookMode.Reference
-        );
-        _suppressedTradeShips ??= [];
+        if (Manager.ScribeSameMapData)
+        {
+            Scribe_References.Look(ref StockArea, "stockArea");
+
+            Scribe_Collections.Look(
+                ref _suppressedTraders,
+                "suppressedTraders",
+                LookMode.Reference
+            );
+            _suppressedTraders ??= [];
+            Scribe_Collections.Look(
+                ref _suppressedTradeShips,
+                "suppressedTradeShips",
+                LookMode.Reference
+            );
+            _suppressedTradeShips ??= [];
+        }
+        else
+        {
+            Utilities.Scribe_AreaByLabel(
+                ref StockArea,
+                ref _tmpStockAreaLabel,
+                "stockArea",
+                Manager.map.areaManager
+            );
+        }
 
         Scribe_Deep.Look(ref tradeVolumeHistory, "tradeVolumeHistory");
 
