@@ -35,5 +35,6 @@
         <li IfModActive="Mlie.EasyUpgrades">Integrations/EasyUpgrades/Common</li>
         <li IfModActive="SlimeSenpai.EndlessGrowth">Integrations/EndlessGrowth/1.7</li>
         <li IfModActive="Andromeda.NiceBillTab">Integrations/NiceBillTab/1.7</li>
+        <li IfModActive="ilyvion.RealisticOrbitalTrade">Integrations/RealisticOrbitalTrade/1.7</li>
     </v1.7>
 </loadFolders>
