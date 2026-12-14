@@ -137,6 +137,10 @@ internal sealed class TradeScene : IDisposable
         float hitPointsPercent = 1f
     ) => Scene.Spawn(MakeItem(def, quality, hitPointsPercent), StockCells[_nextStockCell++]);
 
+    /// <summary>Puts a packed <paramref name="def"/> in the stockpile next to the beacon.</summary>
+    public MinifiedThing StockColonyPacked(ThingDef def) =>
+        Scene.Spawn(MakeItem(def).MakeMinified(), StockCells[_nextStockCell++]);
+
     /// <summary>Creates an orbital trader stocking <paramref name="goods"/> and puts it in orbit.</summary>
     public TradeShip AddTradeShip(params (ThingDef Def, int Count)[] goods) =>
         AddTradeShip([.. goods.Select(MakeStack)]);

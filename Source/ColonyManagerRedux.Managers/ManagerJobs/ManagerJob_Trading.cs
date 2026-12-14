@@ -303,11 +303,11 @@ internal sealed class ManagerJob_Trading
     /// <see cref="StockArea"/> if set, and to the items <paramref name="filter"/> allows if given.
     /// Deliberately its own scan (rather than <see cref="Utilities.CountProducts"/>) since that
     /// helper only supports restricting to a single <see cref="Zone_Stockpile"/>, not an arbitrary
-    /// <see cref="Area"/>.
+    /// <see cref="Area"/>. Only packed buildings count as stock of a building def, since an
+    /// installed one can't be sold.
     /// </summary>
     internal int ComputeColonyStock(ThingDef def, TradeItemFilter? filter = null) =>
-        Manager
-            .map.listerThings.ThingsOfDef(def)
+        StockCandidates(def)
             .Where(t =>
                 !t.IsForbidden(Faction.OfPlayer)
                 && !t.Position.Fogged(Manager.map)
@@ -315,6 +315,27 @@ internal sealed class ManagerJob_Trading
                 && (filter?.Allows(t) ?? true)
             )
             .Sum(t => t.stackCount);
+
+    private IEnumerable<Thing> StockCandidates(ThingDef def)
+    {
+        var lister = Manager.map.listerThings;
+        return def.category != ThingCategory.Building ? lister.ThingsOfDef(def)
+            : def.Minifiable
+                ? lister
+                    .ThingsInGroup(ThingRequestGroup.MinifiedThing)
+                    .Where(t => TradedDefOf(t) == def)
+            : [];
+    }
+
+    /// <summary>
+    /// The def <paramref name="thing"/> is traded as: the building's own for a packed building,
+    /// whose <see cref="Verse.Thing.def"/> is a wrapper shared by all packed buildings.
+    /// </summary>
+    internal static ThingDef TradedDefOf(Thing thing) => thing.GetInnerIfMinified().def;
+
+    /// <summary>The def <paramref name="tradeable"/>'s things are traded as, if it has any.</summary>
+    internal static ThingDef? TradedDefOf(Tradeable tradeable) =>
+        tradeable.AnyThing is { } thing ? TradedDefOf(thing) : tradeable.ThingDef;
 
     /// <summary>
     /// Computes the colony's current stock of the items <paramref name="entry"/> covers and its
@@ -631,11 +652,11 @@ internal sealed class ManagerJob_Trading
         ArgumentNullException.ThrowIfNull(negotiator);
 
         var traderGoods = trader
-            .Goods.GroupBy(t => t.def)
+            .Goods.GroupBy(TradedDefOf)
             .ToDictionary(g => g.Key, g => g.ToList());
         var traderWillBuy = trader
             .ColonyThingsWillingToBuy(negotiator)
-            .Select(t => t.def)
+            .Select(TradedDefOf)
             .Where(def => TraderBuysKind(trader.TraderKind, def))
             .ToHashSet();
 

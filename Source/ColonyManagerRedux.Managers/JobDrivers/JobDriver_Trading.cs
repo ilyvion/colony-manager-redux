@@ -217,7 +217,9 @@ internal sealed class JobDriver_Trading : JobDriver
         foreach (var ((def, filter), signedCount) in desired)
         {
             var selling = signedCount > 0;
-            var tradeables = deal.AllTradeables.Where(t => t.ThingDef == def).ToList();
+            var tradeables = deal
+                .AllTradeables.Where(t => ManagerJob_Trading.TradedDefOf(t) == def)
+                .ToList();
             var tradeableClaims = tradeables
                 .Select(t =>
                 {
@@ -381,7 +383,13 @@ internal sealed class JobDriver_Trading : JobDriver
                 && t.ThingDef != null
                 && t != deal.CurrencyTradeable
             )
-            .Select(t => (t.ThingDef, -t.CountToTransfer, t.GetPriceFor(t.ActionToDo)))
+            .Select(t =>
+                (
+                    ManagerJob_Trading.TradedDefOf(t)!,
+                    -t.CountToTransfer,
+                    t.GetPriceFor(t.ActionToDo)
+                )
+            )
             .ToList();
         var bought = deal
             .AllTradeables.Where(t =>
@@ -389,7 +397,9 @@ internal sealed class JobDriver_Trading : JobDriver
                 && t.ThingDef != null
                 && t != deal.CurrencyTradeable
             )
-            .Select(t => (t.ThingDef, t.CountToTransfer, t.GetPriceFor(t.ActionToDo)))
+            .Select(t =>
+                (ManagerJob_Trading.TradedDefOf(t)!, t.CountToTransfer, t.GetPriceFor(t.ActionToDo))
+            )
             .ToList();
 
         if (!ExecuteTradeDeal(deal))
