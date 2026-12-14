@@ -85,10 +85,12 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
     /// <summary>
     /// Whether the def is something a colony can hold and trade: an item, a pawn or a minifiable
-    /// building (so not blueprints, frames, filth, plants, spots, etc.) that has a market value.
+    /// building (so not blueprints, frames, filth, plants, spots, etc.) that has a market value
+    /// and isn't the silver trades are paid with.
     /// </summary>
     internal static bool CanExistAsTradeGood(ThingDef def) =>
-        (
+        !TradeEntry.IsCurrency(def)
+        && (
             def.category is ThingCategory.Item or ThingCategory.Pawn
             || (def.category == ThingCategory.Building && def.Minifiable)
         )

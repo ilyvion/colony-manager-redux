@@ -606,6 +606,66 @@ internal sealed class JobDriverTradingSceneTests
         Expect.AreEqual(300 - expectedBought, Held(ship, ThingDefOf.Steel));
     }
 
+    // Silver is what trades are paid with, so entries never cover it
+
+    private static void WantToSellRawResources(TradeScene scene, int keep)
+    {
+        var category = ThingCategoryDefOf.ResourcesRaw;
+        Expect.IsTrue(
+            category.DescendantThingDefs.Contains(ThingDefOf.Silver),
+            "Raw resources doesn't contain silver, so this test covers nothing."
+        );
+        scene.Job.SellEntries.Add(new(category, TradeDirection.Sell) { Count = keep });
+    }
+
+    [Test]
+    public static void SellingACategoryWithSilverDoesNotLetBuyingGoBelowTheReserve()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 1000);
+        var ship = scene.AddTradeShip(
+            (ThingDefOf.ComponentIndustrial, 30),
+            (ThingDefOf.Silver, 5000)
+        );
+        WantToSellRawResources(scene, 0);
+        _ = scene.WantToBuy(ThingDefOf.ComponentIndustrial, 30);
+        scene.Job.ReserveSilver = 800;
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.IsTrue(Held(ship, ThingDefOf.ComponentIndustrial) < 30, "Nothing was bought.");
+        var silver = OnMap(scene, ThingDefOf.Silver);
+        Expect.IsTrue(silver >= 800, $"Buying left {silver} silver, below the reserve of 800.");
+    }
+
+    [Test]
+    public static void SilverDoesNotCountTowardTheSurplusOfACategory()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 1000);
+        _ = scene.StockColony(ThingDefOf.Steel, 150);
+        var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        WantToSellRawResources(scene, 100);
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.AreEqual(50, Held(ship, ThingDefOf.Steel));
+    }
+
+    [Test]
+    public static void AnEntryForSilverItselfTradesNothing()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 1000);
+        var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        _ = scene.WantToSell(ThingDefOf.Silver, 0);
+        _ = scene.WantToBuy(ThingDefOf.Silver, 2000);
+
+        Expect.IsEmpty(scene.Job.ComputeDesiredTrade(ship, scene.Negotiator));
+    }
+
     // Applying quantities and committing
 
     [Test]

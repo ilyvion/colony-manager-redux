@@ -91,12 +91,13 @@ internal sealed class ManagerTabHelperTests
     }
 
     [Test]
-    public static void CanExistAsTradeGoodAcceptsItemsAndRejectsBlueprintsFilthAndPlants()
+    public static void CanExistAsTradeGoodAcceptsItemsAndRejectsSilverBlueprintsFilthAndPlants()
     {
         foreach (
             var (def, expected) in new[]
             {
-                (ThingDefOf.Silver, true),
+                (ThingDefOf.Steel, true),
+                (ThingDefOf.Silver, false),
                 (ThingDefOf.Filth_Blood, false),
                 (ThingDefOf.Plant_Grass, false),
                 (ThingDefOf.Wall, false),

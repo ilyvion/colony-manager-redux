@@ -141,13 +141,19 @@ public sealed class TradeEntry : IExposable
     public bool SharesTargetWith(TradeEntry other) =>
         other != null && HasTarget && Thing == other.Thing && Category == other.Category;
 
+    /// <summary>
+    /// Whether <paramref name="def"/> is the silver trades are paid with, which no entry covers.
+    /// </summary>
+    internal static bool IsCurrency(ThingDef def) => def == ThingDefOf.Silver;
+
     private IEnumerable<ThingDef> TargetThingDefs =>
-        Thing != null ? [Thing] : Category?.DescendantThingDefs ?? [];
+        (Thing != null ? [Thing] : Category?.DescendantThingDefs ?? []).Where(d => !IsCurrency(d));
 
     /// <summary>
     /// Gets every concrete <see cref="ThingDef"/> this entry resolves to: itself for a
     /// Thing-entry, or every descendant thing def for a Category-entry, limited to the items
-    /// <see cref="QualityPresence"/> and <see cref="HitPointsPresence"/> cover.
+    /// <see cref="QualityPresence"/> and <see cref="HitPointsPresence"/> cover. Never includes
+    /// silver (see <see cref="IsCurrency"/>).
     /// </summary>
     public IEnumerable<ThingDef> ResolvedThingDefs
     {
