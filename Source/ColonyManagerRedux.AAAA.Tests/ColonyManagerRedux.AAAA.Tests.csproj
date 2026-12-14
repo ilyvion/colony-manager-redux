@@ -52,7 +52,10 @@
             <CopyLocal>False</CopyLocal>
             <Private>false</Private>
         </Reference>
-        <Compile Include="..\ColonyManagerRedux.Tests\Scene\ManagerScene.cs" Link="ManagerScene.cs" />
+        <Compile
+            Include="..\ColonyManagerRedux.Tests\Scene\ManagerScene.cs"
+            Link="ManagerScene.cs"
+        />
         <Publicize Include="AAAA:seekiworks_AllowedAreaAutomaticAdapter.Watcher.AllowedAreaChangeDangerMode" />
         <Publicize Include="AAAA:seekiworks_AllowedAreaAutomaticAdapter.Watcher.AllowedAreaChangeNormalMode" />
         <Publicize Include="AAAA:seekiworks_AllowedAreaAutomaticAdapter.Utility.GetSuffix" />
