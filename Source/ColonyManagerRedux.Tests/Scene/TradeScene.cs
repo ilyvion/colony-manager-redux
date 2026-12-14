@@ -205,6 +205,19 @@ internal sealed class TradeScene : IDisposable
             Empire
         );
 
+    /// <summary>
+    /// Puts an arrived Empire tribute collector on the map, which buys gold and slaves for royal
+    /// favor and needs no permit. Requires Royalty.
+    /// </summary>
+    public Pawn AddTributeCollector(params (ThingDef Def, int Count)[] goods) =>
+        AddCaravanTrader(
+            travelling: false,
+            atTravelDestination: false,
+            goods,
+            "Empire_Caravan_TributeCollector",
+            Empire
+        );
+
     /// <summary>The Empire's permit for trading with its orbital traders. Requires Royalty.</summary>
     public static RoyalTitlePermitDef OrbitalPermit =>
         DefDatabase<RoyalTitlePermitDef>.GetNamed("TradeOrbital");

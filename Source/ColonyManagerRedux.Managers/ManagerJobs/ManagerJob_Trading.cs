@@ -898,7 +898,6 @@ internal sealed class ManagerJob_Trading
             sellPlan,
             buyRequests,
             AvailableSilverForBuying,
-            trader.TraderKind?.tradeCurrency == TradeCurrency.Silver,
             TraderStock(ThingDefOf.Silver, TradeItemFilter.All)
         );
     }
@@ -906,20 +905,17 @@ internal sealed class ManagerJob_Trading
     /// <summary>
     /// Combines the planned sells and buys into the signed list <see cref="ComputeDesiredTrade"/>
     /// returns (sells first, then buys negated). Buys are dropped when there's neither silver nor
-    /// a sell to pay with. Sells are dropped when the trader pays in silver but has none and
-    /// there's no buy to fund them with.
+    /// a sell to pay with. Sells are dropped when the trader has no silver and there's no buy to
+    /// fund them with.
     /// </summary>
     internal static List<(TDef Def, int SignedCount)> AssembleTrade<TDef>(
         List<(TDef Def, int Count)> sellPlan,
         List<(TDef Def, int Desired, float UnitValue)> buyRequests,
         int availableSilver,
-        bool traderCurrencyIsSilver,
         int traderSilver
     )
     {
-        var traderCanPay =
-            sellPlan.Count > 0
-            && (!traderCurrencyIsSilver || traderSilver > 0 || buyRequests.Count > 0);
+        var traderCanPay = sellPlan.Count > 0 && (traderSilver > 0 || buyRequests.Count > 0);
         var canBuy = buyRequests.Count > 0 && (availableSilver > 0 || traderCanPay);
 
         var result = new List<(TDef Def, int SignedCount)>();
@@ -960,11 +956,13 @@ internal sealed class ManagerJob_Trading
         );
 
     /// <summary>
-    /// Whether the game lets <paramref name="negotiator"/> trade with <paramref name="trader"/>.
-    /// Some traders, such as the Empire's, only deal with holders of a royal trading permit.
+    /// Whether <paramref name="trader"/> trades in silver and the game lets
+    /// <paramref name="negotiator"/> trade with it. Some traders, such as the Empire's, only deal
+    /// with holders of a royal trading permit, and its tribute collectors pay in royal favor.
     /// </summary>
     internal static bool MayTradeWith(Pawn negotiator, ITrader trader) =>
-        negotiator.CanTradeWith(trader.Faction, trader.TraderKind).Accepted;
+        trader.TradeCurrency == TradeCurrency.Silver
+        && negotiator.CanTradeWith(trader.Faction, trader.TraderKind).Accepted;
 
     /// <summary>
     /// Whether <paramref name="negotiator"/> may trade with <paramref name="trader"/> and this job
