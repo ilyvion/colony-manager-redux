@@ -217,10 +217,18 @@ internal sealed class ManagerJob_Trading
     /// a <c>JobDriver_Trading</c> run has engaged this trader (opened the dialog for Pre-trade,
     /// or attempted to commit the trade for Auto-trade).
     /// </summary>
-    internal void MarkSuppressed(Pawn trader) => _suppressedTraders.Add(trader);
+    internal void MarkSuppressed(Pawn trader)
+    {
+        _ = _suppressedTraders.Add(trader);
+        InvalidateTradeOpportunity();
+    }
 
     /// <inheritdoc cref="MarkSuppressed(Pawn)"/>
-    internal void MarkSuppressed(TradeShip tradeShip) => _suppressedTradeShips.Add(tradeShip);
+    internal void MarkSuppressed(TradeShip tradeShip)
+    {
+        _ = _suppressedTradeShips.Add(tradeShip);
+        InvalidateTradeOpportunity();
+    }
 
     /// <summary>
     /// Removes every entry from <paramref name="suppressed"/> for which
@@ -267,6 +275,7 @@ internal sealed class ManagerJob_Trading
     public ManagerJob_Trading(Manager manager)
         : base(manager)
     {
+        _cachedTradeOpportunity = new(HasAnyCurrentTradeOpportunity, TradeOpportunityCacheTicks);
         tradeVolumeHistory =
             Scribe.mode == LoadSaveMode.Inactive
                 ? new History(Array.Empty<ThingDefCount>())
@@ -927,8 +936,8 @@ internal sealed class ManagerJob_Trading
 
     /// <summary>
     /// Whether there's currently any trader on the map this job would want to send a pawn to, and
-    /// a colonist who may trade with them, used for the Overview tab's at-a-glance status (see
-    /// <see cref="ManagerTab_Trading.GetSubLabel"/>).
+    /// a colonist who may trade with them. This plans a trade per trader, so anything that asks
+    /// every frame must use <see cref="CachedHasAnyCurrentTradeOpportunity"/>.
     /// </summary>
     internal bool HasAnyCurrentTradeOpportunity() =>
         CandidateTradeShips()
@@ -940,6 +949,24 @@ internal sealed class ManagerJob_Trading
                     is { } negotiator
                 && ComputeDesiredTrade(trader, negotiator).Count > 0
             );
+
+    /// <summary>How many ticks <see cref="CachedHasAnyCurrentTradeOpportunity"/> stays fresh.</summary>
+    internal const int TradeOpportunityCacheTicks = 250;
+
+    private readonly CachedValue<bool> _cachedTradeOpportunity;
+
+    /// <summary>
+    /// <see cref="HasAnyCurrentTradeOpportunity"/>, recomputed at most once every
+    /// <see cref="TradeOpportunityCacheTicks"/> ticks unless invalidated, used for the Overview
+    /// tab's at-a-glance status (see <see cref="ManagerTab_Trading.GetSubLabel"/>).
+    /// </summary>
+    internal bool CachedHasAnyCurrentTradeOpportunity => _cachedTradeOpportunity.Value;
+
+    /// <summary>
+    /// Makes <see cref="CachedHasAnyCurrentTradeOpportunity"/> recompute on its next use. Needed
+    /// after changes the player can make while the game is paused, since the cache ages in ticks.
+    /// </summary>
+    internal void InvalidateTradeOpportunity() => _cachedTradeOpportunity.Invalidate();
 
     public override void PostImport()
     {

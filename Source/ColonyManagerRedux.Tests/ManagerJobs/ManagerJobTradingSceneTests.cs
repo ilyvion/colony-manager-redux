@@ -162,6 +162,73 @@ internal sealed class ManagerJobTradingSceneTests
         Expect.IsFalse(scene.Job.HasAnyCurrentTradeOpportunity());
     }
 
+    // Overview label
+
+    private static string OverviewLabel(TradeScene scene) =>
+        TradingTab(scene).GetSubLabel(scene.Job);
+
+    private static ManagerTab_Trading TradingTab(TradeScene scene) =>
+        scene.Scene.Manager.Tabs.OfType<ManagerTab_Trading>().Single();
+
+    private static string PendingLabel =>
+        "ColonyManagerRedux.Trading.SubLabel.TradePending".Translate();
+
+    private static void SkipTicks(TradeScene scene, int ticks)
+    {
+        var tickManager = Find.TickManager;
+        scene.Scene.Set(
+            () => tickManager.TicksGame,
+            tickManager.DebugSetTicksGame,
+            tickManager.TicksGame + ticks
+        );
+    }
+
+    // The Overview tab asks for the label on every draw, and planning a trade scans the map.
+    [Test]
+    public static void OverviewLabelIsOnlyRecomputedOnceTheCacheExpires()
+    {
+        using var scene = new TradeScene();
+        GiveOpportunity(scene);
+        Expect.AreNotEqual(PendingLabel, OverviewLabel(scene));
+
+        _ = scene.AddTradeShip((ThingDefOf.Steel, 200));
+        Expect.AreNotEqual(PendingLabel, OverviewLabel(scene));
+
+        SkipTicks(scene, ManagerJob_Trading.TradeOpportunityCacheTicks + 1);
+        Expect.AreEqual(PendingLabel, OverviewLabel(scene));
+    }
+
+    [Test]
+    public static void OverviewLabelReflectsEditsOnceTheTradingTabCloses()
+    {
+        using var scene = new TradeScene();
+        GiveOpportunity(scene);
+        _ = scene.AddTradeShip((ThingDefOf.Steel, 200));
+        Expect.AreEqual(PendingLabel, OverviewLabel(scene));
+
+        scene.Job.BuyEntries.Clear();
+        TradingTab(scene).PostClose();
+
+        Expect.AreNotEqual(PendingLabel, OverviewLabel(scene));
+    }
+
+    [Test]
+    public static void OverviewLabelStopsShowingATradeOnceItsTraderIsSuppressed()
+    {
+        using var scene = new TradeScene();
+        GiveOpportunity(scene);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 200));
+        Expect.AreEqual(PendingLabel, OverviewLabel(scene));
+        scene.Job.MarkSuppressed(ship);
+        Expect.AreNotEqual(PendingLabel, OverviewLabel(scene));
+
+        var trader = ArrivedTrader(scene, (ThingDefOf.Steel, 200));
+        scene.Job.InvalidateTradeOpportunity();
+        Expect.AreEqual(PendingLabel, OverviewLabel(scene));
+        scene.Job.MarkSuppressed(trader);
+        Expect.AreNotEqual(PendingLabel, OverviewLabel(scene));
+    }
+
     // Suppression
 
     [Test]

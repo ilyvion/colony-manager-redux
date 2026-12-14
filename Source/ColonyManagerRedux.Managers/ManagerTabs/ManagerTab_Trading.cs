@@ -48,11 +48,22 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         _ = SelectedJob;
     }
 
+    public override void PostClose()
+    {
+        base.PostClose();
+
+        // The job may have been edited while this tab was open.
+        foreach (var job in Manager.JobTracker.JobsOfType<ManagerJob_Trading>())
+        {
+            job.InvalidateTradeOpportunity();
+        }
+    }
+
     // Overview tab integration: at-a-glance status, since no dedicated alert exists for this job.
     public override string GetSubLabel(ManagerJob job)
     {
         var tradingJob = (ManagerJob_Trading)job;
-        return tradingJob.HasAnyCurrentTradeOpportunity()
+        return tradingJob.CachedHasAnyCurrentTradeOpportunity
             ? "ColonyManagerRedux.Trading.SubLabel.TradePending".Translate()
             : "ColonyManagerRedux.Trading.SubLabel.Idle".Translate(
                 tradingJob.SellEntries.Count + tradingJob.BuyEntries.Count
