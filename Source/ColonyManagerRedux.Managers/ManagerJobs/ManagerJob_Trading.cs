@@ -319,7 +319,7 @@ internal sealed class ManagerJob_Trading
     /// <see cref="StockArea"/> if set, and to the items <paramref name="filter"/> allows if given.
     /// Deliberately its own scan (rather than <see cref="Utilities.CountProducts"/>) since that
     /// helper only supports restricting to a single <see cref="Zone_Stockpile"/>, not an arbitrary
-    /// <see cref="Area"/>. Only packed buildings count as stock of a building def, since an
+    /// <see cref="Area"/>, and doesn't count things stored inside buildings. Only packed buildings count as stock of a building def, since an
     /// installed one can't be sold, and only the colony's own pawns count as stock of a pawn def.
     /// </summary>
     internal int ComputeColonyStock(ThingDef def, TradeItemFilter? filter = null) =>
@@ -342,13 +342,51 @@ internal sealed class ManagerJob_Trading
         var lister = Manager.map.listerThings;
         return def.category == ThingCategory.Pawn
                 ? lister.ThingsOfDef(def).OfType<Pawn>().Where(IsColonyStock)
-            : def.category != ThingCategory.Building ? lister.ThingsOfDef(def)
+            : def.category != ThingCategory.Building
+                ? lister.ThingsOfDef(def).Concat(StoredThings(def))
             : def.Minifiable
                 ? lister
                     .ThingsInGroup(ThingRequestGroup.MinifiedThing)
                     .Where(t => TradedDefOf(t) == def)
+                    .Concat(StoredThings(def))
             : [];
     }
+
+    /// <summary>
+    /// The things traded as <paramref name="def"/> that are stored inside the colony's bookcases,
+    /// outfit stands, gene banks and other storage buildings. The map's thing lister doesn't
+    /// have these, since they aren't spawned.
+    /// </summary>
+    private IEnumerable<Thing> StoredThings(ThingDef def)
+    {
+        var buildings = Manager.map.listerBuildings;
+        var stored = buildings
+            .AllColonistBuildingsOfType<IHaulSource>()
+            .SelectMany<IHaulSource, Thing>(s => s.GetDirectlyHeldThings());
+        if (typeof(Genepack).IsAssignableFrom(def.thingClass))
+        {
+            stored = stored.Concat(
+                buildings
+                    .allBuildingsColonist.Select(b => b.TryGetComp<CompGenepackContainer>())
+                    .Where(c => c != null)
+                    .SelectMany(c => c.ContainedGenepacks)
+            );
+        }
+        return stored.Where(t => TradedDefOf(t) == def);
+    }
+
+    /// <summary>
+    /// Whether the game lets <paramref name="thing"/> be sold from where it's kept: it must be
+    /// spawned, or stored in one of the kinds of building a trade can take things out of.
+    /// </summary>
+    internal static bool CanBeSoldFromHolder(Thing thing) =>
+        thing.Spawned
+        || (thing is Genepack && thing.ParentHolder is CompGenepackContainer)
+        || (thing is Book && thing.ParentHolder is Building_Bookcase)
+#if !v1_5
+        || thing.ParentHolder is Building_OutfitStand
+#endif
+    ;
 
     /// <summary>
     /// Whether <paramref name="pawn"/> is the colony's to trade: an animal the livestock manager
@@ -395,6 +433,7 @@ internal sealed class ManagerJob_Trading
     private static bool CountsToward(TradeEntry entry, Thing thing) =>
         entry.Direction == TradeDirection.Sell
             ? !TradeEntry.IsUnsellableItem(thing)
+                && CanBeSoldFromHolder(thing)
                 && !(thing is Pawn { RaceProps.Animal: true } pawn && pawn.IsFormingCaravan())
             : entry.CountUnsellable || !TradeEntry.IsUnsellableItem(thing);
 
