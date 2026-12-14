@@ -24,7 +24,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
     {
         get
         {
-            if (base.SelectedJob == null)
+            // A gravship landing can replace the selected job.
+            if (base.SelectedJob is not { } selected || !Manager.JobTracker.HasJob(selected))
             {
                 var job = Manager.JobTracker.JobsOfType<ManagerJob_Trading>().SingleOrDefault();
                 if (job == null)

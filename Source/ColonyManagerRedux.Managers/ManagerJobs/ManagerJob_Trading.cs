@@ -258,6 +258,12 @@ internal sealed class ManagerJob_Trading
 
     public override bool IsTransferable => Manager.ScribeSameGameData;
 
+    /// <summary>
+    /// Whether this job has no entries. Opening the Trading tab creates the job, and without
+    /// entries it trades nothing.
+    /// </summary>
+    public override bool IsUnusedAutoCreatedJob => !AllEntries.Any();
+
     public ManagerJob_Trading(Manager manager)
         : base(manager)
     {
@@ -939,17 +945,34 @@ internal sealed class ManagerJob_Trading
     {
         base.PostImport();
 
-        // Map-wide singleton, like Power: if this job got imported to a map that already has
-        // one (e.g. a gravship landing merge), the extras are redundant.
-        foreach (
-            var extraJob in Manager
-                .JobTracker.JobsOfType<ManagerJob_Trading>()
-                .Where(j => j != this)
-                .ToList()
-        )
+        // A map has only one trading job. One that's already there and has entries stays, and
+        // takes over this job's entries for targets it doesn't cover.
+        var otherJobs = Manager
+            .JobTracker.JobsOfType<ManagerJob_Trading>()
+            .Where(j => j != this)
+            .ToList();
+        var remainingJob = otherJobs.FirstOrDefault(j => j.AllEntries.Any()) ?? this;
+        foreach (var extraJob in otherJobs.Append(this).Where(j => j != remainingJob))
         {
+            remainingJob.AddEntriesForNewTargets(extraJob);
             Manager.JobTracker.Delete(extraJob, false);
         }
+    }
+
+    /// <summary>
+    /// Adds the entries of <paramref name="other"/> whose thing or category none of this job's
+    /// entries target, whether they sell or buy it.
+    /// </summary>
+    internal void AddEntriesForNewTargets(ManagerJob_Trading other)
+    {
+        var ownEntries = AllEntries.ToList();
+        bool IsNewTarget(TradeEntry entry)
+        {
+            return entry.HasTarget && !ownEntries.Any(entry.SharesTargetWith);
+        }
+
+        _sellEntries.AddRange(other._sellEntries.Where(IsNewTarget));
+        _buyEntries.AddRange(other._buyEntries.Where(IsNewTarget));
     }
 
     private string? _tmpStockAreaLabel;

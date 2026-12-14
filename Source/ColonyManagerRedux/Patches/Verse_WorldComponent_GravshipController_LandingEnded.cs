@@ -43,8 +43,8 @@ internal static class Verse_WorldComponent_GravshipController_LandingEnded
         var localJobs = manager.JobTracker.JobList.ToList();
 
         var action = DetermineLandingAction(
-            ConflictingLocalJobCount(localJobs),
-            jobList.Count,
+            localJobs,
+            jobList,
             ColonyManagerReduxMod.Settings.GravshipJobConflictResolution
         );
         ApplyLandingAction(
@@ -175,11 +175,11 @@ internal static class Verse_WorldComponent_GravshipController_LandingEnded
         );
 
     /// <summary>
-    /// The number of <paramref name="localJobs"/> that conflict with a landing gravship's jobs;
-    /// unused auto-created jobs don't count.
+    /// The number of <paramref name="jobs"/>, either the map's or a landing gravship's, that
+    /// conflict with the other side's jobs; unused auto-created jobs don't count.
     /// </summary>
-    internal static int ConflictingLocalJobCount(IEnumerable<ManagerJob> localJobs) =>
-        localJobs.Count(job => !job.IsUnusedAutoCreatedJob);
+    internal static int ConflictingJobCount(IEnumerable<ManagerJob> jobs) =>
+        jobs.Count(job => !job.IsUnusedAutoCreatedJob);
 
     /// <summary>
     /// The unused auto-created <paramref name="localJobs"/> that a job of the same type among
@@ -197,9 +197,24 @@ internal static class Verse_WorldComponent_GravshipController_LandingEnded
         ];
 
     /// <summary>
+    /// What to do with <paramref name="gravshipJobs"/> given the map's
+    /// <paramref name="localJobs"/> and the configured conflict-resolution setting.
+    /// </summary>
+    internal static GravshipLandingAction DetermineLandingAction(
+        IEnumerable<ManagerJob> localJobs,
+        IEnumerable<ManagerJob> gravshipJobs,
+        GravshipJobConflictResolution resolution
+    ) =>
+        DetermineLandingAction(
+            ConflictingJobCount(localJobs),
+            ConflictingJobCount(gravshipJobs),
+            resolution
+        );
+
+    /// <summary>
     /// Pure decision behind the landing postfix: what to do with a landing gravship's manager
-    /// jobs given how many conflicting jobs already exist locally, how many the gravship carries, and the
-    /// configured conflict-resolution setting. Kept separate so it's unit-testable without a
+    /// jobs given how many conflicting jobs already exist locally, how many the gravship carries,
+    /// and the configured conflict-resolution setting. Kept separate so it's unit-testable without a
     /// live <see cref="Manager"/>.
     /// </summary>
     internal static GravshipLandingAction DetermineLandingAction(
@@ -210,7 +225,7 @@ internal static class Verse_WorldComponent_GravshipController_LandingEnded
     {
         if (localJobCount == 0 || gravshipJobCount == 0)
         {
-            // Nothing to reconcile: either the ship brought no jobs, or the map had none yet.
+            // Nothing to reconcile: one side has no conflicting jobs.
             return GravshipLandingAction.Import;
         }
 
@@ -256,7 +271,7 @@ internal static class Verse_WorldComponent_GravshipController_LandingEnded
 
 /// <summary>
 /// What to do with a landing gravship's manager jobs relative to the ones already on the map it's
-/// landing on. See <see cref="Verse_WorldComponent_GravshipController_LandingEnded.DetermineLandingAction"/>.
+/// landing on. See <see cref="Verse_WorldComponent_GravshipController_LandingEnded.DetermineLandingAction(int, int, GravshipJobConflictResolution)"/>.
 /// </summary>
 internal enum GravshipLandingAction
 {

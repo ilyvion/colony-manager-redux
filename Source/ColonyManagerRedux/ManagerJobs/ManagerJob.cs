@@ -201,9 +201,10 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     public bool HasBeenUpdated => _lastActionTick != -1;
 
     /// <summary>
-    /// Gets a value indicating whether the mod created this job automatically and it hasn't run
-    /// yet. A landing gravship doesn't count such a job as a conflicting local job, and replaces
-    /// it when the gravship carries a job of the same type.
+    /// Gets a value indicating whether the mod created this job automatically and it isn't in use
+    /// yet. Such a job doesn't count as a conflict when a gravship lands, whether it's the map's
+    /// or the gravship's, and the map's is replaced when the gravship carries a job of the same
+    /// type.
     /// </summary>
     public virtual bool IsUnusedAutoCreatedJob => false;
 

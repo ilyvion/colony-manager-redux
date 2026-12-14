@@ -472,7 +472,7 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
-    public static void UnusedAutoCreatedLocalJobsDoNotConflict()
+    public static void UnusedAutoCreatedJobsDoNotConflict()
     {
         using var scene = new ManagerScene();
         var autoCreated = AddJob(scene);
@@ -480,9 +480,7 @@ internal sealed class GravshipJobTransferSceneTests
 
         Expect.AreEqual(
             0,
-            Verse_WorldComponent_GravshipController_LandingEnded.ConflictingLocalJobCount([
-                autoCreated,
-            ])
+            Verse_WorldComponent_GravshipController_LandingEnded.ConflictingJobCount([autoCreated])
         );
     }
 
@@ -496,7 +494,7 @@ internal sealed class GravshipJobTransferSceneTests
 
         Expect.AreEqual(
             1,
-            Verse_WorldComponent_GravshipController_LandingEnded.ConflictingLocalJobCount([
+            Verse_WorldComponent_GravshipController_LandingEnded.ConflictingJobCount([
                 autoCreated,
                 regular,
             ])
@@ -595,6 +593,207 @@ internal sealed class GravshipJobTransferSceneTests
         var loaded = ExportAndLoad(scene);
 
         Expect.IsFalse(((ManagerJob_Power)loaded.Single()).AutoCreated);
+    }
+
+    // Trading jobs
+
+    private static ManagerJob_Trading NewTradingJob(
+        ManagerScene scene,
+        TradeEntry[]? sell = null,
+        TradeEntry[]? buy = null
+    )
+    {
+        var job = (ManagerJob_Trading)
+            ManagerDefMaker.MakeManagerJob(
+                DefDatabase<ManagerDef>.GetNamed("CM_TradingManager"),
+                scene.Manager
+            )!;
+        job.SellEntries.AddRange(sell ?? []);
+        job.BuyEntries.AddRange(buy ?? []);
+        return job;
+    }
+
+    private static TradeEntry Sell(ThingDef def, int count) =>
+        new(def, TradeDirection.Sell) { Count = count };
+
+    private static TradeEntry Buy(ThingDef def, int count) =>
+        new(def, TradeDirection.Buy) { Count = count };
+
+    private static void ExpectOnlyTradingJob(ManagerScene scene, ManagerJob_Trading expected) =>
+        Expect.ReferencesAreEqual(
+            expected,
+            scene.Manager.JobTracker.JobsOfType<ManagerJob_Trading>().Single()
+        );
+
+    [Test]
+    public static void LocalTradingJobKeepsItsEntriesAndSettingsAndGainsNewTargets()
+    {
+        using var scene = new ManagerScene();
+        var steel = Sell(ThingDefOf.Steel, 100);
+        var local = scene.Register(NewTradingJob(scene, sell: [steel]));
+        local.Mode = TradeMode.PreTrade;
+        local.ReserveSilver = 123;
+        var wood = Sell(ThingDefOf.WoodLog, 50);
+        var medicine = Buy(ThingDefOf.MedicineIndustrial, 20);
+        var gravship = NewTradingJob(scene, sell: [wood], buy: [medicine]);
+        gravship.Mode = TradeMode.AutoTrade;
+        gravship.ReserveSilver = 456;
+
+        Apply(GravshipLandingAction.Import, scene, [local], [gravship]);
+
+        ExpectOnlyTradingJob(scene, local);
+        Expect.IsTrue(local.SellEntries.SequenceEqual([steel, wood]));
+        Expect.IsTrue(local.BuyEntries.SequenceEqual([medicine]));
+        Expect.AreEqual(TradeMode.PreTrade, local.Mode);
+        Expect.AreEqual(123, local.ReserveSilver);
+    }
+
+    [Test]
+    public static void MergingTradingJobsSkipsTargetsTheLocalJobTradesInEitherDirection()
+    {
+        using var scene = new ManagerScene();
+        var steel = Sell(ThingDefOf.Steel, 100);
+        var wood = Buy(ThingDefOf.WoodLog, 50);
+        var local = scene.Register(NewTradingJob(scene, sell: [steel], buy: [wood]));
+        var gravship = NewTradingJob(
+            scene,
+            sell: [Sell(ThingDefOf.Steel, 10), Sell(ThingDefOf.WoodLog, 10)],
+            buy: [Buy(ThingDefOf.Steel, 500)]
+        );
+
+        Apply(GravshipLandingAction.Import, scene, [local], [gravship]);
+
+        ExpectOnlyTradingJob(scene, local);
+        Expect.IsTrue(local.SellEntries.SequenceEqual([steel]));
+        Expect.IsTrue(local.BuyEntries.SequenceEqual([wood]));
+    }
+
+    [Test]
+    public static void MergingTradingJobsKeepsEveryGravshipEntryForANewTarget()
+    {
+        using var scene = new ManagerScene();
+        var steel = Sell(ThingDefOf.Steel, 100);
+        var local = scene.Register(NewTradingJob(scene, sell: [steel]));
+        var sellWood = Sell(ThingDefOf.WoodLog, 200);
+        var sellMoreWood = Sell(ThingDefOf.WoodLog, 300);
+        var buyWood = Buy(ThingDefOf.WoodLog, 50);
+        var gravship = NewTradingJob(scene, sell: [sellWood, sellMoreWood], buy: [buyWood]);
+
+        Apply(GravshipLandingAction.Import, scene, [local], [gravship]);
+
+        Expect.IsTrue(local.SellEntries.SequenceEqual([steel, sellWood, sellMoreWood]));
+        Expect.IsTrue(local.BuyEntries.SequenceEqual([buyWood]));
+    }
+
+    [Test]
+    public static void ReturningToTheSameMapDoesNotDuplicateTradeEntries()
+    {
+        using var scene = new ManagerScene();
+        var local = scene.Register(
+            NewTradingJob(
+                scene,
+                sell: [Sell(ThingDefOf.Steel, 100)],
+                buy: [Buy(ThingDefOf.WoodLog, 50)]
+            )
+        );
+
+        Apply(GravshipLandingAction.Import, scene, [local], ExportAndLoad(scene));
+
+        ExpectOnlyTradingJob(scene, local);
+        Expect.AreEqual(1, local.SellEntries.Count);
+        Expect.AreEqual(1, local.BuyEntries.Count);
+    }
+
+    [Test]
+    public static void EmptyGravshipTradingJobDoesNotReplaceALocalOneWithEntries()
+    {
+        using var scene = new ManagerScene();
+        var steel = Sell(ThingDefOf.Steel, 100);
+        var local = scene.Register(NewTradingJob(scene, sell: [steel]));
+
+        Apply(GravshipLandingAction.Import, scene, [local], [NewTradingJob(scene)]);
+
+        ExpectOnlyTradingJob(scene, local);
+        Expect.IsTrue(local.SellEntries.SequenceEqual([steel]));
+    }
+
+    [Test]
+    public static void GravshipTradingJobReplacesAnEmptyLocalOne()
+    {
+        using var scene = new ManagerScene();
+        var local = scene.Register(NewTradingJob(scene));
+        var gravship = NewTradingJob(scene, sell: [Sell(ThingDefOf.Steel, 100)]);
+
+        Apply(GravshipLandingAction.Import, scene, [local], [gravship]);
+
+        ExpectOnlyTradingJob(scene, gravship);
+    }
+
+    [Test]
+    public static void TradingJobConflictsOnlyOnceItHasEntries()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.Register(NewTradingJob(scene));
+        job.ReserveSilver = 123;
+        job.Touch();
+
+        Expect.AreEqual(
+            0,
+            Verse_WorldComponent_GravshipController_LandingEnded.ConflictingJobCount([job])
+        );
+
+        job.BuyEntries.Add(Buy(ThingDefOf.Steel, 100));
+
+        Expect.AreEqual(
+            1,
+            Verse_WorldComponent_GravshipController_LandingEnded.ConflictingJobCount([job])
+        );
+    }
+
+    [Test]
+    public static void LandingDoesNotAskWhenEitherSideOnlyHasAnEmptyTradingJob()
+    {
+        using var scene = new ManagerScene();
+        var empty = NewTradingJob(scene);
+        var filled = NewTradingJob(scene, sell: [Sell(ThingDefOf.Steel, 100)]);
+
+        Expect.AreEqual(GravshipLandingAction.Import, AlwaysAskAction([empty], [filled]));
+        Expect.AreEqual(GravshipLandingAction.Import, AlwaysAskAction([filled], [empty]));
+        Expect.AreEqual(GravshipLandingAction.Ask, AlwaysAskAction([filled], [filled]));
+    }
+
+    private static GravshipLandingAction AlwaysAskAction(
+        List<ManagerJob> local,
+        List<ManagerJob> gravship
+    ) =>
+        Verse_WorldComponent_GravshipController_LandingEnded.DetermineLandingAction(
+            local,
+            gravship,
+            GravshipJobConflictResolution.AlwaysAsk
+        );
+
+    [Test]
+    public static void TradingTabSelectsTheJobThatReplacedTheSelectedOne()
+    {
+        using var scene = new ManagerScene();
+        var tab = scene.Manager.Tabs.OfType<ManagerTab_Trading>().Single();
+        var previousSelected = tab.Selected;
+        try
+        {
+            var local = scene.Register(NewTradingJob(scene));
+            tab.PreOpen();
+            Expect.ReferencesAreEqual(local, tab.Selected);
+            var gravship = NewTradingJob(scene, sell: [Sell(ThingDefOf.Steel, 100)]);
+
+            Apply(GravshipLandingAction.Import, scene, [local], [gravship]);
+            tab.PreOpen();
+
+            Expect.ReferencesAreEqual(gravship, tab.Selected);
+        }
+        finally
+        {
+            tab.Selected = previousSelected;
+        }
     }
 
     // GRAV-6
