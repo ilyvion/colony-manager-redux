@@ -461,6 +461,12 @@ internal sealed class ManagerJob_Trading
         AnyBoxed<TradingWorkData?> data
     )
     {
+        // Pruning stale suppression entries is read-only bookkeeping, so it's safe to do while
+        // gathering (see ManagerJob_Power.GatherJobDataCoroutine for the template this
+        // mirrors). No trade decisions happen here - that's WorkGiver_Trading/JobDriver_Trading's
+        // job, entirely independently (see ComputeDesiredTrade below).
+        PruneSuppression();
+
         if (!ColonyManagerReduxMod.Settings.RecordHistoricalData)
         {
             if (JobState != ManagerJobState.Completed)
@@ -471,12 +477,6 @@ internal sealed class ManagerJob_Trading
         }
 
         JobState = ManagerJobState.Active;
-
-        // Pruning stale suppression entries is read-only bookkeeping, so it's safe to do while
-        // gathering (see ManagerJob_Power.GatherJobDataCoroutine for the template this
-        // mirrors). No trade decisions happen here - that's WorkGiver_Trading/JobDriver_Trading's
-        // job, entirely independently (see ComputeDesiredTrade below).
-        PruneSuppression();
 
         data.Value = new TradingWorkData();
     }

@@ -287,6 +287,43 @@ internal sealed class ManagerJobTradingSceneTests
         Expect.IsFalse(scene.Job.IsSuppressed((Pawn)null!));
     }
 
+    private static void RunningTheJobDropsTradersThatHaveLeft(bool recordHistoricalData)
+    {
+        using var scene = new TradeScene();
+        var settings = ColonyManagerReduxMod.Settings;
+        scene.Scene.Set(
+            () => settings.RecordHistoricalData,
+            value => settings.RecordHistoricalData = value,
+            recordHistoricalData
+        );
+        var leaving = scene.AddTradeShip((ThingDefOf.Steel, 10));
+        var staying = scene.AddTradeShip((ThingDefOf.Steel, 10));
+        var gone = ArrivedTrader(scene, (ThingDefOf.Steel, 10));
+        var trader = ArrivedTrader(scene, (ThingDefOf.Steel, 10));
+        scene.Job.MarkSuppressed(leaving);
+        scene.Job.MarkSuppressed(staying);
+        scene.Job.MarkSuppressed(gone);
+        scene.Job.MarkSuppressed(trader);
+        leaving.Depart();
+        scene.Map.lordManager.RemoveLord(gone.GetLord());
+
+        scene.Job.Untouch();
+        ManagerScene.RunToCompletion(scene.Scene.Manager.TryDoWork());
+
+        Expect.IsFalse(scene.Job.IsSuppressed(leaving));
+        Expect.IsFalse(scene.Job.IsSuppressed(gone));
+        Expect.IsTrue(scene.Job.IsSuppressed(staying));
+        Expect.IsTrue(scene.Job.IsSuppressed(trader));
+    }
+
+    [Test]
+    public static void RunningTheJobDropsDepartedTradersWithHistoryRecordingOn() =>
+        RunningTheJobDropsTradersThatHaveLeft(recordHistoricalData: true);
+
+    [Test]
+    public static void RunningTheJobDropsDepartedTradersWithHistoryRecordingOff() =>
+        RunningTheJobDropsTradersThatHaveLeft(recordHistoricalData: false);
+
     private sealed class ReferencesHarness(Manager manager, Thing[] things, IExposable inner)
         : IExposable
     {
