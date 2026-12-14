@@ -1,6 +1,7 @@
 // ManagerJob_Trading.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
+using RimWorld.Planet;
 using Verse.AI.Group;
 
 namespace ColonyManagerRedux.Managers;
@@ -374,21 +375,28 @@ internal sealed class ManagerJob_Trading
         OrbitalTradeIntegration.Current.PendingDeals(Manager.map);
 
     /// <summary>
-    /// Computes the stock of <paramref name="def"/> an entry's threshold is compared against: the
-    /// colony's stock less what <paramref name="pending"/> deals promise to traders. Goods on
-    /// their way to the colony count when buying, but not when selling, since the deal bringing
-    /// them can still fall through.
+    /// Computes the stock of <paramref name="def"/> that <paramref name="entry"/>'s threshold is
+    /// compared against: the colony's stock that passes its filter (see
+    /// <see cref="CountsToward"/>), less what <paramref name="pending"/> deals promise to traders.
+    /// Goods on their way to the colony count when buying, but not when selling, since the deal
+    /// bringing them can still fall through.
     /// </summary>
-    internal int ComputeStockFor(
-        TradeDirection direction,
-        ThingDef def,
-        TradeItemFilter filter,
-        PendingOrbitalDeals pending
-    ) =>
+    internal int ComputeStockFor(TradeEntry entry, ThingDef def, PendingOrbitalDeals pending) =>
         StockCandidates(def)
-            .Where(t => IsAvailableStock(t) && filter.Allows(t))
+            .Where(t => IsAvailableStock(t) && entry.Filter.Allows(t) && CountsToward(entry, t))
             .Sum(t => t.stackCount - pending.OwedOf(t))
-        + (direction == TradeDirection.Buy ? pending.IncomingOf(def, filter) : 0);
+        + (entry.Direction == TradeDirection.Buy ? pending.IncomingOf(def, entry.Filter) : 0);
+
+    /// <summary>
+    /// Whether <paramref name="entry"/> counts <paramref name="thing"/> given whether the game
+    /// lets it be sold. A sell entry only counts what can be sold, or the unsellable things would
+    /// add to the surplus and the sellable ones be sold past the threshold.
+    /// </summary>
+    private static bool CountsToward(TradeEntry entry, Thing thing) =>
+        entry.Direction == TradeDirection.Sell
+            ? !TradeEntry.IsUnsellableItem(thing)
+                && !(thing is Pawn { RaceProps.Animal: true } pawn && pawn.IsFormingCaravan())
+            : entry.CountUnsellable || !TradeEntry.IsUnsellableItem(thing);
 
     /// <summary>
     /// Creates an entry for <paramref name="thing"/> or, if that's <see langword="null"/>,
@@ -404,9 +412,7 @@ internal sealed class ManagerJob_Trading
         var entry =
             thing != null ? new TradeEntry(thing, direction) : new TradeEntry(category!, direction);
         var pending = PendingDeals;
-        entry.Count = entry.ResolvedThingDefs.Sum(d =>
-            ComputeStockFor(direction, d, entry.Filter, pending)
-        );
+        entry.Count = entry.ResolvedThingDefs.Sum(d => ComputeStockFor(entry, d, pending));
         return entry;
     }
 
@@ -741,16 +747,14 @@ internal sealed class ManagerJob_Trading
                 .Sum(c => c.Value);
         }
 
-        int StockAfterSells(ThingDef def, TradeItemFilter filter)
+        int StockAfterSells(TradeEntry entry, ThingDef def)
         {
-            return ComputeStockFor(TradeDirection.Sell, def, filter, pending)
-                - Claimed(sellClaims, def, filter);
+            return ComputeStockFor(entry, def, pending) - Claimed(sellClaims, def, entry.Filter);
         }
 
-        int StockAfterBuys(ThingDef def, TradeItemFilter filter)
+        int StockAfterBuys(TradeEntry entry, ThingDef def)
         {
-            return ComputeStockFor(TradeDirection.Buy, def, filter, pending)
-                + Claimed(buyClaims, def, filter);
+            return ComputeStockFor(entry, def, pending) + Claimed(buyClaims, def, entry.Filter);
         }
 
         int TraderStock(ThingDef def, TradeItemFilter filter)
@@ -773,7 +777,7 @@ internal sealed class ManagerJob_Trading
 
             var filter = entry.Filter;
             var surplus = ComputeDesiredSignedCount(
-                resolvedDefs.Sum(d => StockAfterSells(d, filter)),
+                resolvedDefs.Sum(d => StockAfterSells(entry, d)),
                 entry.Count,
                 null
             );
@@ -782,11 +786,7 @@ internal sealed class ManagerJob_Trading
                 var members = resolvedDefs
                     .Where(colonyGoods.ContainsKey)
                     .Select(d =>
-                        (
-                            Def: d,
-                            Available: StockAfterSells(d, filter),
-                            UnitValue: d.BaseMarketValue
-                        )
+                        (Def: d, Available: StockAfterSells(entry, d), UnitValue: d.BaseMarketValue)
                     )
                     .Where(m => m.Available > 0)
                     .ToList();
@@ -822,7 +822,7 @@ internal sealed class ManagerJob_Trading
 
             var filter = entry.Filter;
             var shortfall = -ComputeDesiredSignedCount(
-                resolvedDefs.Sum(d => StockAfterBuys(d, filter)),
+                resolvedDefs.Sum(d => StockAfterBuys(entry, d)),
                 null,
                 entry.Count
             );

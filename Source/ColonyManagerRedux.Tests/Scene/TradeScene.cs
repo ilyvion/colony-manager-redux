@@ -3,6 +3,7 @@
 
 using ColonyManagerRedux.Managers;
 using DevTools.Testing;
+using RimWorld.Planet;
 using Verse.AI.Group;
 
 namespace ColonyManagerRedux.Tests;
@@ -275,6 +276,23 @@ internal sealed class TradeScene : IDisposable
 #pragma warning restore CA2000
         _lords.Add(LordMaker.MakeNewLord(faction, lordJob, Map, [pawn]));
         return pawn;
+    }
+
+    /// <summary>Makes <paramref name="animal"/> part of a caravan being formed on the map.</summary>
+    public void FormCaravan(Pawn animal)
+    {
+#pragma warning disable CA2000 // The lord owns its job.
+        var lordJob = new LordJob_FormAndSendCaravan(
+            [],
+            [],
+            animal.Position,
+            animal.Position,
+            Map.Tile,
+            Map.Tile
+        );
+#pragma warning restore CA2000
+        _lords.Add(LordMaker.MakeNewLord(Faction.OfPlayer, lordJob, Map, [animal]));
+        Expect.IsTrue(animal.IsFormingCaravan(), "The animal is not forming a caravan.");
     }
 
     /// <summary>Adds a buy entry, so the job wants to buy <paramref name="def"/> up to <paramref name="target"/>.</summary>

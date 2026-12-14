@@ -68,6 +68,12 @@ public sealed class TradeEntry : IExposable
     /// </summary>
     public PresenceFilter HitPointsPresence { get; set; }
 
+    /// <summary>
+    /// Whether a buy entry counts items the colony owns but can't sell (see
+    /// <see cref="IsUnsellableItem"/>) toward <see cref="Count"/>. Sell entries never count them.
+    /// </summary>
+    public bool CountUnsellable { get; set; } = true;
+
     /// <summary>Gets a label describing this entry's target, for use in the tab UI.</summary>
     public string Label => LabelFor(Thing, Category);
 
@@ -135,6 +141,7 @@ public sealed class TradeEntry : IExposable
             Filter = Filter,
             QualityPresence = QualityPresence,
             HitPointsPresence = HitPointsPresence,
+            CountUnsellable = CountUnsellable,
         };
 
     /// <summary>Whether this entry and <paramref name="other"/> target the same thing or category.</summary>
@@ -184,6 +191,58 @@ public sealed class TradeEntry : IExposable
         Scribe_Values.Look(ref hitPointsPresence, "hitPointsPresence", PresenceFilter.Any);
         QualityPresence = qualityPresence;
         HitPointsPresence = hitPointsPresence;
+        var countUnsellable = CountUnsellable;
+        Scribe_Values.Look(ref countUnsellable, "countUnsellable", true);
+        CountUnsellable = countUnsellable;
+    }
+
+    /// <summary>
+    /// Whether the game refuses to let <paramref name="thing"/> (or its inner thing, if minified)
+    /// be sold because of its condition: it's rotten, apparel worn by a corpse, or biocoded. Must
+    /// match the item checks in <see cref="TradeUtility.PlayerSellableNow"/>.
+    /// </summary>
+    internal static bool IsUnsellableItem(Thing thing)
+    {
+        var inner = thing.GetInnerIfMinified();
+        return inner.IsNotFresh()
+            || inner is Apparel { WornByCorpse: true }
+            || CompBiocodable.IsBiocoded(inner);
+    }
+
+    /// <summary>
+    /// Whether items of <paramref name="def"/> can become unsellable (see
+    /// <see cref="IsUnsellableItem"/>).
+    /// </summary>
+    internal static bool CanBecomeUnsellable(ThingDef def) =>
+        def.IsApparel
+        || def.comps.Any(c =>
+            typeof(CompRottable).IsAssignableFrom(c.compClass)
+            || typeof(CompBiocodable).IsAssignableFrom(c.compClass)
+        );
+
+    private static readonly Dictionary<Def, bool> CanBecomeUnsellableCache = [];
+
+    /// <summary>
+    /// Whether the tab offers <see cref="CountUnsellable"/> for this entry: it buys, and its
+    /// target holds items that can become unsellable. Cached per target since defs don't change
+    /// once loaded.
+    /// </summary>
+    internal bool CanChooseCountUnsellable
+    {
+        get
+        {
+            var key = (Def?)Thing ?? Category;
+            if (Direction != TradeDirection.Buy || key == null)
+            {
+                return false;
+            }
+            if (!CanBecomeUnsellableCache.TryGetValue(key, out var result))
+            {
+                result = TargetThingDefs.Any(CanBecomeUnsellable);
+                CanBecomeUnsellableCache[key] = result;
+            }
+            return result;
+        }
     }
 
     /// <summary>

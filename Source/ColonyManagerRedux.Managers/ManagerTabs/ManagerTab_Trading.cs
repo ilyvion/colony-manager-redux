@@ -444,6 +444,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
         var filtersHeight = FilterSlidersHeight(entry.SupportsQuality, entry.SupportsHitPoints);
 
+        var countUnsellableHeight = entry.CanChooseCountUnsellable ? ListEntryHeight : 0f;
+
         var headerRect = new Rect(0f, cur.y, width, ListEntryHeight);
         if (index % 2 == 1)
         {
@@ -457,6 +459,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
                         + conflictHeight
                         + noteHeight
                         + ListEntryHeight
+                        + countUnsellableHeight
                         + presenceHeight
                         + filtersHeight
                         + Margin
@@ -590,6 +593,19 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         var half = (thresholdRect.width - Margin) / 2f;
         DrawCountField(thresholdRect, entry, conflictingCount != null);
         cur.y += ListEntryHeight;
+
+        if (countUnsellableHeight > 0f)
+        {
+            var countUnsellable = entry.CountUnsellable;
+            Utilities.DrawToggle(
+                new Rect(thresholdRect.x, cur.y, thresholdRect.width, countUnsellableHeight),
+                "ColonyManagerRedux.Trading.CountUnsellable".Translate(),
+                "ColonyManagerRedux.Trading.CountUnsellable.Tip".Translate(),
+                ref countUnsellable
+            );
+            entry.CountUnsellable = countUnsellable;
+            cur.y += countUnsellableHeight;
+        }
 
         if (presenceHeight > 0f)
         {

@@ -308,6 +308,7 @@ internal sealed class TradeItemFilterTests
             Filter = GoodOrBetter,
             QualityPresence = PresenceFilter.OnlyWith,
             HitPointsPresence = PresenceFilter.OnlyWithout,
+            CountUnsellable = false,
         };
 
         var copy = entry.Copy();
@@ -320,6 +321,7 @@ internal sealed class TradeItemFilterTests
         Expect.AreEqual(GoodOrBetter, copy.Filter);
         Expect.AreEqual(PresenceFilter.OnlyWith, copy.QualityPresence);
         Expect.AreEqual(PresenceFilter.OnlyWithout, copy.HitPointsPresence);
+        Expect.IsFalse(copy.CountUnsellable);
     }
 
     [Test]
@@ -405,6 +407,7 @@ internal sealed class TradeItemFilterTests
             Filter = filter,
             QualityPresence = PresenceFilter.OnlyWithout,
             HitPointsPresence = PresenceFilter.OnlyWith,
+            CountUnsellable = false,
         };
         var loaded = new ScribeRoundTrip.DeepHarness<TradeEntry>();
 
@@ -415,6 +418,23 @@ internal sealed class TradeItemFilterTests
         Expect.AreEqual(filter, loaded.Value.Filter);
         Expect.AreEqual(PresenceFilter.OnlyWithout, loaded.Value.QualityPresence);
         Expect.AreEqual(PresenceFilter.OnlyWith, loaded.Value.HitPointsPresence);
+        Expect.IsFalse(loaded.Value.CountUnsellable);
+    }
+
+    [Test]
+    public static void ANewEntryCountsUnsellableItems() =>
+        Expect.IsTrue(Buyer(ThingDefOf.Steel).CountUnsellable);
+
+    [Test]
+    public static void OnlyBuyEntriesForItemsThatCanBecomeUnsellableOfferToCountThem()
+    {
+        var duster = ThingDef.Named("Apparel_Duster");
+
+        Expect.IsTrue(Buyer(duster).CanChooseCountUnsellable);
+        Expect.IsTrue(Buyer(ThingCategoryDefOf.Apparel).CanChooseCountUnsellable);
+        Expect.IsFalse(Seller(duster).CanChooseCountUnsellable);
+        Expect.IsFalse(Buyer(ThingDefOf.Steel).CanChooseCountUnsellable);
+        Expect.IsFalse(new TradeEntry().CanChooseCountUnsellable);
     }
 
     [Test]
