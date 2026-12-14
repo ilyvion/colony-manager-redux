@@ -221,7 +221,9 @@ internal sealed class JobDriver_Trading : JobDriver
                 .AllTradeables.Where(t => ManagerJob_Trading.TradedDefOf(t) == def)
                 .ToList();
             ManagerJob_Trading.ClaimUnits(
-                tradeables.SelectMany(t => HeldThings(t, selling)).Where(filter.Allows),
+                tradeables
+                    .SelectMany(t => HeldThings(t, selling))
+                    .Where(t => filter.Allows(t) && (!selling || tradingJob.IsAvailableStock(t))),
                 claims,
                 Math.Abs(signedCount)
             );

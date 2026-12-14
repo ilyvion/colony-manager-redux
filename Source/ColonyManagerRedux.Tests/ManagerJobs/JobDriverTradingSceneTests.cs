@@ -438,6 +438,71 @@ internal sealed class JobDriverTradingSceneTests
         Expect.AreEqual(75, OnMap(scene, ThingDefOf.Steel));
     }
 
+    // Things are claimed for sale in the order they were made, so each test makes the things that
+    // must not be sold first.
+
+    [Test]
+    public static void AutoTradeOnlySellsThingsInTheStockArea()
+    {
+        using var scene = new TradeScene();
+        var outside = scene.StockColony(ThingDefOf.Steel, 75);
+        var inside = scene.StockColony(ThingDefOf.Steel, 60);
+        scene.Job.StockArea = scene.Scene.AddArea("CMRTest-stock", [inside.Position]);
+        var firstShip = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        _ = scene.WantToSell(ThingDefOf.Steel, 20);
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.AreEqual(40, Held(firstShip, ThingDefOf.Steel));
+        Expect.AreEqual(75, outside.stackCount);
+        Expect.AreEqual(20, scene.Job.ComputeColonyStock(ThingDefOf.Steel));
+
+        var secondShip = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        DriverFor(scene).DoTrade();
+
+        Expect.AreEqual(
+            0,
+            Held(secondShip, ThingDefOf.Steel),
+            "The surplus already sold was sold again."
+        );
+    }
+
+    [Test]
+    public static void AutoTradeDoesNotSellForbiddenThings()
+    {
+        using var scene = new TradeScene();
+        var forbidden = scene.StockColony(ThingDefOf.Steel, 75);
+        forbidden.SetForbidden(true, warnOnFail: false);
+        _ = scene.StockColony(ThingDefOf.Steel, 60);
+        var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        _ = scene.WantToSell(ThingDefOf.Steel, 20);
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.AreEqual(40, Held(ship, ThingDefOf.Steel));
+        Expect.AreEqual(75, forbidden.stackCount);
+        Expect.AreEqual(20, scene.Job.ComputeColonyStock(ThingDefOf.Steel));
+    }
+
+    [Test]
+    public static void ThereIsNoTradeWhenAllATraderCanReachIsOutsideTheStockArea()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Steel, 75);
+        var outOfBeaconRange = scene.Scene.SpawnThing(
+            ThingDefOf.Steel,
+            scene.Scene.Cells(1, 1, 45, 20).First(),
+            60
+        );
+        scene.Job.StockArea = scene.Scene.AddArea("CMRTest-stock", [outOfBeaconRange.Position]);
+        var ship = scene.AddTradeShip((ThingDefOf.Silver, 5000));
+        _ = scene.WantToSell(ThingDefOf.Steel, 20);
+
+        Expect.IsEmpty(scene.Job.ComputeDesiredTrade(ship, scene.Negotiator));
+    }
+
     [Test]
     public static void AutoTradeWithNothingToDoLogsNothingAndDoesNotSuppress()
     {

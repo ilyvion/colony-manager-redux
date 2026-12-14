@@ -308,13 +308,18 @@ internal sealed class ManagerJob_Trading
     /// </summary>
     internal int ComputeColonyStock(ThingDef def, TradeItemFilter? filter = null) =>
         StockCandidates(def)
-            .Where(t =>
-                !t.IsForbidden(Faction.OfPlayer)
-                && !t.Position.Fogged(Manager.map)
-                && Utilities.IsInAllowedArea(StockArea, t.Position, invert: false)
-                && (filter?.Allows(t) ?? true)
-            )
+            .Where(t => IsAvailableStock(t) && (filter?.Allows(t) ?? true))
             .Sum(t => t.stackCount);
+
+    /// <summary>
+    /// Whether this job may count and sell <paramref name="thing"/>, going by where it is and
+    /// whether it's forbidden. Counting and selling must agree on this, or selling uncounted
+    /// things leaves the surplus in place to be sold again to the next trader.
+    /// </summary>
+    internal bool IsAvailableStock(Thing thing) =>
+        !thing.IsForbidden(Faction.OfPlayer)
+        && !thing.PositionHeld.Fogged(Manager.map)
+        && Utilities.IsInAllowedArea(StockArea, thing.PositionHeld, invert: false);
 
     private IEnumerable<Thing> StockCandidates(ThingDef def)
     {
@@ -682,6 +687,7 @@ internal sealed class ManagerJob_Trading
             .ToDictionary(g => g.Key, g => g.ToList());
         var colonyGoods = trader
             .ColonyThingsWillingToBuy(negotiator)
+            .Where(IsAvailableStock)
             .GroupBy(TradedDefOf)
             .Where(g => TraderBuysKind(trader.TraderKind, g.Key))
             .ToDictionary(g => g.Key, g => g.ToList());
