@@ -4,6 +4,7 @@
 using ColonyManagerRedux.Managers;
 using RealisticOrbitalTrade;
 using RealisticOrbitalTrade.Patch;
+using RealisticOrbitalTrade.Quests;
 using RotUtils = RealisticOrbitalTrade.Utils;
 
 namespace ColonyManagerRedux.RealisticOrbitalTrade.Core;
@@ -35,6 +36,50 @@ internal sealed class RealisticOrbitalTradeIntegration : OrbitalTradeIntegration
     }
 
     internal override bool DeliversGoodsLater => true;
+
+    internal override PendingOrbitalDeals PendingDeals(Map map)
+    {
+        var agreements = RealisticOrbitalTradeGameComponent
+            .Current.ActiveTradeAgreements.Where(a => a.tradeShip?.Map == map)
+            .ToList();
+        if (agreements.Count == 0)
+        {
+            return PendingOrbitalDeals.None;
+        }
+
+        // Covers sold items until they're aboard a shuttle. Sold pawns aren't in it.
+        var owed = Tradeable_Withheld.StacksClaimedByTrades(agreements);
+        foreach (var pawn in agreements.SelectMany(a => a.pawnsSoldToTrader).OfType<Pawn>())
+        {
+            owed[pawn] = 1;
+        }
+
+        return new(
+            owed,
+            [
+                .. agreements
+                    .SelectMany(BoughtThings)
+                    .Concat(ThingsBeingDelivered(agreements))
+                    .Distinct(),
+            ]
+        );
+    }
+
+    private static IEnumerable<Thing> BoughtThings(TradeAgreement agreement) =>
+        agreement.thingsSoldToPlayer.Concat(
+            (IEnumerable<Thing>?)agreement.tradeDeliveryMethod?.Things ?? []
+        );
+
+    // A delivery shuttle's cargo leaves the agreement when the shuttle is sent.
+    private static IEnumerable<Thing> ThingsBeingDelivered(List<TradeAgreement> agreements) =>
+        Find
+            .QuestManager.QuestsListForReading.Where(q => q.State == QuestState.Ongoing)
+            .SelectMany(q => q.PartsListForReading)
+            .OfType<QuestPart_DeliverBoughtItemsByShuttles>()
+            .Where(p => p.tradeAgreement is { } agreement && agreements.Contains(agreement))
+            .SelectMany(p =>
+                (IEnumerable<Thing>?)p.currentTransportShip?.TransporterComp?.innerContainer ?? []
+            );
 
     // Mirrors what ROT does when comms are opened, which the Auto-trade's headless trade session
     // bypasses; ROT's own TradeDeal.TryExecute patch turns the agreement into a trade quest.

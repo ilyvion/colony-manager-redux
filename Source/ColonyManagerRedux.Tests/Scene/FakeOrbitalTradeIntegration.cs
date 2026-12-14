@@ -20,6 +20,7 @@ internal sealed class FakeOrbitalTradeIntegration : OrbitalTradeIntegration, IDi
 
     public HashSet<TradeShip> Unwilling { get; } = [];
     public bool DeliversLater { get; set; }
+    public PendingOrbitalDeals Pending { get; set; } = PendingOrbitalDeals.None;
 
     /// <summary>What was called, in order, with what the trader held of <see cref="Watched"/> at the time.</summary>
     public List<(string Call, int WatchedHeld)> Calls { get; } = [];
@@ -30,6 +31,8 @@ internal sealed class FakeOrbitalTradeIntegration : OrbitalTradeIntegration, IDi
     internal override bool WillTrade(TradeShip tradeShip) => !Unwilling.Contains(tradeShip);
 
     internal override bool DeliversGoodsLater => DeliversLater;
+
+    internal override PendingOrbitalDeals PendingDeals(Map map) => Pending;
 
     internal override void BeginAutoTrade(TradeShip tradeShip, Pawn negotiator)
     {

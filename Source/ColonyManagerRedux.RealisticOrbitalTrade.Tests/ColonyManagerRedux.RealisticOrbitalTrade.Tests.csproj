@@ -74,6 +74,8 @@
         <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Settings._deliverItemsViaDropPod" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.JobDriver_Trading.DoTrade" />
         <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.QuestScriptDefOf" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Quests.QuestPart_DeliverBoughtItemsByShuttles" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Quests.QuestPart_DeliverBoughtItemsByShuttles.SendNextShuttle" />
     </ItemGroup>
     <ItemGroup Condition="'$(RimWorldVersion)' != '1.6' And '$(RimWorldVersion)' != '1.7'">
         <Compile Remove="**/*.cs" />

@@ -354,16 +354,30 @@ internal sealed class ManagerJob_Trading
     internal static ThingDef? TradedDefOf(Tradeable tradeable) =>
         tradeable.AnyThing is { } thing ? TradedDefOf(thing) : tradeable.ThingDef;
 
+    /// <summary>What orbital trades already agreed on this job's map have yet to move.</summary>
+    internal PendingOrbitalDeals PendingDeals =>
+        OrbitalTradeIntegration.Current.PendingDeals(Manager.map);
+
     /// <summary>
-    /// Computes the colony's current stock of the items <paramref name="entry"/> covers and its
-    /// filter allows.
+    /// Computes the stock of <paramref name="def"/> an entry's threshold is compared against: the
+    /// colony's stock less what <paramref name="pending"/> deals promise to traders. Goods on
+    /// their way to the colony count when buying, but not when selling, since the deal bringing
+    /// them can still fall through.
     /// </summary>
-    internal int ComputeColonyStock(TradeEntry entry) =>
-        entry.ResolvedThingDefs.Sum(d => ComputeColonyStock(d, entry.Filter));
+    internal int ComputeStockFor(
+        TradeDirection direction,
+        ThingDef def,
+        TradeItemFilter filter,
+        PendingOrbitalDeals pending
+    ) =>
+        StockCandidates(def)
+            .Where(t => IsAvailableStock(t) && filter.Allows(t))
+            .Sum(t => t.stackCount - pending.OwedOf(t))
+        + (direction == TradeDirection.Buy ? pending.IncomingOf(def, filter) : 0);
 
     /// <summary>
     /// Creates an entry for <paramref name="thing"/> or, if that's <see langword="null"/>,
-    /// <paramref name="category"/>, whose count starts at the colony's current stock, so it
+    /// <paramref name="category"/>, whose count starts at the stock it is compared against, so it
     /// trades nothing until that stock changes.
     /// </summary>
     internal TradeEntry NewEntry(
@@ -374,7 +388,10 @@ internal sealed class ManagerJob_Trading
     {
         var entry =
             thing != null ? new TradeEntry(thing, direction) : new TradeEntry(category!, direction);
-        entry.Count = ComputeColonyStock(entry);
+        var pending = PendingDeals;
+        entry.Count = entry.ResolvedThingDefs.Sum(d =>
+            ComputeStockFor(direction, d, entry.Filter, pending)
+        );
         return entry;
     }
 
@@ -480,16 +497,19 @@ internal sealed class ManagerJob_Trading
     /// Claims up to <paramref name="count"/> units of <paramref name="things"/> not yet in
     /// <paramref name="claims"/>, adding them to it. Claims in order of
     /// <see cref="Verse.Thing.thingIDNumber"/>, so planning a trade and applying it to the deal
-    /// pick the same things.
+    /// pick the same things. Units <paramref name="pending"/> deals promise to traders are never
+    /// claimed.
     /// </summary>
     internal static void ClaimUnits(
         IEnumerable<Thing> things,
         Dictionary<Thing, int> claims,
-        int count
+        int count,
+        PendingOrbitalDeals pending
     )
     {
         ArgumentNullException.ThrowIfNull(things);
         ArgumentNullException.ThrowIfNull(claims);
+        ArgumentNullException.ThrowIfNull(pending);
 
         var remaining = count;
         foreach (var thing in things.OrderBy(t => t.thingIDNumber))
@@ -500,7 +520,7 @@ internal sealed class ManagerJob_Trading
             }
 
             var claimed = claims.GetValueOrDefault(thing);
-            var take = Math.Min(remaining, thing.stackCount - claimed);
+            var take = Math.Min(remaining, thing.stackCount - pending.OwedOf(thing) - claimed);
             if (take > 0)
             {
                 claims[thing] = claimed + take;
@@ -644,12 +664,14 @@ internal sealed class ManagerJob_Trading
 
     /// <summary>
     /// The colony silver this job may spend on purchases beyond what its sales earn: current
-    /// silver above <see cref="ReserveSilver"/>.
+    /// silver above <see cref="ReserveSilver"/>, less what pending deals promise to traders.
     /// </summary>
     internal int AvailableSilverForBuying =>
         Math.Max(
             0,
-            Manager.map.resourceCounter.GetCount(ThingDefOf.Silver) - Math.Max(0, ReserveSilver)
+            Manager.map.resourceCounter.GetCount(ThingDefOf.Silver)
+                - PendingDeals.OwedStoredSilver
+                - Math.Max(0, ReserveSilver)
         );
 
     /// <summary>
@@ -669,7 +691,8 @@ internal sealed class ManagerJob_Trading
     /// Computes what this job wants to buy/sell against <paramref name="trader"/> right now:
     /// one entry per <see cref="ThingDef"/> and filter, positive count meaning "sell this many",
     /// negative meaning "buy this many". Each entry counts only the items that pass its own
-    /// filter, less those earlier sell entries sell, or plus those earlier buy entries buy.
+    /// filter (see <see cref="ComputeStockFor"/>), less those earlier sell entries sell, or plus
+    /// those earlier buy entries buy.
     /// Deliberately synchronous (not a coroutine) - unlike
     /// Power's periodic all-map scan, this only ever runs once a <c>JobDriver_Trading</c> has a
     /// live pawn standing at a trader, and only iterates this job's own (small) entry list.
@@ -682,12 +705,13 @@ internal sealed class ManagerJob_Trading
         ArgumentNullException.ThrowIfNull(trader);
         ArgumentNullException.ThrowIfNull(negotiator);
 
+        var pending = PendingDeals;
         var traderGoods = trader
             .Goods.GroupBy(TradedDefOf)
             .ToDictionary(g => g.Key, g => g.ToList());
         var colonyGoods = trader
             .ColonyThingsWillingToBuy(negotiator)
-            .Where(IsAvailableStock)
+            .Where(t => IsAvailableStock(t) && pending.OwedOf(t) < t.stackCount)
             .GroupBy(TradedDefOf)
             .Where(g => TraderBuysKind(trader.TraderKind, g.Key))
             .ToDictionary(g => g.Key, g => g.ToList());
@@ -704,12 +728,14 @@ internal sealed class ManagerJob_Trading
 
         int StockAfterSells(ThingDef def, TradeItemFilter filter)
         {
-            return ComputeColonyStock(def, filter) - Claimed(sellClaims, def, filter);
+            return ComputeStockFor(TradeDirection.Sell, def, filter, pending)
+                - Claimed(sellClaims, def, filter);
         }
 
         int StockAfterBuys(ThingDef def, TradeItemFilter filter)
         {
-            return ComputeColonyStock(def, filter) + Claimed(buyClaims, def, filter);
+            return ComputeStockFor(TradeDirection.Buy, def, filter, pending)
+                + Claimed(buyClaims, def, filter);
         }
 
         int TraderStock(ThingDef def, TradeItemFilter filter)
@@ -764,7 +790,8 @@ internal sealed class ManagerJob_Trading
                                 filter.Allows(t) && TradeUtility.PlayerSellableNow(t, trader)
                             ),
                         sellClaims,
-                        count
+                        count,
+                        pending
                     );
                 }
             }
@@ -805,7 +832,7 @@ internal sealed class ManagerJob_Trading
                 )
                 {
                     buyRequests.Add((new TradeGood(def, filter), count, def.BaseMarketValue));
-                    ClaimUnits(traderGoods[def].Where(filter.Allows), buyClaims, count);
+                    ClaimUnits(traderGoods[def].Where(filter.Allows), buyClaims, count, pending);
                 }
             }
         }

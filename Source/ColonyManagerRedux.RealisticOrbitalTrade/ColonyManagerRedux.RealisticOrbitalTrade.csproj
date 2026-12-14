@@ -23,6 +23,10 @@
         <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.TradeShipData" />
         <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.TradeShipExtensions" />
         <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.TradeAgreement" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Tradeable_Withheld" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Tradeable_Withheld.StacksClaimedByTrades" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Core.TradeDeliveryMethod" />
+        <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Quests.QuestPart_DeliverBoughtItemsByShuttles" />
         <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.RealisticOrbitalTradeGameComponent" />
         <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Standing" />
         <Publicize Include="RealisticOrbitalTrade:RealisticOrbitalTrade.Utils" />

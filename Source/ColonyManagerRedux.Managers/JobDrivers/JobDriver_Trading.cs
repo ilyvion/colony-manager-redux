@@ -210,6 +210,7 @@ internal sealed class JobDriver_Trading : JobDriver
         // Several rows (entries sharing a target, or a thing entry and a category entry covering
         // it) can land on the same tradeable, so each row claims units of specific held things,
         // and every tradeable is set once to the sum of its claims.
+        var pending = tradingJob.PendingDeals;
         var claims = new Dictionary<Thing, int>();
         var touched = new List<Tradeable>();
         // ForceTo doesn't clamp, and the deal can hold less of a def than desired (e.g. colony
@@ -225,7 +226,8 @@ internal sealed class JobDriver_Trading : JobDriver
                     .SelectMany(t => HeldThings(t, selling))
                     .Where(t => filter.Allows(t) && (!selling || tradingJob.IsAvailableStock(t))),
                 claims,
-                Math.Abs(signedCount)
+                Math.Abs(signedCount),
+                pending
             );
             touched.AddRange(
                 tradeables.Where(t =>

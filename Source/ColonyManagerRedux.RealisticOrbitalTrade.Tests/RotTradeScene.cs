@@ -4,6 +4,7 @@
 using ColonyManagerRedux.Managers;
 using ColonyManagerRedux.Tests;
 using DevTools.Testing;
+using RealisticOrbitalTrade.Quests;
 using RotComponent = RealisticOrbitalTrade.RealisticOrbitalTradeGameComponent;
 using RotQuestScriptDefOf = RealisticOrbitalTrade.QuestScriptDefOf;
 using RotSettings = RealisticOrbitalTrade.Settings;
@@ -69,6 +70,27 @@ internal sealed class RotTradeScene : IDisposable
             ship,
             negotiator
         );
+
+    public static void EndAgreement(TradeShip ship)
+    {
+        var agreement = DataOf(ship).activeTradeAgreement;
+        Expect.IsNotNull(agreement, "The trade ship has no trade agreement.");
+        RotComponent.Current.EndTradeAgreement(agreement!);
+    }
+
+    /// <summary>Loads what the colony bought onto a delivery shuttle and sends it.</summary>
+    public static void SendDeliveryShuttle()
+    {
+        var delivery = FindTradeQuest()
+            ?.PartsListForReading.OfType<QuestPart_DeliverBoughtItemsByShuttles>()
+            .FirstOrDefault();
+        Expect.IsNotNull(delivery, "The trade quest delivers nothing by shuttle.");
+        delivery!.SendNextShuttle();
+    }
+
+    /// <summary>How much the job wants to sell to <paramref name="ship"/>; negative when buying.</summary>
+    public int DesiredCount(TradeShip ship) =>
+        Job.ComputeDesiredTrade(ship, Trade.Negotiator).Sum(t => t.SignedCount);
 
     public void DoTrade(TradeMode mode)
     {

@@ -22,6 +22,12 @@ internal class OrbitalTradeIntegration
     /// </summary>
     internal virtual bool DeliversGoodsLater => false;
 
+    /// <summary>
+    /// What orbital trades already agreed on <paramref name="map"/> have yet to move, whoever
+    /// agreed to them.
+    /// </summary>
+    internal virtual PendingOrbitalDeals PendingDeals(Map map) => PendingOrbitalDeals.None;
+
     /// <summary>Called right before an Auto-trade deal with <paramref name="tradeShip"/> is set up.</summary>
     internal virtual void BeginAutoTrade(TradeShip tradeShip, Pawn negotiator) { }
 

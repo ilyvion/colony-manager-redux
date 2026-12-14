@@ -80,6 +80,125 @@ internal sealed class RealisticOrbitalTradeIntegrationSceneTests
     }
 
     [Test]
+    public static void PurchasesAgreedOnAreNotBoughtAgainBeforeTheyArrive()
+    {
+        using var scene = new RotTradeScene();
+        _ = scene.Trade.StockColony(ThingDefOf.Silver, 4000);
+        _ = scene.Trade.AddTradeShip((ThingDefOf.Steel, 300));
+        var entry = scene.Trade.WantToBuy(ThingDefOf.Steel, 100);
+        scene.DoTrade(TradeMode.AutoTrade);
+        Expect.IsNotNull(RotTradeScene.FindTradeQuest(), "No trade quest was started.");
+
+        var secondShip = scene.Trade.AddTradeShip((ThingDefOf.Steel, 300));
+
+        Expect.AreEqual(0, scene.DesiredCount(secondShip));
+        entry.Count = 130;
+        Expect.AreEqual(-30, scene.DesiredCount(secondShip));
+    }
+
+    [Test]
+    public static void PurchasesAboardTheDeliveryShuttleAreNotBoughtAgain()
+    {
+        using var scene = new RotTradeScene();
+        _ = scene.Trade.StockColony(ThingDefOf.Silver, 4000);
+        var ship = scene.Trade.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.Trade.WantToBuy(ThingDefOf.Steel, 100);
+        scene.DoTrade(TradeMode.AutoTrade);
+        var agreement = RotTradeScene.DataOf(ship).activeTradeAgreement;
+
+        RotTradeScene.SendDeliveryShuttle();
+
+        Expect.IsFalse(
+            agreement?.thingsSoldToPlayer.Any ?? true,
+            "The steel was not loaded onto the delivery shuttle."
+        );
+        Expect.AreEqual(0, scene.OnMap(ThingDefOf.Steel));
+        var secondShip = scene.Trade.AddTradeShip((ThingDefOf.Steel, 300));
+        Expect.AreEqual(0, scene.DesiredCount(secondShip));
+    }
+
+    [Test]
+    public static void GoodsAgreedToBeSoldAreNotSurplusForTheNextTrader()
+    {
+        using var scene = new RotTradeScene();
+        _ = scene.Trade.StockColony(ThingDefOf.Steel, 200);
+        _ = scene.Trade.AddTradeShip((ThingDefOf.Silver, 5000));
+        var entry = scene.Trade.WantToSell(ThingDefOf.Steel, 120);
+        scene.DoTrade(TradeMode.AutoTrade);
+        Expect.AreEqual(200, scene.OnMap(ThingDefOf.Steel));
+
+        var secondShip = scene.Trade.AddTradeShip((ThingDefOf.Silver, 5000));
+
+        Expect.AreEqual(0, scene.DesiredCount(secondShip));
+        entry.Count = 100;
+        Expect.AreEqual(20, scene.DesiredCount(secondShip));
+    }
+
+    [Test]
+    public static void AnimalsAgreedToBeSoldAreNotSurplusForTheNextTrader()
+    {
+        using var scene = new RotTradeScene();
+        var muffalo = PawnKindDefOf.Muffalo;
+        for (var i = 0; i < 3; i++)
+        {
+            _ = scene.Trade.Scene.SpawnAnimal(
+                muffalo,
+                scene.Trade.Scene.Cells(1, 1, 40 + (i * 2), 14).First(),
+                Faction.OfPlayer
+            );
+        }
+        var ship = scene.Trade.AddTradeShip((ThingDefOf.Silver, 5000));
+        _ = scene.Trade.WantToSell(muffalo.race, 2);
+        scene.DoTrade(TradeMode.AutoTrade);
+        Expect.AreEqual(
+            1,
+            RotTradeScene.DataOf(ship).activeTradeAgreement?.pawnsSoldToTrader.Count ?? 0
+        );
+
+        var secondShip = scene.Trade.AddTradeShip((ThingDefOf.Silver, 5000));
+
+        Expect.AreEqual(0, scene.DesiredCount(secondShip));
+    }
+
+    [Test]
+    public static void SilverAgreedToBePaidIsNotSpentAgain()
+    {
+        using var scene = new RotTradeScene();
+        _ = scene.Trade.StockColony(ThingDefOf.Silver, 2000);
+        var before = scene.Job.AvailableSilverForBuying;
+        var ship = scene.Trade.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.Trade.WantToBuy(ThingDefOf.Steel, 100);
+
+        scene.DoTrade(TradeMode.AutoTrade);
+
+        var owed =
+            RotTradeScene
+                .DataOf(ship)
+                .activeTradeAgreement?.thingsSoldToTrader.Where(t =>
+                    t.thing.def == ThingDefOf.Silver
+                )
+                .Sum(t => t.Count)
+            ?? 0;
+        Expect.IsTrue(owed > 0, "No silver was agreed to be paid.");
+        Expect.AreEqual(before - owed, scene.Job.AvailableSilverForBuying);
+    }
+
+    [Test]
+    public static void EndedAgreementsNoLongerAffectWhatIsTraded()
+    {
+        using var scene = new RotTradeScene();
+        _ = scene.Trade.StockColony(ThingDefOf.Silver, 4000);
+        var ship = scene.Trade.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.Trade.WantToBuy(ThingDefOf.Steel, 100);
+        scene.DoTrade(TradeMode.AutoTrade);
+
+        RotTradeScene.EndAgreement(ship);
+
+        var secondShip = scene.Trade.AddTradeShip((ThingDefOf.Steel, 300));
+        Expect.AreEqual(-100, scene.DesiredCount(secondShip));
+    }
+
+    [Test]
     public static void TradeShipAlreadyTradingIsNotACandidate()
     {
         using var scene = new RotTradeScene();

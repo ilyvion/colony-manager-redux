@@ -311,7 +311,7 @@ internal sealed class ManagerJobTradingTests
         var second = Stack(2, 50);
         var claims = new Dictionary<Thing, int>();
 
-        ManagerJob_Trading.ClaimUnits([first, second], claims, 200);
+        ManagerJob_Trading.ClaimUnits([first, second], claims, 200, PendingOrbitalDeals.None);
 
         Expect.AreEqual(30, claims[first]);
         Expect.AreEqual(50, claims[second]);
@@ -325,7 +325,7 @@ internal sealed class ManagerJobTradingTests
         var third = Stack(3, 40);
         var claims = new Dictionary<Thing, int>();
 
-        ManagerJob_Trading.ClaimUnits([third, second, first], claims, 60);
+        ManagerJob_Trading.ClaimUnits([third, second, first], claims, 60, PendingOrbitalDeals.None);
 
         Expect.AreEqual(2, claims.Count);
         Expect.AreEqual(30, claims[first]);
@@ -339,10 +339,30 @@ internal sealed class ManagerJobTradingTests
         var second = Stack(2, 50);
         var claims = new Dictionary<Thing, int> { [first] = 20 };
 
-        ManagerJob_Trading.ClaimUnits([first, second], claims, 15);
+        ManagerJob_Trading.ClaimUnits([first, second], claims, 15, PendingOrbitalDeals.None);
 
         Expect.AreEqual(30, claims[first]);
         Expect.AreEqual(5, claims[second]);
+    }
+
+    [Test]
+    public static void ClaimingLeavesUnitsOwedToPendingDeals()
+    {
+        var first = Stack(1, 30);
+        var second = Stack(2, 50);
+        var third = Stack(3, 40);
+        var claims = new Dictionary<Thing, int> { [second] = 10 };
+        // A reservation can be larger than what's left of its stack.
+        var pending = new PendingOrbitalDeals(
+            new Dictionary<Thing, int> { [first] = 100, [second] = 20 },
+            []
+        );
+
+        ManagerJob_Trading.ClaimUnits([first, second, third], claims, 200, pending);
+
+        Expect.IsFalse(claims.ContainsKey(first));
+        Expect.AreEqual(30, claims[second]);
+        Expect.AreEqual(40, claims[third]);
     }
 
     // ---- PruneSuppressed: suppression-set pruning given fake presence checks ----
