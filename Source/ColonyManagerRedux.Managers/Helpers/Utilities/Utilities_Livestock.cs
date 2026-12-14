@@ -76,6 +76,23 @@ internal static class Utilities_Livestock
     public static bool IsGuest(this Pawn pawn) =>
         pawn?.Faction == Faction.OfPlayer && pawn.HasExtraHomeFaction();
 
+    /// <summary>
+    /// Whether <paramref name="pawn"/> is a living animal on <paramref name="map"/> that the
+    /// player can see.
+    /// </summary>
+    public static bool IsVisibleAnimal(this Pawn pawn, Map map) =>
+        pawn.RaceProps.Animal
+        && !pawn.Dead
+        && !pawn.IsHiddenFromPlayer()
+        && !pawn.Position.Fogged(map);
+
+    /// <summary>
+    /// Whether <paramref name="pawn"/> belongs to the colony. Guests, which the colony only
+    /// looks after, count only if <paramref name="includeGuests"/>.
+    /// </summary>
+    public static bool IsTame(this Pawn pawn, bool includeGuests) =>
+        pawn.Faction == Faction.OfPlayer && (includeGuests || !pawn.IsGuest());
+
     public static IEnumerable<Pawn> GetAll(this PawnKindDef pawnKind, Map map)
     {
         // check if we have a cached version
@@ -93,11 +110,7 @@ internal static class Utilities_Livestock
             return
             [
                 .. map.mapPawns.AllPawnsSpawned.Where(p =>
-                    p.RaceProps.Animal // is animal
-                    && !p.Dead // is alive
-                    && p.kindDef == pawnKind // is our managed pawnkind
-                    && !p.IsHiddenFromPlayer() // is not hidden from us
-                    && !p.Position.Fogged(map) // is somewhere we can see
+                    p.kindDef == pawnKind && p.IsVisibleAnimal(map)
                 ),
             ];
         }
@@ -287,12 +300,7 @@ internal static class Utilities_Livestock
 
         List<Pawn> getter()
         {
-            return
-            [
-                .. pawnKind
-                    .GetAll(map)
-                    .Where(p => p.Faction == Faction.OfPlayer && (includeGuests || !p.IsGuest())),
-            ];
+            return [.. pawnKind.GetAll(map).Where(p => p.IsTame(includeGuests))];
         }
 
         tameCache.Add(key, getter);
@@ -322,12 +330,7 @@ internal static class Utilities_Livestock
 
         List<Pawn> getter()
         {
-            return
-            [
-                .. pawnKind
-                    .GetAll(map, ageSex)
-                    .Where(p => p.Faction == Faction.OfPlayer && (includeGuests || !p.IsGuest())),
-            ];
+            return [.. pawnKind.GetAll(map, ageSex).Where(p => p.IsTame(includeGuests))];
         }
 
         tameSexedCache.Add(key, getter);

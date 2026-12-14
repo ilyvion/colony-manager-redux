@@ -304,7 +304,7 @@ internal sealed class ManagerJob_Trading
     /// Deliberately its own scan (rather than <see cref="Utilities.CountProducts"/>) since that
     /// helper only supports restricting to a single <see cref="Zone_Stockpile"/>, not an arbitrary
     /// <see cref="Area"/>. Only packed buildings count as stock of a building def, since an
-    /// installed one can't be sold.
+    /// installed one can't be sold, and only the colony's own pawns count as stock of a pawn def.
     /// </summary>
     internal int ComputeColonyStock(ThingDef def, TradeItemFilter? filter = null) =>
         StockCandidates(def)
@@ -319,13 +319,25 @@ internal sealed class ManagerJob_Trading
     private IEnumerable<Thing> StockCandidates(ThingDef def)
     {
         var lister = Manager.map.listerThings;
-        return def.category != ThingCategory.Building ? lister.ThingsOfDef(def)
+        return def.category == ThingCategory.Pawn
+                ? lister.ThingsOfDef(def).OfType<Pawn>().Where(IsColonyStock)
+            : def.category != ThingCategory.Building ? lister.ThingsOfDef(def)
             : def.Minifiable
                 ? lister
                     .ThingsInGroup(ThingRequestGroup.MinifiedThing)
                     .Where(t => TradedDefOf(t) == def)
             : [];
     }
+
+    /// <summary>
+    /// Whether <paramref name="pawn"/> is the colony's to trade: an animal the livestock manager
+    /// counts as tame, or a prisoner or slave secure enough for the game to let it be sold.
+    /// </summary>
+    private bool IsColonyStock(Pawn pawn) =>
+        pawn.RaceProps.Animal
+            ? pawn.IsVisibleAnimal(Manager.map) && pawn.IsTame(includeGuests: false)
+            : (pawn.IsPrisonerOfColony && pawn.guest.PrisonerIsSecure)
+                || (pawn.IsSlaveOfColony && pawn.guest.SlaveIsSecure);
 
     /// <summary>
     /// The def <paramref name="thing"/> is traded as: the building's own for a packed building,
