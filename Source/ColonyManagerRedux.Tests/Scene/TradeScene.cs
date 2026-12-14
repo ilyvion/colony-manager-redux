@@ -64,7 +64,7 @@ internal sealed class TradeScene : IDisposable
     // A random colonist can have TradePriceImprovement disabled, which logs an error and fails
     // the test that trades with them. One whose Moving is already low is downed by the woozy
     // anesthetic stage that Impair relies on, so it could never be impaired without being downed.
-    private Pawn SpawnCapableColonist(IntVec3 cell)
+    public Pawn SpawnCapableColonist(IntVec3 cell)
     {
         Pawn pawn;
         var attempts = 0;
@@ -139,19 +139,37 @@ internal sealed class TradeScene : IDisposable
 
     /// <summary>Creates an orbital trader stocking <paramref name="goods"/> and puts it in orbit.</summary>
     public TradeShip AddTradeShip(params (ThingDef Def, int Count)[] goods) =>
-        AddTradeShip([
-            .. goods.Select(g =>
-            {
-                var thing = ThingMaker.MakeThing(g.Def, GenStuff.DefaultStuffFor(g.Def));
-                thing.stackCount = g.Count;
-                return thing;
-            }),
-        ]);
+        AddTradeShip([.. goods.Select(MakeStack)]);
 
     /// <summary>Creates an orbital trader stocking <paramref name="goods"/> and puts it in orbit.</summary>
-    public TradeShip AddTradeShip(params Thing[] goods)
+    public TradeShip AddTradeShip(params Thing[] goods) =>
+        AddTradeShip(
+            DefDatabase<TraderKindDef>.GetNamed("Orbital_BulkGoods"),
+            faction: null,
+            goods
+        );
+
+    /// <summary>
+    /// Creates an Empire orbital trader, which only trades with holders of
+    /// <see cref="OrbitalPermit"/>, and puts it in orbit. Requires Royalty.
+    /// </summary>
+    public TradeShip AddEmpireTradeShip(params (ThingDef Def, int Count)[] goods) =>
+        AddTradeShip(
+            DefDatabase<TraderKindDef>.GetNamed("Orbital_Empire"),
+            Empire,
+            [.. goods.Select(MakeStack)]
+        );
+
+    private static Thing MakeStack((ThingDef Def, int Count) good)
     {
-        var ship = new TradeShip(DefDatabase<TraderKindDef>.GetNamed("Orbital_BulkGoods"));
+        var thing = ThingMaker.MakeThing(good.Def, GenStuff.DefaultStuffFor(good.Def));
+        thing.stackCount = good.Count;
+        return thing;
+    }
+
+    private TradeShip AddTradeShip(TraderKindDef kind, Faction? faction, Thing[] goods)
+    {
+        var ship = new TradeShip(kind, faction);
         foreach (var thing in goods)
         {
             _ = ship.GetDirectlyHeldThings().TryAdd(thing, canMergeWithExistingStacks: false);
@@ -168,6 +186,45 @@ internal sealed class TradeScene : IDisposable
     /// </summary>
     public Pawn AddCaravanTrader(bool travelling, params (ThingDef Def, int Count)[] goods) =>
         AddCaravanTrader(travelling, atTravelDestination: false, goods);
+
+    /// <summary>
+    /// Puts an arrived Empire trader on the map, which only trades with holders of
+    /// <see cref="CaravanPermit"/>. Requires Royalty.
+    /// </summary>
+    public Pawn AddEmpireCaravanTrader(params (ThingDef Def, int Count)[] goods) =>
+        AddCaravanTrader(
+            travelling: false,
+            atTravelDestination: false,
+            goods,
+            "Empire_Caravan_TraderGeneral",
+            Empire
+        );
+
+    /// <summary>The Empire's permit for trading with its orbital traders. Requires Royalty.</summary>
+    public static RoyalTitlePermitDef OrbitalPermit =>
+        DefDatabase<RoyalTitlePermitDef>.GetNamed("TradeOrbital");
+
+    /// <summary>The Empire's permit for trading with its caravans. Requires Royalty.</summary>
+    public static RoyalTitlePermitDef CaravanPermit =>
+        DefDatabase<RoyalTitlePermitDef>.GetNamed("TradeCaravan");
+
+    /// <summary>Gives <paramref name="pawn"/> a trading permit from the Empire. Requires Royalty.</summary>
+    public static void GivePermit(Pawn pawn, RoyalTitlePermitDef permit)
+    {
+        pawn.royalty.AddPermit(permit, Empire);
+        Expect.IsTrue(pawn.royalty.HasPermit(permit, Empire), "The pawn did not get the permit.");
+    }
+
+    private static Faction Empire
+    {
+        get
+        {
+            var empire = Faction.OfEmpire;
+            Expect.IsNotNull(empire, "The test world has no Empire.");
+            Expect.IsFalse(empire.HostileTo(Faction.OfPlayer), "The Empire is hostile.");
+            return empire;
+        }
+    }
 
     /// <summary>
     /// Puts a visiting trader on the map that is still travelling, but has already reached its
@@ -188,27 +245,31 @@ internal sealed class TradeScene : IDisposable
     private Pawn AddCaravanTrader(
         bool travelling,
         bool atTravelDestination,
-        (ThingDef Def, int Count)[] goods
+        (ThingDef Def, int Count)[] goods,
+        string traderKind = "Caravan_Outlander_BulkGoods",
+        Faction? faction = null
     )
     {
         var pawn = Scene.SpawnAnimal(
             PawnKindDefOf.Villager,
-            Scene.Cells(1, 1, 24, 4 + (_lords.Count * 2)).First()
+            Scene.Cells(1, 1, 24, 4 + (_lords.Count * 2)).First(),
+            faction
         );
         pawn.trader ??= new Pawn_TraderTracker(pawn);
-        pawn.trader.traderKind = DefDatabase<TraderKindDef>.GetNamed("Caravan_Outlander_BulkGoods");
+        pawn.trader.traderKind = DefDatabase<TraderKindDef>.GetNamed(traderKind);
         pawn.mindState.wantsToTradeWithColony = true;
-        foreach (var (def, count) in goods)
+        foreach (var good in goods)
         {
-            var thing = ThingMaker.MakeThing(def, GenStuff.DefaultStuffFor(def));
-            thing.stackCount = count;
-            _ = pawn.inventory.innerContainer.TryAdd(thing, canMergeWithExistingStacks: false);
+            _ = pawn.inventory.innerContainer.TryAdd(
+                MakeStack(good),
+                canMergeWithExistingStacks: false
+            );
         }
         var spot = atTravelDestination ? pawn.Position : Scene.Cells(1, 1, 24, 40).First();
 #pragma warning disable CA2000 // The lord owns its job.
         LordJob lordJob = travelling ? new LordJob_Travel(spot) : new LordJob_DefendPoint(spot);
 #pragma warning restore CA2000
-        _lords.Add(LordMaker.MakeNewLord(null, lordJob, Map, [pawn]));
+        _lords.Add(LordMaker.MakeNewLord(faction, lordJob, Map, [pawn]));
         return pawn;
     }
 

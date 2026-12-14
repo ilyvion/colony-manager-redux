@@ -781,16 +781,34 @@ internal sealed class ManagerJob_Trading
         );
 
     /// <summary>
-    /// Whether there's currently any trader on the map this job would want to send a pawn to,
-    /// used for the Overview tab's at-a-glance status (see
+    /// Whether the game lets <paramref name="negotiator"/> trade with <paramref name="trader"/>.
+    /// Some traders, such as the Empire's, only deal with holders of a royal trading permit.
+    /// </summary>
+    internal static bool MayTradeWith(Pawn negotiator, ITrader trader) =>
+        negotiator.CanTradeWith(trader.Faction, trader.TraderKind).Accepted;
+
+    /// <summary>
+    /// Whether <paramref name="negotiator"/> may trade with <paramref name="trader"/> and this job
+    /// wants to buy or sell something there.
+    /// </summary>
+    internal bool HasTradeFor(Pawn negotiator, ITrader trader) =>
+        MayTradeWith(negotiator, trader) && ComputeDesiredTrade(trader, negotiator).Count > 0;
+
+    /// <summary>
+    /// Whether there's currently any trader on the map this job would want to send a pawn to, and
+    /// a colonist who may trade with them, used for the Overview tab's at-a-glance status (see
     /// <see cref="ManagerTab_Trading.GetSubLabel"/>).
     /// </summary>
     internal bool HasAnyCurrentTradeOpportunity() =>
-        Manager.map.mapPawns.FreeColonistsSpawned.FirstOrDefault() is { } probeNegotiator
-        && (
-            CandidateTradeShips().Any(ts => ComputeDesiredTrade(ts, probeNegotiator).Count > 0)
-            || CandidateCaravanTraders().Any(p => ComputeDesiredTrade(p, probeNegotiator).Count > 0)
-        );
+        CandidateTradeShips()
+            .Concat<ITrader>(CandidateCaravanTraders())
+            .Any(trader =>
+                Manager.map.mapPawns.FreeColonistsSpawned.FirstOrDefault(p =>
+                    MayTradeWith(p, trader)
+                )
+                    is { } negotiator
+                && ComputeDesiredTrade(trader, negotiator).Count > 0
+            );
 
     public override void PostImport()
     {

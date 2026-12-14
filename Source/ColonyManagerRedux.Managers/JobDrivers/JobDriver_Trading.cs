@@ -110,7 +110,8 @@ internal sealed class JobDriver_Trading : JobDriver
                 break;
             case Pawn { CanTradeNow: true, mindState.traderDismissed: false } traderPawn
                 when traderPawn.GetLord() is { } lord
-                    && ManagerJob_Trading.IsAvailableToTrade(traderPawn, lord):
+                    && ManagerJob_Trading.IsAvailableToTrade(traderPawn, lord)
+                    && ManagerJob_Trading.MayTradeWith(pawn, traderPawn):
                 TradeWithCaravan(tradingJob, traderPawn);
                 break;
             default:
@@ -122,7 +123,7 @@ internal sealed class JobDriver_Trading : JobDriver
     {
         var tradeShip = tradingJob
             .CandidateTradeShips()
-            .FirstOrDefault(ts => tradingJob.ComputeDesiredTrade(ts, pawn).Count > 0);
+            .FirstOrDefault(ts => tradingJob.HasTradeFor(pawn, ts));
         if (tradeShip == null)
         {
             return;

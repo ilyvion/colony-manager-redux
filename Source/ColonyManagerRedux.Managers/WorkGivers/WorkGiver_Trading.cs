@@ -11,7 +11,7 @@ namespace ColonyManagerRedux.Managers;
 /// per the <see cref="ManagerJob_Trading"/> job's entries. Unlike <c>WorkGiver_Manage</c> (which
 /// only ever walks a pawn to a manager station and lets the job's own coroutine machinery decide
 /// what to do there), this WorkGiver decides "is there a trade opportunity worth sending a pawn
-/// for" directly at scan time - see <see cref="ManagerJob_Trading.ComputeDesiredTrade"/>, which
+/// for" directly at scan time - see <see cref="ManagerJob_Trading.HasTradeFor"/>, which
 /// is synchronous and cheap enough to call per candidate here.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage(
@@ -42,7 +42,7 @@ internal sealed class WorkGiver_Trading : WorkGiver_Scanner
         {
             if (
                 commsConsole.CanUseCommsNow
-                && job.CandidateTradeShips().Any(ts => job.ComputeDesiredTrade(ts, pawn).Count > 0)
+                && job.CandidateTradeShips().Any(ts => job.HasTradeFor(pawn, ts))
             )
             {
                 yield return commsConsole;
@@ -51,7 +51,7 @@ internal sealed class WorkGiver_Trading : WorkGiver_Scanner
 
         foreach (var traderPawn in job.CandidateCaravanTraders())
         {
-            if (job.ComputeDesiredTrade(traderPawn, pawn).Count > 0)
+            if (job.HasTradeFor(pawn, traderPawn))
             {
                 yield return traderPawn;
             }
@@ -74,7 +74,7 @@ internal sealed class WorkGiver_Trading : WorkGiver_Scanner
                     Danger.Some,
                     ignoreOtherReservations: forced
                 )
-                && job.CandidateTradeShips().Any(ts => job.ComputeDesiredTrade(ts, pawn).Count > 0),
+                && job.CandidateTradeShips().Any(ts => job.HasTradeFor(pawn, ts)),
             Pawn traderPawn => traderPawn.CanTradeNow
                 && !traderPawn.mindState.traderDismissed
                 && traderPawn.GetLord() is { } lord
@@ -89,7 +89,7 @@ internal sealed class WorkGiver_Trading : WorkGiver_Scanner
                     Danger.Some,
                     ignoreOtherReservations: forced
                 )
-                && job.ComputeDesiredTrade(traderPawn, pawn).Count > 0,
+                && job.HasTradeFor(pawn, traderPawn),
             _ => false,
         };
 
