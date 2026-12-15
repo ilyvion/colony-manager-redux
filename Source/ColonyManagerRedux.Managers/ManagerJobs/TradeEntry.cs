@@ -460,6 +460,35 @@ public sealed class TradeEntry : IExposable
     }
 
     /// <summary>
+    /// Finds every pair of Category-entries in <paramref name="entries"/> with different targets
+    /// that cover a common item, such as a category and one of its subcategories - a non-fatal
+    /// configuration overlap the tab UI surfaces as a warning.
+    /// </summary>
+    internal static IEnumerable<(TradeEntry First, TradeEntry Second)> FindCategoryOverlaps(
+        IReadOnlyList<TradeEntry> entries
+    )
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+
+        var categoryEntries = entries.Where(e => e.Category != null).ToList();
+        var resolved = categoryEntries.Select(e => e.ResolvedThingDefs.ToHashSet()).ToList();
+
+        for (var i = 0; i < categoryEntries.Count; i++)
+        {
+            for (var j = i + 1; j < categoryEntries.Count; j++)
+            {
+                if (
+                    !categoryEntries[i].SharesTargetWith(categoryEntries[j])
+                    && resolved[i].Overlaps(resolved[j])
+                )
+                {
+                    yield return (categoryEntries[i], categoryEntries[j]);
+                }
+            }
+        }
+    }
+
+    /// <summary>
     /// Gets the quality/hit points combinations whose items could pass both this entry's and
     /// <paramref name="other"/>'s filters, when both entries trade the same way for the same
     /// thing or category.

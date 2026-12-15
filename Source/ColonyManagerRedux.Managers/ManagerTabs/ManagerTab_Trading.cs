@@ -313,6 +313,42 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             : counts.Min();
     }
 
+    /// <summary>
+    /// The overlap warning shown under <paramref name="entry"/>, one line per kind of overlap:
+    /// <paramref name="overlapsItemOrCategoryEntry"/> when an item entry and a category entry
+    /// containing it overlap, <paramref name="overlapsCategoryEntry"/> when it is a category entry
+    /// sharing items with another one. <see langword="null"/> when there's neither.
+    /// </summary>
+    internal static string? OverlapWarning(
+        TradeEntry entry,
+        bool overlapsItemOrCategoryEntry,
+        bool overlapsCategoryEntry
+    )
+    {
+        List<string> lines = [];
+        if (overlapsItemOrCategoryEntry)
+        {
+            lines.Add(
+                (
+                    entry.Thing != null
+                        ? "ColonyManagerRedux.Trading.OverlapWarning"
+                        : "ColonyManagerRedux.Trading.CategoryOverlapWarning"
+                )
+                    .Translate(entry.Label)
+                    .Resolve()
+            );
+        }
+        if (overlapsCategoryEntry)
+        {
+            lines.Add(
+                "ColonyManagerRedux.Trading.NestedCategoryOverlapWarning"
+                    .Translate(entry.Label)
+                    .Resolve()
+            );
+        }
+        return lines.Count == 0 ? null : string.Join("\n", lines);
+    }
+
     private readonly Dictionary<TradeEntry, string> _countInputBuffers = [];
 
     private void DrawEntryList(Rect rect, TradeDirection direction)
@@ -325,6 +361,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             direction == TradeDirection.Sell ? TradeDirection.Buy : TradeDirection.Sell
         );
         var overlaps = TradeEntry.FindOverlaps([.. job.AllEntries]).ToList();
+        var categoryOverlaps = TradeEntry.FindCategoryOverlaps([.. job.AllEntries]).ToList();
         var sameTargetOverlaps = TradeEntry.FindSameTargetOverlaps(entries).ToList();
 
         using var scrollView = GUIScope.ScrollView(
@@ -340,6 +377,9 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         {
             var entry = entries[i];
             var hasOverlap = overlaps.Any(o => o.ThingEntry == entry || o.CategoryEntry == entry);
+            var hasCategoryOverlap = categoryOverlaps.Any(o =>
+                o.First == entry || o.Second == entry
+            );
             var sameTargetOverlap = sameTargetOverlaps
                 .Where(o => o.First == entry || o.Second == entry)
                 .Aggregate(TradeEntry.ItemTraits.None, (traits, o) => traits | o.Traits);
@@ -350,7 +390,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
                 entries.Count,
                 ref cur,
                 scrollView.ViewRect.width,
-                hasOverlap,
+                OverlapWarning(entry, hasOverlap, hasCategoryOverlap),
                 ConflictingCount(entry, otherEntries),
                 sameTargetOverlap,
                 (from, to) => swap = (from, to),
@@ -395,7 +435,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         int count,
         ref Vector2 cur,
         float width,
-        bool hasOverlap,
+        string? warning,
         int? conflictingCount,
         TradeEntry.ItemTraits sameTargetOverlap,
         Action<int, int> requestSwap,
@@ -408,15 +448,6 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         const float RemoveButtonSize = 24f;
 
         var warnWidth = width - (2 * Margin);
-        var warning = hasOverlap
-            ? (
-                entry.Thing != null
-                    ? "ColonyManagerRedux.Trading.OverlapWarning"
-                    : "ColonyManagerRedux.Trading.CategoryOverlapWarning"
-            )
-                .Translate(entry.Label)
-                .Resolve()
-            : null;
         var warnHeight =
             warning != null ? Mathf.Max(ListEntryHeight, Text.CalcHeight(warning, warnWidth)) : 0f;
 

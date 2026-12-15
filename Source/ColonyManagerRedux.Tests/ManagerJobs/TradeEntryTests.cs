@@ -133,6 +133,170 @@ internal sealed class TradeEntryTests
         Expect.IsEmpty(overlaps);
     }
 
+    // ---- FindCategoryOverlaps: Category/Category overlap-warning detection ----
+
+    [Test]
+    public static void CategoryOverlapDetectedBetweenACategoryAndItsSubcategory()
+    {
+        var thing = new ThingDef { defName = "CMR_TestCategoryOverlapA" };
+        var childCategory = MakeCategory("CMR_TestCategoryOverlapChild", thing);
+        var parentCategory = new ThingCategoryDef
+        {
+            defName = "CMR_TestCategoryOverlapParent",
+            childThingDefs = [],
+            childCategories = [childCategory],
+        };
+        var parentEntry = new TradeEntry(parentCategory, TradeDirection.Sell);
+        var childEntry = new TradeEntry(childCategory, TradeDirection.Sell);
+
+        var overlaps = TradeEntry.FindCategoryOverlaps([parentEntry, childEntry]).ToList();
+
+        Expect.AreEqual(1, overlaps.Count);
+        Expect.IsTrue(overlaps[0].First == parentEntry && overlaps[0].Second == childEntry);
+    }
+
+    [Test]
+    public static void CategoryOverlapDetectedBetweenASellEntryAndABuyEntry()
+    {
+        var thing = new ThingDef { defName = "CMR_TestCategoryOverlapB" };
+        var childCategory = MakeCategory("CMR_TestCategoryOverlapChild2", thing);
+        var parentCategory = new ThingCategoryDef
+        {
+            defName = "CMR_TestCategoryOverlapParent2",
+            childThingDefs = [],
+            childCategories = [childCategory],
+        };
+
+        var overlaps = TradeEntry
+            .FindCategoryOverlaps([
+                new TradeEntry(childCategory, TradeDirection.Buy),
+                new TradeEntry(parentCategory, TradeDirection.Sell),
+            ])
+            .ToList();
+
+        Expect.AreEqual(1, overlaps.Count);
+    }
+
+    [Test]
+    public static void CategoryOverlapDetectedBetweenCategoriesSharingAnItem()
+    {
+        var shared = new ThingDef { defName = "CMR_TestCategoryOverlapC" };
+        var categoryA = MakeCategory("CMR_TestCategoryOverlapSharedA", shared);
+        var categoryB = MakeCategory("CMR_TestCategoryOverlapSharedB", shared);
+
+        var overlaps = TradeEntry
+            .FindCategoryOverlaps([
+                new TradeEntry(categoryA, TradeDirection.Sell),
+                new TradeEntry(categoryB, TradeDirection.Sell),
+            ])
+            .ToList();
+
+        Expect.AreEqual(1, overlaps.Count);
+    }
+
+    [Test]
+    public static void NoCategoryOverlapBetweenDisjointCategories()
+    {
+        var categoryA = MakeCategory(
+            "CMR_TestCategoryOverlapDisjointA",
+            new ThingDef { defName = "CMR_TestCategoryOverlapD" }
+        );
+        var categoryB = MakeCategory(
+            "CMR_TestCategoryOverlapDisjointB",
+            new ThingDef { defName = "CMR_TestCategoryOverlapE" }
+        );
+
+        var overlaps = TradeEntry
+            .FindCategoryOverlaps([
+                new TradeEntry(categoryA, TradeDirection.Sell),
+                new TradeEntry(categoryB, TradeDirection.Buy),
+            ])
+            .ToList();
+
+        Expect.IsEmpty(overlaps);
+    }
+
+    [Test]
+    public static void NoCategoryOverlapBetweenEntriesForTheSameCategory()
+    {
+        // Same-target pairs get the conflict warning or the same-target note instead.
+        var category = MakeCategory(
+            "CMR_TestCategoryOverlapSame",
+            new ThingDef { defName = "CMR_TestCategoryOverlapF" }
+        );
+
+        var overlaps = TradeEntry
+            .FindCategoryOverlaps([
+                new TradeEntry(category, TradeDirection.Sell),
+                new TradeEntry(category, TradeDirection.Sell),
+                new TradeEntry(category, TradeDirection.Buy),
+            ])
+            .ToList();
+
+        Expect.IsEmpty(overlaps);
+    }
+
+    [Test]
+    public static void NoCategoryOverlapForThingEntries()
+    {
+        var thing = new ThingDef { defName = "CMR_TestCategoryOverlapG" };
+        var category = MakeCategory("CMR_TestCategoryOverlapWithThing", thing);
+
+        var overlaps = TradeEntry
+            .FindCategoryOverlaps([
+                new TradeEntry(thing, TradeDirection.Sell),
+                new TradeEntry(category, TradeDirection.Sell),
+            ])
+            .ToList();
+
+        Expect.IsEmpty(overlaps);
+    }
+
+    // ---- ManagerTab_Trading.OverlapWarning ----
+
+    [Test]
+    public static void OverlapWarningIsNullWithoutOverlaps()
+    {
+        var category = MakeCategory("CMR_TestOverlapWarningNone");
+        Expect.IsNull(
+            ManagerTab_Trading.OverlapWarning(
+                new TradeEntry(category, TradeDirection.Sell),
+                false,
+                false
+            )
+        );
+    }
+
+    [Test]
+    public static void OverlapWarningListsANestedCategoryOverlap()
+    {
+        var category = MakeCategory("CMR_TestOverlapWarningNested");
+        var entry = new TradeEntry(category, TradeDirection.Sell);
+
+        Expect.AreEqual(
+            "ColonyManagerRedux.Trading.NestedCategoryOverlapWarning"
+                .Translate(entry.Label)
+                .Resolve(),
+            ManagerTab_Trading.OverlapWarning(entry, false, true)
+        );
+    }
+
+    [Test]
+    public static void OverlapWarningListsBothKindsOfCategoryOverlap()
+    {
+        var category = MakeCategory("CMR_TestOverlapWarningBoth");
+        var entry = new TradeEntry(category, TradeDirection.Sell);
+
+        Expect.AreEqual(
+            "ColonyManagerRedux.Trading.CategoryOverlapWarning".Translate(entry.Label).Resolve()
+                + "\n"
+                + "ColonyManagerRedux.Trading.NestedCategoryOverlapWarning"
+                    .Translate(entry.Label)
+                    .Resolve(),
+            ManagerTab_Trading.OverlapWarning(entry, true, true)
+        );
+    }
+
     [Test]
     public static void CategoryPathListsAncestorsWithoutTheRootCategory()
     {

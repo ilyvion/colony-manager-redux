@@ -29,6 +29,7 @@
     <ColonyManagerRedux.Trading.BuyFilter.Tip>Only items within these quality and hit points ranges count toward the buy under amount, and only they are bought.</ColonyManagerRedux.Trading.BuyFilter.Tip>
     <ColonyManagerRedux.Trading.OverlapWarning>Warning: {0} is also covered by a category entry.</ColonyManagerRedux.Trading.OverlapWarning>
     <ColonyManagerRedux.Trading.CategoryOverlapWarning>Warning: An item in {0} is already managed individually by an item entry.</ColonyManagerRedux.Trading.CategoryOverlapWarning>
+    <ColonyManagerRedux.Trading.NestedCategoryOverlapWarning>Warning: Some items in {0} are also covered by another category entry, so they count toward both.</ColonyManagerRedux.Trading.NestedCategoryOverlapWarning>
     <ColonyManagerRedux.Trading.SameTargetOverlapNote>Note: Some items in {0} fit the ranges of both this entry and another {0} entry, so they count toward both.</ColonyManagerRedux.Trading.SameTargetOverlapNote>
     <ColonyManagerRedux.Trading.SameTargetOverlapNote.NoQuality>Note: Some items in {0} have no quality, so they fit the ranges of both this entry and another {0} entry, and count toward both.</ColonyManagerRedux.Trading.SameTargetOverlapNote.NoQuality>
     <ColonyManagerRedux.Trading.SameTargetOverlapNote.NoHitPoints>Note: Some items in {0} have no hit points, so they fit the ranges of both this entry and another {0} entry, and count toward both.</ColonyManagerRedux.Trading.SameTargetOverlapNote.NoHitPoints>
