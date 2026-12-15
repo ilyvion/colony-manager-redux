@@ -59,6 +59,20 @@ internal sealed class TradeScene : IDisposable
         _ = Scene.AddStockpile(StockCells);
     }
 
+    /// <summary>
+    /// Sets the Trading settings' retry time for orbital traders that refused comms, until the
+    /// scene is disposed.
+    /// </summary>
+    public void SetRefusedCommsRetryHours(int hours)
+    {
+        var settings = Job.ManagerSettings;
+        Scene.Set(
+            () => settings.RefusedCommsRetryHours,
+            value => settings.RefusedCommsRetryHours = value,
+            hours
+        );
+    }
+
     /// <summary>Moves the game clock forward without running the ticks in between.</summary>
     public void SkipTicks(int ticks)
     {

@@ -695,6 +695,84 @@ internal sealed class JobDriverTradingSceneTests
         Expect.IsEmpty(integration.Calls);
     }
 
+    // Stands in for another mod's patch that makes the given orbital traders refuse comms.
+    private sealed class RefusedComms : IDisposable
+    {
+        private static readonly HashSet<TradeShip> Refusing = [];
+        private readonly Harmony _harmony = new("ColonyManagerRedux.Tests.RefusedComms");
+
+        public RefusedComms(params TradeShip[] ships)
+        {
+            Refusing.UnionWith(ships);
+            _ = _harmony.Patch(
+                AccessTools.Method(typeof(TradeShip), nameof(TradeShip.TryOpenComms)),
+                prefix: new HarmonyMethod(typeof(RefusedComms), nameof(Prefix))
+            );
+        }
+
+        private static bool Prefix(TradeShip __instance) => !Refusing.Contains(__instance);
+
+        public void Dispose()
+        {
+            _harmony.UnpatchAll(_harmony.Id);
+            Refusing.Clear();
+        }
+    }
+
+    [Test]
+    public static void PreTradeWithATraderThatRefusesCommsWaitsTheRetryTimeBeforeCallingItAgain()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.PreTrade;
+        scene.SetRefusedCommsRetryHours(3);
+
+        using (new RefusedComms(ship))
+        {
+            DriverFor(scene).DoTrade();
+        }
+
+        Expect.IsNull(Find.WindowStack.WindowOfType<Dialog_Trade>());
+        Expect.IsFalse(scene.Job.IsSuppressed(ship), "The refusal may be temporary.");
+        Expect.IsTrue(scene.Job.IsRefusingComms(ship));
+        Expect.IsFalse(scene.Job.CandidateTradeShips().Contains(ship));
+
+        scene.SkipTicks((3 * GenDate.TicksPerHour) - 1);
+        Expect.IsFalse(scene.Job.CandidateTradeShips().Contains(ship));
+
+        scene.SkipTicks(1);
+        Expect.IsTrue(scene.Job.CandidateTradeShips().Contains(ship));
+        DriverFor(scene).DoTrade();
+        Expect.ReferencesAreEqual(ship, TradeSession.trader);
+        Expect.IsTrue(scene.Job.IsSuppressed(ship));
+    }
+
+    [Test]
+    public static void PreTradeCallsTheNextTraderWhileAnEarlierOneRefusesComms()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        var refusing = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        var next = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.PreTrade;
+        scene.SetRefusedCommsRetryHours(1);
+        using var refusal = new RefusedComms(refusing);
+
+        DriverFor(scene).DoTrade();
+
+        Expect.IsTrue(scene.Job.IsRefusingComms(refusing));
+        Expect.IsFalse(scene.Job.IsRefusingComms(next));
+
+        DriverFor(scene).DoTrade();
+
+        Expect.ReferencesAreEqual(next, TradeSession.trader);
+        Expect.IsTrue(scene.Job.IsSuppressed(next));
+        Expect.IsFalse(scene.Job.IsSuppressed(refusing));
+    }
+
     [Test]
     public static void PreTradeFillsSellsInAsNegativeTransferCounts()
     {

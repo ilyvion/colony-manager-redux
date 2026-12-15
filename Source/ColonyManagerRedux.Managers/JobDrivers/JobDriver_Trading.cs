@@ -145,8 +145,9 @@ internal sealed class JobDriver_Trading : JobDriver
                 || TradeSession.deal is not { } deal
             )
             {
-                // The ship departed (or otherwise declined) between our check and this call;
-                // nothing was actually engaged, so don't suppress it.
+                // The ship declined (e.g. through another mod's patch). The refusal may be
+                // temporary, so it's passed over for a while rather than for its whole visit.
+                tradingJob.MarkRefusedComms(tradeShip);
                 return;
             }
             ApplyDesiredQuantities(tradingJob, deal, desired);

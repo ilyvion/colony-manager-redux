@@ -22,7 +22,7 @@ public enum TradeMode
 [CoroutineSettingsType]
 internal sealed class ManagerJob_Trading
     : ManagerJob<
-        ManagerSettings,
+        ManagerSettings_Trading,
         ManagerDefaultSettings_Trading,
         ManagerJob_Trading.TradingWorkData
     >
@@ -197,6 +197,11 @@ internal sealed class ManagerJob_Trading
     private HashSet<Pawn> _suppressedTraders = [];
     private HashSet<TradeShip> _suppressedTradeShips = [];
 
+    // Orbital traders that refused to open comms, with the tick from which they may be called again.
+    private Dictionary<TradeShip, int> _refusedCommsTradeShips = [];
+    private List<TradeShip>? _tmpRefusedCommsShips;
+    private List<int>? _tmpRefusedCommsUntil;
+
     /// <summary>
     /// Gets every <see cref="ThingDef"/> currently resolved to by this job's <see cref="AllEntries"/>
     /// (Thing-entries directly, Category-entries expanded to their descendant defs), de-duplicated.
@@ -232,6 +237,33 @@ internal sealed class ManagerJob_Trading
     }
 
     /// <summary>
+    /// Gets whether <paramref name="tradeShip"/> refused to open comms too recently to be called
+    /// again (see <see cref="MarkRefusedComms"/>).
+    /// </summary>
+    internal bool IsRefusingComms(TradeShip tradeShip) =>
+        _refusedCommsTradeShips.TryGetValue(tradeShip, out var retryTick)
+        && Find.TickManager.TicksGame < retryTick;
+
+    /// <summary>
+    /// Passes over <paramref name="tradeShip"/> for
+    /// <see cref="ManagerSettings_Trading.RefusedCommsRetryHours"/>, after it refused to open
+    /// comms.
+    /// </summary>
+    internal void MarkRefusedComms(TradeShip tradeShip)
+    {
+        _refusedCommsTradeShips[tradeShip] =
+            Find.TickManager.TicksGame
+            + (
+                Mathf.Clamp(
+                    ManagerSettings.RefusedCommsRetryHours,
+                    ManagerSettings_Trading.MinRefusedCommsRetryHours,
+                    ManagerSettings_Trading.MaxRefusedCommsRetryHours
+                ) * GenDate.TicksPerHour
+            );
+        InvalidateTradeOpportunity();
+    }
+
+    /// <summary>
     /// Removes every entry from <paramref name="suppressed"/> for which
     /// <paramref name="stillPresent"/> returns <see langword="false"/> - used to drop suppression
     /// entries for traders no longer on the map, which doubles as clearing the "don't retry this
@@ -255,6 +287,10 @@ internal sealed class ManagerJob_Trading
         PruneSuppressed(
             _suppressedTradeShips,
             Manager.map.passingShipManager.passingShips.Contains
+        );
+        _ = _refusedCommsTradeShips.RemoveAll(kv =>
+            !Manager.map.passingShipManager.passingShips.Contains(kv.Key)
+            || Find.TickManager.TicksGame >= kv.Value
         );
     }
 
@@ -984,13 +1020,16 @@ internal sealed class ManagerJob_Trading
 
     /// <summary>
     /// Orbital traders currently orbiting and willing to trade, excluding any already suppressed
-    /// for this visit.
+    /// for this visit or recently refusing comms.
     /// </summary>
     internal IEnumerable<TradeShip> CandidateTradeShips() =>
         Manager
             .map.passingShipManager.passingShips.OfType<TradeShip>()
             .Where(ts =>
-                ts.CanTradeNow && !IsSuppressed(ts) && OrbitalTradeIntegration.Current.WillTrade(ts)
+                ts.CanTradeNow
+                && !IsSuppressed(ts)
+                && !IsRefusingComms(ts)
+                && OrbitalTradeIntegration.Current.WillTrade(ts)
             );
 
     /// <summary>
@@ -1127,6 +1166,17 @@ internal sealed class ManagerJob_Trading
                 LookMode.Reference
             );
             _suppressedTradeShips ??= [];
+            // Ships that left before the save resolve to null and are dropped.
+            Scribe_Collections.Look(
+                ref _refusedCommsTradeShips,
+                "refusedCommsTradeShips",
+                LookMode.Reference,
+                LookMode.Value,
+                ref _tmpRefusedCommsShips,
+                ref _tmpRefusedCommsUntil,
+                logNullErrors: false
+            );
+            _refusedCommsTradeShips ??= [];
         }
         else
         {

@@ -314,8 +314,11 @@ internal sealed class ManagerJobTradingSceneTests
     public static void RunningTheJobDropsDepartedTradersWithHistoryRecordingOff() =>
         RunningTheJobDropsTradersThatHaveLeft(recordHistoricalData: false);
 
-    private sealed class ReferencesHarness(Manager manager, Thing[] things, IExposable inner)
-        : IExposable
+    private sealed class ReferencesHarness(
+        Manager manager,
+        ILoadReferenceable[] things,
+        IExposable inner
+    ) : IExposable
     {
         public void ExposeData()
         {
@@ -356,6 +359,54 @@ internal sealed class ManagerJobTradingSceneTests
         var loadedJob = (ManagerJob_Trading)loaded.Jobs.Single();
         Expect.IsTrue(loadedJob.IsSuppressed(trader));
         Expect.IsFalse(loadedJob.IsSuppressed(other));
+    }
+
+    // Orbital traders refusing comms
+
+    [Test]
+    public static void ATraderThatRefusedCommsIsPassedOverForTheRetryTimeAcrossASaveAndLoad()
+    {
+        using var scene = new TradeScene();
+        var refusing = scene.AddTradeShip((ThingDefOf.Steel, 10));
+        var other = scene.AddTradeShip((ThingDefOf.Steel, 10));
+        scene.SetRefusedCommsRetryHours(5);
+        scene.Job.MarkRefusedComms(refusing);
+        var loaded = new ScribeRoundTrip.JobListHarness(scene.Scene.Manager);
+        ILoadReferenceable[] references = [refusing, other];
+
+        ScribeRoundTrip.Run(
+            new ReferencesHarness(
+                scene.Scene.Manager,
+                references,
+                new ScribeRoundTrip.JobListHarness(scene.Scene.Manager, [scene.Job])
+            ),
+            new ReferencesHarness(scene.Scene.Manager, references, loaded)
+        );
+
+        var loadedJob = (ManagerJob_Trading)loaded.Jobs.Single();
+        Expect.IsTrue(loadedJob.IsRefusingComms(refusing));
+        Expect.IsFalse(loadedJob.IsRefusingComms(other));
+        scene.SkipTicks((5 * GenDate.TicksPerHour) - 1);
+        Expect.IsTrue(loadedJob.IsRefusingComms(refusing));
+        scene.SkipTicks(1);
+        Expect.IsFalse(loadedJob.IsRefusingComms(refusing));
+    }
+
+    [Test]
+    public static void PruningDropsARefusingTraderThatHasLeft()
+    {
+        using var scene = new TradeScene();
+        var leaving = scene.AddTradeShip((ThingDefOf.Steel, 10));
+        var staying = scene.AddTradeShip((ThingDefOf.Steel, 10));
+        scene.SetRefusedCommsRetryHours(1);
+        scene.Job.MarkRefusedComms(leaving);
+        scene.Job.MarkRefusedComms(staying);
+        leaving.Depart();
+
+        scene.Job.PruneSuppression();
+
+        Expect.IsFalse(scene.Job.IsRefusingComms(leaving));
+        Expect.IsTrue(scene.Job.IsRefusingComms(staying));
     }
 
     // ComputeColonyStock

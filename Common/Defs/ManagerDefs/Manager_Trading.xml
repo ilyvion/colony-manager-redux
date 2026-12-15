@@ -4,6 +4,7 @@
         <defName>CM_TradingManager</defName>
         <order>900</order>
         <managerJobClass>ColonyManagerRedux.Managers.ManagerJob_Trading</managerJobClass>
+        <managerSettingsClass>ColonyManagerRedux.Managers.ManagerSettings_Trading</managerSettingsClass>
         <managerDefaultSettingsClass>ColonyManagerRedux.Managers.ManagerDefaultSettings_Trading</managerDefaultSettingsClass>
         <managerTabClass>ColonyManagerRedux.Managers.ManagerTab_Trading</managerTabClass>
         <iconPath>UI/Icons/CMR_Trading</iconPath>
