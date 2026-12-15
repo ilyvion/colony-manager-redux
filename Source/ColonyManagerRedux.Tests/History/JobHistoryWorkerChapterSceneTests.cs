@@ -216,4 +216,22 @@ internal sealed class JobHistoryWorkerChapterSceneTests
         }
         Expect.AreEqual((expected, 0), chapter.Last(Period.Day));
     }
+
+    // Removing an entry is normal editing: its chapter goes away without logging a warning.
+    [Test]
+    public static void TradingHistoryUpdateDropsARemovedEntrysChapterWithoutWarning()
+    {
+        using var scene = new TradeScene();
+        var steel = scene.WantToSell(ThingDefOf.Steel, 0);
+        _ = scene.WantToSell(ThingDefOf.WoodLog, 0);
+        var worker = new ManagerJob_Trading.HistoryWorker();
+        ManagerScene.RunToCompletion(worker.HistoryUpdateCoroutine(scene.Job, 0));
+
+        _ = scene.Job.SellEntries.Remove(steel);
+        ManagerScene.RunToCompletion(worker.HistoryUpdateCoroutine(scene.Job, 0));
+
+        var chapters = scene.Job.tradeVolumeHistory._chapters;
+        Expect.IsFalse(chapters.Any(c => c.ThingDefCount.thingDef == ThingDefOf.Steel));
+        Expect.IsTrue(chapters.Any(c => c.ThingDefCount.thingDef == ThingDefOf.WoodLog));
+    }
 }

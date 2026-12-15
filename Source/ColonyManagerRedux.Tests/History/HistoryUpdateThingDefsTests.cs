@@ -33,6 +33,21 @@ internal sealed class HistoryUpdateThingDefsTests
     }
 
     [Test]
+    public static void RemovesChapterWithoutWarningWhenRemovalsAreExpected()
+    {
+        var stays = Def("Stays");
+        var removed = Def("Removed");
+        var history = new History();
+        history._chapters.Add(NewChapter(stays));
+        history._chapters.Add(NewChapter(removed));
+
+        history.UpdateThingDefs([stays], removalsExpected: true);
+
+        Expect.AreEqual(1, history._chapters.Count);
+        Expect.IsTrue(ReferenceEquals(history._chapters[0].ThingDefCount.thingDef, stays));
+    }
+
+    [Test]
     public static void AddsChapterForNewDefBackfilledWithZeroesMatchingExistingBufferLength()
     {
         var existing = Def("Existing");

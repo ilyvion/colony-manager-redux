@@ -79,7 +79,7 @@ internal sealed class ManagerJob_Trading
         public override Coroutine HistoryUpdateCoroutine(ManagerJob_Trading managerJob, int tick)
         {
             var resolvedDefs = managerJob.AllResolvedThingDefs;
-            managerJob.tradeVolumeHistory.UpdateThingDefs(resolvedDefs);
+            managerJob.tradeVolumeHistory.UpdateThingDefs(resolvedDefs, removalsExpected: true);
             managerJob.tradeVolumeHistory.UpdateThingCountAndMax(
                 resolvedDefs.Select(def => (def, managerJob.ComputeColonyStock(def), 0))
             );
@@ -1144,7 +1144,7 @@ internal sealed class ManagerJob_Trading
         {
             _ = _suppressedTraders.RemoveWhere(p => p == null);
             _ = _suppressedTradeShips.RemoveWhere(s => s == null);
-            tradeVolumeHistory.UpdateThingDefs(AllResolvedThingDefs);
+            tradeVolumeHistory.UpdateThingDefs(AllResolvedThingDefs, removalsExpected: true);
         }
     }
 }

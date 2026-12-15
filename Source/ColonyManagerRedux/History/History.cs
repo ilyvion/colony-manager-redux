@@ -607,7 +607,23 @@ public partial class History : IExposable
     /// </summary>
     /// <param name="newTraderDefs">The new thing definitions.</param>
     /// <param name="colors">Optional colors for each chapter.</param>
-    public void UpdateThingDefs(in List<ThingDef> newTraderDefs, Color[]? colors = null)
+    public void UpdateThingDefs(in List<ThingDef> newTraderDefs, Color[]? colors = null) =>
+        UpdateThingDefs(newTraderDefs, false, colors);
+
+    /// <summary>
+    /// Updates the thing definitions and colors for each chapter.
+    /// </summary>
+    /// <param name="newTraderDefs">The new thing definitions.</param>
+    /// <param name="removalsExpected">
+    /// Whether chapters for defs missing from <paramref name="newTraderDefs"/> are removed as a
+    /// normal part of editing the tracked defs; if not, each removal logs a warning.
+    /// </param>
+    /// <param name="colors">Optional colors for each chapter.</param>
+    public void UpdateThingDefs(
+        in List<ThingDef> newTraderDefs,
+        bool removalsExpected,
+        Color[]? colors = null
+    )
     {
         // So we don't modify a list passed to us
         List<ThingDef> traderDefs = [.. newTraderDefs];
@@ -626,6 +642,17 @@ public partial class History : IExposable
             var chapter = _chapters[i];
             if (!traderDefs.Remove(chapter.ThingDefCount.thingDef))
             {
+                if (removalsExpected)
+                {
+                    ColonyManagerReduxMod.Instance.LogDebug(
+                        "Removing thingDef chapter "
+                            + chapter.ThingDefCount.thingDef
+                            + " because it is no longer tracked."
+                    );
+                    _chapters.RemoveAt(i);
+                    continue;
+                }
+
                 // Attempted to remove a def we don't actually have. This most likely means it's a
                 // building that no longer exists. Let's remove it.
                 ColonyManagerReduxMod.Instance.LogWarning(
