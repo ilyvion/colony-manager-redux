@@ -6,7 +6,7 @@ namespace ColonyManagerRedux.Managers;
 /// <summary>
 /// What agreed orbital trades have yet to move: <paramref name="owed"/> is how many units of each
 /// colony thing are promised to traders but not yet collected, and <paramref name="incoming"/> is
-/// what the colony bought but hasn't received.
+/// what is on its way to the colony but hasn't arrived.
 /// </summary>
 internal sealed class PendingOrbitalDeals(
     IReadOnlyDictionary<Thing, int> owed,
@@ -14,6 +14,12 @@ internal sealed class PendingOrbitalDeals(
 )
 {
     internal static PendingOrbitalDeals None { get; } = new(new Dictionary<Thing, int>(), []);
+
+    /// <summary>
+    /// These deals with <paramref name="more"/> also counted as on their way to the colony.
+    /// </summary>
+    internal PendingOrbitalDeals WithIncoming(IEnumerable<Thing> more) =>
+        new(owed, [.. incoming.Concat(more).Distinct()]);
 
     /// <summary>How many units of <paramref name="thing"/> are promised to traders.</summary>
     internal int OwedOf(Thing thing) =>

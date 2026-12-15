@@ -84,8 +84,10 @@ internal sealed class TradeScene : IDisposable
         );
     }
 
-    private List<Thing> SkyfallersOnMap() =>
-        Map.listerThings.ThingsOfDef(ThingDefOf.DropPodIncoming);
+    private IEnumerable<Thing> SkyfallersOnMap() =>
+        Map
+            .listerThings.ThingsOfDef(ThingDefOf.DropPodIncoming)
+            .Concat(Map.listerThings.ThingsOfDef(ThingDefOf.ActiveDropPod));
 
     // A random colonist can have TradePriceImprovement disabled, which logs an error and fails
     // the test that trades with them. One whose Moving is already low is downed by the woozy

@@ -444,9 +444,40 @@ internal sealed class ManagerJob_Trading
     internal static ThingDef? TradedDefOf(Tradeable tradeable) =>
         tradeable.AnyThing is { } thing ? TradedDefOf(thing) : tradeable.ThingDef;
 
-    /// <summary>What orbital trades already agreed on this job's map have yet to move.</summary>
+    /// <summary>
+    /// What orbital trades already agreed on this job's map have yet to move, with the colony's
+    /// goods in drop pods falling to or waiting to open on the map counted as on their way.
+    /// </summary>
     internal PendingOrbitalDeals PendingDeals =>
-        OrbitalTradeIntegration.Current.PendingDeals(Manager.map);
+        OrbitalTradeIntegration
+            .Current.PendingDeals(Manager.map)
+            .WithIncoming(DropPodContentsForColony());
+
+    /// <summary>
+    /// The things in drop pods falling to or landed unopened on this job's map that become the
+    /// colony's when they open: every item, and the pawns the colony owns.
+    /// </summary>
+    private IEnumerable<Thing> DropPodContentsForColony()
+    {
+        var lister = Manager.map.listerThings;
+        return lister
+            .ThingsOfDef(ThingDefOf.DropPodIncoming)
+            .Concat(lister.ThingsOfDef(ThingDefOf.ActiveDropPod))
+#if v1_5
+            .OfType<IActiveDropPod>()
+#else
+            .OfType<IActiveTransporter>()
+#endif
+            .SelectMany(p => (IEnumerable<Thing>?)p.Contents?.innerContainer ?? [])
+            .Where(t =>
+                t is not Pawn pawn
+                || (
+                    pawn.RaceProps.Animal
+                        ? pawn.Faction == Faction.OfPlayer
+                        : pawn.IsPrisonerOfColony || pawn.IsSlaveOfColony
+                )
+            );
+    }
 
     /// <summary>
     /// Computes the stock of <paramref name="def"/> that <paramref name="entry"/>'s threshold is
