@@ -86,7 +86,7 @@ public class Building_AIManager : Building
                 (int)(value.b * 255),
                 0
             );
-            Glower.Props.glowColor = newColour;
+            Glower.GlowColor = newColour;
             _primaryColor = value;
             _glowDirty = true;
         }

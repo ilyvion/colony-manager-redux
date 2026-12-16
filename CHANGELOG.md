@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The AI manager drew only its idle power almost all the time, even while it was working, and its power readout flickered between the two. It now draws full power while it works.
 - The tooltips on the Livestock tab's Manage and Delete buttons showed untranslated text.
 - The Power job's count of producers, consumers and batteries, shown under its name in the job lists, couldn't be translated.
+- With more than one AI manager, whenever one changed the colour of its light, every AI manager's light changed to the same colour. Each AI manager's light now shows its own status.
 
 ## [0.25.0] - 2026-12-11
 

@@ -5,7 +5,7 @@ using DevTools.Testing;
 
 namespace ColonyManagerRedux.Tests;
 
-/// <summary>The AI manager's power draw when it ticks on a real map.</summary>
+/// <summary>The AI manager's power draw and glow colour on a real map.</summary>
 [TestFixture(TestType.Playing)]
 internal sealed class BuildingAIManagerSceneTests
 {
@@ -31,5 +31,32 @@ internal sealed class BuildingAIManagerSceneTests
         aiManager.DoTick();
 
         Expect.AreEqual(fullPower, aiManager.PowerTrader.PowerOutput);
+    }
+
+    [Test]
+    public static void ChangingOneAIManagersColourLeavesOtherAIManagersAndTheDefAlone()
+    {
+        var def = DefDatabase<ThingDef>.GetNamed("CM_AIManager");
+        var props = def.GetCompProperties<CompProperties_Glower>();
+        var defColour = props.glowColor;
+        try
+        {
+            using var scene = new ManagerScene();
+            var changed = (Building_AIManager)
+                scene.SpawnBuilding(def, scene.Cells(1, 1, offsetX: -12).First());
+            var other = (Building_AIManager)
+                scene.SpawnBuilding(def, scene.Cells(1, 1, offsetX: -8).First());
+            changed.Powered = true;
+
+            changed.PrimaryColour = Color.green;
+
+            Expect.AreEqual(new ColorInt(0, 255, 0, 0), changed.Glower.GlowColor);
+            Expect.AreEqual(defColour, other.Glower.GlowColor);
+            Expect.AreEqual(defColour, props.glowColor);
+        }
+        finally
+        {
+            props.glowColor = defColour;
+        }
     }
 }
