@@ -359,4 +359,100 @@ internal sealed class AAAAManagerJobCompSceneTests
         Expect.ReferencesAreEqual(home, hunting.HuntingGrounds);
         Expect.ReferencesAreEqual(home, forestry.LoggingArea);
     }
+
+    // Areas deleted during danger mode
+
+    private static void EnableEvacuation(ManagerJob job)
+    {
+        var comps = job.CompsOfType<AAAAManagerJobComp>().ToList();
+        Expect.IsNotEmpty(comps, "The integration adds no AAAA comp to the job.");
+        foreach (var field in comps.SelectMany(c => c.Fields))
+        {
+            field._useAAAAEvacuation = true;
+        }
+    }
+
+    private static void DangerMode(ManagerScene scene) =>
+        AllowedAreaAutomaticAdapter_Watcher_AllowedAreaChangeDangerMode_Patches.Postfix(scene.Map);
+
+    private static void NormalMode(ManagerScene scene) =>
+        AllowedAreaAutomaticAdapter_Watcher_AllowedAreaChangeNormalMode_Patches.Postfix(scene.Map);
+
+    [Test]
+    public static void SingleAreaDeletedDuringDangerModeIsNotRestored()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        var home = scene.AddArea("CMRTest-DeletedSingle");
+        _ = AddSafeArea(scene, "CMRTest-DeletedSingle");
+        job.HuntingGrounds = home;
+        EnableEvacuation(job);
+
+        DangerMode(scene);
+        home.Delete();
+        NormalMode(scene);
+
+        Expect.IsNull(job.HuntingGrounds);
+    }
+
+    [Test]
+    public static void CollectionAreaDeletedDuringDangerModeIsNotRestored()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
+        var homeA = scene.AddArea("CMRTest-DeletedA");
+        var homeB = scene.AddArea("CMRTest-DeletedB");
+        var safeA = AddSafeArea(scene, "CMRTest-DeletedA");
+        _ = job.ClearAreas.Add(homeA);
+        _ = job.ClearAreas.Add(homeB);
+        EnableEvacuation(job);
+
+        DangerMode(scene);
+        homeA.Delete();
+        NormalMode(scene);
+
+        Expect.AreEqual(1, job.ClearAreas.Count);
+        Expect.IsTrue(job.ClearAreas.Contains(homeB));
+        Expect.IsFalse(job.ClearAreas.Contains(homeA));
+        Expect.IsFalse(job.ClearAreas.Contains(safeA));
+        Expect.IsFalse(job.ClearAreas.Contains(null!));
+    }
+
+    [Test]
+    public static void OnlyCollectionAreaDeletedDuringDangerModeStillRestoresTheCollection()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
+        var home = scene.AddArea("CMRTest-DeletedOnly");
+        var safe = AddSafeArea(scene, "CMRTest-DeletedOnly");
+        _ = job.ClearAreas.Add(home);
+        EnableEvacuation(job);
+
+        DangerMode(scene);
+        home.Delete();
+        NormalMode(scene);
+
+        Expect.AreEqual(0, job.ClearAreas.Count);
+        Expect.IsFalse(job.ClearAreas.Contains(safe));
+    }
+
+    [Test]
+    public static void ArrayAreaDeletedDuringDangerModeIsNotRestoredAndPositionsStayAligned()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        var doomed = scene.AddArea("CMRTest-DeletedPen");
+        var survivor = scene.AddArea("CMRTest-SurvivingPen");
+        _ = AddSafeArea(scene, "CMRTest-DeletedPen");
+        job.RestrictArea[0] = doomed;
+        job.RestrictArea[1] = survivor;
+        EnableEvacuation(job);
+
+        DangerMode(scene);
+        doomed.Delete();
+        NormalMode(scene);
+
+        Expect.IsNull(job.RestrictArea[0]);
+        Expect.ReferencesAreEqual(survivor, job.RestrictArea[1]);
+    }
 }

@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With AAAA, turning a job's evacuation option off while the colony was in danger left the job on the '(Safe)' areas for good. The job now returns to its usual areas when the danger ends, whatever the option is set to.
 - With AAAA, turning a Forestry or Livestock job's evacuation option on while the colony was in danger cleared the job's areas when the danger ended, or caused an error. The job's areas are now left as they are.
 - With AAAA, if danger mode started twice without ending in between, a Forestry job kept the '(Safe)' areas alongside its usual areas after the danger ended.
+- With AAAA, deleting one of a job's usual areas while the colony was in danger put the deleted area back into the job when the danger ended. The job now drops it.
 
 ## [0.25.0] - 2026-12-11
 

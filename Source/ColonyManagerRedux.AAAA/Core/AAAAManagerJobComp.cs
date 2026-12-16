@@ -61,6 +61,14 @@ internal sealed class AAAAManagerJobComp : ManagerJobComp
             field.AllowedAreaChangeNormalMode();
         }
     }
+
+    protected override void Notify_AreaRemoved(Area area)
+    {
+        foreach (var field in Fields)
+        {
+            field.Notify_AreaRemoved(area);
+        }
+    }
 }
 
 [HotSwappable]
@@ -278,7 +286,10 @@ internal sealed class AAAAManagerJobCompField(
                     jobAreaCollection.Clear();
                     foreach (var previousArea in _previousAreas)
                     {
-                        jobAreaCollection.Add(previousArea);
+                        if (previousArea != null)
+                        {
+                            jobAreaCollection.Add(previousArea);
+                        }
                     }
                 }
                 catch (Exception ex)
@@ -290,6 +301,19 @@ internal sealed class AAAAManagerJobCompField(
                 }
             }
             _previousAreas.Clear();
+        }
+    }
+
+    // The entry becomes null rather than being removed, so array positions stay aligned and a
+    // snapshot whose areas were all deleted still restores the job off its safe areas.
+    public void Notify_AreaRemoved(Area area)
+    {
+        for (var i = 0; i < _previousAreas.Count; i++)
+        {
+            if (_previousAreas[i] == area)
+            {
+                _previousAreas[i] = null;
+            }
         }
     }
 

@@ -116,4 +116,11 @@ public abstract class ManagerJobComp
     /// Called to finalize initialization of the manager job comp (called from MapComponent).
     /// </summary>
     protected internal virtual void FinalizeInit() { }
+
+    /// <summary>
+    /// Called when an area is removed from the map, after the parent job's own
+    /// <see cref="ManagerJob.Notify_AreaRemoved"/>; override to drop references to it.
+    /// </summary>
+    /// <param name="area">The area that was removed.</param>
+    protected internal virtual void Notify_AreaRemoved(Area area) { }
 }

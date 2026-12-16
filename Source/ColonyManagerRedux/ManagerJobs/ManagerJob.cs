@@ -1277,4 +1277,14 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     /// </summary>
     /// <param name="area">The area that was removed.</param>
     protected internal virtual void Notify_AreaRemoved(Area area) { }
+
+    internal void Notify_AreaRemovedInt(Area area)
+    {
+        Notify_AreaRemoved(area);
+
+        foreach (var comp in _comps)
+        {
+            comp.Notify_AreaRemoved(area);
+        }
+    }
 }

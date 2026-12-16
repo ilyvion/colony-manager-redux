@@ -14,7 +14,7 @@ internal static class Verse_AreaManager_NotifyEveryoneAreaRemoved
         }
         foreach (var job in Manager.For(area.Map).JobTracker.Jobs)
         {
-            job.Notify_AreaRemoved(area);
+            job.Notify_AreaRemovedInt(area);
         }
     }
 }
