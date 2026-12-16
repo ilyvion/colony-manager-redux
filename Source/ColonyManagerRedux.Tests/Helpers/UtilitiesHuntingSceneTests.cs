@@ -26,22 +26,6 @@ internal sealed class UtilitiesHuntingSceneTests
         ];
     }
 
-    private static void WithFog(Map map, IntVec3 cell, Action action)
-    {
-        var fogIndex = map.cellIndices.CellToIndex(cell);
-        var fogGrid = map.fogGrid.fogGrid;
-        var wasFogged = fogGrid.IsSet(fogIndex);
-        fogGrid.Set(fogIndex, true);
-        try
-        {
-            action();
-        }
-        finally
-        {
-            fogGrid.Set(fogIndex, wasFogged);
-        }
-    }
-
     [Test]
     public static void VisibleWildAnimalIsIncluded()
     {
@@ -61,11 +45,8 @@ internal sealed class UtilitiesHuntingSceneTests
         var cell = scene.Cells(1, 1, 10, 12).First();
         _ = scene.SpawnAnimal(kind, cell);
 
-        WithFog(
-            scene.Map,
-            cell,
-            () => Expect.IsFalse(Utilities_Hunting.GetMapPawnKindDefs(scene.Map).Contains(kind))
-        );
+        scene.Fog(cell);
+        Expect.IsFalse(Utilities_Hunting.GetMapPawnKindDefs(scene.Map).Contains(kind));
     }
 
     [Test]
@@ -76,11 +57,8 @@ internal sealed class UtilitiesHuntingSceneTests
         var cell = scene.Cells(1, 1, 10, 14).First();
         _ = scene.SpawnCorpse(kind, cell);
 
-        WithFog(
-            scene.Map,
-            cell,
-            () => Expect.IsTrue(Utilities_Hunting.GetMapPawnKindDefs(scene.Map).Contains(kind))
-        );
+        scene.Fog(cell);
+        Expect.IsTrue(Utilities_Hunting.GetMapPawnKindDefs(scene.Map).Contains(kind));
     }
 
     [Test]

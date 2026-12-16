@@ -210,17 +210,7 @@ internal sealed class ManagerJobMiningTargetSceneTests
         using var scene = new ManagerScene();
         var job = NewJob(scene);
         var vein = SpawnVein(scene);
-        var fogIndex = scene.Map.cellIndices.CellToIndex(vein.Position);
-        var fogGrid = scene.Map.fogGrid.fogGrid;
-        var wasFogged = fogGrid.IsSet(fogIndex);
-        fogGrid.Set(fogIndex, true);
-        try
-        {
-            Expect.IsFalse(job.IsValidMiningTarget(vein));
-        }
-        finally
-        {
-            fogGrid.Set(fogIndex, wasFogged);
-        }
+        scene.Fog(vein.Position);
+        Expect.IsFalse(job.IsValidMiningTarget(vein));
     }
 }

@@ -56,6 +56,7 @@
             Include="..\ColonyManagerRedux.Tests\Scene\ManagerScene.cs"
             Link="ManagerScene.cs"
         />
+        <Publicize Include="Assembly-CSharp:Verse.FogGrid.fogGrid" />
         <Publicize Include="AAAA:seekiworks_AllowedAreaAutomaticAdapter.Watcher.AllowedAreaChangeDangerMode" />
         <Publicize Include="AAAA:seekiworks_AllowedAreaAutomaticAdapter.Watcher.AllowedAreaChangeNormalMode" />
         <Publicize Include="AAAA:seekiworks_AllowedAreaAutomaticAdapter.Utility.GetSuffix" />

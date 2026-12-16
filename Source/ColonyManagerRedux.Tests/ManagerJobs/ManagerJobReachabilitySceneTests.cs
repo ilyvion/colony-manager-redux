@@ -41,18 +41,8 @@ internal sealed class ManagerJobReachabilitySceneTests
         var job = scene.AddJob<TestManagerJobA>();
         job.ShouldCheckReachable = false;
         var target = scene.SpawnThing(ThingDefOf.MeleeWeapon_Knife, Origin(scene));
-        var fogIndex = scene.Map.cellIndices.CellToIndex(target.Position);
-        var fogGrid = scene.Map.fogGrid.fogGrid;
-        var wasFogged = fogGrid.IsSet(fogIndex);
-        fogGrid.Set(fogIndex, true);
-        try
-        {
-            Expect.IsFalse(IsReachable(job, target));
-        }
-        finally
-        {
-            fogGrid.Set(fogIndex, wasFogged);
-        }
+        scene.Fog(target.Position);
+        Expect.IsFalse(IsReachable(job, target));
     }
 
     [Test]

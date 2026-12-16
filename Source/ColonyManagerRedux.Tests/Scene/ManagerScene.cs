@@ -171,6 +171,14 @@ internal sealed class ManagerScene : TestScene
         return area;
     }
 
+    /// <summary>Fogs <paramref name="cell"/> until dispose, without vanilla's fog side effects.</summary>
+    public void Fog(IntVec3 cell)
+    {
+        var fogGrid = Map.fogGrid.fogGrid;
+        var index = Map.cellIndices.CellToIndex(cell);
+        Set(() => fogGrid.IsSet(index), v => fogGrid.Set(index, v), true);
+    }
+
     /// <summary>A block of cells near the map centre, for placing things away from map edges.</summary>
     public IEnumerable<IntVec3> Cells(int width, int height, int offsetX = 0, int offsetZ = 0)
     {

@@ -76,22 +76,6 @@ internal sealed class ManagerJobMiningSafetySceneTests
         return job;
     }
 
-    private static void WithFog(Map map, IntVec3 cell, Action action)
-    {
-        var fogIndex = map.cellIndices.CellToIndex(cell);
-        var fogGrid = map.fogGrid.fogGrid;
-        var wasFogged = fogGrid.IsSet(fogIndex);
-        fogGrid.Set(fogIndex, true);
-        try
-        {
-            action();
-        }
-        finally
-        {
-            fogGrid.Set(fogIndex, wasFogged);
-        }
-    }
-
     // Room dividers
 
     [Test]
@@ -408,11 +392,8 @@ internal sealed class ManagerJobMiningSafetySceneTests
         var job = NewJob(scene);
         var wall = SpawnTarget(scene);
 
-        WithFog(
-            scene.Map,
-            wall.Position,
-            () => Expect.IsFalse(job.IsValidDeconstructionTarget(wall))
-        );
+        scene.Fog(wall.Position);
+        Expect.IsFalse(job.IsValidDeconstructionTarget(wall));
     }
 
     [Test]

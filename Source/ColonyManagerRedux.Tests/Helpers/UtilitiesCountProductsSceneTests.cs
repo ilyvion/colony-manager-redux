@@ -205,18 +205,8 @@ internal sealed class UtilitiesCountProductsSceneTests
         var cells = StockCells(scene).ToList();
         _ = scene.SpawnThing(ThingDefOf.MeleeWeapon_Knife, cells[0]);
         _ = scene.SpawnThing(ThingDefOf.MeleeWeapon_Knife, cells[1]);
-        var fogIndex = scene.Map.cellIndices.CellToIndex(cells[1]);
-        var fogGrid = scene.Map.fogGrid.fogGrid;
-        var wasFogged = fogGrid.IsSet(fogIndex);
-        fogGrid.Set(fogIndex, true);
-        try
-        {
-            Expect.AreEqual(before + 1, Count(scene, ThingDefOf.MeleeWeapon_Knife));
-        }
-        finally
-        {
-            fogGrid.Set(fogIndex, wasFogged);
-        }
+        scene.Fog(cells[1]);
+        Expect.AreEqual(before + 1, Count(scene, ThingDefOf.MeleeWeapon_Knife));
     }
 
     [Test]

@@ -87,18 +87,8 @@ internal sealed class ManagerJobGatheringSceneTests
         var tame = scene.SpawnAnimal(Prey, Slot(scene, 0), Faction.OfPlayer);
         var otherKind = scene.SpawnAnimal(PawnKindDef.Named("Alpaca"), Slot(scene, 1));
         var fogged = WildPrey(scene, 2);
-        var fogIndex = scene.Map.cellIndices.CellToIndex(fogged.Position);
-        var fogGrid = scene.Map.fogGrid.fogGrid;
-        var wasFogged = fogGrid.IsSet(fogIndex);
-        fogGrid.Set(fogIndex, true);
-        try
-        {
-            RunJob(scene, job, job.TriggerThreshold);
-        }
-        finally
-        {
-            fogGrid.Set(fogIndex, wasFogged);
-        }
+        scene.Fog(fogged.Position);
+        RunJob(scene, job, job.TriggerThreshold);
 
         Expect.IsNull(scene.Map.designationManager.DesignationOn(tame, DesignationDefOf.Hunt));
         Expect.IsNull(scene.Map.designationManager.DesignationOn(otherKind, DesignationDefOf.Hunt));

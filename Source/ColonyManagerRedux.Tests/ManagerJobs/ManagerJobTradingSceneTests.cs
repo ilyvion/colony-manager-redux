@@ -438,18 +438,8 @@ internal sealed class ManagerJobTradingSceneTests
         var forbidden = Spawn(scene, 1, 45);
         var fogged = Spawn(scene, 2, 10);
         forbidden.SetForbidden(true, warnOnFail: false);
-        var fogIndex = scene.Map.cellIndices.CellToIndex(fogged.Position);
-        var fogGrid = scene.Map.fogGrid.fogGrid;
-        var wasFogged = fogGrid.IsSet(fogIndex);
-        fogGrid.Set(fogIndex, true);
-        try
-        {
-            Expect.AreEqual(30, scene.Job.ComputeColonyStock(ThingDefOf.Steel));
-        }
-        finally
-        {
-            fogGrid.Set(fogIndex, wasFogged);
-        }
+        scene.Scene.Fog(fogged.Position);
+        Expect.AreEqual(30, scene.Job.ComputeColonyStock(ThingDefOf.Steel));
     }
 
     [Test]

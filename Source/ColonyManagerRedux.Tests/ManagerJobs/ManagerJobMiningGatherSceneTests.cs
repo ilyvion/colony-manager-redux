@@ -70,22 +70,6 @@ internal sealed class ManagerJobMiningGatherSceneTests
         ManagerScene.RunToCompletion(scene.Manager.TryDoWork());
     }
 
-    private static void WithFog(Map map, IntVec3 cell, Action action)
-    {
-        var fogIndex = map.cellIndices.CellToIndex(cell);
-        var fogGrid = map.fogGrid.fogGrid;
-        var wasFogged = fogGrid.IsSet(fogIndex);
-        fogGrid.Set(fogIndex, true);
-        try
-        {
-            action();
-        }
-        finally
-        {
-            fogGrid.Set(fogIndex, wasFogged);
-        }
-    }
-
     private static void SetMaxDesignations(ManagerScene scene, int max)
     {
         var settings = ColonyManagerReduxMod.Settings;
@@ -175,14 +159,10 @@ internal sealed class ManagerJobMiningGatherSceneTests
             scene,
             RectAround(center),
             () =>
-                WithFog(
-                    scene.Map,
-                    center,
-                    () =>
-                        ManagerScene.RunToCompletion(
-                            job.PlanDeconstructBuildings(log, ZeroCount(), data)
-                        )
-                )
+            {
+                scene.Fog(center);
+                ManagerScene.RunToCompletion(job.PlanDeconstructBuildings(log, ZeroCount(), data));
+            }
         );
 
         Expect.IsEmpty(data.DesignationsToAdd);
@@ -204,14 +184,10 @@ internal sealed class ManagerJobMiningGatherSceneTests
             scene,
             RectAround(center),
             () =>
-                WithFog(
-                    scene.Map,
-                    center,
-                    () =>
-                        ManagerScene.RunToCompletion(
-                            job.PlanDeconstructBuildings(log, ZeroCount(), data)
-                        )
-                )
+            {
+                scene.Fog(center);
+                ManagerScene.RunToCompletion(job.PlanDeconstructBuildings(log, ZeroCount(), data));
+            }
         );
 
         Expect.AreEqual(1, data.DesignationsToAdd.Count);
