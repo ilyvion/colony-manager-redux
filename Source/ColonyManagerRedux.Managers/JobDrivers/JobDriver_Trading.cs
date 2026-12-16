@@ -28,6 +28,7 @@ internal sealed class JobDriver_Trading : JobDriver
     protected override IEnumerable<Toil> MakeNewToils()
     {
         _ = this.FailOnDespawnedNullOrForbidden(TargetIndex.A);
+        _ = this.FailOn(() => pawn.Map is not { } map || WorkGiver_Trading.ActiveJob(map) is null);
 
         if (TargetThingA is Building_CommsConsole)
         {
@@ -93,10 +94,7 @@ internal sealed class JobDriver_Trading : JobDriver
 
     private void DoTrade()
     {
-        if (
-            Manager.For(pawn.Map).JobTracker.JobsOfType<ManagerJob_Trading>().FirstOrDefault()
-            is not { } tradingJob
-        )
+        if (WorkGiver_Trading.ActiveJob(pawn.Map) is not { } tradingJob)
         {
             return;
         }

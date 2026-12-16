@@ -3,6 +3,7 @@
 
 using ColonyManagerRedux.Managers;
 using DevTools.Testing;
+using Verse.AI;
 
 namespace ColonyManagerRedux.Tests;
 
@@ -124,6 +125,72 @@ internal sealed class WorkGiverTradingSceneTests
         Expect.IsFalse(Giver.HasJobOnThing(scene.Negotiator, scene.Console));
         Expect.IsEmpty(Giver.PotentialWorkThingsGlobal(scene.Negotiator));
     }
+
+    [Test]
+    public static void SuspendedTradingJobGivesNoWork()
+    {
+        using var scene = new TradeScene();
+        _ = ShipWithSomethingToBuy(scene);
+        var trader = VisitingTrader(scene);
+
+        scene.Job.IsSuspended = true;
+
+        Expect.IsFalse(Giver.HasJobOnThing(scene.Negotiator, scene.Console));
+        Expect.IsFalse(Giver.HasJobOnThing(scene.Negotiator, trader));
+        Expect.IsEmpty(Giver.PotentialWorkThingsGlobal(scene.Negotiator));
+    }
+
+    [Test]
+    public static void SuspendedTradingJobMakesNoTrade()
+    {
+        using var scene = new TradeScene();
+        var ship = ShipWithSomethingToBuy(scene);
+        var trader = VisitingTrader(scene);
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        scene.Job.IsSuspended = true;
+        foreach (var target in new Thing[] { scene.Console, trader })
+        {
+            var job = JobMaker.MakeJob(TradingJobDefOf.CMR_TradeWithVisitor, target);
+            ((JobDriver_Trading)job.MakeDriver(scene.Negotiator)).DoTrade();
+        }
+
+        Expect.AreEqual(200, SteelHeld(ship));
+        Expect.AreEqual(200, SteelHeld(trader));
+        Expect.IsFalse(scene.Job.IsSuppressed(ship));
+        Expect.IsFalse(scene.Job.IsSuppressed(trader));
+    }
+
+    [Test]
+    public static void SuspendingTheTradingJobEndsATradeInProgress()
+    {
+        using var scene = new TradeScene();
+        _ = ShipWithSomethingToBuy(scene);
+        var trader = VisitingTrader(scene);
+
+        foreach (var target in new Thing[] { scene.Console, trader })
+        {
+            scene.Job.IsSuspended = false;
+            scene.Negotiator.jobs.StartJob(
+                JobMaker.MakeJob(TradingJobDefOf.CMR_TradeWithVisitor, target),
+                JobCondition.InterruptForced
+            );
+            scene.Negotiator.jobs.curDriver.DriverTick();
+            Expect.AreEqual(
+                TradingJobDefOf.CMR_TradeWithVisitor,
+                scene.Negotiator.CurJobDef,
+                "The trade ended before the job was suspended."
+            );
+
+            scene.Job.IsSuspended = true;
+            scene.Negotiator.jobs.curDriver.DriverTick();
+
+            Expect.AreNotEqual(TradingJobDefOf.CMR_TradeWithVisitor, scene.Negotiator.CurJobDef);
+        }
+    }
+
+    private static int SteelHeld(ITrader trader) =>
+        trader.Goods.Where(t => t.def == ThingDefOf.Steel).Sum(t => t.stackCount);
 
     [Test]
     public static void ImpairedPawnIsExcludedWhenTheSettingIsOn()

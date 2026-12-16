@@ -23,8 +23,14 @@ internal sealed class WorkGiver_Trading : WorkGiver_Scanner
 {
     public override PathEndMode PathEndMode => PathEndMode.Touch;
 
-    private static ManagerJob_Trading? GetJob(Pawn pawn) =>
-        Manager.For(pawn.Map).JobTracker.JobsOfType<ManagerJob_Trading>().FirstOrDefault();
+    /// <summary>The map's trading job, or <see langword="null"/> if it has none that isn't suspended.</summary>
+    internal static ManagerJob_Trading? ActiveJob(Map map) =>
+        Manager
+            .For(map)
+            .JobTracker.JobsOfType<ManagerJob_Trading>()
+            .FirstOrDefault(j => !j.IsSuspended);
+
+    private static ManagerJob_Trading? GetJob(Pawn pawn) => ActiveJob(pawn.Map);
 
     private static bool PawnIsEligible(Pawn pawn, ManagerJob_Trading job) =>
         !job.ExcludeImpairedPawns || !ManagerJob_Trading.IsTradingAbilityImpaired(pawn);
