@@ -524,6 +524,22 @@ internal sealed class ManagerJobTradingSceneTests
     }
 
     [Test]
+    public static void StockHistoryHasNoLegendBeforeOrAfterASaveAndLoad()
+    {
+        using var scene = new TradeScene();
+        _ = scene.WantToSell(ThingDefOf.Steel, 50);
+        var loadedJob = (ManagerJob_Trading)
+            ScribeRoundTrip.RoundTripJobs(scene.Scene.Manager, [scene.Job]).Single();
+        foreach (
+            var history in new[] { scene.Job.tradeVolumeHistory, loadedJob.tradeVolumeHistory }
+        )
+        {
+            Expect.IsFalse(history.DrawInlineLegend);
+            Expect.IsFalse(history.AllowTogglingLegend);
+        }
+    }
+
+    [Test]
     public static void OpportunityExistsWhenSalesCanPayForPurchasesWithoutAnySilver()
     {
         using var scene = new TradeScene();

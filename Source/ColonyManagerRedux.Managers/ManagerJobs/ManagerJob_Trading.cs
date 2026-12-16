@@ -318,7 +318,8 @@ internal sealed class ManagerJob_Trading
                 ? new History(Array.Empty<ThingDefCount>())
                 {
                     DrawOptions = true,
-                    DrawInlineLegend = true,
+                    DrawInlineLegend = false,
+                    AllowTogglingLegend = false,
                     DrawTargetLine = false,
                 }
                 : null!;

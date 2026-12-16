@@ -993,9 +993,10 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         return pos.y - start.y;
     }
 
+    private const float PlotHeight = 150f;
+
     private float DrawSilverHistory(Vector2 pos, float width)
     {
-        const float PlotHeight = 150f;
         var rect = new Rect(pos.x, pos.y, width, PlotHeight);
         if (SelectedJob.CompOfType<CompManagerJobHistory>() is { } historyComp)
         {
@@ -1004,20 +1005,11 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         return PlotHeight;
     }
 
-    // The inline legend lists one row per recorded series (plus its header) and sits inside the
-    // plot rect, so the plot needs room for all of them and still leave space for the graph.
-    internal static float TradeVolumePlotHeight(int seriesCount, float lineHeight) =>
-        Mathf.Max(150f, ((seriesCount + 1) * lineHeight) + 100f);
-
     private float DrawTradeVolumeHistory(Vector2 pos, float width)
     {
-        var plotHeight = TradeVolumePlotHeight(
-            SelectedJob.tradeVolumeHistory.ChapterCount,
-            Text.LineHeightOf(GameFont.Tiny)
-        );
-        var rect = new Rect(pos.x, pos.y, width, plotHeight);
+        var rect = new Rect(pos.x, pos.y, width, PlotHeight);
         SelectedJob.tradeVolumeHistory.DrawPlot(rect);
-        return plotHeight;
+        return PlotHeight;
     }
 
     protected override void DoTabContents(Rect canvas)
