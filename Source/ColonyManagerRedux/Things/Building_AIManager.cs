@@ -163,9 +163,12 @@ public class Building_AIManager : Building
                 handle != null,
                 handle?.IsCompleted == true
             );
-            PowerTrader.PowerOutput = step.FullPower
-                ? -PowerTrader.Props.PowerConsumption
-                : -PowerTrader.Props.idlePowerDraw;
+            if (step.FullPower is { } fullPower)
+            {
+                PowerTrader.PowerOutput = fullPower
+                    ? -PowerTrader.Props.PowerConsumption
+                    : -PowerTrader.Props.idlePowerDraw;
+            }
             if (step.ClearHandle)
             {
                 ColonyManagerReduxMod.Instance.LogVerboseMessage(
@@ -238,12 +241,12 @@ public class Building_AIManager : Building
     /// <summary>What the AI manager does on a tick, before looking for work.</summary>
     /// <param name="CheckForWork">Whether to look for a job to start.</param>
     /// <param name="ClearHandle">Whether the running job has finished and its handle is dropped.</param>
-    /// <param name="FullPower">Whether to draw full power instead of idle power.</param>
+    /// <param name="FullPower">Whether to draw full power instead of idle power; null keeps the current draw.</param>
     /// <param name="PrimaryColor">The new primary LED colour, if the step decides one.</param>
     internal readonly record struct AIManagerStep(
         bool CheckForWork,
         bool ClearHandle,
-        bool FullPower,
+        bool? FullPower,
         Color? PrimaryColor
     );
 
@@ -252,7 +255,7 @@ public class Building_AIManager : Building
         bool hasHandle,
         bool handleCompleted
     ) =>
-        !isWorkCheckTick ? new(false, false, false, null)
+        !isWorkCheckTick ? new(false, false, null, null)
         : !hasHandle ? new(true, false, true, null)
         : handleCompleted ? new(false, true, false, Color.red)
         : new(false, false, true, Color.green);

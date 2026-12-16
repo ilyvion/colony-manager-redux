@@ -10,13 +10,13 @@ namespace ColonyManagerRedux.Tests;
 internal sealed class BuildingAIManagerTests
 {
     [Test]
-    public static void OffTicksDoNothingAndDrawIdlePower()
+    public static void OffTicksDoNothingAndKeepThePowerDraw()
     {
         var step = DecideAIManagerStep(false, true, false);
 
         Expect.IsFalse(step.CheckForWork);
         Expect.IsFalse(step.ClearHandle);
-        Expect.IsFalse(step.FullPower);
+        Expect.IsFalse(step.FullPower.HasValue);
         Expect.IsFalse(step.PrimaryColor.HasValue);
     }
 
@@ -27,7 +27,7 @@ internal sealed class BuildingAIManagerTests
 
         Expect.IsTrue(step.CheckForWork);
         Expect.IsFalse(step.ClearHandle);
-        Expect.IsTrue(step.FullPower);
+        Expect.AreEqual(true, step.FullPower);
         Expect.IsFalse(step.PrimaryColor.HasValue);
     }
 
@@ -38,7 +38,7 @@ internal sealed class BuildingAIManagerTests
 
         Expect.IsFalse(step.CheckForWork);
         Expect.IsFalse(step.ClearHandle);
-        Expect.IsTrue(step.FullPower);
+        Expect.AreEqual(true, step.FullPower);
         Expect.AreEqual(Color.green, step.PrimaryColor!.Value);
     }
 
@@ -49,7 +49,7 @@ internal sealed class BuildingAIManagerTests
 
         Expect.IsFalse(step.CheckForWork);
         Expect.IsTrue(step.ClearHandle);
-        Expect.IsFalse(step.FullPower);
+        Expect.AreEqual(false, step.FullPower);
         Expect.AreEqual(Color.red, step.PrimaryColor!.Value);
     }
 
@@ -59,6 +59,7 @@ internal sealed class BuildingAIManagerTests
         var step = DecideAIManagerStep(false, true, true);
 
         Expect.IsFalse(step.ClearHandle);
+        Expect.IsFalse(step.FullPower.HasValue);
         Expect.IsFalse(step.PrimaryColor.HasValue);
     }
 
