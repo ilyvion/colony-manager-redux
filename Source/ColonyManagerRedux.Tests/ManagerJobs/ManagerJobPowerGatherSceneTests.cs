@@ -81,6 +81,36 @@ internal sealed class ManagerJobPowerGatherSceneTests
     // Gather outcomes
 
     [Test]
+    public static void SubLabelIsTheTranslatedCountsOfProducersConsumersAndBatteries() =>
+        WithSettings(
+            true,
+            () =>
+            {
+                using var scene = new ManagerScene();
+                var job = AddPowerJob(scene);
+                _ = Powered(scene, DefDatabase<ThingDef>.GetNamed("CM_ManagerStation"), 0);
+                _ = Powered(scene, Lamp, 1);
+                _ = Powered(scene, Solar, 2, output: 100f);
+                _ = Powered(scene, Battery, 3);
+                RunJob(scene, job);
+                var tab = scene.Manager.Tabs.OfType<ManagerTab_Power>().Single();
+
+                var subLabel = tab.GetSubLabel(job);
+
+                Expect.IsTrue(
+                    "ColonyManagerRedux.Energy.SubLabel".CanTranslate(),
+                    "Sub-label key exists"
+                );
+                Expect.AreEqual(
+                    "ColonyManagerRedux.Energy.SubLabel"
+                        .Translate(job.ProducerCount, job.ConsumerCount, job.BatteryCount)
+                        .Resolve(),
+                    subLabel
+                );
+            }
+        );
+
+    [Test]
     public static void GatherWithNoStationOnlineLeavesTheJobUntouched() =>
         WithSettings(
             true,

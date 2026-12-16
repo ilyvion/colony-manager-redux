@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Importing a job save or template from a damaged or incompatible file did nothing at all, with no hint of what went wrong. It now shows an error dialog and logs the error. A failed export also no longer shows a success message after the error dialog.
 - The AI manager drew only its idle power almost all the time, even while it was working, and its power readout flickered between the two. It now draws full power while it works.
 - The tooltips on the Livestock tab's Manage and Delete buttons showed untranslated text.
+- The Power job's count of producers, consumers and batteries, shown under its name in the job lists, couldn't be translated.
 
 ## [0.25.0] - 2026-12-11
 

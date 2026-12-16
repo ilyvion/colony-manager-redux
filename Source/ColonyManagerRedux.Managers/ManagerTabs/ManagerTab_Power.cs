@@ -356,9 +356,7 @@ internal sealed class ManagerTab_Power(Manager manager)
     public override string GetSubLabel(ManagerJob job)
     {
         var powerJob = (ManagerJob_Power)job;
-        return string.Format(
-            CultureInfo.InvariantCulture,
-            "{0} producers, {1} consumers, {2} batteries",
+        return "ColonyManagerRedux.Energy.SubLabel".Translate(
             powerJob.ProducerCount,
             powerJob.ConsumerCount,
             powerJob.BatteryCount
