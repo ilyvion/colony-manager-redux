@@ -15,6 +15,8 @@ internal sealed class ManagerTab_Foraging(Manager manager)
 
     private const string ForagingOptions = "Foraging.Options";
 
+    private readonly QuickSearchWidget _plantSearch = new();
+
     protected override void DoMainContent(Rect rect)
     {
         // layout: settings | trees
@@ -133,7 +135,8 @@ internal sealed class ManagerTab_Foraging(Manager manager)
             (plantDef, allow) => SelectedForagingJob.SetPlantAllowed(plantDef, allow),
             plantDef => plantDef.LabelCap,
             plantDef => new TipSignal(() => GetPlantTooltip(plantDef), plantDef.GetHashCode()),
-            (rect, plantDef) => Widgets.InfoCardButton(rect, plantDef)
+            (rect, plantDef) => Widgets.InfoCardButton(rect, plantDef),
+            search: _plantSearch
         );
     }
 

@@ -13,6 +13,9 @@ internal sealed partial class ManagerTab_Mining(Manager manager)
     : ManagerTab<ManagerJob_Mining>(manager)
 {
     private const string MiningOptions = "Mining.Options";
+
+    private readonly QuickSearchWidget _buildingSearch = new();
+    private readonly QuickSearchWidget _mineralSearch = new();
     public static HashSet<ThingDef> _metals =
     [
         .. DefDatabase<ThingDef>.AllDefsListForReading.Where(td =>
@@ -171,7 +174,8 @@ internal sealed partial class ManagerTab_Mining(Manager manager)
                     var stuffDef = GenStuff.AllowedStuffsFor(building).RandomElement();
                     Find.WindowStack.Add(new Dialog_InfoCard(building, stuffDef));
                 }
-            }
+            },
+            search: _buildingSearch
         );
     }
 
@@ -232,7 +236,8 @@ internal sealed partial class ManagerTab_Mining(Manager manager)
             (mineral, allow) => SelectedMiningJob.SetAllowMineral(mineral, allow),
             mineral => mineral.LabelCap,
             mineral => new TipSignal(() => GetMineralTooltip(mineral), mineral.GetHashCode()),
-            (rect, mineral) => Widgets.InfoCardButton(rect, mineral)
+            (rect, mineral) => Widgets.InfoCardButton(rect, mineral),
+            search: _mineralSearch
         );
     }
 

@@ -303,9 +303,12 @@ internal sealed class ManagerTab_Forestry(Manager manager)
             (plantDef, allow) => SelectedForestryJob.SetTreeAllowed(plantDef, allow),
             plantDef => plantDef.LabelCap,
             plantDef => new TipSignal(() => GetTreeTooltip(plantDef), plantDef.GetHashCode()),
-            (rect, plantDef) => Widgets.InfoCardButton(rect, plantDef)
+            (rect, plantDef) => Widgets.InfoCardButton(rect, plantDef),
+            search: _treeSearch
         );
     }
+
+    private readonly QuickSearchWidget _treeSearch = new();
 
     internal static bool IsTreeOfCategory(ThingDef plant, TreeCategory category) =>
         plant.plant?.treeCategory == category;

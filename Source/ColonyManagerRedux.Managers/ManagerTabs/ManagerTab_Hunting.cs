@@ -15,6 +15,8 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
 
     private const string HuntingOptions = "Hunting.Options";
 
+    private readonly QuickSearchWidget _animalSearch = new();
+
     protected override void DoMainContent(Rect rect)
     {
         // layout: settings | animals
@@ -124,7 +126,8 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
                 animalDef.GetHashCode()
             ),
             (rect, animalDef) => Widgets.InfoCardButton(rect, animalDef.race),
-            DrawAnimalListExtraIcons
+            DrawAnimalListExtraIcons,
+            _animalSearch
         );
     }
 

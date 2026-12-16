@@ -863,6 +863,10 @@ public static class Utilities
     /// Draws any extra per-row icons (e.g. warning/status overlays) for the given item at the
     /// given toggle rect, given its current allowed state.
     /// </param>
+    /// <param name="search">
+    /// If not <see langword="null"/>, a search field is drawn above the list, and only items
+    /// whose <paramref name="label"/> matches its filter are listed.
+    /// </param>
     /// <returns>The total height of the drawn list.</returns>
     public static float DrawToggleDefList<T>(
         Vector2 pos,
@@ -873,7 +877,8 @@ public static class Utilities
         Func<T, string> label,
         Func<T, TipSignal> tooltip,
         Action<Rect, T>? drawInfoCardButton = null,
-        Action<Rect, T, bool>? drawExtraIcons = null
+        Action<Rect, T, bool>? drawExtraIcons = null,
+        QuickSearchWidget? search = null
     )
         where T : Def
     {
@@ -884,9 +889,18 @@ public static class Utilities
 
         var start = pos;
 
+        if (search != null)
+        {
+            search.OnGUI(new Rect(pos.x, pos.y, width, QuickSearchWidget.WidgetHeight));
+            pos.y += QuickSearchWidget.WidgetHeight + Margin;
+            items = FilterBySearch(items, search.filter, label);
+        }
+
+        var anyListed = false;
         var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         foreach (var item in items)
         {
+            anyListed = true;
             if (Widgets_Section.CanCull(rowRect.y, rowRect.height))
             {
                 rowRect.y += ListEntryHeight;
@@ -939,8 +953,20 @@ public static class Utilities
             rowRect.y += ListEntryHeight;
         }
 
+        search?.noResultsMatched = !anyListed;
+
         return rowRect.yMin - start.y;
     }
+
+    /// <summary>
+    /// Returns the items whose <paramref name="label"/> matches <paramref name="filter"/>, or all
+    /// of them when the filter is inactive.
+    /// </summary>
+    internal static IEnumerable<T> FilterBySearch<T>(
+        IEnumerable<T> items,
+        QuickSearchFilter filter,
+        Func<T, string> label
+    ) => filter.Active ? items.Where(item => filter.Matches(label(item))) : items;
 
     /// <summary>
     /// Builds a grid of <see cref="Rect"/>s laid out from <paramref name="pos"/>, with column
