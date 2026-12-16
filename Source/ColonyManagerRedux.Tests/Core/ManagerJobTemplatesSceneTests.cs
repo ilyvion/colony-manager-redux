@@ -44,7 +44,8 @@ internal sealed class ManagerJobTemplatesSceneTests
         a.State = ManagerJobState.Completed;
 
         ManagerJobTemplates.SaveTemplate(scene.Manager, name, scene.Manager.JobTracker.Jobs);
-        var loaded = ManagerJobTemplates.TryLoadTemplateJobs(scene.Manager, name);
+        List<ManagerJob>? loaded = null;
+        ManagerJobTemplates.LoadTemplateJobs(scene.Manager, name, jobs => loaded = jobs);
 
         Expect.IsNotNull(loaded);
         if (loaded == null)
@@ -72,7 +73,8 @@ internal sealed class ManagerJobTemplatesSceneTests
         scene.Manager.JobTracker.Delete(a);
         scene.Manager.JobTracker.Delete(b);
 
-        var count = ManagerJobTemplates.ApplyTemplate(scene.Manager, name);
+        int? count = null;
+        ManagerJobTemplates.ApplyTemplate(scene.Manager, name, added => count = added);
 
         Expect.AreEqual(2, count);
         Expect.AreEqual(2, scene.Manager.JobTracker.Jobs.Count());
@@ -81,14 +83,34 @@ internal sealed class ManagerJobTemplatesSceneTests
     }
 
     [Test]
-    public static void MissingTemplateLoadsAsNullWithoutError()
+    public static void MissingTemplateReportsFileNotFoundWithoutError()
     {
         using var scene = new ManagerScene();
         var name = scene.NewTemplateName();
+        var loadedCalled = false;
+        var appliedCalled = false;
+        Exception? loadFailure = null;
+        Exception? applyFailure = null;
 
         Expect.IsFalse(ManagerJobTemplates.TemplateExists(name));
-        Expect.IsNull(ManagerJobTemplates.TryLoadTemplateJobs(scene.Manager, name));
-        Expect.IsTrue(ManagerJobTemplates.ApplyTemplate(scene.Manager, name) == null);
+        ManagerJobTemplates.LoadTemplateJobs(
+            scene.Manager,
+            name,
+            _ => loadedCalled = true,
+            ex => loadFailure = ex
+        );
+        ManagerJobTemplates.ApplyTemplate(
+            scene.Manager,
+            name,
+            _ => appliedCalled = true,
+            ex => applyFailure = ex
+        );
+
+        Expect.IsFalse(loadedCalled);
+        Expect.IsFalse(appliedCalled);
+        Expect.IsTrue(loadFailure is FileNotFoundException);
+        Expect.IsTrue(applyFailure is FileNotFoundException);
+        Expect.IsTrue(scene.Manager.JobTracker.HasNoJobs);
     }
 
     [Test]
@@ -103,7 +125,7 @@ internal sealed class ManagerJobTemplatesSceneTests
         Expect.IsTrue(scene.Manager.ScribeSameGameData);
         Expect.IsTrue(scene.Manager.ScribeSameMapData);
 
-        _ = ManagerJobTemplates.TryLoadTemplateJobs(scene.Manager, name);
+        ManagerJobTemplates.LoadTemplateJobs(scene.Manager, name, _ => { });
         Expect.IsTrue(scene.Manager.ScribeSameGameData);
         Expect.IsTrue(scene.Manager.ScribeSameMapData);
     }
@@ -111,26 +133,176 @@ internal sealed class ManagerJobTemplatesSceneTests
     [Test]
     [ErrorsAllowed(".*")]
     [WarningsAllowed(".*")]
-    public static void CorruptTemplateLoadsAsNullAndRestoresScribingFlags()
+    public static void CorruptTemplateReportsFailureAndRestoresScribingFlags()
     {
         using var scene = new ManagerScene();
         var name = scene.NewTemplateName();
         File.WriteAllText(ManagerJobTemplates.FilePath(name), "<this is not><valid xml");
 
         List<ManagerJob>? loaded = null;
+        Exception? failure = null;
         try
         {
-            loaded = ManagerJobTemplates.TryLoadTemplateJobs(scene.Manager, name);
+            ManagerJobTemplates.LoadTemplateJobs(
+                scene.Manager,
+                name,
+                jobs => loaded = jobs,
+                ex => failure = ex
+            );
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // Loading may throw before the guarded section; the flags must still be intact.
+            failure = ex;
         }
 
         Expect.IsNull(loaded);
+        Expect.IsNotNull(failure);
         Expect.IsTrue(scene.Manager.ScribeSameGameData);
         Expect.IsTrue(scene.Manager.ScribeSameMapData);
         Expect.AreEqual(LoadSaveMode.Inactive, Scribe.mode);
+    }
+
+    [Test]
+    [WarningsAllowed(LoadingVarsWarning)]
+    public static void ApplyTemplateWithModMismatchAppliesOnlyOnceThePlayerConfirms()
+    {
+        using var scene = new ManagerScene();
+        var name = SaveMismatchedTemplate(scene);
+        var windowsBefore = Find.WindowStack.Windows.ToHashSet();
+        try
+        {
+            int? count = null;
+            Exception? failure = null;
+            ManagerJobTemplates.ApplyTemplate(
+                scene.Manager,
+                name,
+                added => count = added,
+                ex => failure = ex
+            );
+
+            var dialog = OpenedMismatchDialog(windowsBefore);
+            Expect.IsNotNull(dialog);
+            Expect.IsTrue(count == null, "Nothing is applied before the player confirms");
+            Expect.IsTrue(scene.Manager.JobTracker.HasNoJobs);
+
+            dialog?.LoadAnyway();
+
+            Expect.AreEqual(2, count);
+            Expect.IsNull(failure);
+            Expect.AreEqual(2, scene.Manager.JobTracker.Jobs.Count());
+            Expect.IsNull(OpenedMismatchDialog(windowsBefore), "Confirming closes the dialog");
+        }
+        finally
+        {
+            CloseOpenedWindows(windowsBefore);
+        }
+    }
+
+    [Test]
+    [WarningsAllowed(LoadingVarsWarning)]
+    public static void LoadTemplateJobsWithModMismatchRunsNoCallbackWhenThePlayerCancels()
+    {
+        using var scene = new ManagerScene();
+        var name = SaveMismatchedTemplate(scene);
+        var windowsBefore = Find.WindowStack.Windows.ToHashSet();
+        try
+        {
+            var loadedCalled = false;
+            var failedCalled = false;
+            ManagerJobTemplates.LoadTemplateJobs(
+                scene.Manager,
+                name,
+                _ => loadedCalled = true,
+                _ => failedCalled = true
+            );
+
+            var dialog = OpenedMismatchDialog(windowsBefore);
+            Expect.IsNotNull(dialog);
+            if (dialog != null)
+            {
+                _ = Find.WindowStack.TryRemove(dialog, doCloseSound: false);
+            }
+
+            Expect.IsFalse(loadedCalled);
+            Expect.IsFalse(failedCalled);
+            Expect.IsTrue(scene.Manager.JobTracker.HasNoJobs);
+        }
+        finally
+        {
+            CloseOpenedWindows(windowsBefore);
+        }
+    }
+
+    [Test]
+    [WarningsAllowed(LoadingVarsWarning)]
+    public static void ObsoleteApplyTemplateWithModMismatchAppliesOnceThePlayerConfirms()
+    {
+        using var scene = new ManagerScene();
+        var name = SaveMismatchedTemplate(scene);
+        var windowsBefore = Find.WindowStack.Windows.ToHashSet();
+        try
+        {
+#pragma warning disable CS0618 // Type or member is obsolete
+            var count = ManagerJobTemplates.ApplyTemplate(scene.Manager, name);
+#pragma warning restore CS0618 // Type or member is obsolete
+
+            Expect.IsTrue(count == null, "The result isn't known until the player confirms");
+            OpenedMismatchDialog(windowsBefore)?.LoadAnyway();
+
+            Expect.AreEqual(2, scene.Manager.JobTracker.Jobs.Count());
+        }
+        finally
+        {
+            CloseOpenedWindows(windowsBefore);
+        }
+    }
+
+    /// <summary>
+    /// Saves a template of two jobs whose meta header lists an extra mod that isn't running, and
+    /// removes the jobs from the manager.
+    /// </summary>
+    private static string SaveMismatchedTemplate(ManagerScene scene)
+    {
+        var name = scene.NewTemplateName();
+        var a = scene.AddJob<TestManagerJobA>();
+        var b = scene.AddJob<TestManagerJobB>();
+        ManagerJobTemplates.SaveTemplate(scene.Manager, name, [a, b]);
+        scene.Manager.JobTracker.Delete(a);
+        scene.Manager.JobTracker.Delete(b);
+
+        var path = ManagerJobTemplates.FilePath(name);
+        var text = File.ReadAllText(path);
+        text = InsertFirstListItem(text, "modIds", "cmrtest.notrunning");
+        text = InsertFirstListItem(text, "modSteamIds", "0");
+        text = InsertFirstListItem(text, "modNames", "CMR Test Not Running");
+        File.WriteAllText(path, text);
+        return name;
+    }
+
+    private static string InsertFirstListItem(string xml, string listNode, string item)
+    {
+        var openTag = $"<{listNode}>";
+        var index = xml.IndexOf(openTag, StringComparison.Ordinal);
+        return index < 0
+            ? throw new InvalidOperationException($"No <{listNode}> in the template's meta header")
+            : xml.Insert(index + openTag.Length, $"<li>{item}</li>");
+    }
+
+    private static Dialog_ScribeModMismatch? OpenedMismatchDialog(HashSet<Window> windowsBefore) =>
+        Find
+            .WindowStack.Windows.Where(w => !windowsBefore.Contains(w))
+            .OfType<Dialog_ScribeModMismatch>()
+            .FirstOrDefault();
+
+    private static void CloseOpenedWindows(HashSet<Window> windowsBefore)
+    {
+        foreach (
+            var window in Find.WindowStack.Windows.Where(w => !windowsBefore.Contains(w)).ToList()
+        )
+        {
+            _ = Find.WindowStack.TryRemove(window, doCloseSound: false);
+        }
     }
 
     [Test]

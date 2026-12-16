@@ -153,9 +153,17 @@ internal sealed class Dialog_ScribeModMismatch(
         if (Widgets.ButtonText(loadAnywayRect, "LoadAnyway".Translate()))
         {
             SoundDefOf.Click.PlayOneShotOnCamera();
-            loadAction();
-            Close();
+            LoadAnyway();
         }
+    }
+
+    /// <summary>
+    /// Runs the load action and closes the dialog, as the "Load anyway" button does.
+    /// </summary>
+    internal void LoadAnyway()
+    {
+        loadAction();
+        Close();
     }
 
     private static void DoModList(

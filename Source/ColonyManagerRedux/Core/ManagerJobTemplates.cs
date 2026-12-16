@@ -56,36 +56,91 @@ public static class ManagerJobTemplates
         _ = JobFile.Save(manager, name, jobs);
 
     /// <summary>
-    /// Loads (but does not apply) the jobs contained in the named template. Returns <see
-    /// langword="null"/> if the template does not exist or fails to load.
+    /// Loads (but does not apply) the jobs contained in the named template and passes them to
+    /// <paramref name="onLoaded"/>. If the template was saved with a different mod list, the
+    /// player is first asked to confirm loading it, and <paramref name="onLoaded"/> only runs once
+    /// they do; if they cancel, neither callback runs. If the template does not exist, a <see
+    /// cref="FileNotFoundException"/> is passed to <paramref name="onFailed"/>; if it fails to
+    /// load, the error is logged and passed to <paramref name="onFailed"/>.
     /// </summary>
-    public static List<ManagerJob>? TryLoadTemplateJobs(Manager manager, string name)
+    public static void LoadTemplateJobs(
+        Manager manager,
+        string name,
+        Action<List<ManagerJob>> onLoaded,
+        Action<Exception>? onFailed = null
+    )
     {
         ArgumentNullException.ThrowIfNull(manager);
+        ArgumentNullException.ThrowIfNull(onLoaded);
 
         if (!TemplateExists(name))
         {
-            return null;
+            onFailed?.Invoke(
+                new FileNotFoundException($"Template '{name}' does not exist.", FilePath(name))
+            );
+            return;
         }
 
+        JobFile.Load(manager, name, onLoaded, onFailed);
+    }
+
+    /// <summary>
+    /// Loads and directly applies (adds to the map's job tracker) every valid job in the named
+    /// template, then passes the number of jobs added to <paramref name="onApplied"/>. Loading
+    /// behaves as in <see cref="LoadTemplateJobs"/>: a template saved with a different mod list
+    /// is only applied once the player confirms, and a missing or unloadable template is passed
+    /// to <paramref name="onFailed"/>.
+    /// </summary>
+    public static void ApplyTemplate(
+        Manager manager,
+        string name,
+        Action<int> onApplied,
+        Action<Exception>? onFailed = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(manager);
+        ArgumentNullException.ThrowIfNull(onApplied);
+
+        LoadTemplateJobs(manager, name, jobs => onApplied(AddJobs(manager, jobs)), onFailed);
+    }
+
+    /// <summary>
+    /// Loads (but does not apply) the jobs contained in the named template. Returns <see
+    /// langword="null"/> if the template does not exist or fails to load, and also if it was
+    /// saved with a different mod list, in which case the jobs the player can still confirm
+    /// loading are discarded.
+    /// </summary>
+    [Obsolete(
+        "Returns null for a template saved with a different mod list; switch to "
+            + "LoadTemplateJobs instead; this method will be removed in a future version"
+    )]
+    public static List<ManagerJob>? TryLoadTemplateJobs(Manager manager, string name)
+    {
         List<ManagerJob>? loadedJobs = null;
-        JobFile.Load(manager, name, jobs => loadedJobs = jobs);
+        LoadTemplateJobs(manager, name, jobs => loadedJobs = jobs);
         return loadedJobs;
     }
 
     /// <summary>
     /// Loads and directly applies (adds to the map's job tracker) every valid job in the named
     /// template. Returns the number of jobs added, or <see langword="null"/> if the template
-    /// could not be loaded.
+    /// could not be loaded, and also if it was saved with a different mod list, in which case
+    /// the jobs are only applied once the player confirms loading it, after this method returns.
     /// </summary>
+    [Obsolete(
+        "Returns null for a template saved with a different mod list; switch to the "
+            + "ApplyTemplate overload taking callbacks instead; this method will be removed in a "
+            + "future version"
+    )]
     public static int? ApplyTemplate(Manager manager, string name)
     {
-        var jobs = TryLoadTemplateJobs(manager, name);
-        if (jobs == null)
-        {
-            return null;
-        }
+        int? addedCount = null;
+        LoadTemplateJobs(manager, name, jobs => addedCount = AddJobs(manager, jobs));
+        return addedCount;
+    }
 
+    private static int AddJobs(Manager manager, List<ManagerJob> jobs)
+    {
         var addedCount = 0;
         foreach (var job in jobs.Where(j => j.IsValid))
         {

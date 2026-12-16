@@ -507,14 +507,23 @@ public class Manager : MapComponent, ILoadReferenceable
             return;
         }
 
-        var count = ManagerJobTemplates.ApplyTemplate(this, templateName!);
-        if (count is int addedCount and > 0)
-        {
-            Messages.Message(
-                "ColonyManagerRedux.DefaultTemplateApplied".Translate(addedCount, templateName),
-                MessageTypeDefOf.TaskCompletion
-            );
-        }
+        ManagerJobTemplates.ApplyTemplate(
+            this,
+            templateName!,
+            addedCount =>
+            {
+                if (addedCount > 0)
+                {
+                    Messages.Message(
+                        "ColonyManagerRedux.DefaultTemplateApplied".Translate(
+                            addedCount,
+                            templateName
+                        ),
+                        MessageTypeDefOf.TaskCompletion
+                    );
+                }
+            }
+        );
     }
 
     /// <summary>
