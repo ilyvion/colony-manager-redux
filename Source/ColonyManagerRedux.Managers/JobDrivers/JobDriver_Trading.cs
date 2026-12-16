@@ -269,13 +269,20 @@ internal sealed class JobDriver_Trading : JobDriver
             return;
         }
 
+        // The deal holds all the colony's silver the trader can reach, forbidden included. Only
+        // the silver the job counts may be spent, and vanilla pays with it in list order.
+        MoveToFront(currency.thingsColony, tradingJob.IsAvailableStock);
+        var spendableSilver = currency
+            .thingsColony.Where(tradingJob.IsAvailableStock)
+            .Sum(t => t.stackCount);
+
         // Everything below uses the deal's own prices, which is what the trade will be
         // executed with. Sells and buys are settled together, so what one side earns pays for
         // the other.
         var (buyCounts, sellCounts) = ManagerJob_Trading.CapTradeByFunds(
             [.. buys.Select(t => (t.CountToTransfer, t.GetPriceFor(TradeAction.PlayerBuys)))],
             [.. sells.Select(t => (-t.CountToTransfer, t.GetPriceFor(TradeAction.PlayerSells)))],
-            Math.Min(tradingJob.AvailableSilverForBuying, currency.CountHeldBy(Transactor.Colony)),
+            Math.Min(tradingJob.AvailableSilverForBuying, spendableSilver),
             currency.CountHeldBy(Transactor.Trader)
         );
         for (var i = 0; i < buys.Count; i++)
@@ -292,7 +299,8 @@ internal sealed class JobDriver_Trading : JobDriver
         while (true)
         {
             var shortTrader = !deal.DoesTraderHaveEnoughSilver();
-            var shortColony = !shortTrader && currency.CountPostDealFor(Transactor.Colony) < 0;
+            var shortColony =
+                !shortTrader && spendableSilver + currency.CountToTransferToSource < 0;
             var tradeable =
                 shortTrader ? sells.LastOrDefault(t => t.CountToTransfer < 0)
                 : shortColony ? buys.LastOrDefault(t => t.CountToTransfer > 0)

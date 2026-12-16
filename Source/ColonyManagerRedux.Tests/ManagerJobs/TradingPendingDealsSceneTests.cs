@@ -125,17 +125,19 @@ internal sealed class TradingPendingDealsSceneTests
             scene.Scene.Cells(1, 1, 45, 20).First(),
             200
         );
+        var forbidden = scene.StockColony(ThingDefOf.Silver, 300);
+        forbidden.SetForbidden(true, warnOnFail: false);
         var before = scene.Job.AvailableSilverForBuying;
 
-        integration.Pending = Owed((silver, 400), (outsideStorage, 200));
+        integration.Pending = Owed((silver, 400), (outsideStorage, 200), (forbidden, 300));
 
         Expect.AreEqual(
-            before - 400,
+            before - 600,
             scene.Job.AvailableSilverForBuying,
-            "Exactly the owed silver that the game's silver count includes should be left out."
+            "Exactly the owed silver that the job's silver count includes should be left out."
         );
 
-        scene.Job.ReserveSilver = before - 400;
+        scene.Job.ReserveSilver = before - 600;
         Expect.AreEqual(0, scene.Job.AvailableSilverForBuying);
     }
 

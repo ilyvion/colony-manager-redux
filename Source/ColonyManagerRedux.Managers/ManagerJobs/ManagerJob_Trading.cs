@@ -56,7 +56,7 @@ internal sealed class ManagerJob_Trading
         {
             count.Value =
                 chapterDef == ManagerJobHistoryChapterDefOf.CM_HistorySilverBalance
-                    ? managerJob.Manager.map.resourceCounter.GetCount(ThingDefOf.Silver)
+                    ? managerJob.ColonySilver
                     : throw new ArgumentException(
                         $"Unexpected chapterDef value {chapterDef.defName}"
                     );
@@ -791,15 +791,20 @@ internal sealed class ManagerJob_Trading
     // ---- Orchestration: combines the pure math above with live game/trader state ----
 
     /// <summary>
-    /// The colony silver this job may spend on purchases beyond what its sales earn: current
-    /// silver above <see cref="ReserveSilver"/>, less what pending deals promise to traders.
+    /// The colony's silver, counted the same way as its stock of traded goods (see
+    /// <see cref="IsAvailableStock"/>), so forbidden silver is left out.
+    /// </summary>
+    internal int ColonySilver => ComputeColonyStock(ThingDefOf.Silver);
+
+    /// <summary>
+    /// The colony silver this job may spend on purchases beyond what its sales earn:
+    /// <see cref="ColonySilver"/> above <see cref="ReserveSilver"/>, less what pending deals
+    /// promise to traders.
     /// </summary>
     internal int AvailableSilverForBuying =>
         Math.Max(
             0,
-            Manager.map.resourceCounter.GetCount(ThingDefOf.Silver)
-                - PendingDeals.OwedStoredSilver
-                - Math.Max(0, ReserveSilver)
+            ColonySilver - PendingDeals.OwedSilver(IsAvailableStock) - Math.Max(0, ReserveSilver)
         );
 
     /// <summary>

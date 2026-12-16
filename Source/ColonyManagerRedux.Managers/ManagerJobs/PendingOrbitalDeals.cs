@@ -26,13 +26,10 @@ internal sealed class PendingOrbitalDeals(
         owed.TryGetValue(thing, out var count) ? Math.Min(count, thing.stackCount) : 0;
 
     /// <summary>
-    /// How much of the silver in storage, which is what the game's resource counter counts, is
-    /// promised to traders.
+    /// How much of the silver that <paramref name="counted"/> accepts is promised to traders.
     /// </summary>
-    internal int OwedStoredSilver =>
-        owed
-            .Keys.Where(t => t.def == ThingDefOf.Silver && t.Spawned && t.IsInAnyStorage())
-            .Sum(OwedOf);
+    internal int OwedSilver(Func<Thing, bool> counted) =>
+        owed.Keys.Where(t => t.def == ThingDefOf.Silver && counted(t)).Sum(OwedOf);
 
     /// <summary>
     /// How many units of <paramref name="def"/> that <paramref name="filter"/> allows are on

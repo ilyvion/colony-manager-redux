@@ -487,6 +487,32 @@ internal sealed class JobDriverTradingSceneTests
     }
 
     [Test]
+    public static void AutoTradeDoesNotSpendForbiddenSilver()
+    {
+        using var scene = new TradeScene();
+        List<Thing> forbidden = [];
+        for (var i = 0; i < 4; i++)
+        {
+            var stack = scene.StockColony(ThingDefOf.Silver, 500);
+            stack.SetForbidden(true, warnOnFail: false);
+            forbidden.Add(stack);
+        }
+        _ = scene.StockColony(ThingDefOf.Silver, 100);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 1000));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 1000);
+        scene.Job.Mode = TradeMode.AutoTrade;
+
+        DriverFor(scene).DoTrade();
+
+        Expect.IsTrue(Held(ship, ThingDefOf.Steel) < 1000, "Nothing was bought.");
+        Expect.IsTrue(OnMap(scene, ThingDefOf.Silver) < 2100, "The colony paid nothing.");
+        Expect.IsTrue(
+            forbidden.All(s => s.Spawned && s.stackCount == 500),
+            "Forbidden silver was spent."
+        );
+    }
+
+    [Test]
     public static void ThereIsNoTradeWhenAllATraderCanReachIsOutsideTheStockArea()
     {
         using var scene = new TradeScene();

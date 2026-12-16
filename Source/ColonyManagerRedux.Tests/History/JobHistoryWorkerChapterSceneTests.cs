@@ -179,13 +179,15 @@ internal sealed class JobHistoryWorkerChapterSceneTests
     public static void TradingSilverBalanceChapterIsTheColonysSilver()
     {
         using var scene = new TradeScene();
-        var before = scene.Map.resourceCounter.GetCount(ThingDefOf.Silver);
+        var before = Count(scene.Job, ManagerJobHistoryChapterDefOf.CM_HistorySilverBalance);
         _ = scene.Scene.SpawnThing(ThingDefOf.Silver, scene.StockCells[0], 50);
-        scene.Map.resourceCounter.UpdateResourceCounts();
+        scene
+            .Scene.SpawnThing(ThingDefOf.Silver, scene.StockCells[1], 70)
+            .SetForbidden(true, warnOnFail: false);
 
         var count = Count(scene.Job, ManagerJobHistoryChapterDefOf.CM_HistorySilverBalance);
 
-        Expect.AreEqual(before + 50, count);
+        Expect.AreEqual(before + 50, count, "Forbidden silver should not be counted.");
         Expect.AreEqual(
             0,
             Target(scene.Job, ManagerJobHistoryChapterDefOf.CM_HistorySilverBalance)
