@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - After a gravship landing replaced the map's Power job with the one it carried, the Power tab kept showing the old, removed job, and used it to decide whether the tab could be opened at all. It now shows the gravship's job.
+- Launching a gravship without a manager database no longer warns that manager jobs will be left behind when the only jobs on the map are ones the mod created automatically and that were never used, such as a Power job that hasn't run yet.
 
 ## [0.25.0] - 2026-12-11
 

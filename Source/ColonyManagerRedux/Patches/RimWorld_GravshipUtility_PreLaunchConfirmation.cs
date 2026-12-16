@@ -27,9 +27,7 @@ internal static class RimWorld_GravshipUtility_PreLaunchConfirmation
     {
         var hasManagerDatabase = gravEngine.ManagerDatabase() != null;
         var manager = Manager.For(gravEngine.Map);
-        if (
-            !ShouldWarn(hasManagerDatabase, manager.JobTracker.JobList.Count(j => j.IsTransferable))
-        )
+        if (!ShouldWarn(hasManagerDatabase, LeftBehindJobCount(manager.JobTracker.JobList)))
         {
             return text;
         }
@@ -46,6 +44,13 @@ internal static class RimWorld_GravshipUtility_PreLaunchConfirmation
     /// </summary>
     internal static bool ShouldWarn(bool hasManagerDatabase, int transferableJobCount) =>
         !hasManagerDatabase && transferableJobCount > 0;
+
+    /// <summary>
+    /// The number of <paramref name="jobs"/> that a manager database would carry and whose loss
+    /// is worth a warning; unused auto-created jobs don't count.
+    /// </summary>
+    internal static int LeftBehindJobCount(IEnumerable<ManagerJob> jobs) =>
+        jobs.Count(job => job.IsTransferable && !job.IsUnusedAutoCreatedJob);
 
     internal static IEnumerable<CodeInstruction> Transpiler(
         IEnumerable<CodeInstruction> instructions,

@@ -454,6 +454,41 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    public static void LaunchWarningIgnoresUnusedAutoCreatedAndNonTransferableJobs()
+    {
+        using var scene = new ManagerScene();
+        var autoCreated = NewJob(scene);
+        autoCreated.UnusedAutoCreated = true;
+        var nonTransferable = NewJob(scene);
+        nonTransferable.NonTransferable = true;
+
+        Expect.AreEqual(
+            0,
+            RimWorld_GravshipUtility_PreLaunchConfirmation.LeftBehindJobCount([
+                autoCreated,
+                nonTransferable,
+            ])
+        );
+    }
+
+    [Test]
+    public static void LaunchWarningCountsUsedTransferableJobs()
+    {
+        using var scene = new ManagerScene();
+        var autoCreated = NewJob(scene);
+        autoCreated.UnusedAutoCreated = true;
+        var regular = NewJob(scene);
+
+        Expect.AreEqual(
+            1,
+            RimWorld_GravshipUtility_PreLaunchConfirmation.LeftBehindJobCount([
+                autoCreated,
+                regular,
+            ])
+        );
+    }
+
+    [Test]
     public static void ImportReplacesAnUnusedAutoCreatedLocalJobOfTheSameType()
     {
         using var scene = new ManagerScene();
