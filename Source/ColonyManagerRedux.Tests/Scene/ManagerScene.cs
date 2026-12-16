@@ -87,6 +87,25 @@ internal sealed class ManagerScene : TestScene
     public Pawn SpawnColonist(IntVec3 cell) => SpawnColonist((IntVec3?)cell);
 
     /// <summary>
+    /// Spawns a colonist whose managing speed isn't disabled; starting the managing job on any
+    /// other colonist logs an error.
+    /// </summary>
+    public Pawn SpawnManagingColonist(IntVec3 cell)
+    {
+        for (var attempt = 0; attempt < 30; attempt++)
+        {
+            var pawn = SpawnColonist(cell);
+            if (!ManagerStatDefOf.ManagingSpeed.Worker.IsDisabledFor(pawn))
+            {
+                return pawn;
+            }
+            pawn.Destroy();
+        }
+        Expect.IsTrue(false, "Could not generate a colonist able to manage.");
+        return null!;
+    }
+
+    /// <summary>
     /// Spawns an animal of <paramref name="kind"/> (wild unless <paramref name="faction"/> is
     /// given) and removes it again on dispose.
     /// </summary>

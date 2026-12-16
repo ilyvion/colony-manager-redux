@@ -98,6 +98,7 @@
     <ColonyManagerRedux.CannotManage.NoJobs>no jobs have been set</ColonyManagerRedux.CannotManage.NoJobs>
     <ColonyManagerRedux.CannotManage.NoActiveJobs>no jobs require updates right now</ColonyManagerRedux.CannotManage.NoActiveJobs>
     <ColonyManagerRedux.CannotManage.AIManager>managers won't do manual managing work when an AI manager is active</ColonyManagerRedux.CannotManage.AIManager>
+    <ColonyManagerRedux.CannotManage.AlreadyBeingManaged>someone else is already doing managing work on this map</ColonyManagerRedux.CannotManage.AlreadyBeingManaged>
     <!-- History chapter labels -->
     <ColonyManagerRedux.History.Stock>stock</ColonyManagerRedux.History.Stock>
     <ColonyManagerRedux.History.Designated>designated</ColonyManagerRedux.History.Designated>

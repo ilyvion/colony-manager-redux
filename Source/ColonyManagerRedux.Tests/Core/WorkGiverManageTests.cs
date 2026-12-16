@@ -13,6 +13,7 @@ internal sealed class WorkGiverManageTests
         bool isStation = true,
         bool hasComp = true,
         bool aiManagerPowered = false,
+        bool otherManagerRunning = false,
         bool incapable = false,
         bool canReserveAndReach = true,
         bool? powerOn = true,
@@ -23,6 +24,7 @@ internal sealed class WorkGiverManageTests
             isStation,
             () => hasComp,
             () => aiManagerPowered,
+            () => otherManagerRunning,
             incapable,
             () => canReserveAndReach,
             powerOn,
@@ -45,6 +47,35 @@ internal sealed class WorkGiverManageTests
     [Test]
     public static void PoweredAIManagerBlocksManualManaging() =>
         Expect.AreEqual(ManageBlockReason.AIManagerPowered, Evaluate(aiManagerPowered: true));
+
+    [Test]
+    public static void AnotherRunningManagerBlocksManaging() =>
+        Expect.AreEqual(ManageBlockReason.AlreadyBeingManaged, Evaluate(otherManagerRunning: true));
+
+    [Test]
+    public static void OtherRunningManagerIsNotCheckedWhileAnAIManagerIsPowered()
+    {
+        var otherChecked = false;
+
+        var reason = WorkGiver_Manage.Evaluate(
+            true,
+            () => true,
+            () => true,
+            () =>
+            {
+                otherChecked = true;
+                return true;
+            },
+            false,
+            () => true,
+            true,
+            () => 1,
+            () => true
+        );
+
+        Expect.AreEqual(ManageBlockReason.AIManagerPowered, reason);
+        Expect.IsFalse(otherChecked);
+    }
 
     [Test]
     public static void IncapablePawnIsRejected() =>
@@ -80,31 +111,35 @@ internal sealed class WorkGiverManageTests
         // next one down the ladder.
         Expect.AreEqual(
             ManageBlockReason.NotAStation,
-            Evaluate(false, false, true, true, false, false, 0, false)
+            Evaluate(false, false, true, true, true, false, false, 0, false)
         );
         Expect.AreEqual(
             ManageBlockReason.NoStationComp,
-            Evaluate(true, false, true, true, false, false, 0, false)
+            Evaluate(true, false, true, true, true, false, false, 0, false)
         );
         Expect.AreEqual(
             ManageBlockReason.AIManagerPowered,
-            Evaluate(true, true, true, true, false, false, 0, false)
+            Evaluate(true, true, true, true, true, false, false, 0, false)
+        );
+        Expect.AreEqual(
+            ManageBlockReason.AlreadyBeingManaged,
+            Evaluate(true, true, false, true, true, false, false, 0, false)
         );
         Expect.AreEqual(
             ManageBlockReason.PawnIncapable,
-            Evaluate(true, true, false, true, false, false, 0, false)
+            Evaluate(true, true, false, false, true, false, false, 0, false)
         );
         Expect.AreEqual(
             ManageBlockReason.CannotReserveOrReach,
-            Evaluate(true, true, false, false, false, false, 0, false)
+            Evaluate(true, true, false, false, false, false, false, 0, false)
         );
         Expect.AreEqual(
             ManageBlockReason.NoPower,
-            Evaluate(true, true, false, false, true, false, 0, false)
+            Evaluate(true, true, false, false, false, true, false, 0, false)
         );
         Expect.AreEqual(
             ManageBlockReason.NoJobs,
-            Evaluate(true, true, false, false, true, true, 0, false)
+            Evaluate(true, true, false, false, false, true, true, 0, false)
         );
     }
 
@@ -116,6 +151,7 @@ internal sealed class WorkGiverManageTests
         var reason = WorkGiver_Manage.Evaluate(
             true,
             () => true,
+            () => false,
             () => false,
             true,
             () =>

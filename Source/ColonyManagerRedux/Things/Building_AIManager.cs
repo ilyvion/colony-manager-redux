@@ -133,6 +133,11 @@ public class Building_AIManager : Building
 
     private CoroutineHandle? handle;
 
+    /// <summary>The manager-job run this AI manager started, while it is still in progress.</summary>
+    internal CoroutineHandle? RunningWork => handle is { IsCompleted: false } ? handle : null;
+
+    internal bool IsRunningWork => RunningWork != null;
+
     /// <inheritdoc/>
 #if v1_5
     public override void Tick()
@@ -161,7 +166,8 @@ public class Building_AIManager : Building
             var step = DecideAIManagerStep(
                 tick % 250 == 0,
                 handle != null,
-                handle?.IsCompleted == true
+                handle?.IsCompleted == true,
+                () => WorkGiver_Manage.AnyOtherManagerRunning(Map, null, this)
             );
             if (step.FullPower is { } fullPower)
             {
@@ -253,10 +259,16 @@ public class Building_AIManager : Building
     internal static AIManagerStep DecideAIManagerStep(
         bool isWorkCheckTick,
         bool hasHandle,
-        bool handleCompleted
+        bool handleCompleted,
+        Func<bool> otherManagerRunning
     ) =>
         !isWorkCheckTick ? new(false, false, null, null)
-        : !hasHandle ? new(true, false, true, null)
+        : !hasHandle
+            ? (
+                otherManagerRunning()
+                    ? new(false, false, false, null)
+                    : new(true, false, true, null)
+            )
         : handleCompleted ? new(false, true, false, Color.red)
         : new(false, false, true, Color.green);
 

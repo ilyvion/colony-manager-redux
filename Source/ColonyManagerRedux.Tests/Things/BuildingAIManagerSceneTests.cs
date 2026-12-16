@@ -34,6 +34,98 @@ internal sealed class BuildingAIManagerSceneTests
     }
 
     [Test]
+    public static void AIManagerIdlesWhileAPawnIsManaging()
+    {
+        using var scene = new ManagerScene();
+        SetWorkCheckTick(scene);
+        var (managing, _, spot, _) = WorkGiverManageSceneTests.TwoPawnsAndTwoSpots(scene);
+        WorkGiverManageSceneTests.StartManaging(managing, spot);
+        var aiManager = PoweredAIManager(scene, -18);
+
+        aiManager.DoTick();
+
+        Expect.AreEqual(
+            -aiManager.PowerTrader.Props.idlePowerDraw,
+            aiManager.PowerTrader.PowerOutput
+        );
+        Expect.AreNotEqual(Color.green, aiManager.PrimaryColour);
+    }
+
+    [Test]
+    public static void AIManagerIdlesWhileAnotherAIManagerIsRunning()
+    {
+        using var scene = new ManagerScene();
+        SetWorkCheckTick(scene);
+        var job = scene.AddJob<TestManagerJobA>();
+        job.Behavior = TestManagerJob.Mode.WaitDuringGather;
+        job.Untouch();
+        var running = PoweredAIManager(scene, -18);
+        var waiting = PoweredAIManager(scene, -14);
+        try
+        {
+            running.DoTick();
+            Expect.IsTrue(running.IsRunningWork, "The first AI manager started a run.");
+
+            waiting.DoTick();
+
+            Expect.IsFalse(waiting.IsRunningWork);
+            Expect.AreEqual(
+                -waiting.PowerTrader.Props.idlePowerDraw,
+                waiting.PowerTrader.PowerOutput
+            );
+        }
+        finally
+        {
+            running.RunningWork?.Cancel();
+        }
+    }
+
+    [Test]
+    public static void ARunningAIManagerBlocksPawnsEvenAfterLosingPower()
+    {
+        using var scene = new ManagerScene();
+        SetWorkCheckTick(scene);
+        var (pawn, _, spot, _) = WorkGiverManageSceneTests.TwoPawnsAndTwoSpots(scene);
+        var job = scene.Manager.JobTracker.JobList.OfType<TestManagerJobA>().Single();
+        job.Behavior = TestManagerJob.Mode.WaitDuringGather;
+        var aiManager = PoweredAIManager(scene, -18);
+        try
+        {
+            aiManager.DoTick();
+            Expect.IsTrue(aiManager.IsRunningWork, "The AI manager started a run.");
+            aiManager.PowerTrader.PowerOn = false;
+            aiManager.Powered = false;
+
+            Expect.IsFalse(new WorkGiver_Manage().HasJobOnThing(pawn, spot, true));
+        }
+        finally
+        {
+            aiManager.RunningWork?.Cancel();
+        }
+    }
+
+    private static void SetWorkCheckTick(ManagerScene scene)
+    {
+        var tickManager = Find.TickManager;
+        scene.Set(
+            () => tickManager.TicksGame,
+            tickManager.DebugSetTicksGame,
+            (tickManager.TicksGame / 250 * 250) + 250
+        );
+    }
+
+    private static Building_AIManager PoweredAIManager(ManagerScene scene, int offsetX)
+    {
+        var aiManager = (Building_AIManager)
+            scene.SpawnBuilding(
+                DefDatabase<ThingDef>.GetNamed("CM_AIManager"),
+                scene.Cells(2, 2, offsetX, -6).First()
+            );
+        aiManager.PowerTrader.PowerOn = true;
+        return aiManager;
+    }
+
+    [Test]
     public static void ChangingOneAIManagersColourLeavesOtherAIManagersAndTheDefAlone()
     {
         var def = DefDatabase<ThingDef>.GetNamed("CM_AIManager");

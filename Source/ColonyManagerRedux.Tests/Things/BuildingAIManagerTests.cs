@@ -12,7 +12,7 @@ internal sealed class BuildingAIManagerTests
     [Test]
     public static void OffTicksDoNothingAndKeepThePowerDraw()
     {
-        var step = DecideAIManagerStep(false, true, false);
+        var step = DecideAIManagerStep(false, true, false, () => false);
 
         Expect.IsFalse(step.CheckForWork);
         Expect.IsFalse(step.ClearHandle);
@@ -23,7 +23,7 @@ internal sealed class BuildingAIManagerTests
     [Test]
     public static void NoHandleLooksForWorkAtFullPowerWithoutPickingAColorYet()
     {
-        var step = DecideAIManagerStep(true, false, false);
+        var step = DecideAIManagerStep(true, false, false, () => false);
 
         Expect.IsTrue(step.CheckForWork);
         Expect.IsFalse(step.ClearHandle);
@@ -32,9 +32,37 @@ internal sealed class BuildingAIManagerTests
     }
 
     [Test]
+    public static void NoHandleWaitsAtIdlePowerWhileAnotherManagerIsRunning()
+    {
+        var step = DecideAIManagerStep(true, false, false, () => true);
+
+        Expect.IsFalse(step.CheckForWork);
+        Expect.IsFalse(step.ClearHandle);
+        Expect.AreEqual(false, step.FullPower);
+        Expect.IsFalse(step.PrimaryColor.HasValue);
+    }
+
+    [Test]
+    public static void OtherManagersAreOnlyCheckedWhenAboutToLookForWork()
+    {
+        var checkedOthers = false;
+        bool Others()
+        {
+            checkedOthers = true;
+            return true;
+        }
+
+        _ = DecideAIManagerStep(false, false, false, Others);
+        _ = DecideAIManagerStep(true, true, false, Others);
+        _ = DecideAIManagerStep(true, true, true, Others);
+
+        Expect.IsFalse(checkedOthers);
+    }
+
+    [Test]
     public static void RunningJobKeepsFullPowerAndShowsGreen()
     {
-        var step = DecideAIManagerStep(true, true, false);
+        var step = DecideAIManagerStep(true, true, false, () => false);
 
         Expect.IsFalse(step.CheckForWork);
         Expect.IsFalse(step.ClearHandle);
@@ -45,7 +73,7 @@ internal sealed class BuildingAIManagerTests
     [Test]
     public static void CompletedJobClearsTheHandleAndDropsToIdleRed()
     {
-        var step = DecideAIManagerStep(true, true, true);
+        var step = DecideAIManagerStep(true, true, true, () => false);
 
         Expect.IsFalse(step.CheckForWork);
         Expect.IsTrue(step.ClearHandle);
@@ -56,7 +84,7 @@ internal sealed class BuildingAIManagerTests
     [Test]
     public static void CompletedHandleIsIgnoredBetweenWorkChecks()
     {
-        var step = DecideAIManagerStep(false, true, true);
+        var step = DecideAIManagerStep(false, true, true, () => false);
 
         Expect.IsFalse(step.ClearHandle);
         Expect.IsFalse(step.FullPower.HasValue);

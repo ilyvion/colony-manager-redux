@@ -27,6 +27,7 @@ internal sealed class WorkGiver_Manage : WorkGiver_Scanner
                 pawn
                     .Map.listerBuildings.AllBuildingsColonistOfClass<Building_AIManager>()
                     .Any(b => b.Powered),
+            () => AnyOtherManagerRunning(pawn.Map, pawn, null),
             pawn.Dead || pawn.Downed || pawn.IsBurning() || t.IsBurning(),
             () =>
                 pawn.CanReserveAndReach(
@@ -47,6 +48,8 @@ internal sealed class WorkGiver_Manage : WorkGiver_Scanner
         var failKey = reason switch
         {
             ManageBlockReason.AIManagerPowered => "ColonyManagerRedux.CannotManage.AIManager",
+            ManageBlockReason.AlreadyBeingManaged =>
+                "ColonyManagerRedux.CannotManage.AlreadyBeingManaged",
             ManageBlockReason.NoPower => "ColonyManagerRedux.CannotManage.NoPower",
             ManageBlockReason.NoJobs => "ColonyManagerRedux.CannotManage.NoJobs",
             ManageBlockReason.NoActiveJobs => "ColonyManagerRedux.CannotManage.NoActiveJobs",
@@ -72,6 +75,7 @@ internal sealed class WorkGiver_Manage : WorkGiver_Scanner
         NotAStation,
         NoStationComp,
         AIManagerPowered,
+        AlreadyBeingManaged,
         PawnIncapable,
         CannotReserveOrReach,
         NoPower,
@@ -87,6 +91,7 @@ internal sealed class WorkGiver_Manage : WorkGiver_Scanner
         bool isStation,
         Func<bool> hasStationComp,
         Func<bool> aiManagerPowered,
+        Func<bool> otherManagerRunning,
         bool pawnOrStationIncapable,
         Func<bool> canReserveAndReach,
         bool? powerOn,
@@ -96,12 +101,29 @@ internal sealed class WorkGiver_Manage : WorkGiver_Scanner
         !isStation ? ManageBlockReason.NotAStation
         : !hasStationComp() ? ManageBlockReason.NoStationComp
         : aiManagerPowered() ? ManageBlockReason.AIManagerPowered
+        : otherManagerRunning() ? ManageBlockReason.AlreadyBeingManaged
         : pawnOrStationIncapable ? ManageBlockReason.PawnIncapable
         : !canReserveAndReach() ? ManageBlockReason.CannotReserveOrReach
         : powerOn == false ? ManageBlockReason.NoPower
         : jobCount() == 0 ? ManageBlockReason.NoJobs
         : !hasNextJob() ? ManageBlockReason.NoActiveJobs
         : ManageBlockReason.None;
+
+    /// <summary>
+    /// Whether a pawn other than <paramref name="exceptPawn"/> is doing the managing job on
+    /// <paramref name="map"/>, or an AI manager other than <paramref name="exceptAIManager"/> has
+    /// a run in progress there. Only one of them may run a map's manager jobs at a time.
+    /// </summary>
+    internal static bool AnyOtherManagerRunning(
+        Map map,
+        Pawn? exceptPawn,
+        Building_AIManager? exceptAIManager
+    ) =>
+        map.mapPawns.AllPawnsSpawned.Any(p =>
+            p != exceptPawn && p.CurJobDef == ManagerJobDefOf.ManagingAtManagingStation
+        )
+        || map.listerBuildings.AllBuildingsColonistOfClass<Building_AIManager>()
+            .Any(b => b != exceptAIManager && b.IsRunningWork);
 
     public override Job JobOnThing(Pawn pawn, Thing t, bool forced) =>
         new(ManagerJobDefOf.ManagingAtManagingStation, t);
