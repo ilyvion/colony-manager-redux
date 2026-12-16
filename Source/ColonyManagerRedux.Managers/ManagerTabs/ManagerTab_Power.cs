@@ -38,11 +38,15 @@ internal sealed class ManagerTab_Power(Manager manager)
             ? (string)"ColonyManagerRedux.Energy.RecordHistoricalDataDisabled".Translate()
         : "Not sure. It should be enabled? Send a bug report.";
 
-    private new ManagerJob_Power SelectedJob
+    internal new ManagerJob_Power SelectedJob
     {
         get
         {
-            if (base.SelectedJob == null && ResearchedFinished)
+            // A gravship landing can replace the selected job.
+            if (
+                (base.SelectedJob is not { } selected || !Manager.JobTracker.HasJob(selected))
+                && ResearchedFinished
+            )
             {
                 var job = Manager.JobTracker.JobsOfType<ManagerJob_Power>().SingleOrDefault();
                 if (job == null)

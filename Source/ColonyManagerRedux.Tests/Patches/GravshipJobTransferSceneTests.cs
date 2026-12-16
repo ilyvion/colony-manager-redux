@@ -384,6 +384,44 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    public static void PowerTabSelectsTheJobThatReplacedTheSelectedOne()
+    {
+        using var scene = new ManagerScene();
+        var tab = scene.Manager.Tabs.OfType<ManagerTab_Power>().Single();
+        var previousSelected = tab.Selected;
+        var research = DefDatabase<ResearchProjectDef>.GetNamed("PowerManagement");
+        var progress = Find.ResearchManager.progress;
+        var hadProgress = progress.TryGetValue(research, out var previousProgress);
+        try
+        {
+            progress[research] = research.Cost;
+            var local = scene.AddJob<ManagerJob_Power>("CM_PowerManager");
+            tab.Selected = local;
+            var gravship = (ManagerJob_Power)
+                ManagerDefMaker.MakeManagerJob(
+                    DefDatabase<ManagerDef>.GetNamed("CM_PowerManager"),
+                    scene.Manager
+                )!;
+
+            Apply(GravshipLandingAction.Import, scene, [local], [gravship]);
+
+            Expect.ReferencesAreEqual(gravship, tab.SelectedJob);
+        }
+        finally
+        {
+            if (hadProgress)
+            {
+                progress[research] = previousProgress;
+            }
+            else
+            {
+                _ = progress.Remove(research);
+            }
+            tab.Selected = previousSelected;
+        }
+    }
+
+    [Test]
     public static void UnusedAutoCreatedLocalJobsDoNotConflict()
     {
         using var scene = new ManagerScene();

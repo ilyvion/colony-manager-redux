@@ -56,6 +56,7 @@
         <Publicize Include="Assembly-CSharp:RimWorld.PawnTable.CalculateHeaderHeight" />
         <Publicize Include="Assembly-CSharp:Verse.RecipeDef.ingredientValueGetterClass" />
         <Publicize Include="Assembly-CSharp:Verse.Game.currentMapIndex" />
+        <Publicize Include="Assembly-CSharp:RimWorld.ResearchManager.progress" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_Overview.pawnOverviewTable" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_Livestock.animalsTameTable" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_Livestock.animalsWildTable" />
