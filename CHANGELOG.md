@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Power job's count of producers, consumers and batteries, shown under its name in the job lists, couldn't be translated.
 - With more than one AI manager, whenever one changed the colour of its light, every AI manager's light changed to the same colour. Each AI manager's light now shows its own status.
 - The Manager window could open on the tab of a manager turned off in the mod settings, with none of the tab icons selected. It now opens on the first manager that is turned on, and shows a message when every manager is turned off.
+- With AAAA, turning a job's evacuation option off while the colony was in danger left the job on the '(Safe)' areas for good. The job now returns to its usual areas when the danger ends, whatever the option is set to.
+- With AAAA, turning a Forestry or Livestock job's evacuation option on while the colony was in danger cleared the job's areas when the danger ended, or caused an error. The job's areas are now left as they are.
+- With AAAA, if danger mode started twice without ending in between, a Forestry job kept the '(Safe)' areas alongside its usual areas after the danger ended.
 
 ## [0.25.0] - 2026-12-11
 

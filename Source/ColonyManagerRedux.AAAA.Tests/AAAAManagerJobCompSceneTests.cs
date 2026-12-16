@@ -111,7 +111,110 @@ internal sealed class AAAAManagerJobCompSceneTests
         Expect.ReferencesAreEqual(home, job.HuntingGrounds);
     }
 
+    [Test]
+    public static void TurningTheToggleOffDuringDangerModeStillRestoresTheArea()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        var home = scene.AddArea("CMRTest-ToggledOff");
+        _ = AddSafeArea(scene, "CMRTest-ToggledOff");
+        job.HuntingGrounds = home;
+        var field = Field(job, nameof(ManagerJob_Hunting.HuntingGrounds));
+
+        field.AllowedAreaChangeDangerMode();
+        field._useAAAAEvacuation = false;
+        field.AllowedAreaChangeNormalMode();
+
+        Expect.ReferencesAreEqual(home, job.HuntingGrounds);
+    }
+
+    [Test]
+    public static void TurningTheToggleOffDuringDangerModeLeavesNoStaleSnapshotForTheNextCycle()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
+        var home = scene.AddArea("CMRTest-Stale");
+        var safe = AddSafeArea(scene, "CMRTest-Stale");
+        _ = job.ClearAreas.Add(home);
+        var field = Field(job, nameof(ManagerJob_Forestry.ClearAreas));
+
+        field.AllowedAreaChangeDangerMode();
+        field._useAAAAEvacuation = false;
+        field.AllowedAreaChangeNormalMode();
+        field._useAAAAEvacuation = true;
+        field.AllowedAreaChangeDangerMode();
+        field.AllowedAreaChangeNormalMode();
+
+        Expect.AreEqual(1, job.ClearAreas.Count);
+        Expect.IsTrue(job.ClearAreas.Contains(home));
+        Expect.IsFalse(job.ClearAreas.Contains(safe));
+    }
+
+    [Test]
+    public static void NormalModeWithoutADangerModeSnapshotLeavesASingleAreaAlone()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        var home = scene.AddArea("CMRTest-NoSnapshotSingle");
+        job.HuntingGrounds = home;
+
+        Field(job, nameof(ManagerJob_Hunting.HuntingGrounds)).AllowedAreaChangeNormalMode();
+
+        Expect.ReferencesAreEqual(home, job.HuntingGrounds);
+    }
+
+    [Test]
+    public static void NormalModeWithoutADangerModeSnapshotLeavesACollectionAlone()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
+        var home = scene.AddArea("CMRTest-NoSnapshot");
+        _ = job.ClearAreas.Add(home);
+
+        Field(job, nameof(ManagerJob_Forestry.ClearAreas)).AllowedAreaChangeNormalMode();
+        Field(job, nameof(ManagerJob_Forestry.ClearAreas), enabled: false)
+            .AllowedAreaChangeNormalMode();
+
+        Expect.AreEqual(1, job.ClearAreas.Count);
+        Expect.IsTrue(job.ClearAreas.Contains(home));
+    }
+
+    [Test]
+    public static void NormalModeWithoutADangerModeSnapshotLeavesAnArrayAlone()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        var home = scene.AddArea("CMRTest-NoSnapshotPen");
+        job.RestrictArea[0] = home;
+
+        Field(job, nameof(ManagerJob_Livestock.RestrictArea)).AllowedAreaChangeNormalMode();
+
+        Expect.ReferencesAreEqual(home, job.RestrictArea[0]);
+    }
+
     // Collection and array fields
+
+    [Test]
+    public static void DangerModeTwiceInARowStillRestoresTheOriginalCollection()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
+        var homeA = scene.AddArea("CMRTest-TwiceA");
+        var homeB = scene.AddArea("CMRTest-TwiceB");
+        var safeA = AddSafeArea(scene, "CMRTest-TwiceA");
+        _ = job.ClearAreas.Add(homeA);
+        _ = job.ClearAreas.Add(homeB);
+        var field = Field(job, nameof(ManagerJob_Forestry.ClearAreas));
+
+        field.AllowedAreaChangeDangerMode();
+        field.AllowedAreaChangeDangerMode();
+        field.AllowedAreaChangeNormalMode();
+
+        Expect.AreEqual(2, job.ClearAreas.Count);
+        Expect.IsTrue(job.ClearAreas.Contains(homeA));
+        Expect.IsTrue(job.ClearAreas.Contains(homeB));
+        Expect.IsFalse(job.ClearAreas.Contains(safeA));
+    }
 
     [Test]
     public static void DangerModeSwapsEveryAreaInACollectionAndNormalModeRestoresThem()

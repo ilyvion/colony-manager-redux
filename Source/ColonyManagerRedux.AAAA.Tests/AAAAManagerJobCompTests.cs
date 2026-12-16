@@ -107,31 +107,6 @@ internal sealed class AAAAManagerJobCompTests
         Expect.IsTrue(restoreFailed);
     }
 
-    [Test]
-    public static void TryGetAreaToRestoreReturnsFirstAreaWhenPreviousAreasIsNonEmpty()
-    {
-        var previousAreas = new List<string?> { "old1", "old2" };
-
-        var found = AAAAManagerJobCompField.TryGetAreaToRestore(previousAreas, out var area);
-
-        Expect.IsTrue(found);
-        Expect.AreEqual("old1", area);
-    }
-
-    [Test]
-    public static void TryGetAreaToRestoreFailsWhenPreviousAreasIsEmpty()
-    {
-        // Regression guard: normal mode firing without a matching prior danger-mode
-        // call (e.g. a comp added mid-danger-mode) must not throw an IndexOutOfRangeException
-        // from indexing an empty previous-areas list.
-        var previousAreas = new List<string?>();
-
-        var found = AAAAManagerJobCompField.TryGetAreaToRestore(previousAreas, out var area);
-
-        Expect.IsFalse(found);
-        Expect.IsTrue(area is null);
-    }
-
     private const string Suffix = " \\(Safe\\)";
 
     [Test]

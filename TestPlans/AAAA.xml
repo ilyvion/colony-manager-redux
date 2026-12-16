@@ -1,0 +1,17 @@
+<TestPlan>
+    <name>AAAA</name>
+    <jobs>
+        <li>
+            <name>AAAA integration</name>
+            <commandLineArgs>--test --filter "class == AAAAManagerJobCompTests || class == AAAAManagerJobCompSceneTests"</commandLineArgs>
+            <loadWithMods>
+                <li>brrainz.harmony</li>
+                <li>ludeon.rimworld</li>
+                <li>ilyvion.laboratory</li>
+                <li>seekiworksmod.no17</li>
+                <li>ilyvion.colonymanagerredux</li>
+            </loadWithMods>
+            <timeOut>600000</timeOut>
+        </li>
+    </jobs>
+</TestPlan>
