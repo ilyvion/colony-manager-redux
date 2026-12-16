@@ -16,111 +16,44 @@ public static class ManagerJobTemplates
     public const string TemplateExtension = ".cmt";
 
     /// <summary>
+    /// The files templates are saved to and loaded from.
+    /// </summary>
+    public static ManagerJobFile JobFile { get; } =
+        new(
+            "ManagerJobTemplates",
+            TemplateExtension,
+            "ManagerJobTemplate",
+            "ColonyManagerRedux.Templates.FileTypeTemplate"
+        );
+
+    /// <summary>
     /// Gets the folder templates are stored in.
     /// </summary>
     public static string GetTemplateSaveLocation() =>
-        GenFilePaths.FolderUnderSaveData("ManagerJobTemplates");
+        GenFilePaths.FolderUnderSaveData(JobFile.FolderName);
 
-    internal static string FilePath(string name) => FilePath(GetTemplateSaveLocation(), name);
-
-    /// <summary>
-    /// Builds the on-disk path for a named template under <paramref name="basePath"/>. Kept
-    /// separate from <see cref="FilePath(string)"/> so this is unit-testable without a live
-    /// save-data folder.
-    /// </summary>
-    internal static string FilePath(string basePath, string name) =>
-        string.IsNullOrEmpty(name)
-            ? throw new ArgumentException("Template name must not be empty.", nameof(name))
-            : Path.Combine(basePath, name) + TemplateExtension;
+    internal static string FilePath(string name) => JobFile.FilePath(name);
 
     /// <summary>
     /// Gets the names of all currently saved templates, ordered by name.
     /// </summary>
-    public static List<string> GetTemplateNames()
-    {
-        var directoryInfo = new DirectoryInfo(GetTemplateSaveLocation());
-        return !directoryInfo.Exists
-            ? []
-            :
-            [
-                .. directoryInfo
-                    .GetFiles()
-                    .Where(f => f.Extension == TemplateExtension)
-                    .Select(f => Path.GetFileNameWithoutExtension(f.Name))
-                    .OrderBy(n => n),
-            ];
-    }
+    public static List<string> GetTemplateNames() => JobFile.GetNames();
 
     /// <summary>
     /// Determines whether a template with the given name exists.
     /// </summary>
-    public static bool TemplateExists(string name) => File.Exists(FilePath(name));
+    public static bool TemplateExists(string name) => JobFile.Exists(name);
 
     /// <summary>
     /// Deletes the named template, if it exists.
     /// </summary>
-    public static void DeleteTemplate(string name)
-    {
-        var filePath = FilePath(name);
-        if (File.Exists(filePath))
-        {
-            File.Delete(filePath);
-        }
-    }
+    public static void DeleteTemplate(string name) => JobFile.Delete(name);
 
     /// <summary>
     /// Saves the given jobs as a named template that can later be applied to any map.
     /// </summary>
-    public static void SaveTemplate(Manager manager, string name, IEnumerable<ManagerJob> jobs)
-    {
-        ArgumentNullException.ThrowIfNull(manager);
-        ArgumentNullException.ThrowIfNull(name);
-
-        var exportJobs = jobs.ToList();
-
-        var previousSameMapData = manager.ScribeSameMapData;
-        var previousSameGameData = manager.ScribeSameGameData;
-        manager.ScribeSameMapData = false;
-        manager.ScribeSameGameData = false;
-        try
-        {
-            try
-            {
-                Scribe.saver.InitSaving(FilePath(name), "ManagerJobTemplate");
-            }
-            catch (Exception ex)
-            {
-                GenUI.ErrorDialog(
-                    "ProblemSavingFile".Translate(
-                        Path.Combine(GetTemplateSaveLocation(), name + TemplateExtension),
-                        ex.ToString()
-                    )
-                );
-                return;
-            }
-
-            ScribeMetaHeaderUtility.WriteMetaHeader();
-
-            foreach (var job in exportJobs)
-            {
-                job.PreExport();
-            }
-            Scribe_Collections.Look(ref exportJobs, "jobs", LookMode.Deep);
-            foreach (var job in exportJobs)
-            {
-                job.PostExport();
-            }
-        }
-        finally
-        {
-            manager.ScribeSameMapData = previousSameMapData;
-            manager.ScribeSameGameData = previousSameGameData;
-            if (Scribe.mode == LoadSaveMode.Saving)
-            {
-                Scribe.saver.FinalizeSaving();
-            }
-        }
-    }
+    public static void SaveTemplate(Manager manager, string name, IEnumerable<ManagerJob> jobs) =>
+        _ = JobFile.Save(manager, name, jobs);
 
     /// <summary>
     /// Loads (but does not apply) the jobs contained in the named template. Returns <see
@@ -130,53 +63,13 @@ public static class ManagerJobTemplates
     {
         ArgumentNullException.ThrowIfNull(manager);
 
-        var filePath = FilePath(name);
-        if (!File.Exists(filePath))
+        if (!TemplateExists(name))
         {
             return null;
         }
 
         List<ManagerJob>? loadedJobs = null;
-        ScribeModMismatchUtility.LoadWithModMismatchConfirmation(
-            filePath,
-            "ColonyManagerRedux.Templates.ModMismatchHeader".Translate(
-                "ColonyManagerRedux.Templates.FileTypeTemplate".Translate(),
-                name
-            ),
-            () =>
-            {
-                Scribe.loader.InitLoading(filePath);
-
-                var previousSameMapData = manager.ScribeSameMapData;
-                var previousSameGameData = manager.ScribeSameGameData;
-                manager.ScribeSameMapData = false;
-                manager.ScribeSameGameData = false;
-                try
-                {
-                    List<ManagerJob> jobs = [];
-                    ScribeMetaHeaderUtility.LoadGameDataHeader(
-                        ScribeMetaHeaderUtility.ScribeHeaderMode.None,
-                        logVersionConflictWarning: true
-                    );
-                    Scribe_Collections.Look(ref jobs, "jobs", LookMode.Deep, manager);
-                    Scribe.loader.FinalizeLoading();
-                    loadedJobs = jobs;
-                }
-                catch (Exception ex)
-                {
-                    ColonyManagerReduxMod.Instance.LogError(
-                        $"Exception while loading manager job template '{name}': {ex}"
-                    );
-                    Scribe.ForceStop();
-                }
-                finally
-                {
-                    manager.ScribeSameMapData = previousSameMapData;
-                    manager.ScribeSameGameData = previousSameGameData;
-                }
-            }
-        );
-
+        JobFile.Load(manager, name, jobs => loadedJobs = jobs);
         return loadedJobs;
     }
 

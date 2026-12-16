@@ -11,8 +11,6 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
 {
     private static readonly Color DefaultFileTextColor = new(1f, 1f, 0.6f);
 
-    private string _folder = "";
-
     private const float IconSize = 32f;
 
     private const float LoadAreaRatio = .6f;
@@ -24,15 +22,20 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
     private const float MinButtonWidth = 70f;
 
     private const string SaveNameBase = "ManagerJobs_";
-    private const string SaveExtension = ".cmr";
     private const string TemplateNameBase = "Template_";
 
     private bool _templateMode;
 
     private string CurrentSaveNameBase => _templateMode ? TemplateNameBase : SaveNameBase;
 
-    private string CurrentSaveExtension =>
-        _templateMode ? ManagerJobTemplates.TemplateExtension : SaveExtension;
+    internal static readonly ManagerJobFile JobSaveFile = new(
+        "ManagerJobs",
+        ".cmr",
+        "ManagerJobs",
+        "ColonyManagerRedux.Templates.FileTypeJobSave"
+    );
+
+    private ManagerJobFile CurrentFile => _templateMode ? ManagerJobTemplates.JobFile : JobSaveFile;
 
     private List<SaveFileInfo> _saveFiles = [];
 
@@ -112,18 +115,10 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
         }
 
         _templateMode = templateMode;
-        _folder = GetSaveLocation();
         Refresh();
     }
 
-    public override void PreOpen()
-    {
-        // set save location
-        _folder = GetSaveLocation();
-
-        // variable stuff
-        Refresh();
-    }
+    public override void PreOpen() => Refresh();
 
     public override void PostClose()
     {
@@ -141,7 +136,7 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
         _selectedJobs = [.. _jobs.Select(_ => new MultiCheckboxState())];
 
         // fetch the list of saved jobs
-        _saveFiles = GetSavedFilesList();
+        _saveFiles = CurrentFile.GetSaveFiles();
 
         // set a valid default name
         _saveName = DefaultSaveName();
@@ -163,26 +158,9 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
 
     private void DoExport(string name)
     {
-        _ = Manager.SetScribingMode(ScribingMode.Transfer);
         var exportJobs = SelectedJobs.ToList();
-        try
+        if (CurrentFile.Save(Manager, name, exportJobs))
         {
-            ScribeFileUtility.Save(
-                FilePath(name),
-                _templateMode ? "ManagerJobTemplate" : "ManagerJobs",
-                () =>
-                {
-                    foreach (var job in exportJobs)
-                    {
-                        job.PreExport();
-                    }
-                    Scribe_Collections.Look(ref exportJobs, "jobs", LookMode.Deep);
-                    foreach (var job in exportJobs)
-                    {
-                        job.PostExport();
-                    }
-                }
-            );
             Messages.Message(
                 (
                     _templateMode
@@ -192,70 +170,21 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
                 MessageTypeDefOf.TaskCompletion
             );
         }
-        catch (Exception ex)
-        {
-            ColonyManagerReduxMod.Instance.LogError("Exception while exporting jobs: " + ex);
-            GenUI.ErrorDialog("ProblemSavingFile".Translate(FilePath(name), ex.ToString()));
-        }
-        finally
-        {
-            _ = Manager.SetScribingMode(ScribingMode.Normal);
-            Refresh();
-        }
+        Refresh();
     }
 
     private void DoImport(SaveFileInfo file)
     {
-        var filePath = _folder + "/" + file.FileInfo.Name;
+        var jobFile = CurrentFile;
         var fileName = Path.GetFileNameWithoutExtension(file.FileInfo.Name);
-        var fileType = (
-            _templateMode
-                ? "ColonyManagerRedux.Templates.FileTypeTemplate"
-                : "ColonyManagerRedux.Templates.FileTypeJobSave"
-        ).Translate();
-        ScribeModMismatchUtility.LoadWithModMismatchConfirmation(
-            filePath,
-            "ColonyManagerRedux.Templates.ModMismatchHeader".Translate(fileType, fileName),
-            () =>
-            {
-                _ = Manager.SetScribingMode(ScribingMode.Transfer);
-                List<ManagerJob> exportedJobs = [];
-                try
-                {
-                    ScribeFileUtility.Load(
-                        filePath,
-                        () =>
-                            Scribe_Collections.Look(
-                                ref exportedJobs,
-                                "jobs",
-                                LookMode.Deep,
-                                Manager
-                            )
-                    );
-                }
-                catch (Exception ex)
-                {
-                    ColonyManagerReduxMod.Instance.LogError(
-                        $"Exception while importing jobs from '{filePath}': {ex}"
-                    );
-                    GenUI.ErrorDialog(
-                        "ColonyManagerRedux.ProblemLoadingFile".Translate(
-                            fileType,
-                            fileName,
-                            ex.ToString()
-                        )
-                    );
-                    return;
-                }
-                finally
-                {
-                    _ = Manager.SetScribingMode(ScribingMode.Normal);
-                }
-
+        jobFile.Load(
+            Manager,
+            fileName,
+            importedJobs =>
                 Find.WindowStack.Add(
                     new Dialog_ImportJobs(
                         Manager,
-                        exportedJobs,
+                        importedJobs,
                         (count) =>
                         {
                             Messages.Message(
@@ -265,8 +194,15 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
                             Refresh();
                         }
                     )
-                );
-            }
+                ),
+            ex =>
+                GenUI.ErrorDialog(
+                    "ColonyManagerRedux.ProblemLoadingFile".Translate(
+                        jobFile.FileTypeLabel,
+                        fileName,
+                        ex.ToString()
+                    )
+                )
         );
     }
 
@@ -606,52 +542,8 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
         position.y += rowRect.height;
     }
 
-    private string FilePath(string name) => _folder + "/" + name + CurrentSaveExtension;
-
-    private List<SaveFileInfo> GetSavedFilesList()
-    {
-        var directoryInfo = new DirectoryInfo(_folder);
-        if (!directoryInfo.Exists)
-        {
-            return [];
-        }
-
-        // raw files
-        var files =
-            from f in directoryInfo.GetFiles()
-            where f.Extension == CurrentSaveExtension
-            orderby f.LastWriteTime descending
-            select f;
-
-        // convert to RW save files - mostly for the headers
-        var saves = new List<SaveFileInfo>();
-        foreach (var current in files)
-        {
-            try
-            {
-                var saveFileInfo = new SaveFileInfo(current);
-                saveFileInfo.LoadData();
-                saves.Add(saveFileInfo);
-            }
-            catch (Exception ex)
-            {
-                ColonyManagerReduxMod.Instance.LogError(
-                    "Exception loading " + current.Name + ": " + ex
-                );
-                continue;
-            }
-        }
-
-        return saves;
-    }
-
-    private string GetSaveLocation() =>
-        _templateMode
-            ? ManagerJobTemplates.GetTemplateSaveLocation()
-            : GenFilePaths.FolderUnderSaveData("ManagerJobs");
-
     private bool SaveExists(string name) =>
-        _saveFiles.Any(save => save.FileInfo.Name == name + CurrentSaveExtension);
+        _saveFiles.Any(save => save.FileInfo.Name == name + CurrentFile.Extension);
 
     private void TryExport(string name)
     {

@@ -94,6 +94,70 @@ internal sealed class ManagerTabImportExportSceneTests
     }
 
     [Test]
+    public static void TemplateModeExportWritesATemplate()
+    {
+        using var scene = new ManagerScene();
+        var name = scene.NewTemplateName();
+        var tab = new ManagerTab_ImportExport(scene.Manager);
+        tab.PreOpen();
+        try
+        {
+            tab.SetMode(true);
+            tab.DoExport(name);
+
+            Expect.IsTrue(ManagerJobTemplates.TemplateExists(name));
+            Expect.IsFalse(
+                File.Exists(Path.Combine(JobSaveFolder, name + SaveExtension)),
+                "No job save was written"
+            );
+        }
+        finally
+        {
+            tab.PostClose();
+            Messages.Clear();
+        }
+    }
+
+    [Test]
+    [WarningsAllowed("during LoadingVars")]
+    public static void ImportOfASavedJobSaveOpensTheImportDialog()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<TestManagerJobA>();
+        var name = NewSaveName();
+        var path = Path.Combine(JobSaveFolder, name + SaveExtension);
+        var tab = new ManagerTab_ImportExport(scene.Manager);
+        tab.PreOpen();
+        var windowsBefore = Find.WindowStack.Windows.ToHashSet();
+        try
+        {
+            Expect.IsTrue(ManagerTab_ImportExport.JobSaveFile.Save(scene.Manager, name, [job]));
+            Expect.IsTrue(File.Exists(path), "The job save was written to the job save folder");
+
+            tab.DoImport(new SaveFileInfo(new FileInfo(path)));
+
+            var opened = Find.WindowStack.Windows.Where(w => !windowsBefore.Contains(w)).ToList();
+            Expect.AreEqual(1, opened.Count);
+            Expect.IsTrue(opened.All(w => w is Dialog_ImportJobs));
+            Expect.IsTrue(scene.Manager.ScribeSameGameData);
+            Expect.IsTrue(scene.Manager.ScribeSameMapData);
+        }
+        finally
+        {
+            foreach (
+                var window in Find
+                    .WindowStack.Windows.Where(w => !windowsBefore.Contains(w))
+                    .ToList()
+            )
+            {
+                _ = Find.WindowStack.TryRemove(window, doCloseSound: false);
+            }
+            tab.PostClose();
+            File.Delete(path);
+        }
+    }
+
+    [Test]
     [ErrorsAllowed(".*")]
     [WarningsAllowed(".*")]
     public static void FailedImportShowsAnErrorDialogAndOpensNoImportDialog()

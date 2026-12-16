@@ -109,6 +109,7 @@
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Power._isRefreshingCompLists" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_ImportExport.DoExport" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_ImportExport.DoImport" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_ImportExport.SetMode" />
         <Publicize Include="Assembly-CSharp:Verse.GenFilePaths.FolderUnderSaveData" />
         <Publicize Include="Assembly-CSharp:Verse.Dialog_Confirm.onConfirm" />
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.JobDriver_ManagingAtManagingStation.phase" />
