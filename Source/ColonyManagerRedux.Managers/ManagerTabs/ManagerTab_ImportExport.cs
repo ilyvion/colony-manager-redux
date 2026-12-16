@@ -183,15 +183,6 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
                     }
                 }
             );
-        }
-        catch (Exception ex)
-        {
-            ColonyManagerReduxMod.Instance.LogError("Exception while exporting jobs: " + ex);
-            GenUI.ErrorDialog("ProblemSavingFile".Translate(ex.ToString()));
-        }
-        finally
-        {
-            _ = Manager.SetScribingMode(ScribingMode.Normal);
             Messages.Message(
                 (
                     _templateMode
@@ -200,6 +191,15 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
                 ).Translate(exportJobs.Count),
                 MessageTypeDefOf.TaskCompletion
             );
+        }
+        catch (Exception ex)
+        {
+            ColonyManagerReduxMod.Instance.LogError("Exception while exporting jobs: " + ex);
+            GenUI.ErrorDialog("ProblemSavingFile".Translate(FilePath(name), ex.ToString()));
+        }
+        finally
+        {
+            _ = Manager.SetScribingMode(ScribingMode.Normal);
             Refresh();
         }
     }
@@ -208,16 +208,14 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
     {
         var filePath = _folder + "/" + file.FileInfo.Name;
         var fileName = Path.GetFileNameWithoutExtension(file.FileInfo.Name);
+        var fileType = (
+            _templateMode
+                ? "ColonyManagerRedux.Templates.FileTypeTemplate"
+                : "ColonyManagerRedux.Templates.FileTypeJobSave"
+        ).Translate();
         ScribeModMismatchUtility.LoadWithModMismatchConfirmation(
             filePath,
-            "ColonyManagerRedux.Templates.ModMismatchHeader".Translate(
-                (
-                    _templateMode
-                        ? "ColonyManagerRedux.Templates.FileTypeTemplate"
-                        : "ColonyManagerRedux.Templates.FileTypeJobSave"
-                ).Translate(),
-                fileName
-            ),
+            "ColonyManagerRedux.Templates.ModMismatchHeader".Translate(fileType, fileName),
             () =>
             {
                 _ = Manager.SetScribingMode(ScribingMode.Transfer);
@@ -235,8 +233,18 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
                             )
                     );
                 }
-                catch
+                catch (Exception ex)
                 {
+                    ColonyManagerReduxMod.Instance.LogError(
+                        $"Exception while importing jobs from '{filePath}': {ex}"
+                    );
+                    GenUI.ErrorDialog(
+                        "ColonyManagerRedux.ProblemLoadingFile".Translate(
+                            fileType,
+                            fileName,
+                            ex.ToString()
+                        )
+                    );
                     return;
                 }
                 finally

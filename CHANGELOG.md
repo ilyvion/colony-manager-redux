@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When several Livestock jobs were imported together, or carried along on a gravship, their age and sex area restrictions got mixed up: the first job got the last job's areas and the others lost theirs. Each job now keeps its own.
 - With Animal Genetics, turning on its taming or culling override for a Livestock job saved before Animal Genetics was added, or before it added a new gene, caused errors every frame on the Livestock tab. Such jobs now load with a gene bias weight for every gene, starting equal for any that were missing.
 - Reordering a new Mining job's task priority order also reordered the default set in the mod settings and the order of every other Mining job created since the game started. Each job now has its own order.
+- Importing a job save or template from a damaged or incompatible file did nothing at all, with no hint of what went wrong. It now shows an error dialog and logs the error. A failed export also no longer shows a success message after the error dialog.
 
 ## [0.25.0] - 2026-12-11
 

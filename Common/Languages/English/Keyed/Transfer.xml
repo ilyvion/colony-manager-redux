@@ -9,6 +9,7 @@
     <ColonyManagerRedux.ManagerImport>Import</ColonyManagerRedux.ManagerImport>
     <ColonyManagerRedux.ManagerNoSaves>No exports found.</ColonyManagerRedux.ManagerNoSaves>
     <ColonyManagerRedux.DeleteThisManagerFile>Delete this export file.</ColonyManagerRedux.DeleteThisManagerFile>
+    <ColonyManagerRedux.ProblemLoadingFile>There was a problem loading the {0} '{1}':\n\n{2}\n\nSee error log for more information.</ColonyManagerRedux.ProblemLoadingFile>
     <ColonyManagerRedux.InvalidJob>Cannot import job '{0}' because it has an error.</ColonyManagerRedux.InvalidJob>
 
     <ColonyManagerRedux.ManagerImportExport.JobSaves>Job saves</ColonyManagerRedux.ManagerImportExport.JobSaves>
