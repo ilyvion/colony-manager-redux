@@ -162,6 +162,69 @@ internal sealed class Alert_JobsNotUpdating : Alert
 }
 
 [HotSwappable]
+internal sealed class Alert_JobsErrored : Alert
+{
+    private readonly CachedValue<List<ManagerJob>> _erroredJobs;
+    private int _nextJobToShow;
+
+    public Alert_JobsErrored()
+    {
+        defaultLabel = "ColonyManagerRedux.Alerts.JobsErroredLabel".Translate();
+
+        _erroredJobs = new(() =>
+        {
+            var currentMap = Find.CurrentMap;
+            return currentMap == null
+                ? []
+                : ErroredJobs(Manager.For(currentMap).JobTracker.JobList);
+        });
+    }
+
+    /// <summary>
+    /// The jobs that were suspended because they threw an exception.
+    /// </summary>
+    internal static List<ManagerJob> ErroredJobs(IEnumerable<ManagerJob> jobs) =>
+        [.. jobs.Where(j => j.CausedException != null)];
+
+    public override AlertPriority Priority => AlertPriority.High;
+
+    public override AlertReport GetReport() =>
+        ColonyManagerReduxMod.Settings.ShowJobsErroredAlert && _erroredJobs.Value.Count > 0;
+
+    public override TaggedString GetExplanation() =>
+        "ColonyManagerRedux.Alerts.JobsErrored".Translate(
+            string.Join("\n", _erroredJobs.Value.Select(j => "  - " + JobLabel(j)))
+        );
+
+    private static string JobLabel(ManagerJob job)
+    {
+        try
+        {
+            return job.Tab.GetMainLabel(job) + " (" + job.Tab.GetSubLabel(job) + ")";
+        }
+        catch (Exception)
+        {
+            return job.Label;
+        }
+    }
+
+    protected override void OnClick()
+    {
+        var jobs = _erroredJobs.Value;
+        if (jobs.Count == 0)
+        {
+            return;
+        }
+
+        var job = jobs[_nextJobToShow % jobs.Count];
+        _nextJobToShow = (_nextJobToShow + 1) % jobs.Count;
+
+        Find.MainTabsRoot.SetCurrentTab(ManagerMainButtonDefOf.ColonyManagerRedux_Manager);
+        MainTabWindow_Manager.GoTo(job.Tab, job);
+    }
+}
+
+[HotSwappable]
 internal sealed class Alert_NoTable : Alert
 {
     private readonly CachedValue<bool> _noTable;

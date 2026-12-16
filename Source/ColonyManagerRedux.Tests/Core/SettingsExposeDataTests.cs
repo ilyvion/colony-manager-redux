@@ -49,6 +49,7 @@ internal sealed class SettingsExposeDataTests
         Expect.AreEqual(1f, settings.DaysBeforeShowingHighAlert);
         Expect.AreEqual(2f, settings.DaysBeforeShowingCriticalAlert);
         Expect.AreEqual(true, settings.ShowNoTableNeededAlert);
+        Expect.AreEqual(true, settings.ShowJobsErroredAlert);
         Expect.AreEqual(
             GravshipJobConflictResolution.AlwaysAsk,
             settings.GravshipJobConflictResolution
@@ -92,6 +93,7 @@ internal sealed class SettingsExposeDataTests
             DaysBeforeShowingHighAlert = 2.5f,
             DaysBeforeShowingCriticalAlert = 3.5f,
             ShowNoTableNeededAlert = false,
+            ShowJobsErroredAlert = false,
             GravshipJobConflictResolution = GravshipJobConflictResolution.MergeJobs,
             OperationsPerTick = 25,
             TicksBetweenOperations = 3,
@@ -121,6 +123,7 @@ internal sealed class SettingsExposeDataTests
         Expect.AreEqual(2.5f, loaded.DaysBeforeShowingHighAlert);
         Expect.AreEqual(3.5f, loaded.DaysBeforeShowingCriticalAlert);
         Expect.AreEqual(false, loaded.ShowNoTableNeededAlert);
+        Expect.AreEqual(false, loaded.ShowJobsErroredAlert);
         Expect.AreEqual(
             GravshipJobConflictResolution.MergeJobs,
             loaded.GravshipJobConflictResolution

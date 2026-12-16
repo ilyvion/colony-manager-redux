@@ -290,6 +290,17 @@ public class Settings : ModSettings
         internal set => _showNoTableNeededAlert = value;
     }
 
+    private bool _showJobsErroredAlert = true;
+
+    /// <summary>
+    /// Gets whether to show the 'Jobs Errored' alert.
+    /// </summary>
+    public bool ShowJobsErroredAlert
+    {
+        get => _showJobsErroredAlert;
+        internal set => _showJobsErroredAlert = value;
+    }
+
 #if !v1_5
     private GravshipJobConflictResolution _gravshipJobConflictResolution =
         GravshipJobConflictResolution.AlwaysAsk;
@@ -1052,6 +1063,14 @@ public class Settings : ModSettings
         Utilities.DrawToggle(
             ref pos,
             width,
+            "ColonyManagerRedux.ManagerSettings.AlertSettings.ShowJobsErroredAlert".Translate(),
+            "ColonyManagerRedux.ManagerSettings.AlertSettings.ShowJobsErroredAlert.Tip".Translate(),
+            ref _showJobsErroredAlert
+        );
+
+        Utilities.DrawToggle(
+            ref pos,
+            width,
             "ColonyManagerRedux.ManagerSettings.AlertSettings.ShowJobsNotUpdatingAlert".Translate(),
             "ColonyManagerRedux.ManagerSettings.AlertSettings.ShowJobsNotUpdatingAlert.Tip".Translate(),
             ref _showJobsNotUpdatingAlert
@@ -1568,6 +1587,7 @@ public class Settings : ModSettings
             2f
         );
         Scribe_Values.Look(ref _showNoTableNeededAlert, "showNoTableNeededAlert", true);
+        Scribe_Values.Look(ref _showJobsErroredAlert, "showJobsErroredAlert", true);
 
 #if !v1_5
         Scribe_Values.Look(
