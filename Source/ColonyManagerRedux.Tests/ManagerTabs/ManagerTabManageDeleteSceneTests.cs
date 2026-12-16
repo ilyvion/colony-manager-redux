@@ -1,0 +1,197 @@
+// ManagerTabManageDeleteSceneTests.cs
+// Copyright (c) 2026 Alexander Krivács Schrøder
+
+using ColonyManagerRedux.Managers;
+using DevTools.Testing;
+
+namespace ColonyManagerRedux.Tests;
+
+/// <summary>
+/// The Manage and Delete actions behind <see cref="ManagerTab{T}"/>'s shared Manage/Delete button.
+/// </summary>
+[TestFixture(TestType.Playing)]
+internal sealed class ManagerTabManageDeleteSceneTests
+{
+    private static TTab TabOf<TTab>(ManagerScene scene)
+        where TTab : ManagerTab => scene.Manager.Tabs.OfType<TTab>().Single();
+
+    private static bool IsTracked(ManagerScene scene, ManagerJob job) =>
+        scene.Manager.JobTracker.JobsOfType<ManagerJob>().Contains(job);
+
+    [Test]
+    public static void DeleteWithoutShiftKeepsTheJobUntilConfirmed()
+    {
+        using var scene = new ManagerScene();
+        var tab = TabOf<ManagerTab_Hunting>(scene);
+        var original = tab.Selected;
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        try
+        {
+            tab.Selected = job;
+
+            var dialog = tab.RequestDeleteJob(job, skipConfirmation: false);
+
+            Expect.IsNotNull(dialog, "a confirmation dialog is returned");
+            Expect.IsTrue(IsTracked(scene, job), "job is still tracked before confirming");
+            Expect.ReferencesAreEqual(job, tab.Selected);
+        }
+        finally
+        {
+            tab.Selected = original;
+        }
+    }
+
+    [Test]
+    public static void ConfirmingTheDialogDeletesTheJobAndSelectsANewOne()
+    {
+        using var scene = new ManagerScene();
+        var tab = TabOf<ManagerTab_Hunting>(scene);
+        var original = tab.Selected;
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        try
+        {
+            tab.Selected = job;
+
+            tab.RequestDeleteJob(job, skipConfirmation: false)!.onConfirm();
+
+            Expect.IsFalse(IsTracked(scene, job), "job is no longer tracked");
+            Expect.IsTrue(tab.Selected is ManagerJob_Hunting, "a new hunting job is selected");
+            Expect.ReferencesAreNotEqual(job, tab.Selected);
+            Expect.IsFalse(tab.Selected!.IsManaged, "the new job is not managed");
+        }
+        finally
+        {
+            tab.Selected = original;
+        }
+    }
+
+    [Test]
+    public static void DeleteWithShiftDeletesRightAway()
+    {
+        using var scene = new ManagerScene();
+        var tab = TabOf<ManagerTab_Hunting>(scene);
+        var original = tab.Selected;
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        try
+        {
+            tab.Selected = job;
+
+            var dialog = tab.RequestDeleteJob(job, skipConfirmation: true);
+
+            Expect.IsNull(dialog, "no confirmation dialog");
+            Expect.IsFalse(IsTracked(scene, job), "job is no longer tracked");
+            Expect.ReferencesAreNotEqual(job, tab.Selected);
+        }
+        finally
+        {
+            tab.Selected = original;
+        }
+    }
+
+    [Test]
+    public static void DeletingAJobThatIsNoLongerSelectedKeepsTheSelection()
+    {
+        using var scene = new ManagerScene();
+        var tab = TabOf<ManagerTab_Hunting>(scene);
+        var original = tab.Selected;
+        var deleted = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        var other = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        try
+        {
+            tab.Selected = other;
+
+            tab.DeleteJob(deleted);
+
+            Expect.IsFalse(IsTracked(scene, deleted), "job is no longer tracked");
+            Expect.ReferencesAreEqual(other, tab.Selected);
+        }
+        finally
+        {
+            tab.Selected = original;
+        }
+    }
+
+    [Test]
+    public static void ManageAddsTheJobAsManaged()
+    {
+        using var scene = new ManagerScene();
+        var tab = TabOf<ManagerTab_Hunting>(scene);
+        var original = tab.Selected;
+        var job = (ManagerJob_Hunting)tab.MakeNewJob()!;
+        try
+        {
+            tab.Selected = job;
+
+            tab.ManageJob(job);
+
+            Expect.IsTrue(job.IsManaged, "job is managed");
+            Expect.IsTrue(IsTracked(scene, job), "job is tracked");
+            Expect.ReferencesAreEqual(job, tab.Selected);
+        }
+        finally
+        {
+            scene.Manager.JobTracker.Delete(job);
+            tab.Selected = original;
+        }
+    }
+
+    [Test]
+    public static void DeletingTheSelectedProductionJobClearsTheSelection()
+    {
+        using var scene = new ManagerScene();
+        var tab = TabOf<ManagerTab_Production>(scene);
+        var original = tab.Selected;
+        var job = scene.AddJob<ManagerJob_Production>("CM_ProductionManager");
+        try
+        {
+            tab.Selected = job;
+
+            tab.DeleteJob(job);
+
+            Expect.IsFalse(IsTracked(scene, job), "job is no longer tracked");
+            Expect.IsNull(tab.Selected);
+        }
+        finally
+        {
+            tab.Selected = original;
+        }
+    }
+
+    [Test]
+    public static void DeletingTheSelectedLivestockJobClearsTheSelection()
+    {
+        using var scene = new ManagerScene();
+        var tab = TabOf<ManagerTab_Livestock>(scene);
+        var original = tab.Selected;
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        try
+        {
+            tab.Selected = job;
+
+            tab.DeleteJob(job);
+
+            Expect.IsFalse(IsTracked(scene, job), "job is no longer tracked");
+            Expect.IsNull(tab.Selected);
+        }
+        finally
+        {
+            tab.Selected = original;
+        }
+    }
+}
+
+[TestFixture(TestType.MainMenu)]
+internal sealed class ManagerTabManageDeleteTranslationTests
+{
+    [Test]
+    public static void ManageTipIsTranslated() =>
+        Expect.IsTrue(ManagerTab<ManagerJob>.ManageTipKey.CanTranslate());
+
+    [Test]
+    public static void DeleteTipIsTranslated() =>
+        Expect.IsTrue(ManagerTab<ManagerJob>.DeleteTipKey.CanTranslate());
+
+    [Test]
+    public static void DeleteConfirmIsTranslated() =>
+        Expect.IsTrue(ManagerTab<ManagerJob>.DeleteConfirmKey.CanTranslate());
+}

@@ -274,38 +274,15 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
 
         DrawAnimalTables(animalsColumnRect);
 
-        // add / remove to the stack
-        if (SelectedJob.IsManaged)
-        {
-            if (Widgets.ButtonText(buttonRect, "ColonyManagerRedux.Common.Delete".Translate()))
-            {
-                SelectedJob.Delete();
-                Selected = null;
-                _currentTab = TabList[0].Tab;
-                Refresh();
-                return; // just skip to the next tick to avoid null reference errors.
-            }
+        DrawManageDeleteButton(buttonRect);
+    }
 
-            TooltipHandler.TipRegion(
-                buttonRect,
-                "ColonyManagerRedux.Thresholds.DeleteBillTooltip".Translate()
-            );
-        }
-        else
-        {
-            if (Widgets.ButtonText(buttonRect, "ColonyManagerRedux.Common.Manage".Translate()))
-            {
-                SelectedJob.IsManaged = true;
-                _currentTab = TabList[1].Tab;
-                Manager.JobTracker.Add(SelectedJob);
-                Refresh();
-            }
+    protected override void PostManageJob(ManagerJob_Livestock job) => _currentTab = TabList[1].Tab;
 
-            TooltipHandler.TipRegion(
-                buttonRect,
-                "ColonyManagerRedux.Thresholds.ManageBillTooltip".Translate()
-            );
-        }
+    protected override void PostDeleteSelectedJob()
+    {
+        Selected = null;
+        _currentTab = TabList[0].Tab;
     }
 
     private void DoCountField(ManagerJob_Livestock job, Rect rect, AgeAndSex ageSex)

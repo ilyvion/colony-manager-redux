@@ -19,7 +19,10 @@
     <ColonyManagerRedux.Alerts.JobsNotUpdating>You have manager jobs configured that haven't been updated in {0} since they were due for an update. Make sure your managers aren't so busy with other tasks that they don't have time to update your manager jobs.\n\n(Click to open work window)</ColonyManagerRedux.Alerts.JobsNotUpdating>
     <!-- Common -->
     <ColonyManagerRedux.Common.Manage>Manage!</ColonyManagerRedux.Common.Manage>
+    <ColonyManagerRedux.Common.Manage.Tip>Have your managers start managing this job.</ColonyManagerRedux.Common.Manage.Tip>
     <ColonyManagerRedux.Common.Delete>Delete</ColonyManagerRedux.Common.Delete>
+    <ColonyManagerRedux.Common.Delete.Tip>Stop managing this job and delete it, cancelling any work it has ordered that hasn't been done yet.\n\nShift-click to delete without being asked for confirmation.</ColonyManagerRedux.Common.Delete.Tip>
+    <ColonyManagerRedux.Common.Delete.Confirm>Are you sure you want to delete this {0} job? This cannot be undone.</ColonyManagerRedux.Common.Delete.Confirm>
     <ColonyManagerRedux.Common.None>None</ColonyManagerRedux.Common.None>
     <ColonyManagerRedux.Common.Expensive.Tip>Enabling this setting may decrease performance, particularly on large maps, mountainous maps, jobs with many potential targets, and colonies with high numbers of colonists.</ColonyManagerRedux.Common.Expensive.Tip>
     <ColonyManagerRedux.Common.GoToJob>Go to {0} job</ColonyManagerRedux.Common.GoToJob>

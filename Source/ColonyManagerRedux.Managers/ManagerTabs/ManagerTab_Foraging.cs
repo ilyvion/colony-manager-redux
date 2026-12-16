@@ -72,29 +72,16 @@ internal sealed class ManagerTab_Foraging(Manager manager)
             out position,
             out width
         );
-        var refreshRect = new Rect(
-            position.x + width - SmallIconSize - (2 * Margin),
-            position.y + Margin,
-            SmallIconSize,
-            SmallIconSize
+        var (refresh, toggleLock) = Utilities_TargetList.DrawHeaderButtons(
+            position,
+            width,
+            SelectedForagingJob.PlantsLockedToMap
         );
-        if (Utilities_TargetList.DrawRefreshTargetsButton(refreshRect))
+        if (refresh)
         {
             SelectedForagingJob.RefreshAllPlants();
         }
-
-        var padlockRect = new Rect(
-            refreshRect.x - (SmallIconSize + 1) - (2 * Margin),
-            position.y + Margin,
-            SmallIconSize + 1,
-            SmallIconSize
-        );
-        if (
-            Utilities_TargetList.DrawLockToMapButton(
-                padlockRect,
-                SelectedForagingJob.PlantsLockedToMap
-            )
-        )
+        if (toggleLock)
         {
             SelectedForagingJob.PlantsLockedToMap = !SelectedForagingJob.PlantsLockedToMap;
         }
@@ -108,33 +95,7 @@ internal sealed class ManagerTab_Foraging(Manager manager)
         Widgets_Section.Section(ref position, width, DrawPlantList);
         Widgets_Section.EndSectionColumn("Foraging.Plants", position);
 
-        // do the button
-        if (!SelectedForagingJob.IsManaged)
-        {
-            if (Widgets.ButtonText(buttonRect, "ColonyManagerRedux.Common.Manage".Translate()))
-            {
-                // activate job, add it to the stack
-                SelectedForagingJob.IsManaged = true;
-                Manager.JobTracker.Add(SelectedForagingJob);
-
-                // refresh source list
-                Refresh();
-            }
-        }
-        else
-        {
-            if (Widgets.ButtonText(buttonRect, "ColonyManagerRedux.Common.Delete".Translate()))
-            {
-                // inactivate job, remove from the stack.
-                Manager.JobTracker.Delete(SelectedForagingJob);
-
-                // remove content from UI
-                Selected = MakeNewJob();
-
-                // refresh source list
-                Refresh();
-            }
-        }
+        DrawManageDeleteButton(buttonRect);
     }
 
     public float DrawAreaRestriction(ManagerJob_Foraging job, Vector2 pos, float width) =>

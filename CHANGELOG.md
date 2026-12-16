@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Trading job works with Realistic Orbital Trade: an orbital auto-trade becomes a regular agreement whose goods are exchanged by shuttle, and goods already agreed on aren't traded for again while they wait to be delivered. Goods and silver promised to a trader aren't sold or spent in other trades before its shuttle collects them.
 - A new 'Manager jobs suspended by an error' alert lists the jobs on the current map that were suspended because they ran into an error, so they no longer stop working without notice. Clicking it opens the affected job's tab, cycling through them if there are several. It can be turned off in the mod's alert settings.
 
+### Changed
+
+- The Delete button in the job tabs now asks for confirmation before deleting a job. Shift-click it to delete right away.
+
 ### Fixed
 
 - After a gravship landing replaced the map's Power job with the one it carried, the Power tab kept showing the old, removed job, and used it to decide whether the tab could be opened at all. It now shows the gravship's job.
@@ -22,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reordering a new Mining job's task priority order also reordered the default set in the mod settings and the order of every other Mining job created since the game started. Each job now has its own order.
 - Importing a job save or template from a damaged or incompatible file did nothing at all, with no hint of what went wrong. It now shows an error dialog and logs the error. A failed export also no longer shows a success message after the error dialog.
 - The AI manager drew only its idle power almost all the time, even while it was working, and its power readout flickered between the two. It now draws full power while it works.
+- The tooltips on the Livestock tab's Manage and Delete buttons showed untranslated text.
 
 ## [0.25.0] - 2026-12-11
 

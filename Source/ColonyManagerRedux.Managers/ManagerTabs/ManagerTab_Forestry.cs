@@ -115,29 +115,16 @@ internal sealed class ManagerTab_Forestry(Manager manager)
             out position,
             out width
         );
-        var refreshRect = new Rect(
-            position.x + width - SmallIconSize - (2 * Margin),
-            position.y + Margin,
-            SmallIconSize,
-            SmallIconSize
+        var (refresh, toggleLock) = Utilities_TargetList.DrawHeaderButtons(
+            position,
+            width,
+            SelectedForestryJob.PlantsLockedToMap
         );
-        if (Utilities_TargetList.DrawRefreshTargetsButton(refreshRect))
+        if (refresh)
         {
             SelectedForestryJob.RefreshAllTrees();
         }
-
-        var padlockRect = new Rect(
-            refreshRect.x - (SmallIconSize + 1) - (2 * Margin),
-            position.y + Margin,
-            SmallIconSize + 1,
-            SmallIconSize
-        );
-        if (
-            Utilities_TargetList.DrawLockToMapButton(
-                padlockRect,
-                SelectedForestryJob.PlantsLockedToMap
-            )
-        )
+        if (toggleLock)
         {
             SelectedForestryJob.PlantsLockedToMap = !SelectedForestryJob.PlantsLockedToMap;
         }
@@ -151,33 +138,7 @@ internal sealed class ManagerTab_Forestry(Manager manager)
         Widgets_Section.Section(ref position, width, DrawTreeList);
         Widgets_Section.EndSectionColumn("Forestry.Trees", position);
 
-        // do the button
-        if (!SelectedForestryJob.IsManaged)
-        {
-            if (Widgets.ButtonText(buttonRect, "ColonyManagerRedux.Common.Manage".Translate()))
-            {
-                // activate job, add it to the stack
-                SelectedForestryJob.IsManaged = true;
-                Manager.JobTracker.Add(SelectedForestryJob);
-
-                // refresh source list
-                Refresh();
-            }
-        }
-        else
-        {
-            if (Widgets.ButtonText(buttonRect, "ColonyManagerRedux.Common.Delete".Translate()))
-            {
-                // inactivate job, remove from the stack.
-                Manager.JobTracker.Delete(SelectedForestryJob);
-
-                // remove content from UI
-                Selected = MakeNewJob();
-
-                // refresh source list
-                Refresh();
-            }
-        }
+        DrawManageDeleteButton(buttonRect);
     }
 
     public override void DrawLocalListEntry(

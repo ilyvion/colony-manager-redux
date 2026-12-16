@@ -488,25 +488,13 @@ internal sealed class ManagerTab_Production(Manager manager)
         );
         Widgets_Section.EndSectionColumn(ProductionIngredients, ingredientsPosition);
 
-        if (!SelectedProductionJob.IsManaged)
-        {
-            if (Widgets.ButtonText(buttonRect, "ColonyManagerRedux.Common.Manage".Translate()))
-            {
-                SelectedProductionJob.IsManaged = true;
-                Manager.JobTracker.Add(SelectedProductionJob);
-                Refresh();
-            }
-        }
-        else
-        {
-            if (Widgets.ButtonText(buttonRect, "ColonyManagerRedux.Common.Delete".Translate()))
-            {
-                Manager.JobTracker.Delete(SelectedProductionJob);
-                Selected = null;
-                _currentTab = TabList[0].Tab;
-                Refresh();
-            }
-        }
+        DrawManageDeleteButton(buttonRect);
+    }
+
+    protected override void PostDeleteSelectedJob()
+    {
+        Selected = null;
+        _currentTab = TabList[0].Tab;
     }
 
     // Mirrors the level of detail vanilla's own Dialog_BillConfig shows for a recipe (icon,

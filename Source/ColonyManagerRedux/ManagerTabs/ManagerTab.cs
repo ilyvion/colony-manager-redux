@@ -47,6 +47,84 @@ public abstract class ManagerTab<T>(Manager manager) : ManagerTab(manager)
     /// </summary>
     public T? SelectedJob => (T?)Selected;
 
+    internal const string ManageTipKey = "ColonyManagerRedux.Common.Manage.Tip";
+    internal const string DeleteTipKey = "ColonyManagerRedux.Common.Delete.Tip";
+    internal const string DeleteConfirmKey = "ColonyManagerRedux.Common.Delete.Confirm";
+
+    /// <summary>
+    /// Draws the Manage button when the selected job is not managed yet, or the Delete button when
+    /// it is. Delete asks for confirmation first, unless Shift is held.
+    /// </summary>
+    /// <param name="rect">The rectangle in which to draw the button.</param>
+    protected void DrawManageDeleteButton(Rect rect)
+    {
+        var job = SelectedJob!;
+        if (!job.IsManaged)
+        {
+            if (Widgets.ButtonText(rect, "ColonyManagerRedux.Common.Manage".Translate()))
+            {
+                ManageJob(job);
+            }
+            TooltipHandler.TipRegionByKey(rect, ManageTipKey);
+        }
+        else
+        {
+            if (
+                Widgets.ButtonText(rect, "ColonyManagerRedux.Common.Delete".Translate())
+                && RequestDeleteJob(job, skipConfirmation: Event.current.shift) is { } dialog
+            )
+            {
+                Find.WindowStack.Add(dialog);
+            }
+            TooltipHandler.TipRegionByKey(rect, DeleteTipKey);
+        }
+    }
+
+    internal void ManageJob(T job)
+    {
+        job.IsManaged = true;
+        Manager.JobTracker.Add(job);
+        PostManageJob(job);
+        Refresh();
+    }
+
+    /// <returns>
+    /// The confirmation dialog to show, or null if the job was deleted right away.
+    /// </returns>
+    internal Dialog_Confirm? RequestDeleteJob(T job, bool skipConfirmation)
+    {
+        if (skipConfirmation)
+        {
+            DeleteJob(job);
+            return null;
+        }
+
+        return new Dialog_Confirm(DeleteConfirmKey.Translate(Def.label), () => DeleteJob(job));
+    }
+
+    internal void DeleteJob(T job)
+    {
+        Manager.JobTracker.Delete(job);
+        if (Selected == job)
+        {
+            PostDeleteSelectedJob();
+        }
+        Refresh();
+    }
+
+    /// <summary>
+    /// Called by <see cref="DrawManageDeleteButton"/> after <paramref name="job"/> has been added
+    /// to the manager's jobs, before the tab is refreshed.
+    /// </summary>
+    /// <param name="job">The job that is now managed.</param>
+    protected virtual void PostManageJob(T job) { }
+
+    /// <summary>
+    /// Called by <see cref="DrawManageDeleteButton"/> after the selected job has been deleted,
+    /// before the tab is refreshed. Selects a new, unmanaged job by default.
+    /// </summary>
+    protected virtual void PostDeleteSelectedJob() => Selected = MakeNewJob();
+
     internal override (bool top, bool bottom) GetJobOrderBounds(
         ManagerJob job,
         JobTracker jobTracker

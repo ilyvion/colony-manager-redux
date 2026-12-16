@@ -82,29 +82,16 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             out position,
             out width
         );
-        var refreshRect = new Rect(
-            position.x + width - SmallIconSize - (2 * Margin),
-            position.y + Margin,
-            SmallIconSize,
-            SmallIconSize
+        var (refresh, toggleLock) = Utilities_TargetList.DrawHeaderButtons(
+            position,
+            width,
+            SelectedHuntingJob.AnimalsLockedToMap
         );
-        if (Utilities_TargetList.DrawRefreshTargetsButton(refreshRect))
+        if (refresh)
         {
             SelectedHuntingJob.RefreshAllAnimals();
         }
-
-        var padlockRect = new Rect(
-            refreshRect.x - (SmallIconSize + 1) - (2 * Margin),
-            position.y + Margin,
-            SmallIconSize + 1,
-            SmallIconSize
-        );
-        if (
-            Utilities_TargetList.DrawLockToMapButton(
-                padlockRect,
-                SelectedHuntingJob.AnimalsLockedToMap
-            )
-        )
+        if (toggleLock)
         {
             SelectedHuntingJob.AnimalsLockedToMap = !SelectedHuntingJob.AnimalsLockedToMap;
         }
@@ -118,33 +105,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
         Widgets_Section.Section(ref position, width, DrawAnimalList);
         Widgets_Section.EndSectionColumn("Hunting.Animals", position);
 
-        // do the button
-        if (!SelectedHuntingJob.IsManaged)
-        {
-            if (Widgets.ButtonText(buttonRect, "ColonyManagerRedux.Common.Manage".Translate()))
-            {
-                // activate job, add it to the stack
-                SelectedHuntingJob.IsManaged = true;
-                Manager.JobTracker.Add(SelectedHuntingJob);
-
-                // refresh source list
-                Refresh();
-            }
-        }
-        else
-        {
-            if (Widgets.ButtonText(buttonRect, "ColonyManagerRedux.Common.Delete".Translate()))
-            {
-                // inactivate job, remove from the stack.
-                Manager.JobTracker.Delete(SelectedHuntingJob);
-
-                // remove content from UI
-                Selected = MakeNewJob();
-
-                // refresh source list
-                Refresh();
-            }
-        }
+        DrawManageDeleteButton(buttonRect);
     }
 
     public float DrawAnimalList(Vector2 pos, float width)

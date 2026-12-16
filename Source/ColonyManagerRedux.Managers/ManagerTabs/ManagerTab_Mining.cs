@@ -785,29 +785,16 @@ internal sealed partial class ManagerTab_Mining(Manager manager)
             out position,
             out width
         );
-        var refreshRect = new Rect(
-            position.x + width - SmallIconSize - (2 * Margin),
-            position.y + Margin,
-            SmallIconSize,
-            SmallIconSize
+        var (refresh, toggleLock) = Utilities_TargetList.DrawHeaderButtons(
+            position,
+            width,
+            SelectedMiningJob.MineralsLockedToMap
         );
-        if (Utilities_TargetList.DrawRefreshTargetsButton(refreshRect))
+        if (refresh)
         {
             SelectedMiningJob.RefreshAllBuildingsAndMinerals();
         }
-
-        var mineralsPadlockRect = new Rect(
-            refreshRect.x - (SmallIconSize + 1) - (2 * Margin),
-            position.y + Margin,
-            SmallIconSize + 1,
-            SmallIconSize
-        );
-        if (
-            Utilities_TargetList.DrawLockToMapButton(
-                mineralsPadlockRect,
-                SelectedMiningJob.MineralsLockedToMap
-            )
-        )
+        if (toggleLock)
         {
             SelectedMiningJob.MineralsLockedToMap = !SelectedMiningJob.MineralsLockedToMap;
         }
@@ -863,31 +850,6 @@ internal sealed partial class ManagerTab_Mining(Manager manager)
             Find.WindowStack.Add(new Dialog_MiningDebugOptions(SelectedMiningJob));
         }
 
-        if (!SelectedMiningJob.IsManaged)
-        {
-            if (Widgets.ButtonText(buttonRect, "ColonyManagerRedux.Common.Manage".Translate()))
-            {
-                // activate job, add it to the stack
-                SelectedMiningJob.IsManaged = true;
-                Manager.JobTracker.Add(SelectedMiningJob);
-
-                // refresh source list
-                Refresh();
-            }
-        }
-        else
-        {
-            if (Widgets.ButtonText(buttonRect, "ColonyManagerRedux.Common.Delete".Translate()))
-            {
-                // inactivate job, remove from the stack.
-                Manager.JobTracker.Delete(SelectedMiningJob);
-
-                // remove content from UI
-                Selected = MakeNewJob();
-
-                // refresh source list
-                Refresh();
-            }
-        }
+        DrawManageDeleteButton(buttonRect);
     }
 }
