@@ -337,7 +337,7 @@ internal sealed class ManagerJob_Mining
             CheckRoofSupportAdvanced = miningSettings.DefaultCheckRoofSupportAdvanced;
             CheckRoomDivision = miningSettings.DefaultCheckRoomDivision;
             MineThickRoofs = miningSettings.DefaultMineThickRoofs;
-            TaskPriorityOrder = miningSettings.DefaultTaskPriorityOrder;
+            TaskPriorityOrder = [.. miningSettings.DefaultTaskPriorityOrder];
         }
     }
 
@@ -773,7 +773,7 @@ internal sealed class ManagerJob_Mining
             TriggerThreshold.AllowAnyThresholdChanged = ConfigureThresholdTriggerParentFilter;
 
             TaskPriorityOrder = Utilities_Mining.EnsureAllEnumValuesPresent(
-                TaskPriorityOrder ?? ManagerDefaultSettings.DefaultTaskPriorityOrder,
+                TaskPriorityOrder ?? [.. ManagerDefaultSettings.DefaultTaskPriorityOrder],
                 [.. Enum.GetValues<Task>()]
             );
         }
