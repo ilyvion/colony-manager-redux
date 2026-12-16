@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The tooltips on the Livestock tab's Manage and Delete buttons showed untranslated text.
 - The Power job's count of producers, consumers and batteries, shown under its name in the job lists, couldn't be translated.
 - With more than one AI manager, whenever one changed the colour of its light, every AI manager's light changed to the same colour. Each AI manager's light now shows its own status.
+- The Manager window could open on the tab of a manager turned off in the mod settings, with none of the tab icons selected. It now opens on the first manager that is turned on, and shows a message when every manager is turned off.
 
 ## [0.25.0] - 2026-12-11
 

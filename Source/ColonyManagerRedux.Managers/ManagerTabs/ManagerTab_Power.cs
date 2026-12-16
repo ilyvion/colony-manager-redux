@@ -149,11 +149,6 @@ internal sealed class ManagerTab_Power(Manager manager)
 
     protected override void DoTabContents(Rect canvas)
     {
-        if (!Enabled)
-        {
-            MainTabWindow_Manager.GoTo(MainTabWindow_Manager.DefaultTab);
-        }
-
         // set up rects
         var overviewRect = new Rect(0f, 0f, canvas.width, 150f);
         var consumtionRect = new Rect(
@@ -178,18 +173,6 @@ internal sealed class ManagerTab_Power(Manager manager)
         DrawOverview(overviewRect);
         DrawConsumption(consumtionRect);
         DrawProduction(productionRect);
-    }
-
-    public override void PreOpen()
-    {
-        base.PreOpen();
-
-        // close this tab if it was selected but no longer available
-        if (!SelectedJob.AnyPoweredStationOnline && MainTabWindow_Manager.CurrentTab == this)
-        {
-            MainTabWindow_Manager.GoTo(MainTabWindow_Manager.DefaultTab);
-            return;
-        }
     }
 
     public override void Tick() => base.Tick();

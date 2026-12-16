@@ -2,6 +2,7 @@
 <LanguageData>
     <!-- Main Manager Tab -->
     <ColonyManagerRedux.Common.TabDisabledBecause>(disabled: {0})</ColonyManagerRedux.Common.TabDisabledBecause>
+    <ColonyManagerRedux.Common.NoTabsAvailable>No manager tabs are available. Turn on at least one manager under 'Active managers' in the mod settings.</ColonyManagerRedux.Common.NoTabsAvailable>
     <!-- Alert messages -->
     <ColonyManagerRedux.Alerts.NoTableLabel>Need manager workspace or AI manager</ColonyManagerRedux.Alerts.NoTableLabel>
     <ColonyManagerRedux.Alerts.NoTable>Manager jobs exist, but no manager workspace or AI manager has been constructed.</ColonyManagerRedux.Alerts.NoTable>

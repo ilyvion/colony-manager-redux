@@ -3,6 +3,7 @@
 // Copyright (c) 2024–2026 Alexander Krivács Schrøder
 
 using System.Diagnostics.CodeAnalysis;
+using ilyvion.Laboratory.UI;
 using static ColonyManagerRedux.Constants;
 
 namespace ColonyManagerRedux;
@@ -73,9 +74,25 @@ public sealed class MainTabWindow_Manager : MainTabWindow
     }
 
     /// <summary>
-    /// Gets the default manager tab for the current map.
+    /// Gets the default manager tab for the current map: the first tab that is shown and enabled,
+    /// or the first tab if there is no such tab.
     /// </summary>
-    public static ManagerTab DefaultTab => Manager.For(Find.CurrentMap).Tabs[0];
+    public static ManagerTab DefaultTab
+    {
+        get
+        {
+            var tabs = Manager.For(Find.CurrentMap).Tabs;
+            return FirstAvailableTab(tabs) ?? tabs[0];
+        }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="tab"/> can be opened: it is shown and enabled.
+    /// </summary>
+    internal static bool IsAvailable(ManagerTab tab) => tab.Show && tab.Enabled;
+
+    private static ManagerTab? FirstAvailableTab(IEnumerable<ManagerTab> tabs) =>
+        tabs.FirstOrDefault(IsAvailable);
 
     /// <summary>
     /// Navigates to the specified manager tab, optionally selecting a job.
@@ -207,8 +224,25 @@ public sealed class MainTabWindow_Manager : MainTabWindow
             inRect.width,
             inRect.height - LargeIconSize - Margin
         );
+        if (!IsAvailable(CurrentTab) && FirstAvailableTab(Manager.Tabs) is { } availableTab)
+        {
+            GoTo(availableTab);
+        }
+
         GUI.BeginGroup(contentCanvas);
-        CurrentTab.RenderTab(contentCanvas.AtZero());
+        if (IsAvailable(CurrentTab))
+        {
+            CurrentTab.RenderTab(contentCanvas.AtZero());
+        }
+        else
+        {
+            using var _a = GUIScope.TextAnchor(TextAnchor.MiddleCenter);
+            using var _c = GUIScope.Color(Color.grey);
+            Widgets.Label(
+                contentCanvas.AtZero(),
+                "ColonyManagerRedux.Common.NoTabsAvailable".Translate()
+            );
+        }
         GUI.EndGroup();
 
         // for some stupid reason, we sometimes get left a bad anchor
@@ -285,8 +319,8 @@ public sealed class MainTabWindow_Manager : MainTabWindow
         ManagerTabsMiddle = null;
         ManagerTabsRight = null;
 
-        // make sure the currently open tab is for this map
-        if (CurrentTab.Manager.map != Find.CurrentMap)
+        // make sure the currently open tab is for this map and can be opened
+        if (CurrentTab.Manager.map != Find.CurrentMap || !IsAvailable(CurrentTab))
         {
             CurrentTab = DefaultTab;
         }
