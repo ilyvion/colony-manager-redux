@@ -185,6 +185,21 @@ internal sealed class TriggerThresholdSceneTests
         Expect.IsFalse(trigger.State);
     }
 
+    [Test]
+    public static void NewTriggerCountsOnItsFirstCachedRead()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out _);
+        trigger.TryCountCurrentItems = (out count, out thrown) =>
+        {
+            count = 42;
+            thrown = null;
+            return true;
+        };
+
+        Expect.AreEqual(42, trigger.GetCurrentCount());
+    }
+
     // Failed counts
 
     private const string CountFailedLog = "Counting the threshold items of job";

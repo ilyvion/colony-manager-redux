@@ -52,6 +52,28 @@ internal sealed class ManagerJobMiningCountChunkProductsSceneTests
     }
 
     [Test]
+    public static void NewJobWorksOutItsChunkProductKindOnTheFirstCheck()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
+        var trigger = job.TriggerThreshold;
+        var settingsChanged = trigger.SettingsChanged;
+        // Detached so that changing the filter doesn't invalidate the chunk product kind.
+        trigger.SettingsChanged = null;
+        try
+        {
+            trigger.ThresholdFilter.SetDisallowAll();
+            trigger.ThresholdFilter.SetAllow(ThingDefOf.BlocksGranite, true);
+        }
+        finally
+        {
+            trigger.SettingsChanged = settingsChanged;
+        }
+
+        Expect.AreEqual(ChunkProcessingKind.Stonecutting, job.GetChunkProductKind());
+    }
+
+    [Test]
     public static void ChunkYieldsNothingWhenProductsAreNotCounted()
     {
         using var scene = new ManagerScene();

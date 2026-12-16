@@ -176,9 +176,7 @@ internal static class Utilities_Livestock
         else
         {
             // severely limit cache to only apply for one cycle (one job)
-#pragma warning disable CS0618 // TODO: Use CachedValue's 'updated' constructor once Laboratory v0.25 has been out for a while.
-            followerCache.Add(pawn, new(cached, 2));
-#pragma warning restore CS0618
+            followerCache.Add(pawn, new(cached, updated: true, 2));
         }
 
         return cached;
@@ -274,9 +272,7 @@ internal static class Utilities_Livestock
         else
         {
             // severely limit cache to only apply for one cycle (one job)
-#pragma warning disable CS0618 // TODO: Use CachedValue's 'updated' constructor once Laboratory v0.25 has been out for a while.
-            masterCache.Add(key, new(cached, 2));
-#pragma warning restore CS0618
+            masterCache.Add(key, new(cached, updated: true, 2));
         }
 
         cached.Shuffle();
@@ -423,9 +419,10 @@ internal static class Utilities_Livestock
         }
 
         ret = pawnKind.race.comps.OfType<CompProperties_Milkable>().Any(cp => cp.milkDef != null);
-#pragma warning disable CS0618 // TODO: Use CachedValue's 'updated' constructor once Laboratory v0.25 has been out for a while.
-        MilkablePawnKindCache.Add(pawnKind, new CachedValue<bool>(ret, int.MaxValue));
-#pragma warning restore CS0618
+        MilkablePawnKindCache.Add(
+            pawnKind,
+            new CachedValue<bool>(ret, updated: true, int.MaxValue)
+        );
         return ret;
     }
 
@@ -446,9 +443,7 @@ internal static class Utilities_Livestock
         }
 
         var ret = pawn.IsPawnMilkable();
-#pragma warning disable CS0618 // TODO: Use CachedValue's 'updated' constructor once Laboratory v0.25 has been out for a while.
-        milkablePawnCache.Add(pawn, new CachedValue<bool>(ret, 5000));
-#pragma warning restore CS0618
+        milkablePawnCache.Add(pawn, new CachedValue<bool>(ret, updated: true, 5000));
         return ret;
     }
 
@@ -497,9 +492,10 @@ internal static class Utilities_Livestock
         }
 
         ret = pawnKind.race.comps.OfType<CompProperties_Shearable>().Any(cp => cp.woolDef != null);
-#pragma warning disable CS0618 // TODO: Use CachedValue's 'updated' constructor once Laboratory v0.25 has been out for a while.
-        ShearablePawnKindCache.Add(pawnKind, new CachedValue<bool>(ret, int.MaxValue));
-#pragma warning restore CS0618
+        ShearablePawnKindCache.Add(
+            pawnKind,
+            new CachedValue<bool>(ret, updated: true, int.MaxValue)
+        );
         return ret;
     }
 
@@ -520,9 +516,7 @@ internal static class Utilities_Livestock
         }
 
         var ret = pawn.IsPawnShearable();
-#pragma warning disable CS0618 // TODO: Use CachedValue's 'updated' constructor once Laboratory v0.25 has been out for a while.
-        shearablePawnCache.Add(pawn, new CachedValue<bool>(ret, 5000));
-#pragma warning restore CS0618
+        shearablePawnCache.Add(pawn, new CachedValue<bool>(ret, updated: true, 5000));
         return ret;
     }
 

@@ -274,4 +274,14 @@ internal sealed class ManagerJobPowerSceneTests
         Expect.AreEqual(1, scene.Manager.JobTracker.Jobs.Count());
         Expect.IsTrue(scene.Manager.JobTracker.HasJob(imported));
     }
+
+    [Test]
+    public static void NewJobSeesAPoweredStationOnItsFirstCheck()
+    {
+        using var scene = new ManagerScene();
+        _ = PoweredStation(scene, "CM_ManagerStation", 0);
+        var job = AddPowerJob(scene);
+
+        Expect.IsTrue(job.AnyPoweredStationOnline);
+    }
 }
