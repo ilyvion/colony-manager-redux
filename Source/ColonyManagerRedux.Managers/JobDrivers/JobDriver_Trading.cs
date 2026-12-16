@@ -269,12 +269,13 @@ internal sealed class JobDriver_Trading : JobDriver
             return;
         }
 
-        // The deal holds all the colony's silver the trader can reach, forbidden included. Only
-        // the silver the job counts may be spent, and vanilla pays with it in list order.
-        MoveToFront(currency.thingsColony, tradingJob.IsAvailableStock);
-        var spendableSilver = currency
-            .thingsColony.Where(tradingJob.IsAvailableStock)
-            .Sum(t => t.stackCount);
+        // The deal holds all the colony's silver the trader can reach, forbidden and promised
+        // included. Only the silver the job counts and nobody is owed may be spent.
+        var spendableSilver = OrderSpendableSilver(
+            currency.thingsColony,
+            tradingJob.IsAvailableStock,
+            pending
+        );
 
         // Everything below uses the deal's own prices, which is what the trade will be
         // executed with. Sells and buys are settled together, so what one side earns pays for
@@ -327,6 +328,37 @@ internal sealed class JobDriver_Trading : JobDriver
         var reordered = things.Where(predicate).Concat(things.Where(t => !predicate(t))).ToList();
         things.Clear();
         things.AddRange(reordered);
+    }
+
+    /// <summary>
+    /// Reorders the colony's silver <paramref name="stacks"/> for vanilla, which pays with whole
+    /// stacks in list order, and returns how much it can pay before reaching a unit that
+    /// <paramref name="counted"/> rejects or <paramref name="pending"/> deals are owed: first the
+    /// counted stacks nobody is owed, then the partly owed one with the most free units.
+    /// </summary>
+    internal static int OrderSpendableSilver(
+        List<Thing> stacks,
+        Func<Thing, bool> counted,
+        PendingOrbitalDeals pending
+    )
+    {
+        int Free(Thing t)
+        {
+            return counted(t) ? t.stackCount - pending.OwedOf(t) : 0;
+        }
+        int Group(Thing t)
+        {
+            return Free(t) == 0 ? 2
+                : pending.OwedOf(t) > 0 ? 1
+                : 0;
+        }
+
+        var reordered = stacks.OrderBy(Group).ThenByDescending(Free).ToList();
+        stacks.Clear();
+        stacks.AddRange(reordered);
+
+        return reordered.TakeWhile(t => Group(t) == 0).Sum(t => t.stackCount)
+            + reordered.Where(t => Group(t) == 1).Select(Free).FirstOrDefault();
     }
 
     /// <summary>

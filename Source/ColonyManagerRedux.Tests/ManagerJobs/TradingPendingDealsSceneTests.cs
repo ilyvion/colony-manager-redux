@@ -165,6 +165,34 @@ internal sealed class TradingPendingDealsSceneTests
     }
 
     [Test]
+    public static void AutoTradeNeverSpendsSilverOwedToTraders()
+    {
+        using var scene = new TradeScene();
+        using var integration = new FakeOrbitalTradeIntegration();
+        var owed = scene.StockColony(ThingDefOf.Silver, 500);
+        var partlyOwed = scene.StockColony(ThingDefOf.Silver, 500);
+        _ = scene.StockColony(ThingDefOf.Silver, 100);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 1000));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 1000);
+        scene.Job.Mode = TradeMode.AutoTrade;
+        integration.Pending = Owed((owed, 500), (partlyOwed, 450));
+        var job = JobMaker.MakeJob(TradingJobDefOf.CMR_TradeWithVisitor, scene.Console);
+
+        ((JobDriver_Trading)job.MakeDriver(scene.Negotiator)).DoTrade();
+
+        Messages.Clear();
+        Expect.IsTrue(
+            ship.Goods.Where(t => t.def == ThingDefOf.Steel).Sum(t => t.stackCount) < 1000,
+            "Nothing was bought."
+        );
+        Expect.IsTrue(owed.Spawned && owed.stackCount == 500, "Owed silver was spent.");
+        Expect.IsTrue(
+            partlyOwed.Spawned && partlyOwed.stackCount >= 450,
+            "The owed part of a partly owed stack was spent."
+        );
+    }
+
+    [Test]
     public static void NewEntriesTradeNothingWhileDealsArePending()
     {
         using var scene = new TradeScene();

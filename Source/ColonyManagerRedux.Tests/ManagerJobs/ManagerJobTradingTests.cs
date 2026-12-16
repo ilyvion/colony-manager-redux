@@ -365,6 +365,56 @@ internal sealed class ManagerJobTradingTests
         Expect.AreEqual(40, claims[third]);
     }
 
+    // ---- OrderSpendableSilver: which silver vanilla pays with, in list order ----
+
+    [Test]
+    public static void SilverNobodyIsOwedIsPaidWithFirst()
+    {
+        var uncounted = Stack(1, 500);
+        var owed = Stack(2, 100);
+        var partlyOwed = Stack(3, 100);
+        var free = Stack(4, 50);
+        List<Thing> stacks = [uncounted, owed, partlyOwed, free];
+        var pending = new PendingOrbitalDeals(
+            new Dictionary<Thing, int> { [owed] = 100, [partlyOwed] = 60 },
+            []
+        );
+
+        var spendable = JobDriver_Trading.OrderSpendableSilver(
+            stacks,
+            t => t != uncounted,
+            pending
+        );
+
+        Expect.AreEqual(free, stacks[0]);
+        Expect.AreEqual(partlyOwed, stacks[1]);
+        Expect.AreEqual(90, spendable);
+    }
+
+    [Test]
+    public static void OnlyOnePartlyOwedStackOfSilverIsSpendable()
+    {
+        // Paying past the first partly owed stack would empty it, owed units included.
+        var first = Stack(1, 100);
+        var second = Stack(2, 100);
+        var third = Stack(3, 100);
+        List<Thing> stacks = [first, second, third];
+        var pending = new PendingOrbitalDeals(
+            new Dictionary<Thing, int>
+            {
+                [first] = 80,
+                [second] = 30,
+                [third] = 50,
+            },
+            []
+        );
+
+        var spendable = JobDriver_Trading.OrderSpendableSilver(stacks, _ => true, pending);
+
+        Expect.AreEqual(second, stacks[0]);
+        Expect.AreEqual(70, spendable);
+    }
+
     // ---- PruneSuppressed: suppression-set pruning given fake presence checks ----
 
     [Test]
