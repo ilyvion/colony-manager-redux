@@ -187,6 +187,40 @@ internal sealed class GravshipJobTransferSceneTests
         Expect.IsNull(loaded.StockArea);
     }
 
+    [Test]
+    public static void LivestockJobsExportedTogetherEachKeepTheirOwnRestrictionAreas()
+    {
+        using var scene = new ManagerScene();
+        var muffaloArea = scene.AddArea("CMRTest-muffalo");
+        var cowArea = scene.AddArea("CMRTest-cow");
+        AddLivestockJob(scene, PawnKindDefOf.Muffalo, muffaloArea);
+        AddLivestockJob(scene, DefDatabase<PawnKindDef>.GetNamed("Cow"), cowArea);
+
+        var loaded = ExportAndLoad(scene).Cast<ManagerJob_Livestock>().ToList();
+
+        Expect.AreEqual(2, loaded.Count);
+        foreach (var job in loaded)
+        {
+            var expected =
+                job.TriggerPawnKind.pawnKind == PawnKindDefOf.Muffalo ? muffaloArea : cowArea;
+            foreach (var ageAndSex in Utilities_Livestock.AgeSexArray)
+            {
+                Expect.ReferencesAreEqual(expected, job.RestrictArea[(int)ageAndSex]);
+            }
+        }
+    }
+
+    private static void AddLivestockJob(ManagerScene scene, PawnKindDef kind, Area area)
+    {
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        job.TriggerPawnKind.pawnKind = kind;
+        job.RestrictToArea = true;
+        foreach (var ageAndSex in Utilities_Livestock.AgeSexArray)
+        {
+            job.RestrictArea[(int)ageAndSex] = area;
+        }
+    }
+
     // An exported reference to a trader can't be resolved on landing, and the warning that logs
     // fails the test.
     [Test]

@@ -828,7 +828,7 @@ internal sealed partial class ManagerJob_Livestock
         }
     }
 
-    private static readonly string?[] _tmpRestrictAreaLabel =
+    private readonly string?[] _tmpRestrictAreaLabel =
     [
         .. Utilities_Livestock.AgeSexArray.Select(k => (string?)null),
     ];
