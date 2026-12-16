@@ -1266,9 +1266,7 @@ internal sealed partial class ManagerJob_Livestock
 
     /// <summary>
     /// Decides which animal/trainable-def combinations need their "wanted" flag changed,
-    /// without touching the game. Also used directly by <see cref="Trigger_PawnKind"/> for a
-    /// dry run (checking whether any training assignment is pending) since it never mutates
-    /// anything itself.
+    /// without touching the game.
     /// </summary>
     [CoroutineSettingsMethod(HasOperationsPerTickSetting = false)]
     internal Coroutine PlanTrainingJobs(LivestockWorkData data)

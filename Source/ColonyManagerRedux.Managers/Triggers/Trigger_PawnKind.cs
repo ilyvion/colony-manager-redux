@@ -8,7 +8,6 @@ namespace ColonyManagerRedux.Managers;
 internal sealed class Trigger_PawnKind : Trigger
 {
     private readonly CachedValue<string> _cachedTooltip;
-    private readonly CachedValue<bool> _cachedState = new(false, updated: false);
 
     public int[] CountTargets;
     public PawnKindDef? pawnKind;
@@ -75,40 +74,9 @@ internal sealed class Trigger_PawnKind : Trigger
         set => base.Job = value;
     }
 
-    public override bool State
-    {
-        get
-        {
-            bool state;
-            if (pawnKind == null)
-            {
-                state = false;
-            }
-            else if (!_cachedState.TryGetValue(out state))
-            {
-                var actualCounts = Utilities_Livestock.AgeSexArray.Select(ageSex =>
-                    pawnKind.GetTame(Job.Manager, ageSex).Count()
-                );
-                state = HasWorkToDo(CountTargets, [.. actualCounts], AllTrainingWantedSet);
-                _ = _cachedState.Update(state);
-            }
-
-            return state;
-        }
-    }
-
-    // Work remains while any target is unmet or a training still has to be set. The training
-    // check is a costly dry run, so it is only evaluated once the counts match.
-    internal static bool HasWorkToDo(
-        IReadOnlyList<int> targets,
-        IReadOnlyList<int> actualCounts,
-        Func<bool> allTrainingWantedSet
-    ) => !AllTargetsMet(targets, actualCounts) || !allTrainingWantedSet();
-
-    internal static bool AllTargetsMet(
-        IReadOnlyList<int> targets,
-        IReadOnlyList<int> actualCounts
-    ) => targets.Zip(actualCounts, (target, actual) => target == actual).All(matched => matched);
+    // A livestock job has upkeep to do on every run (area restrictions, follow settings, masters,
+    // taming past targets) even when every count target is met, so it never runs out of work.
+    public override bool State => pawnKind != null;
 
     public override string StatusTooltip => _cachedTooltip.Value;
 
@@ -257,49 +225,5 @@ internal sealed class Trigger_PawnKind : Trigger
             .Translate(tooltipArgs.ToArray())
             .Resolve()
             .CapitalizeFirst();
-    }
-
-    private bool AllTrainingWantedSet()
-    {
-        // do a dry run of the training assignment (no assignments are set).
-        // this is ridiculously expensive, and should never be called every tick.
-        var data = new ManagerJob_Livestock.LivestockWorkData();
-        return AllTrainingWantedSet(
-            Job.PlanTrainingJobs(data),
-            data,
-            $"Planning the training of livestock job {Job.GetUniqueLoadID()} on map "
-                + $"{Job.Manager.map} to check for unset training",
-            ref _trainingPlanFailed
-        );
-    }
-
-    private bool _trainingPlanFailed;
-
-    // A failed plan counts as training still wanted, so the trigger doesn't report no work to do.
-    // Only the first failure in a row is logged, since the plan is retried every time the cached
-    // state expires.
-    internal static bool AllTrainingWantedSet(
-        Coroutine planTrainingJobs,
-        ManagerJob_Livestock.LivestockWorkData data,
-        string description,
-        ref bool planFailed
-    )
-    {
-        planTrainingJobs.RunImmediatelyToCompletion(out var exceptions);
-        if (exceptions == null)
-        {
-            planFailed = false;
-            return data.TrainingsToSet.Count == 0;
-        }
-
-        if (!planFailed)
-        {
-            ColonyManagerReduxMod.Instance.LogError(
-                $"{description} failed; not logging further failures until it works again:\n"
-                    + string.Join("\n", exceptions)
-            );
-        }
-        planFailed = true;
-        return false;
     }
 }
