@@ -144,48 +144,39 @@ internal sealed class ManagerJobLifecycleSceneTests
 
     // ManagerJob.PostImportInt
 
-    private static void WithNewJobsImmediatelyOutdated(bool value, Action action)
+    private static void SetNewJobsImmediatelyOutdated(ManagerScene scene, bool value)
     {
         var settings = ColonyManagerReduxMod.Settings;
-        var previous = settings.NewJobsAreImmediatelyOutdated;
-        settings.NewJobsAreImmediatelyOutdated = value;
-        try
-        {
-            action();
-        }
-        finally
-        {
-            settings.NewJobsAreImmediatelyOutdated = previous;
-        }
+        scene.Set(
+            () => settings.NewJobsAreImmediatelyOutdated,
+            v => settings.NewJobsAreImmediatelyOutdated = v,
+            value
+        );
     }
 
     [Test]
     public static void ImportedJobStaysOutdatedWhenNewJobsAreImmediatelyOutdated()
     {
         using var scene = new ManagerScene();
-        WithNewJobsImmediatelyOutdated(
-            true,
-            () =>
-            {
-                var job = new TestManagerJobA(scene.Manager);
+        SetNewJobsImmediatelyOutdated(scene, true);
+        var job = new TestManagerJobA(scene.Manager);
 
-                job.PostImportInt();
+        job.PostImportInt();
 
-                Expect.IsTrue(job.IsManaged);
-                Expect.IsFalse(job.HasBeenUpdated);
-            }
-        );
+        Expect.IsTrue(job.IsManaged);
+        Expect.IsFalse(job.HasBeenUpdated);
     }
 
     [Test]
     public static void ImportedJobIsTouchedWhenNewJobsAreNotImmediatelyOutdated()
     {
         using var scene = new ManagerScene();
-        TestManagerJobA job = null!;
-        WithNewJobsImmediatelyOutdated(true, () => job = new TestManagerJobA(scene.Manager));
+        SetNewJobsImmediatelyOutdated(scene, true);
+        var job = new TestManagerJobA(scene.Manager);
         Expect.IsFalse(job.HasBeenUpdated);
 
-        WithNewJobsImmediatelyOutdated(false, job.PostImportInt);
+        SetNewJobsImmediatelyOutdated(scene, false);
+        job.PostImportInt();
 
         Expect.IsTrue(job.HasBeenUpdated);
     }

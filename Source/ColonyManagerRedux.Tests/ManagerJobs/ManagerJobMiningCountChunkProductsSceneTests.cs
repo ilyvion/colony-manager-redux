@@ -190,20 +190,15 @@ internal sealed class ManagerJobMiningCountChunkProductsSceneTests
             ColonyManagerReduxMod.Settings.ManagerDefaultSettingsFor<ManagerDefaultSettings_Mining>(
                 def
             )!;
-        var saved = defaults.DefaultCountChunkProducts;
-        try
-        {
-            defaults.DefaultCountChunkProducts = false;
+        using var scene = new ManagerScene();
+        scene.Set(
+            () => defaults.DefaultCountChunkProducts,
+            v => defaults.DefaultCountChunkProducts = v,
+            false
+        );
+        var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
+        job.PostMake();
 
-            using var scene = new ManagerScene();
-            var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
-            job.PostMake();
-
-            Expect.IsFalse(job.CountChunkProducts);
-        }
-        finally
-        {
-            defaults.DefaultCountChunkProducts = saved;
-        }
+        Expect.IsFalse(job.CountChunkProducts);
     }
 }

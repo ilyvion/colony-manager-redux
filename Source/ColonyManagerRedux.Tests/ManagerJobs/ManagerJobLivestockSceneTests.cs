@@ -90,24 +90,18 @@ internal sealed class ManagerJobLivestockSceneTests
             ColonyManagerReduxMod.Settings.ManagerDefaultSettingsFor<ManagerDefaultSettings_Livestock>(
                 def
             )!;
-        var savedDefaults = live.defaults;
-        var savedOverrides = live.overrides;
-        try
-        {
-            live.defaults = defaults;
-            live.overrides = overrideForKind is null ? [] : new() { [kind] = overrideForKind };
 
-            using var scene = new ManagerScene();
-            var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
-            job.TriggerPawnKind.pawnKind = kind;
-            job.PostMake();
-            assertions(job);
-        }
-        finally
-        {
-            live.defaults = savedDefaults;
-            live.overrides = savedOverrides;
-        }
+        using var scene = new ManagerScene();
+        scene.Set(() => live.defaults, v => live.defaults = v, defaults);
+        scene.Set(
+            () => live.overrides,
+            v => live.overrides = v,
+            overrideForKind is null ? [] : new() { [kind] = overrideForKind }
+        );
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        job.TriggerPawnKind.pawnKind = kind;
+        job.PostMake();
+        assertions(job);
     }
 
     // Muffalo cannot be trained; Husky can learn both tameness and obedience.

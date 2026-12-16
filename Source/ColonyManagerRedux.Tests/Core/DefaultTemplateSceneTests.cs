@@ -14,30 +14,25 @@ internal sealed class DefaultTemplateSceneTests
 {
     private const string LoadingVarsWarning = "during LoadingVars";
 
-    private static void WithDefaultTemplate(
-        ManagerScene scene,
-        string? templateName,
-        bool autoApply,
-        Action action
-    )
+    private static void SetDefaultTemplate(ManagerScene scene, string? templateName, bool autoApply)
     {
         var settings = ColonyManagerReduxMod.Settings;
-        var previousName = settings.DefaultTemplateName;
-        var previousAutoApply = settings.AutoApplyDefaultTemplateOnFirstStation;
-        var previousChecked = scene.Manager._hasCheckedDefaultTemplate;
-        settings.DefaultTemplateName = templateName;
-        settings.AutoApplyDefaultTemplateOnFirstStation = autoApply;
-        scene.Manager._hasCheckedDefaultTemplate = false;
-        try
-        {
-            action();
-        }
-        finally
-        {
-            settings.DefaultTemplateName = previousName;
-            settings.AutoApplyDefaultTemplateOnFirstStation = previousAutoApply;
-            scene.Manager._hasCheckedDefaultTemplate = previousChecked;
-        }
+        var manager = scene.Manager;
+        scene.Set(
+            () => settings.DefaultTemplateName,
+            v => settings.DefaultTemplateName = v,
+            templateName
+        );
+        scene.Set(
+            () => settings.AutoApplyDefaultTemplateOnFirstStation,
+            v => settings.AutoApplyDefaultTemplateOnFirstStation = v,
+            autoApply
+        );
+        scene.Set(
+            () => manager._hasCheckedDefaultTemplate,
+            v => manager._hasCheckedDefaultTemplate = v,
+            false
+        );
     }
 
     private static string SaveTemplateWithTwoJobs(ManagerScene scene)
@@ -58,19 +53,12 @@ internal sealed class DefaultTemplateSceneTests
         using var scene = new ManagerScene();
         var name = SaveTemplateWithTwoJobs(scene);
 
-        WithDefaultTemplate(
-            scene,
-            name,
-            true,
-            () =>
-            {
-                scene.Manager.TryApplyDefaultTemplateOnFirstManagerStation();
-                Expect.AreEqual(2, scene.Manager.JobTracker.Jobs.Count());
+        SetDefaultTemplate(scene, name, true);
+        scene.Manager.TryApplyDefaultTemplateOnFirstManagerStation();
+        Expect.AreEqual(2, scene.Manager.JobTracker.Jobs.Count());
 
-                scene.Manager.TryApplyDefaultTemplateOnFirstManagerStation();
-                Expect.AreEqual(2, scene.Manager.JobTracker.Jobs.Count());
-            }
-        );
+        scene.Manager.TryApplyDefaultTemplateOnFirstManagerStation();
+        Expect.AreEqual(2, scene.Manager.JobTracker.Jobs.Count());
     }
 
     // The map counts as checked as soon as the first station is built, so enabling the setting
@@ -82,22 +70,15 @@ internal sealed class DefaultTemplateSceneTests
         using var scene = new ManagerScene();
         var name = SaveTemplateWithTwoJobs(scene);
 
-        WithDefaultTemplate(
-            scene,
-            name,
-            false,
-            () =>
-            {
-                scene.Manager.TryApplyDefaultTemplateOnFirstManagerStation();
+        SetDefaultTemplate(scene, name, false);
+        scene.Manager.TryApplyDefaultTemplateOnFirstManagerStation();
 
-                Expect.IsTrue(scene.Manager.JobTracker.HasNoJobs);
-                Expect.IsTrue(scene.Manager._hasCheckedDefaultTemplate);
+        Expect.IsTrue(scene.Manager.JobTracker.HasNoJobs);
+        Expect.IsTrue(scene.Manager._hasCheckedDefaultTemplate);
 
-                ColonyManagerReduxMod.Settings.AutoApplyDefaultTemplateOnFirstStation = true;
-                scene.Manager.TryApplyDefaultTemplateOnFirstManagerStation();
-                Expect.IsTrue(scene.Manager.JobTracker.HasNoJobs);
-            }
-        );
+        ColonyManagerReduxMod.Settings.AutoApplyDefaultTemplateOnFirstStation = true;
+        scene.Manager.TryApplyDefaultTemplateOnFirstManagerStation();
+        Expect.IsTrue(scene.Manager.JobTracker.HasNoJobs);
     }
 
     [Test]
@@ -105,17 +86,10 @@ internal sealed class DefaultTemplateSceneTests
     {
         using var scene = new ManagerScene();
 
-        WithDefaultTemplate(
-            scene,
-            null,
-            true,
-            () =>
-            {
-                scene.Manager.TryApplyDefaultTemplateOnFirstManagerStation();
+        SetDefaultTemplate(scene, null, true);
+        scene.Manager.TryApplyDefaultTemplateOnFirstManagerStation();
 
-                Expect.IsTrue(scene.Manager.JobTracker.HasNoJobs);
-            }
-        );
+        Expect.IsTrue(scene.Manager.JobTracker.HasNoJobs);
     }
 
     [Test]
@@ -124,16 +98,9 @@ internal sealed class DefaultTemplateSceneTests
         using var scene = new ManagerScene();
         var missing = scene.NewTemplateName("missing");
 
-        WithDefaultTemplate(
-            scene,
-            missing,
-            true,
-            () =>
-            {
-                scene.Manager.TryApplyDefaultTemplateOnFirstManagerStation();
+        SetDefaultTemplate(scene, missing, true);
+        scene.Manager.TryApplyDefaultTemplateOnFirstManagerStation();
 
-                Expect.IsTrue(scene.Manager.JobTracker.HasNoJobs);
-            }
-        );
+        Expect.IsTrue(scene.Manager.JobTracker.HasNoJobs);
     }
 }

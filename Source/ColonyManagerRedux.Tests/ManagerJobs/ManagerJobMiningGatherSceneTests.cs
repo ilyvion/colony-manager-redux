@@ -86,19 +86,14 @@ internal sealed class ManagerJobMiningGatherSceneTests
         }
     }
 
-    private static void WithMaxDesignations(int max, Action action)
+    private static void SetMaxDesignations(ManagerScene scene, int max)
     {
         var settings = ColonyManagerReduxMod.Settings;
-        var previous = settings.MaxDesignationsPerJob;
-        settings.MaxDesignationsPerJob = max;
-        try
-        {
-            action();
-        }
-        finally
-        {
-            settings.MaxDesignationsPerJob = previous;
-        }
+        scene.Set(
+            () => settings.MaxDesignationsPerJob,
+            v => settings.MaxDesignationsPerJob = v,
+            max
+        );
     }
 
     private static string CantAddMoreText(ManagerJob_Mining job) =>
@@ -411,7 +406,8 @@ internal sealed class ManagerJobMiningGatherSceneTests
         }
         var wall = FoeWall(scene, 20);
 
-        WithMaxDesignations(10, () => Run(scene, job));
+        SetMaxDesignations(scene, 10);
+        Run(scene, job);
 
         Expect.AreEqual(10, job.Designations.Count);
         Expect.All(job.Designations, d => d.def == DesignationDefOf.Haul);
@@ -437,7 +433,8 @@ internal sealed class ManagerJobMiningGatherSceneTests
             _ = scene.SpawnThing(SteelVein, Slot(scene, i));
         }
 
-        WithMaxDesignations(10, () => Run(scene, job));
+        SetMaxDesignations(scene, 10);
+        Run(scene, job);
 
         Expect.AreEqual(10, job.Designations.Count);
         Expect.IsFalse(LoggedCantAddMore(scene, job), "The cap was logged after the last task.");

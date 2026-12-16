@@ -46,26 +46,27 @@ internal sealed class ManagerJobPowerGatherSceneTests
         return building;
     }
 
-    private static void WithSettings(bool recordHistoricalData, int operationsPerTick, Action test)
+    private static void SetSettings(
+        ManagerScene scene,
+        bool recordHistoricalData,
+        int? operationsPerTick = null
+    )
     {
         var settings = ColonyManagerReduxMod.Settings;
-        var recordBefore = settings.RecordHistoricalData;
-        var operationsBefore = settings.OperationsPerTick;
-        settings.RecordHistoricalData = recordHistoricalData;
-        settings.OperationsPerTick = operationsPerTick;
-        try
+        scene.Set(
+            () => settings.RecordHistoricalData,
+            v => settings.RecordHistoricalData = v,
+            recordHistoricalData
+        );
+        if (operationsPerTick is { } operations)
         {
-            test();
-        }
-        finally
-        {
-            settings.RecordHistoricalData = recordBefore;
-            settings.OperationsPerTick = operationsBefore;
+            scene.Set(
+                () => settings.OperationsPerTick,
+                v => settings.OperationsPerTick = v,
+                operations
+            );
         }
     }
-
-    private static void WithSettings(bool recordHistoricalData, Action test) =>
-        WithSettings(recordHistoricalData, ColonyManagerReduxMod.Settings.OperationsPerTick, test);
 
     private static void RunJob(ManagerScene scene, ManagerJob_Power job)
     {
@@ -81,95 +82,80 @@ internal sealed class ManagerJobPowerGatherSceneTests
     // Gather outcomes
 
     [Test]
-    public static void SubLabelIsTheTranslatedCountsOfProducersConsumersAndBatteries() =>
-        WithSettings(
-            true,
-            () =>
-            {
-                using var scene = new ManagerScene();
-                var job = AddPowerJob(scene);
-                _ = Powered(scene, DefDatabase<ThingDef>.GetNamed("CM_ManagerStation"), 0);
-                _ = Powered(scene, Lamp, 1);
-                _ = Powered(scene, Solar, 2, output: 100f);
-                _ = Powered(scene, Battery, 3);
-                RunJob(scene, job);
-                var tab = scene.Manager.Tabs.OfType<ManagerTab_Power>().Single();
+    public static void SubLabelIsTheTranslatedCountsOfProducersConsumersAndBatteries()
+    {
+        using var scene = new ManagerScene();
+        SetSettings(scene, true);
+        var job = AddPowerJob(scene);
+        _ = Powered(scene, DefDatabase<ThingDef>.GetNamed("CM_ManagerStation"), 0);
+        _ = Powered(scene, Lamp, 1);
+        _ = Powered(scene, Solar, 2, output: 100f);
+        _ = Powered(scene, Battery, 3);
+        RunJob(scene, job);
+        var tab = scene.Manager.Tabs.OfType<ManagerTab_Power>().Single();
 
-                var subLabel = tab.GetSubLabel(job);
+        var subLabel = tab.GetSubLabel(job);
 
-                Expect.IsTrue(
-                    "ColonyManagerRedux.Energy.SubLabel".CanTranslate(),
-                    "Sub-label key exists"
-                );
-                Expect.AreEqual(
-                    "ColonyManagerRedux.Energy.SubLabel"
-                        .Translate(job.ProducerCount, job.ConsumerCount, job.BatteryCount)
-                        .Resolve(),
-                    subLabel
-                );
-            }
+        Expect.IsTrue("ColonyManagerRedux.Energy.SubLabel".CanTranslate(), "Sub-label key exists");
+        Expect.AreEqual(
+            "ColonyManagerRedux.Energy.SubLabel"
+                .Translate(job.ProducerCount, job.ConsumerCount, job.BatteryCount)
+                .Resolve(),
+            subLabel
         );
+    }
 
     [Test]
-    public static void GatherWithNoStationOnlineLeavesTheJobUntouched() =>
-        WithSettings(
-            true,
-            () =>
-            {
-                using var scene = new ManagerScene();
-                var job = AddPowerJob(scene);
-                job._jobState = ManagerJobState.Completed;
-                var lamp = Powered(scene, Lamp, 0);
+    public static void GatherWithNoStationOnlineLeavesTheJobUntouched()
+    {
+        using var scene = new ManagerScene();
+        SetSettings(scene, true);
+        var job = AddPowerJob(scene);
+        job._jobState = ManagerJobState.Completed;
+        var lamp = Powered(scene, Lamp, 0);
 
-                RunJob(scene, job);
+        RunJob(scene, job);
 
-                Expect.AreEqual(ManagerJobState.Completed, job.JobState);
-                Expect.IsFalse(job._traderBuildings.Contains(lamp));
-            }
-        );
+        Expect.AreEqual(ManagerJobState.Completed, job.JobState);
+        Expect.IsFalse(job._traderBuildings.Contains(lamp));
+    }
 
     [Test]
-    public static void GatherWithRecordingDisabledCompletesTheJobWithoutRefreshing() =>
-        WithSettings(
-            false,
-            () =>
-            {
-                using var scene = new ManagerScene();
-                var job = AddPowerJob(scene);
-                _ = Powered(scene, DefDatabase<ThingDef>.GetNamed("CM_ManagerStation"), 0);
-                var lamp = Powered(scene, Lamp, 1);
+    public static void GatherWithRecordingDisabledCompletesTheJobWithoutRefreshing()
+    {
+        using var scene = new ManagerScene();
+        SetSettings(scene, false);
+        var job = AddPowerJob(scene);
+        _ = Powered(scene, DefDatabase<ThingDef>.GetNamed("CM_ManagerStation"), 0);
+        var lamp = Powered(scene, Lamp, 1);
 
-                RunJob(scene, job);
+        RunJob(scene, job);
 
-                Expect.AreEqual(ManagerJobState.Completed, job.JobState);
-                Expect.IsFalse(job._traderBuildings.Contains(lamp));
-            }
-        );
+        Expect.AreEqual(ManagerJobState.Completed, job.JobState);
+        Expect.IsFalse(job._traderBuildings.Contains(lamp));
+    }
 
     [Test]
-    public static void GatherWithStationAndRecordingActivatesTheJobAndRefreshesTheLists() =>
-        WithSettings(
-            true,
-            () =>
-            {
-                using var scene = new ManagerScene();
-                var job = AddPowerJob(scene);
-                job._jobState = ManagerJobState.Completed;
-                _ = Powered(scene, DefDatabase<ThingDef>.GetNamed("CM_ManagerStation"), 0);
-                var lamp = Powered(scene, Lamp, 1);
-                var battery = Powered(scene, Battery, 2);
+    public static void GatherWithStationAndRecordingActivatesTheJobAndRefreshesTheLists()
+    {
+        using var scene = new ManagerScene();
+        SetSettings(scene, true);
+        var job = AddPowerJob(scene);
+        job._jobState = ManagerJobState.Completed;
+        _ = Powered(scene, DefDatabase<ThingDef>.GetNamed("CM_ManagerStation"), 0);
+        var lamp = Powered(scene, Lamp, 1);
+        var battery = Powered(scene, Battery, 2);
 
-                RunJob(scene, job);
+        RunJob(scene, job);
 
-                Expect.AreEqual(ManagerJobState.Active, job.JobState);
-                Expect.IsTrue(job._traderBuildings.Contains(lamp));
-                Expect.IsTrue(job._batteryBuildings.Contains(battery));
-                var lampIndex = ManagerJob_Power.TraderDefs.IndexOf(Lamp);
-                Expect.AreEqual(1, job._traders[lampIndex].Count);
-                var batteryIndex = ManagerJob_Power.BatteryDefs.IndexOf(Battery);
-                Expect.AreEqual(1, job._batteries[batteryIndex].Count);
-            }
-        );
+        Expect.AreEqual(ManagerJobState.Active, job.JobState);
+        Expect.IsTrue(job._traderBuildings.Contains(lamp));
+        Expect.IsTrue(job._batteryBuildings.Contains(battery));
+        var lampIndex = ManagerJob_Power.TraderDefs.IndexOf(Lamp);
+        Expect.AreEqual(1, job._traders[lampIndex].Count);
+        var batteryIndex = ManagerJob_Power.BatteryDefs.IndexOf(Battery);
+        Expect.AreEqual(1, job._batteries[batteryIndex].Count);
+    }
 
     // History chapters
 
@@ -301,77 +287,65 @@ internal sealed class ManagerJobPowerGatherSceneTests
     // Refresh guards
 
     [Test]
-    public static void SecondBuildingRefreshWaitsForTheFirstAndDoesNotDuplicateBuildings() =>
-        WithSettings(
-            true,
-            1,
-            () =>
-            {
-                using var scene = new ManagerScene();
-                var job = AddPowerJob(scene);
-                _ = Powered(scene, Lamp, 0);
+    public static void SecondBuildingRefreshWaitsForTheFirstAndDoesNotDuplicateBuildings()
+    {
+        using var scene = new ManagerScene();
+        SetSettings(scene, true, 1);
+        var job = AddPowerJob(scene);
+        _ = Powered(scene, Lamp, 0);
 
-                using var first = job.RefreshBuildingLists().GetEnumerator();
-                Expect.IsTrue(first.MoveNext(), "The first refresh finished without yielding.");
-                Expect.IsTrue(job._isRefreshingBuildingLists);
+        using var first = job.RefreshBuildingLists().GetEnumerator();
+        Expect.IsTrue(first.MoveNext(), "The first refresh finished without yielding.");
+        Expect.IsTrue(job._isRefreshingBuildingLists);
 
-                using var second = job.RefreshBuildingLists().GetEnumerator();
-                Expect.IsTrue(second.MoveNext());
-                var wait = second.Current;
-                Expect.IsFalse(wait.ShouldResume(), "The second refresh did not wait.");
+        using var second = job.RefreshBuildingLists().GetEnumerator();
+        Expect.IsTrue(second.MoveNext());
+        var wait = second.Current;
+        Expect.IsFalse(wait.ShouldResume(), "The second refresh did not wait.");
 
-                while (first.MoveNext()) { }
+        while (first.MoveNext()) { }
 
-                Expect.IsFalse(job._isRefreshingBuildingLists);
-                Expect.IsTrue(wait.ShouldResume());
-                Expect.IsFalse(second.MoveNext());
-                Expect.AreEqual(1, job._traderBuildings.Count);
-            }
-        );
+        Expect.IsFalse(job._isRefreshingBuildingLists);
+        Expect.IsTrue(wait.ShouldResume());
+        Expect.IsFalse(second.MoveNext());
+        Expect.AreEqual(1, job._traderBuildings.Count);
+    }
 
     [Test]
-    public static void DisposingAnUnfinishedBuildingRefreshClearsItsGuard() =>
-        WithSettings(
-            true,
-            1,
-            () =>
-            {
-                using var scene = new ManagerScene();
-                var job = AddPowerJob(scene);
+    public static void DisposingAnUnfinishedBuildingRefreshClearsItsGuard()
+    {
+        using var scene = new ManagerScene();
+        SetSettings(scene, true, 1);
+        var job = AddPowerJob(scene);
 
-                var refresh = job.RefreshBuildingLists().GetEnumerator();
-                Expect.IsTrue(refresh.MoveNext(), "The refresh finished without yielding.");
-                Expect.IsTrue(job._isRefreshingBuildingLists);
+        var refresh = job.RefreshBuildingLists().GetEnumerator();
+        Expect.IsTrue(refresh.MoveNext(), "The refresh finished without yielding.");
+        Expect.IsTrue(job._isRefreshingBuildingLists);
 
-                refresh.Dispose();
+        refresh.Dispose();
 
-                Expect.IsFalse(job._isRefreshingBuildingLists);
-            }
-        );
+        Expect.IsFalse(job._isRefreshingBuildingLists);
+    }
 
     [Test]
-    public static void DisposingAnUnfinishedCompRefreshClearsItsGuard() =>
-        WithSettings(
-            true,
-            1,
-            () =>
-            {
-                using var scene = new ManagerScene();
-                var job = AddPowerJob(scene);
-                _ = Powered(scene, Lamp, 0);
-                _ = Powered(scene, Lamp, 1);
-                _ = Powered(scene, Lamp, 2);
-                ManagerScene.RunToCompletion(job.RefreshBuildingLists());
+    public static void DisposingAnUnfinishedCompRefreshClearsItsGuard()
+    {
+        using var scene = new ManagerScene();
+        SetSettings(scene, true, 1);
+        var job = AddPowerJob(scene);
+        _ = Powered(scene, Lamp, 0);
+        _ = Powered(scene, Lamp, 1);
+        _ = Powered(scene, Lamp, 2);
+        ManagerScene.RunToCompletion(job.RefreshBuildingLists());
 
-                var refresh = job.RefreshCompLists().GetEnumerator();
-                Expect.IsTrue(refresh.MoveNext(), "The refresh finished without yielding.");
-                Expect.IsTrue(job._isRefreshingCompLists);
+        var refresh = job.RefreshCompLists().GetEnumerator();
+        Expect.IsTrue(refresh.MoveNext(), "The refresh finished without yielding.");
+        Expect.IsTrue(job._isRefreshingCompLists);
 
-                refresh.Dispose();
+        refresh.Dispose();
 
-                Expect.IsFalse(job._isRefreshingCompLists);
-            }
-        );
+        Expect.IsFalse(job._isRefreshingCompLists);
+    }
 
     [Test]
     public static void InventoryLogIsOnlyAddedWhenTheBuildingCountsChanged()

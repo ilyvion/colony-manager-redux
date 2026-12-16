@@ -10,16 +10,9 @@ internal static class VerboseLog
 {
     public static void With(bool logVerbose, Action action)
     {
-        var original = Prefs.LogVerbose;
-        try
-        {
-            Prefs.LogVerbose = logVerbose;
-            action();
-        }
-        finally
-        {
-            Prefs.LogVerbose = original;
-        }
+        using var restorer = new StateRestorer();
+        restorer.Set(() => Prefs.LogVerbose, v => Prefs.LogVerbose = v, logVerbose);
+        action();
     }
 
     public static bool Contains(string text) =>
