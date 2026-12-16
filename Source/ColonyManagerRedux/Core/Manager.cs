@@ -405,12 +405,31 @@ public class Manager : MapComponent, ILoadReferenceable
 
         Coroutine TryDoWorkInner()
         {
-            yield return gatherCoroutine.ResumeWhenOtherCoroutineIsCompleted();
-            if (pendingWork.Value != null)
+            var executeStarted = false;
+            try
             {
-                yield return JobTracker
-                    .TryExecuteJobWork(pendingWork.Value)
-                    .ResumeWhenOtherCoroutineIsCompleted();
+                yield return gatherCoroutine.ResumeWhenOtherCoroutineIsCompleted();
+                if (pendingWork.Value != null)
+                {
+                    yield return Execute(pendingWork.Value).ResumeWhenOtherCoroutineIsCompleted();
+                }
+            }
+            finally
+            {
+                // Cancelled after gathering, before the execute phase took over the gathered work.
+                if (!executeStarted && pendingWork.Value is { } pending)
+                {
+                    AbandonWork(pending);
+                }
+            }
+
+            Coroutine Execute(JobTracker.PendingJobWork pending)
+            {
+                executeStarted = true;
+                foreach (var condition in JobTracker.TryExecuteJobWork(pending))
+                {
+                    yield return condition;
+                }
             }
         }
     }

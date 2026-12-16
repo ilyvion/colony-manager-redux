@@ -104,6 +104,78 @@ internal sealed class BuildingAIManagerSceneTests
         }
     }
 
+    [Test]
+    public static void LosingPowerCancelsARunningGather() =>
+        AssertRunIsCancelled(
+            TestManagerJob.Mode.WaitDuringGather,
+            aiManager => aiManager.PowerTrader.PowerOn = false
+        );
+
+    [Test]
+    public static void LosingPowerCancelsARunningExecute() =>
+        AssertRunIsCancelled(
+            TestManagerJob.Mode.WaitDuringExecute,
+            aiManager => aiManager.PowerTrader.PowerOn = false
+        );
+
+    [Test]
+    public static void DespawningCancelsARunningGather() =>
+        AssertRunIsCancelled(
+            TestManagerJob.Mode.WaitDuringGather,
+            aiManager => aiManager.DeSpawn()
+        );
+
+    [Test]
+    public static void DespawningCancelsARunningExecute() =>
+        AssertRunIsCancelled(
+            TestManagerJob.Mode.WaitDuringExecute,
+            aiManager => aiManager.DeSpawn()
+        );
+
+    // Starts a run on a powered AI manager and lets it reach the job's waiting phase, then
+    // applies stop and ticks the AI manager if it is still spawned.
+    private static void AssertRunIsCancelled(
+        TestManagerJob.Mode mode,
+        Action<Building_AIManager> stop
+    )
+    {
+        using var scene = new ManagerScene();
+        SetWorkCheckTick(scene);
+        var job = scene.AddJob<TestManagerJobA>();
+        job.Behavior = mode;
+        job.Untouch();
+        var aiManager = PoweredAIManager(scene, -18);
+        try
+        {
+            aiManager.DoTick();
+            var coroutines = Current.Game.GetComponent<MultiTickCoroutineManager>();
+            for (var i = 0; i < 5; i++)
+            {
+                coroutines.GameComponentTick();
+            }
+            Expect.IsTrue(aiManager.IsRunningWork, "The AI manager started a run.");
+            Expect.IsTrue(scene.Manager.JobTracker.IsRunningJobs, "The run is in progress.");
+            Expect.AreEqual(
+                mode == TestManagerJob.Mode.WaitDuringExecute ? 1 : 0,
+                job.ExecuteCount,
+                "The run reached the phase it waits in."
+            );
+
+            stop(aiManager);
+            if (aiManager.Spawned)
+            {
+                aiManager.DoTick();
+            }
+
+            Expect.IsFalse(aiManager.IsRunningWork);
+            Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+        }
+        finally
+        {
+            aiManager.RunningWork?.Cancel();
+        }
+    }
+
     private static void SetWorkCheckTick(ManagerScene scene)
     {
         var tickManager = Find.TickManager;

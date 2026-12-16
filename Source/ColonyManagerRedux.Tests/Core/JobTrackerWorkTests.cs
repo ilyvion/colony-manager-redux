@@ -282,6 +282,41 @@ internal sealed class JobTrackerWorkTests
     }
 
     [Test]
+    public static void CancellingDoWorkAtAnyPointResetsRunningFlag()
+    {
+        using var scene = new ManagerScene();
+        var job = AddDueJob<TestManagerJobA>(scene, TestManagerJob.Mode.WaitDuringExecute);
+        var stuckAfterTicks = new List<int>();
+
+        for (var ticks = 1; ticks <= 10; ticks++)
+        {
+            var coroutine = scene.Manager.TryDoWork();
+            Expect.IsNotNull(coroutine);
+            var waitTicks = ticks;
+
+            Coroutine Root()
+            {
+                var handle = MultiTickCoroutineManager.StartCoroutine(coroutine ?? []);
+                yield return new ResumeAfterTicks(waitTicks);
+                handle.Cancel();
+            }
+
+            ManagerScene.RunToCompletion(Root());
+            if (scene.Manager.JobTracker.IsRunningJobs)
+            {
+                stuckAfterTicks.Add(ticks);
+            }
+        }
+
+        Expect.IsTrue(job.ExecuteCount > 0, "Some runs were cancelled while executing");
+        Expect.AreEqual(
+            "",
+            string.Join(", ", stuckAfterTicks),
+            "Runs cancelled after these tick counts left the running flag set"
+        );
+    }
+
+    [Test]
     public static void RunAfterCancelledGatherResetsRunningFlag()
     {
         using var scene = new ManagerScene();

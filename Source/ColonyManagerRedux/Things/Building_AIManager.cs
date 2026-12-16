@@ -139,6 +139,25 @@ public class Building_AIManager : Building
     internal bool IsRunningWork => RunningWork != null;
 
     /// <inheritdoc/>
+    public override void DeSpawn(DestroyMode mode = DestroyMode.Vanish)
+    {
+        CancelRunningWork("was despawned");
+        base.DeSpawn(mode);
+    }
+
+    private void CancelRunningWork(string reason)
+    {
+        if (RunningWork is { } runningWork)
+        {
+            ColonyManagerReduxMod.Instance.LogVerboseMessage(
+                $"Cancelling AI manager's active job because it {reason}."
+            );
+            runningWork.Cancel();
+        }
+        handle = null;
+    }
+
+    /// <inheritdoc/>
 #if v1_5
     public override void Tick()
 #else
@@ -150,6 +169,10 @@ public class Building_AIManager : Building
         if (Powered != PowerTrader.PowerOn)
         {
             Powered = PowerTrader.PowerOn;
+            if (!Powered)
+            {
+                CancelRunningWork("lost power");
+            }
         }
 
         if (Powered)
