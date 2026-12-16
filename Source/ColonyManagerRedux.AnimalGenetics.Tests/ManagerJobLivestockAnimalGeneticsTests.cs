@@ -240,6 +240,74 @@ internal sealed class ManagerJobLivestockAnimalGeneticsTests
     }
 
     [Test]
+    public static void ReconcilingNoSavedWeightsGivesEqualWeights()
+    {
+        var weights = ManagerJob_Livestock_AnimalGenetics.ReconcileGeneWeights(
+            null,
+            ["A", "B", "C", "D"]
+        );
+
+        Expect.AreEqual(4, weights.Count);
+        Expect.IsTrue(weights.Values.All(w => w == 0.25f));
+    }
+
+    [Test]
+    public static void ReconcilingCompleteSavedWeightsKeepsThem()
+    {
+        var saved = new Dictionary<string, float> { ["A"] = 0.7f, ["B"] = 0.3f };
+
+        var weights = ManagerJob_Livestock_AnimalGenetics.ReconcileGeneWeights(saved, ["A", "B"]);
+
+        Expect.AreEqual(0.7f, weights["A"]);
+        Expect.AreEqual(0.3f, weights["B"]);
+    }
+
+    [Test]
+    public static void ReconcilingAddsAnEqualShareForAMissingGeneAndRenormalizes()
+    {
+        var saved = new Dictionary<string, float> { ["A"] = 0.75f, ["B"] = 0.25f };
+
+        var weights = ManagerJob_Livestock_AnimalGenetics.ReconcileGeneWeights(
+            saved,
+            ["A", "B", "C", "D"]
+        );
+
+        // A 0.75, B 0.25, C and D 0.25 each before normalizing by the total of 1.5.
+        Expect.AreEqual(4, weights.Count);
+        Expect.AreApproximatelyEqual(0.5f, weights["A"]);
+        Expect.AreApproximatelyEqual(1f / 6f, weights["B"]);
+        Expect.AreApproximatelyEqual(1f / 6f, weights["C"]);
+        Expect.AreApproximatelyEqual(1f / 6f, weights["D"]);
+    }
+
+    [Test]
+    public static void ReconcilingDropsAStaleGeneAndRenormalizes()
+    {
+        var saved = new Dictionary<string, float>
+        {
+            ["A"] = 0.3f,
+            ["B"] = 0.1f,
+            ["Stale"] = 0.6f,
+        };
+
+        var weights = ManagerJob_Livestock_AnimalGenetics.ReconcileGeneWeights(saved, ["A", "B"]);
+
+        Expect.IsFalse(weights.ContainsKey("Stale"));
+        Expect.AreApproximatelyEqual(0.75f, weights["A"]);
+        Expect.AreApproximatelyEqual(0.25f, weights["B"]);
+    }
+
+    [Test]
+    public static void ReconcilingWeightsThatSumToZeroGivesEqualWeights()
+    {
+        var saved = new Dictionary<string, float> { ["A"] = 0f, ["Stale"] = 1f };
+
+        var weights = ManagerJob_Livestock_AnimalGenetics.ReconcileGeneWeights(saved, ["A"]);
+
+        Expect.AreEqual(1f, weights["A"]);
+    }
+
+    [Test]
     public static void CullingOverrideOffKeepsTheOriginalOrder()
     {
         var original = new[] { 3, 1, 2 };

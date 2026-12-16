@@ -1,0 +1,17 @@
+<TestPlan>
+    <name>AnimalGenetics</name>
+    <jobs>
+        <li>
+            <name>Animal Genetics integration</name>
+            <commandLineArgs>--test --filter "class == ManagerJobLivestockAnimalGeneticsTests || class == ManagerJobLivestockAnimalGeneticsScribeTests"</commandLineArgs>
+            <loadWithMods>
+                <li>brrainz.harmony</li>
+                <li>ludeon.rimworld</li>
+                <li>ilyvion.laboratory</li>
+                <li>mlie.animalgenetics</li>
+                <li>ilyvion.colonymanagerredux</li>
+            </loadWithMods>
+            <timeOut>600000</timeOut>
+        </li>
+    </jobs>
+</TestPlan>

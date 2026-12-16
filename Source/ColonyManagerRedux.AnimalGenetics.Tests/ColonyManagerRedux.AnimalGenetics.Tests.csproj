@@ -3,6 +3,7 @@
         <UseLaboratory>true</UseLaboratory>
         <RootNamespace>ColonyManagerRedux.AnimalGenetics.Tests</RootNamespace>
         <AssemblyName>ColonyManagerRedux.AnimalGenetics.Tests</AssemblyName>
+        <UseTestKit>true</UseTestKit>
         <OutputPath>../../Integrations/AnimalGenetics/$(RimWorldVersion)/Assemblies</OutputPath>
     </PropertyGroup>
     <!--

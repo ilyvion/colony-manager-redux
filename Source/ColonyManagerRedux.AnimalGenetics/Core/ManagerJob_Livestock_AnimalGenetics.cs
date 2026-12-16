@@ -19,7 +19,9 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
     private Func<AgeAndSex, IEnumerable<Pawn>, IEnumerable<Pawn>> OriginalCullingPawnSorter;
 #pragma warning restore CS8618
 
-    private static List<StatDef> AffectedStats =>
+    internal IReadOnlyDictionary<StatDef, float> GeneWeights => _values;
+
+    internal static List<StatDef> AffectedStats =>
 #if v1_5
         global::AnimalGenetics.Constants.affectedStats;
 #else
@@ -50,11 +52,48 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
     )
         where TKey : notnull => genes.ToDictionary(gene => gene, _ => 1.0f / genes.Count);
 
+    /// <summary>
+    /// The saved weights limited to <paramref name="genes"/>, with an equal-share weight for each
+    /// gene missing from the save, normalized to sum to 1; equal weights when nothing was saved.
+    /// The saved weights unchanged when they already cover exactly <paramref name="genes"/>.
+    /// </summary>
+    internal static Dictionary<TKey, float> ReconcileGeneWeights<TKey>(
+        Dictionary<TKey, float>? saved,
+        IReadOnlyCollection<TKey> genes
+    )
+        where TKey : notnull
+    {
+        if (saved is null || genes.Count == 0)
+        {
+            return InitialGeneWeights(genes);
+        }
+
+        if (saved.Count == genes.Count && genes.All(saved.ContainsKey))
+        {
+            return saved;
+        }
+
+        var equalShare = 1.0f / genes.Count;
+        var result = genes.ToDictionary(
+            gene => gene,
+            gene => saved.TryGetValue(gene, out var weight) ? weight : equalShare
+        );
+        var sum = result.Values.Sum();
+        return sum > 0f
+            ? result.ToDictionary(pair => pair.Key, pair => pair.Value / sum)
+            : InitialGeneWeights(genes);
+    }
+
     protected override void PostExposeData()
     {
         Scribe_Values.Look(ref _useForTaming, "useAnimalGeneticsForTaming");
         Scribe_Values.Look(ref _useForCulling, "useAnimalGeneticsForCulling");
         Scribe_Collections.Look(ref _values, "valuesAnimalGenetics", LookMode.Def);
+
+        if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            _values = ReconcileGeneWeights(_values, AffectedStats);
+        }
     }
 
     protected override void PostRenderSection(
