@@ -32,6 +32,12 @@ internal abstract class TestManagerJob : ManagerJob
 
         /// <summary>Only implements the legacy <c>TryDoJobCoroutine</c>.</summary>
         Legacy,
+
+        /// <summary>Two-phase job whose gather coroutine never finishes.</summary>
+        WaitDuringGather,
+
+        /// <summary>Two-phase job whose execute coroutine never finishes.</summary>
+        WaitDuringExecute,
     }
 
     public Mode Behavior = Mode.Work;
@@ -122,7 +128,12 @@ internal abstract class TestManagerJob : ManagerJob
             Mode.ThrowOnGatherSetup => throw new InvalidOperationException(
                 "Gather setup failed on purpose"
             ),
-            Mode.Work or Mode.NoWork or Mode.ThrowMidGather or Mode.ThrowOnExecute => Gather(data),
+            Mode.Work
+            or Mode.NoWork
+            or Mode.ThrowMidGather
+            or Mode.ThrowOnExecute
+            or Mode.WaitDuringGather
+            or Mode.WaitDuringExecute => Gather(data),
             _ => throw new InvalidOperationException("Unknown behavior"),
         };
 
@@ -134,7 +145,9 @@ internal abstract class TestManagerJob : ManagerJob
             throw new InvalidOperationException("Gather failed on purpose");
         }
         data.Value = "gathered";
-        yield return ResumeImmediately.Singleton;
+        yield return Behavior == Mode.WaitDuringGather
+            ? new ResumeWhenTrue(() => false)
+            : ResumeImmediately.Singleton;
     }
 
     public override Coroutine? ExecuteJobDataCoroutine(
@@ -152,7 +165,9 @@ internal abstract class TestManagerJob : ManagerJob
         }
         workDone.Value = Behavior == Mode.Work;
         JobState = StateAfterRun;
-        yield return ResumeImmediately.Singleton;
+        yield return Behavior == Mode.WaitDuringExecute
+            ? new ResumeWhenTrue(() => false)
+            : ResumeImmediately.Singleton;
     }
 
 #pragma warning disable CS0672,CS0618 // Member overrides obsolete member

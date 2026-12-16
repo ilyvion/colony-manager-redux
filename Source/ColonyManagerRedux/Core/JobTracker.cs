@@ -228,7 +228,8 @@ public class JobTracker(Manager manager) : IExposable
     /// <summary>
     ///     Gather the information needed for the next available job to do its work, without
     ///     changing anything in the game. Must be followed by a matching call to
-    ///     <see cref="TryExecuteJobWork"/> using the same <see cref="PendingJobWork"/>.
+    ///     <see cref="TryExecuteJobWork"/> or <see cref="AbandonJobWork"/> using the same
+    ///     <see cref="PendingJobWork"/>, or by cancelling the returned coroutine.
     /// </summary>
     internal Coroutine? TryGatherNextJobWork(AnyBoxed<PendingJobWork?> pendingWork) =>
         TryGatherNextJobWork(pendingWork, null);
@@ -258,6 +259,26 @@ public class JobTracker(Manager manager) : IExposable
             var responsibleForFlag = responsibleForFlagOverride ?? !IsRunningJobs;
             IsRunningJobs = true;
 
+            // The finally also runs when the coroutine is cancelled (e.g. the managing pawn was
+            // interrupted), which is the only way the flag gets reset in that case.
+            try
+            {
+                foreach (var condition in GatherBody(responsibleForFlag))
+                {
+                    yield return condition;
+                }
+            }
+            finally
+            {
+                if (responsibleForFlag && pendingWork.Value == null)
+                {
+                    IsRunningJobs = false;
+                }
+            }
+        }
+
+        Coroutine GatherBody(bool responsibleForFlag)
+        {
             string jobLogLabel = null!;
             try
             {
@@ -279,10 +300,6 @@ public class JobTracker(Manager manager) : IExposable
                 ).ResumeWhenOtherCoroutineIsCompleted(
                     debugHandle: $"TryGatherNextJobWorkAfterException1({job.GetUniqueLoadID()})"
                 );
-                if (responsibleForFlag && pendingWork.Value == null)
-                {
-                    IsRunningJobs = false;
-                }
                 yield break;
             }
 
@@ -330,10 +347,6 @@ public class JobTracker(Manager manager) : IExposable
                 ).ResumeWhenOtherCoroutineIsCompleted(
                     debugHandle: $"TryGatherNextJobWorkAfterException2({job.GetUniqueLoadID()})"
                 );
-                if (responsibleForFlag && pendingWork.Value == null)
-                {
-                    IsRunningJobs = false;
-                }
                 yield break;
             }
 
@@ -364,10 +377,6 @@ public class JobTracker(Manager manager) : IExposable
                 ).ResumeWhenOtherCoroutineIsCompleted(
                     debugHandle: $"TryGatherNextJobWorkAfterException3({job.GetUniqueLoadID()})"
                 );
-                if (responsibleForFlag && pendingWork.Value == null)
-                {
-                    IsRunningJobs = false;
-                }
                 yield break;
             }
 
@@ -382,6 +391,38 @@ public class JobTracker(Manager manager) : IExposable
     ///     for the same job, applying whatever changes it decided on.
     /// </summary>
     internal Coroutine TryExecuteJobWork(PendingJobWork pending)
+    {
+        // The finally also runs when the coroutine is cancelled (e.g. the managing pawn was
+        // interrupted), which is the only way the flag gets reset in that case.
+        try
+        {
+            foreach (var condition in ExecuteJobWorkBody(pending))
+            {
+                yield return condition;
+            }
+        }
+        finally
+        {
+            if (pending.ResponsibleForFlag)
+            {
+                IsRunningJobs = false;
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Gives up on work gathered by a preceding call to
+    ///     <see cref="TryGatherNextJobWork(AnyBoxed{PendingJobWork})"/> without executing it.
+    /// </summary>
+    internal void AbandonJobWork(PendingJobWork pending)
+    {
+        if (pending.ResponsibleForFlag)
+        {
+            IsRunningJobs = false;
+        }
+    }
+
+    private Coroutine ExecuteJobWorkBody(PendingJobWork pending)
     {
         var job = pending.Job;
         var log = pending.Log;
@@ -475,10 +516,6 @@ public class JobTracker(Manager manager) : IExposable
                 yield return TryExecuteJobWork(nextPending.Value)
                     .ResumeWhenOtherCoroutineIsCompleted();
             }
-            if (pending.ResponsibleForFlag)
-            {
-                IsRunningJobs = false;
-            }
             yield break;
         }
 
@@ -520,11 +557,6 @@ public class JobTracker(Manager manager) : IExposable
             ColonyManagerReduxMod.Instance.LogVerboseMessage(
                 $"Back from the next job after the one with no work done."
             );
-        }
-
-        if (pending.ResponsibleForFlag)
-        {
-            IsRunningJobs = false;
         }
     }
 

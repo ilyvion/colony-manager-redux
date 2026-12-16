@@ -223,6 +223,147 @@ internal sealed class JobTrackerWorkTests
         Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
     }
 
+    // Starts the coroutine, lets it run until it waits, then cancels it the way an interrupted
+    // managing job driver does. Returns whether the tracker reported running jobs right before.
+    private static bool StartThenCancel(ManagerScene scene, Coroutine? coroutine)
+    {
+        Expect.IsNotNull(coroutine);
+        var wasRunningBeforeCancel = false;
+        var wasCompletedBeforeCancel = true;
+
+        Coroutine Root()
+        {
+            var handle = MultiTickCoroutineManager.StartCoroutine(coroutine ?? []);
+            yield return new ResumeAfterTicks(3);
+            wasRunningBeforeCancel = scene.Manager.JobTracker.IsRunningJobs;
+            wasCompletedBeforeCancel = handle.IsCompleted;
+            handle.Cancel();
+        }
+
+        ManagerScene.RunToCompletion(Root());
+        Expect.IsFalse(wasCompletedBeforeCancel, "The coroutine was still waiting when cancelled");
+        return wasRunningBeforeCancel;
+    }
+
+    private static JobTracker.PendingJobWork? GatherToCompletion(ManagerScene scene)
+    {
+        AnyBoxed<JobTracker.PendingJobWork?> pending = new(null);
+        ManagerScene.RunToCompletion(scene.Manager.TryGatherWork(pending));
+        Expect.IsNotNull(pending.Value);
+        return pending.Value;
+    }
+
+    [Test]
+    public static void CancellingGatherResetsRunningFlag()
+    {
+        using var scene = new ManagerScene();
+        _ = AddDueJob<TestManagerJobA>(scene, TestManagerJob.Mode.WaitDuringGather);
+
+        AnyBoxed<JobTracker.PendingJobWork?> pending = new(null);
+        Expect.IsTrue(StartThenCancel(scene, scene.Manager.TryGatherWork(pending)));
+
+        Expect.IsNull(pending.Value);
+        Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+    }
+
+    [Test]
+    public static void CancellingExecuteResetsRunningFlag()
+    {
+        using var scene = new ManagerScene();
+        _ = AddDueJob<TestManagerJobA>(scene, TestManagerJob.Mode.WaitDuringExecute);
+
+        if (GatherToCompletion(scene) is not { } pending)
+        {
+            return;
+        }
+        Expect.IsTrue(StartThenCancel(scene, scene.Manager.TryExecuteWork(pending)));
+
+        Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+    }
+
+    [Test]
+    public static void RunAfterCancelledGatherResetsRunningFlag()
+    {
+        using var scene = new ManagerScene();
+        var a = AddDueJob<TestManagerJobA>(scene, TestManagerJob.Mode.WaitDuringGather);
+        AnyBoxed<JobTracker.PendingJobWork?> pending = new(null);
+        _ = StartThenCancel(scene, scene.Manager.TryGatherWork(pending));
+
+        a.Behavior = TestManagerJob.Mode.Work;
+        DoWork(scene);
+
+        Expect.AreEqual(1, a.ExecuteCount);
+        Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+    }
+
+    [Test]
+    public static void CancellingAConcurrentGatherKeepsRunningFlagOfTheFirst()
+    {
+        using var scene = new ManagerScene();
+        _ = AddDueJob<TestManagerJobA>(scene, TestManagerJob.Mode.WaitDuringGather);
+        var runningAfterSecondCancelled = false;
+        var bothWaitingWhenCancelled = false;
+
+        Coroutine Root()
+        {
+            var first = MultiTickCoroutineManager.StartCoroutine(
+                scene.Manager.TryGatherWork(new(null)) ?? []
+            );
+            yield return new ResumeAfterTicks(3);
+            var second = MultiTickCoroutineManager.StartCoroutine(
+                scene.Manager.TryGatherWork(new(null)) ?? []
+            );
+            yield return new ResumeAfterTicks(3);
+            bothWaitingWhenCancelled = !first.IsCompleted && !second.IsCompleted;
+            second.Cancel();
+            runningAfterSecondCancelled = scene.Manager.JobTracker.IsRunningJobs;
+            first.Cancel();
+        }
+
+        ManagerScene.RunToCompletion(Root());
+
+        Expect.IsTrue(bothWaitingWhenCancelled, "Both gathers were still waiting");
+        Expect.IsTrue(runningAfterSecondCancelled, "The first gather is still running");
+        Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+    }
+
+    [Test]
+    public static void AbandoningGatheredWorkResetsRunningFlagWithoutExecuting()
+    {
+        using var scene = new ManagerScene();
+        var a = AddDueJob<TestManagerJobA>(scene, TestManagerJob.Mode.Work);
+        if (GatherToCompletion(scene) is not { } pending)
+        {
+            return;
+        }
+        Expect.IsTrue(scene.Manager.JobTracker.IsRunningJobs);
+
+        scene.Manager.AbandonWork(pending);
+
+        Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+        Expect.AreEqual(0, a.ExecuteCount);
+    }
+
+    [Test]
+    public static void AbandoningConcurrentlyGatheredWorkKeepsRunningFlagOfTheFirst()
+    {
+        using var scene = new ManagerScene();
+        _ = AddDueJob<TestManagerJobA>(scene, TestManagerJob.Mode.Work);
+        if (
+            GatherToCompletion(scene) is not { } first
+            || GatherToCompletion(scene) is not { } second
+        )
+        {
+            return;
+        }
+
+        scene.Manager.AbandonWork(second);
+        Expect.IsTrue(scene.Manager.JobTracker.IsRunningJobs, "The first run is still pending");
+
+        scene.Manager.AbandonWork(first);
+        Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+    }
+
     [Test]
     public static void CompletedToCompletedRunsAreNotLogged()
     {

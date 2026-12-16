@@ -275,6 +275,12 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
                     );
                     gathering.Handle.Cancel();
                     break;
+                case JobDriverPhase.Gathering { PendingWork.Value: { } pendingWork }:
+                    ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+                        $"Abandoning managing job's gathered work because pawn {pawn.Name} toiling with managing at {station.Label} was interrupted before executing it."
+                    );
+                    pendingWork.Job.Manager.AbandonWork(pendingWork);
+                    break;
                 default:
                     // NotStarted (nothing to cancel yet), NoWorkFound (no coroutine involved),
                     // or a completed handle (nothing left to cancel).

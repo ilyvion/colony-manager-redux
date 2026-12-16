@@ -418,7 +418,8 @@ public class Manager : MapComponent, ILoadReferenceable
     /// <summary>
     /// Gathers the information needed for the next available manager job to do its work,
     /// without changing anything in the game. Must be followed by a matching call to
-    /// <see cref="TryExecuteWork"/> using the same <paramref name="pendingWork"/>.
+    /// <see cref="TryExecuteWork"/> or <see cref="AbandonWork"/> using the same
+    /// <paramref name="pendingWork"/>, or by cancelling the returned coroutine.
     /// </summary>
     /// <param name="pendingWork">Receives the gathered job state to pass to <see cref="TryExecuteWork"/>.</param>
     /// <returns>
@@ -434,6 +435,16 @@ public class Manager : MapComponent, ILoadReferenceable
     /// <returns>A <see cref="Coroutine"/> representing the execute operation.</returns>
     public Coroutine TryExecuteWork(JobTracker.PendingJobWork pendingWork) =>
         JobTracker.TryExecuteJobWork(
+            pendingWork ?? throw new ArgumentNullException(nameof(pendingWork))
+        );
+
+    /// <summary>
+    /// Gives up on the job work gathered by a preceding call to <see cref="TryGatherWork"/>
+    /// without executing it.
+    /// </summary>
+    /// <param name="pendingWork">The job state gathered by <see cref="TryGatherWork"/>.</param>
+    public void AbandonWork(JobTracker.PendingJobWork pendingWork) =>
+        JobTracker.AbandonJobWork(
             pendingWork ?? throw new ArgumentNullException(nameof(pendingWork))
         );
 
