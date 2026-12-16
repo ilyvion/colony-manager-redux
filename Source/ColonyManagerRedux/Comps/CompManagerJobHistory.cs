@@ -117,14 +117,18 @@ public class CompManagerJobHistory : ManagerJobComp
             // we only want to run one history update coroutine at any one time, even if many
             // get scheduled to run at once
             _queuedToRecord++;
-            // ColonyManagerReduxMod.Instance.LogDebug($"Queueing @ {_queuedToRecord}");
+            ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+                $"Queueing history update @ {_queuedToRecord}"
+            );
             yield return new ResumeWhenTrue(() => !_isRecordingHistory);
             _queuedToRecord--;
-            // ColonyManagerReduxMod.Instance.LogDebug($"Done queueing @ {_queuedToRecord}");
+            ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+                $"Done queueing history update @ {_queuedToRecord}"
+            );
         }
         else
         {
-            // ColonyManagerReduxMod.Instance.LogDebug("No queueing");
+            ColonyManagerReduxMod.Instance.LogVerboseMessage("No history update queueing");
         }
         _isRecordingHistory = true;
         using var _ = new DoOnDispose(() =>
@@ -134,9 +138,9 @@ public class CompManagerJobHistory : ManagerJobComp
             {
                 _reportedSkippedUpdateTick = false;
                 _currentUpdateTick = null;
-                // ColonyManagerReduxMod.Instance.LogDebug(
-                //     $"Reset _reportedSkippedUpdateTick and _currentUpdateTick"
-                // );
+                ColonyManagerReduxMod.Instance.LogVerboseMessage(
+                    "Reset _reportedSkippedUpdateTick and _currentUpdateTick"
+                );
             }
         });
 
@@ -145,7 +149,7 @@ public class CompManagerJobHistory : ManagerJobComp
                 DoHistoryUpdateCoroutine
             );
 
-        //ColonyManagerReduxMod.Instance.LogDebug($"Doing history for {Parent.Label}");
+        ColonyManagerReduxMod.Instance.LogVerboseMessage(() => $"Doing history for {Parent.Label}");
 
         var coroutineStartTick = Find.TickManager.TicksGame;
 
@@ -181,11 +185,11 @@ public class CompManagerJobHistory : ManagerJobComp
                 .Worker.GetCountForHistoryChapterCoroutine(Parent, tick, chapterDef, count)
                 .ResumeWhenOtherCoroutineSucceeds();
             yield return new ResumeAfterTicks(ticksBetweenOperations);
-            // ColonyManagerReduxMod.Instance.LogDebug(
-            //     $"{nameof(HistoryWorker.GetCountForHistoryChapterCoroutine)} for chapter "
-            //         + $"{chapterDef.defName} took "
-            //         + $"{Find.TickManager.TicksGame - preChapterTick} ticks to complete"
-            // );
+            ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+                $"{nameof(HistoryWorker.GetCountForHistoryChapterCoroutine)} for chapter "
+                + $"{chapterDef.defName} took "
+                + $"{Find.TickManager.TicksGame - preChapterTick} ticks to complete"
+            );
             chapterCounts[i] = count.Value;
 
             preChapterTick = Find.TickManager.TicksGame;
@@ -193,21 +197,20 @@ public class CompManagerJobHistory : ManagerJobComp
                 .Worker.GetTargetForHistoryChapterCoroutine(Parent, tick, chapterDef, count)
                 .ResumeWhenOtherCoroutineSucceeds();
             yield return new ResumeAfterTicks(ticksBetweenOperations);
-            // ColonyManagerReduxMod.Instance.LogDebug(
-            //     $"{nameof(HistoryWorker.GetTargetForHistoryChapterCoroutine)} for chapter "
-            //         + $"{chapterDef.defName} took "
-            //         + $"{Find.TickManager.TicksGame - preChapterTick} ticks to complete"
-            // );
+            ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+                $"{nameof(HistoryWorker.GetTargetForHistoryChapterCoroutine)} for chapter "
+                + $"{chapterDef.defName} took "
+                + $"{Find.TickManager.TicksGame - preChapterTick} ticks to complete"
+            );
             chapterTargets[i] = count.Value;
         }
 
         History.Update(tick, chapterCounts, chapterTargets);
 
-        var coroutineEndTick = Find.TickManager.TicksGame;
-        var tickCount = coroutineEndTick - coroutineStartTick;
-        // ColonyManagerReduxMod.Instance.LogDebug(
-        //     $"{nameof(DoHistoryUpdateCoroutine)} took {tickCount} ticks to complete"
-        // );
+        ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+            $"{nameof(DoHistoryUpdateCoroutine)} took "
+            + $"{Find.TickManager.TicksGame - coroutineStartTick} ticks to complete"
+        );
     }
 
     /// <inheritdoc/>
