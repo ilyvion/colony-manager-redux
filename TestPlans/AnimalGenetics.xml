@@ -11,7 +11,7 @@
                 <li>mlie.animalgenetics</li>
                 <li>ilyvion.colonymanagerredux</li>
             </loadWithMods>
-            <timeOut>600000</timeOut>
+            <timeOut>600</timeOut>
         </li>
     </jobs>
 </TestPlan>
