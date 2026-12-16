@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With AAAA, deleting one of a job's usual areas while the colony was in danger put the deleted area back into the job when the danger ended. The job now drops it.
 - With more than one manager station, or more than one AI manager, on a map, several colonists and AI managers could do managing work at once and get in each other's way. Now only one does it at a time: colonists wait until no one else is managing, with 'someone else is already doing managing work on this map' as the reason, and an AI manager waits until the colonist or other AI manager is done.
 - An AI manager that lost power, or was deconstructed or destroyed, finished the managing work it had started anyway, and kept colonists from doing managing work until then. It now stops right away, like a colonist who is interrupted.
+- For mod authors: a ManagerDef without a managerTabClass, or with an abstract job, tab, settings or default settings class, is now reported as a config error at startup instead of causing errors when a map is created. Two ManagerDefs using the same managerTabClass are also reported as a config error.
 
 ## [0.25.0] - 2026-12-11
 
