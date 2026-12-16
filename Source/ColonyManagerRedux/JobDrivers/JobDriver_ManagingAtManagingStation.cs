@@ -214,18 +214,33 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
                     ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                         $"Setting up a job's execute phase due to pawn {pawn.Name} toiling with managing at {station.Label}..."
                     );
-                    var executeCoroutine = Manager
-                        .For(pawn.Map)
-                        .TryExecuteWork(gathering.PendingWork.Value);
+                    var pendingWork = gathering.PendingWork.Value;
+                    Boxed<bool> executeStarted = new(false);
                     var executeHandle = MultiTickCoroutineManager.StartCoroutine(
-                        executeCoroutine,
+                        Execute(Manager.For(pawn.Map), pendingWork, executeStarted),
                         debugHandle: "JobDriver_ManagingAtManagingStation.Execute"
                     );
                     phase = new JobDriverPhase.Executing(
                         executeHandle,
-                        gathering.PendingWork.Value,
+                        pendingWork,
+                        executeStarted,
                         gathering.StartTick
                     );
+                }
+
+                // StartCoroutine only queues the coroutine, and cancelling it before its first
+                // step skips TryExecuteWork's finally; the finish action abandons the work then.
+                static Coroutine Execute(
+                    Manager manager,
+                    JobTracker.PendingJobWork pendingWork,
+                    Boxed<bool> started
+                )
+                {
+                    started.Value = true;
+                    foreach (var condition in manager.TryExecuteWork(pendingWork))
+                    {
+                        yield return condition;
+                    }
                 }
 
                 void TickNoWorkFound()
@@ -268,6 +283,10 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
                         $"Cancelling managing job's execute phase because pawn {pawn.Name} toiling with managing at {station.Label} was interrupted."
                     );
                     executing.Handle.Cancel();
+                    if (!executing.ExecuteStarted.Value)
+                    {
+                        executing.PendingWork.Job.Manager.AbandonWork(executing.PendingWork);
+                    }
                     break;
                 case JobDriverPhase.Gathering { Handle.IsCompleted: false } gathering:
                     ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>

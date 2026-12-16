@@ -37,6 +37,7 @@ internal abstract partial class JobDriverPhase
     public sealed partial class Executing(
         CoroutineHandle Handle,
         JobTracker.PendingJobWork PendingWork,
+        Boxed<bool> ExecuteStarted,
         int StartTick
     ) : JobDriverPhase;
 }

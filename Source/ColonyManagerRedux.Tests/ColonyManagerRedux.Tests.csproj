@@ -111,6 +111,9 @@
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_ImportExport.DoImport" />
         <Publicize Include="Assembly-CSharp:Verse.GenFilePaths.FolderUnderSaveData" />
         <Publicize Include="Assembly-CSharp:Verse.Dialog_Confirm.onConfirm" />
+        <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.JobDriver_ManagingAtManagingStation.phase" />
+        <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.JobDriver_ManagingAtManagingStation.workDone" />
+        <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.JobDriver_ManagingAtManagingStation.workNeeded" />
         <ProjectReference
             Include="$(ProjectDependenciesBasePath)\Third-Party\DevTools\DevTools\DevTools.csproj"
             AdditionalProperties="RimWorldVersion=$(RimWorldVersion);OutDir=$(MSBuildThisFileDirectory)..\..\$(RimWorldVersion)\Assemblies\"
