@@ -34,6 +34,45 @@ internal sealed class BuildingAIManagerSceneTests
     }
 
     [Test]
+    public static void BlinkingLeavesTheGameRandomNumberGeneratorAlone()
+    {
+        using var scene = new ManagerScene();
+        var tickManager = Find.TickManager;
+        scene.Set(
+            () => tickManager.TicksGame,
+            tickManager.DebugSetTicksGame,
+            (tickManager.TicksGame / 250 * 250) + 251
+        );
+        var aiManager = PoweredAIManager(scene, -18);
+        const int Seed = 1234;
+
+        Rand.PushState(Seed);
+        int expected;
+        try
+        {
+            expected = Rand.Int;
+        }
+        finally
+        {
+            Rand.PopState();
+        }
+
+        Rand.PushState(Seed);
+        int actual;
+        try
+        {
+            aiManager.DoTick();
+            actual = Rand.Int;
+        }
+        finally
+        {
+            Rand.PopState();
+        }
+
+        Expect.AreEqual(expected, actual);
+    }
+
+    [Test]
     public static void AIManagerIdlesWhileAPawnIsManaging()
     {
         using var scene = new ManagerScene();

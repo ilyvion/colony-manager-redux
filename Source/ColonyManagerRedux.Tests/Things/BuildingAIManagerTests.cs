@@ -91,6 +91,24 @@ internal sealed class BuildingAIManagerTests
         Expect.IsFalse(step.PrimaryColor.HasValue);
     }
 
+    [Test]
+    public static void SecondaryBlinkIsTheSameForTheSameAIManagerAndTick()
+    {
+        for (var tick = 0; tick < 300; tick++)
+        {
+            Expect.AreEqual(SecondaryBlinksAt(tick, 42), SecondaryBlinksAt(tick, 42));
+        }
+    }
+
+    [Test]
+    public static void SecondaryBlinksOnSomeTicksButNotMost()
+    {
+        var blinks = Enumerable.Range(0, 3000).Count(tick => SecondaryBlinksAt(tick, 42));
+
+        Expect.IsTrue(blinks > 0, $"Blinked on {blinks} ticks.");
+        Expect.IsTrue(blinks < 300, $"Blinked on {blinks} ticks.");
+    }
+
     [TestCase(0, ExpectedResult = BlinkPhase.On)]
     [TestCase(30, ExpectedResult = BlinkPhase.On)]
     [TestCase(250, ExpectedResult = BlinkPhase.None)]

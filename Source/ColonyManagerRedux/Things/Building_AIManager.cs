@@ -180,7 +180,7 @@ public class Building_AIManager : Building
             var tick = Find.TickManager.TicksGame;
 
             // random blinking on secondary
-            if (tick % 30 == Rand.RangeInclusive(0, 25))
+            if (SecondaryBlinksAt(tick, thingIDNumber))
             {
                 SecondaryColourIndex = (SecondaryColourIndex + 1) % _colors.Length;
             }
@@ -294,6 +294,14 @@ public class Building_AIManager : Building
             )
         : handleCompleted ? new(false, true, false, Color.red)
         : new(false, false, true, Color.green);
+
+    /// <summary>
+    /// Whether the secondary LED moves to its next colour on <paramref name="tick"/>, for the
+    /// AI manager with ID <paramref name="thingID"/>. Seeded, so it doesn't advance the game's
+    /// random number generator.
+    /// </summary>
+    internal static bool SecondaryBlinksAt(int tick, int thingID) =>
+        tick % 30 == Rand.RangeInclusiveSeeded(0, 25, Gen.HashCombineInt(thingID, tick));
 
     /// <summary>Which way the primary LED blinker changes on a tick.</summary>
     internal enum BlinkPhase
