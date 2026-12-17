@@ -16,6 +16,11 @@ internal sealed class TestTransferJob(Manager manager) : TestManagerJob(manager)
     public bool NonTransferable { get; set; }
     public bool ThrowOnPreExport { get; set; }
     public bool ThrowOnExposeData { get; set; }
+
+    /// <summary>
+    /// Makes saving write an invalid XML node name, which fails the whole file.
+    /// </summary>
+    public bool BreakWriterOnExposeData { get; set; }
     public bool ThrowOnPreImport { get; set; }
     public bool InTrackerDuringPreImport { get; private set; }
     public bool InTrackerDuringPostImport { get; private set; }
@@ -43,6 +48,10 @@ internal sealed class TestTransferJob(Manager manager) : TestManagerJob(manager)
         if (ThrowOnExposeData && Scribe.mode == LoadSaveMode.Saving)
         {
             throw new InvalidOperationException("ExposeData failed on purpose");
+        }
+        if (BreakWriterOnExposeData && Scribe.mode == LoadSaveMode.Saving)
+        {
+            _ = Scribe.saver.EnterNode("not a valid node name");
         }
         base.ExposeData();
     }

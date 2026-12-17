@@ -137,8 +137,10 @@ public sealed class ManagerJobFile(
     }
 
     /// <summary>
-    /// Saves the given jobs to the file named <paramref name="name"/>. On failure, the error is
-    /// shown to the player in an error dialog.
+    /// Saves the given jobs to the file named <paramref name="name"/>. A job whose
+    /// <see cref="ManagerJob.PreExport"/> or <see cref="ManagerJob.PostExport"/> throws is logged
+    /// and still saved. On failure, the error is shown to the player in an error dialog, and an
+    /// existing file of that name is left as it was.
     /// </summary>
     /// <returns>Whether the file was saved.</returns>
     public bool Save(Manager manager, string name, IEnumerable<ManagerJob> jobs)
@@ -149,32 +151,83 @@ public sealed class ManagerJobFile(
 
         var exportJobs = jobs.ToList();
         using var transfer = new TransferScribing(manager);
+        string? tempPath = null;
         try
         {
+            var filePath = FilePath(name);
+            tempPath = filePath + TempExtension;
             ScribeFileUtility.Save(
-                FilePath(name),
+                tempPath,
                 RootNodeName,
                 () =>
                 {
                     foreach (var job in exportJobs)
                     {
-                        job.PreExport();
+                        RunExportHook(job.PreExport, nameof(ManagerJob.PreExport));
                     }
-                    Scribe_Collections.Look(ref exportJobs, "jobs", LookMode.Deep);
-                    foreach (var job in exportJobs)
+                    try
                     {
-                        job.PostExport();
+                        Scribe_Collections.Look(ref exportJobs, "jobs", LookMode.Deep);
+                    }
+                    finally
+                    {
+                        foreach (var job in exportJobs)
+                        {
+                            RunExportHook(job.PostExport, nameof(ManagerJob.PostExport));
+                        }
                     }
                 }
             );
+            File.Copy(tempPath, filePath, overwrite: true);
+            File.Delete(tempPath);
             return true;
         }
         catch (Exception ex)
         {
+            DeleteTempFile(tempPath);
             GenUI.ErrorDialog(
                 "ProblemSavingFile".Translate(Path.Combine(Folder, name + Extension), ex.ToString())
             );
             return false;
+        }
+    }
+
+    /// <summary>
+    /// The extension appended to a file's path while it is being written.
+    /// </summary>
+    private const string TempExtension = ".tmp";
+
+    private static void RunExportHook(Action hook, string hookName)
+    {
+        try
+        {
+            hook();
+        }
+        catch (Exception ex)
+        {
+            ColonyManagerReduxMod.Instance.LogException(
+                $"ManagerJob caused exception during {hookName}",
+                ex
+            );
+        }
+    }
+
+    private static void DeleteTempFile(string? tempPath)
+    {
+        if (tempPath == null || !File.Exists(tempPath))
+        {
+            return;
+        }
+        try
+        {
+            File.Delete(tempPath);
+        }
+        catch (Exception ex)
+        {
+            ColonyManagerReduxMod.Instance.LogException(
+                $"Failed to delete temporary file '{tempPath}'",
+                ex
+            );
         }
     }
 

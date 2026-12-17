@@ -306,6 +306,114 @@ internal sealed class ManagerJobTemplatesSceneTests
     }
 
     [Test]
+    [ErrorsAllowed(PreExportError)]
+    [WarningsAllowed(LoadingVarsWarning)]
+    public static void ThrowingPreExportIsLoggedAndEveryJobIsStillSaved()
+    {
+        using var scene = new ManagerScene();
+        var name = scene.NewTemplateName();
+        var failing = scene.Register(new TestTransferJob(scene.Manager));
+        var other = scene.Register(new TestTransferJob(scene.Manager));
+        failing.ThrowOnPreExport = true;
+        var windowsBefore = Find.WindowStack.Windows.ToHashSet();
+        try
+        {
+            var saved = ManagerJobTemplates.JobFile.Save(scene.Manager, name, [failing, other]);
+
+            Expect.IsTrue(saved);
+            Expect.IsNull(OpenedWindow(windowsBefore), "No error dialog is shown");
+            Expect.IsTrue(failing.Calls.Contains(nameof(ManagerJob.PostExport)));
+            Expect.IsTrue(other.Calls.SequenceEqual(ExportCalls));
+            List<ManagerJob>? loaded = null;
+            ManagerJobTemplates.LoadTemplateJobs(scene.Manager, name, jobs => loaded = jobs);
+            Expect.AreEqual(2, loaded?.Count);
+        }
+        finally
+        {
+            CloseOpenedWindows(windowsBefore);
+        }
+    }
+
+    [Test]
+    [ErrorsAllowed(ExposeDataError)]
+    [WarningsAllowed(LoadingVarsWarning)]
+    public static void FailedSaveKeepsTheExistingFileAndFinishesEveryExport()
+    {
+        using var scene = new ManagerScene();
+        var name = scene.NewTemplateName();
+        var good = scene.AddJob<TestManagerJobA>();
+        ManagerJobTemplates.SaveTemplate(scene.Manager, name, [good]);
+        var path = ManagerJobTemplates.FilePath(name);
+        var before = File.ReadAllText(path);
+        var exported = scene.Register(new TestTransferJob(scene.Manager));
+        var failing = scene.Register(new TestTransferJob(scene.Manager));
+        failing.BreakWriterOnExposeData = true;
+        var windowsBefore = Find.WindowStack.Windows.ToHashSet();
+        try
+        {
+            var saved = ManagerJobTemplates.JobFile.Save(scene.Manager, name, [exported, failing]);
+
+            Expect.IsFalse(saved);
+            Expect.IsTrue(OpenedWindow(windowsBefore) is Dialog_MessageBox);
+            Expect.AreEqual(before, File.ReadAllText(path), "The existing file is untouched");
+            Expect.That(() => !LeftoverFiles(path).Any(), "No partial file is left behind");
+            Expect.IsTrue(exported.Calls.SequenceEqual(ExportCalls));
+            Expect.IsTrue(failing.Calls.SequenceEqual(ExportCalls));
+            Expect.IsTrue(scene.Manager.ScribeSameGameData);
+            Expect.IsTrue(scene.Manager.ScribeSameMapData);
+            Expect.AreEqual(LoadSaveMode.Inactive, Scribe.mode);
+        }
+        finally
+        {
+            CloseOpenedWindows(windowsBefore);
+        }
+    }
+
+    [Test]
+    [ErrorsAllowed(ExposeDataError)]
+    public static void FailedSaveOfANewFileLeavesNoFileBehind()
+    {
+        using var scene = new ManagerScene();
+        var name = scene.NewTemplateName();
+        var failing = scene.Register(new TestTransferJob(scene.Manager));
+        failing.BreakWriterOnExposeData = true;
+        var windowsBefore = Find.WindowStack.Windows.ToHashSet();
+        try
+        {
+            var saved = ManagerJobTemplates.JobFile.Save(scene.Manager, name, [failing]);
+
+            Expect.IsFalse(saved);
+            Expect.IsFalse(ManagerJobTemplates.TemplateExists(name));
+            Expect.That(() => !LeftoverFiles(ManagerJobTemplates.FilePath(name)).Any());
+        }
+        finally
+        {
+            CloseOpenedWindows(windowsBefore);
+        }
+    }
+
+    private const string PreExportError = "during PreExport";
+    private const string ExposeDataError = "TestTransferJob.ExposeData";
+
+    private static readonly string[] ExportCalls =
+    [
+        nameof(ManagerJob.PreExport),
+        nameof(ManagerJob.PostExport),
+    ];
+
+    /// <summary>
+    /// Files in the template folder whose name starts with <paramref name="path"/>'s file name,
+    /// other than the file itself.
+    /// </summary>
+    private static IEnumerable<string> LeftoverFiles(string path) =>
+        Directory
+            .GetFiles(ManagerJobTemplates.JobFile.Folder, Path.GetFileName(path) + "*")
+            .Where(f => f != path);
+
+    private static Window? OpenedWindow(HashSet<Window> windowsBefore) =>
+        Find.WindowStack.Windows.FirstOrDefault(w => !windowsBefore.Contains(w));
+
+    [Test]
     public static void SaveTemplateWithNullNameThrows()
     {
         using var scene = new ManagerScene();

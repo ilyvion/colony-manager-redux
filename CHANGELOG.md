@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In the Hunting tab's animal tooltips, a butchering yield that only males give (from modded animals) showed the female name (or nothing) instead of the male name.
 - A Hunting job's list of designated animals showed each animal's meat yield, even when the job hunts for leather. It now shows the yield of the resource the job targets, and no longer causes an error for (modded) animals that don't give that resource.
 - A Production job no longer adds a bill to a workbench that was deconstructed or moved since the job last checked, and no longer changes a bill you deleted in the meantime. Its log entries now list every change it makes to its bills (removed, suspended, resumed, repeat count, skill range, ingredient radius, storage and allowed ingredients), not just the bills it adds.
+- Saving a job template or an export file no longer fails because one job (for example from another mod) causes an error while being prepared for export; the error is logged and the other jobs are still saved. If saving does fail, any existing file with that name is kept as it was, rather than being replaced with a broken, half-written file.
 
 ## [0.26.1] - 2026-12-17
 
