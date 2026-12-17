@@ -52,6 +52,7 @@
         <Publicize Include="Assembly-CSharp:RimWorld.Building_GravEngine.substructureDirty" />
         <Publicize Include="Assembly-CSharp:RimWorld.Planet.Gravship.things" />
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.ManagerTab._truncateCache" />
+        <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Manager._tabs" />
         <Publicize Include="Assembly-CSharp:RimWorld.Pawn_PlayerSettings.master" />
         <Publicize Include="Assembly-CSharp:RimWorld.PawnTable.dirty" />
         <Publicize Include="Assembly-CSharp:RimWorld.PawnTable.CalculateHeaderHeight" />

@@ -80,6 +80,29 @@ internal sealed class ManagerJobPowerSceneTests
     }
 
     [Test]
+    public static void ResearchFinishedSkipsAManagerWithoutAPowerTab()
+    {
+        using var scene = new ManagerScene();
+        var tabs = scene.Manager._tabs;
+        var powerTabs = tabs.Select((tab, index) => (tab, index))
+            .Where(t => t.tab is ManagerTab_Power)
+            .ToList();
+        Expect.IsTrue(powerTabs.Count > 0);
+        _ = tabs.RemoveAll(t => t is ManagerTab_Power);
+        try
+        {
+            ManagerTab_Power.OnPowerResearchedFinished();
+        }
+        finally
+        {
+            foreach (var (tab, index) in powerTabs)
+            {
+                tabs.Insert(index, tab);
+            }
+        }
+    }
+
+    [Test]
     public static void AutoCreatedJobIsNoLongerUnusedOnceItHasRun()
     {
         using var scene = new ManagerScene();

@@ -142,7 +142,11 @@ internal sealed class ManagerTab_Power(Manager manager)
     {
         foreach (var map in Find.Maps)
         {
-            var tab = Manager.For(map).Tabs.OfType<ManagerTab_Power>().First();
+            var tab = Manager.For(map).Tabs.OfType<ManagerTab_Power>().FirstOrDefault();
+            if (tab == null)
+            {
+                continue;
+            }
             _ = tab.SelectedJob; // Ensure the job is created if it doesn't already exist.
         }
     }
@@ -151,14 +155,14 @@ internal sealed class ManagerTab_Power(Manager manager)
     {
         // set up rects
         var overviewRect = new Rect(0f, 0f, canvas.width, 150f);
-        var consumtionRect = new Rect(
+        var consumptionRect = new Rect(
             0f,
             overviewRect.height + Margin,
             (canvas.width - Margin) / 2f,
             canvas.height - overviewRect.height - Margin
         );
         var productionRect = new Rect(
-            consumtionRect.xMax + Margin,
+            consumptionRect.xMax + Margin,
             overviewRect.height + Margin,
             (canvas.width - Margin) / 2f,
             canvas.height - overviewRect.height - Margin
@@ -166,16 +170,14 @@ internal sealed class ManagerTab_Power(Manager manager)
 
         // draw area BG's
         Widgets.DrawMenuSection(overviewRect);
-        Widgets.DrawMenuSection(consumtionRect);
+        Widgets.DrawMenuSection(consumptionRect);
         Widgets.DrawMenuSection(productionRect);
 
         // draw contents
         DrawOverview(overviewRect);
-        DrawConsumption(consumtionRect);
+        DrawConsumption(consumptionRect);
         DrawProduction(productionRect);
     }
-
-    public override void Tick() => base.Tick();
 
     private void DrawConsumption(Rect canvas)
     {
