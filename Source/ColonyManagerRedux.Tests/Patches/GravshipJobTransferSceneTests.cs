@@ -1,7 +1,6 @@
 // GravshipJobTransferSceneTests.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
-#if !v1_5
 using System.Xml.Linq;
 using ColonyManagerRedux.Managers;
 using DevTools.Testing;
@@ -877,4 +876,3 @@ internal sealed class GravshipJobTransferSceneTests
         Expect.IsTrue(expected.AsSpan().SequenceEqual(loaded));
     }
 }
-#endif // !v1_5

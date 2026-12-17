@@ -1,7 +1,6 @@
 // GravshipLandingActionTests.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
-#if !v1_5
 using DevTools.Testing;
 
 namespace ColonyManagerRedux.Tests;
@@ -97,4 +96,3 @@ internal sealed class GravshipLandingActionTests
         Expect.AreEqual(GravshipLandingAction.Import, action);
     }
 }
-#endif // !v1_5

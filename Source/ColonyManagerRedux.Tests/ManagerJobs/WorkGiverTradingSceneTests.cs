@@ -358,12 +358,9 @@ internal sealed class WorkGiverTradingSceneTests
         public int Calls { get; private set; }
 
         public override IEnumerable<Thing> GenerateThings(
-#if v1_5
-            int forTile,
-#else
             RimWorld.Planet.PlanetTile forTile,
-#endif
-            Faction? faction = null) => [];
+            Faction? faction = null
+        ) => [];
 
         public override bool HandlesThingDef(ThingDef thingDef)
         {

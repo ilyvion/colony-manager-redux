@@ -1,7 +1,6 @@
 // GravshipLaunchConfirmationTests.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
-#if !v1_5
 using System.Reflection.Emit;
 using DevTools.Testing;
 
@@ -94,4 +93,3 @@ internal sealed class GravshipLaunchConfirmationTests
         Expect.AreEqual(OpCodes.Ret, result[1].opcode);
     }
 }
-#endif // !v1_5

@@ -1,7 +1,6 @@
 // GravshipJobDialogTests.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
-#if !v1_5
 using DevTools.Testing;
 
 namespace ColonyManagerRedux.Tests;
@@ -80,4 +79,3 @@ internal sealed class GravshipJobDialogTests
         Expect.IsTrue(dialog.absorbInputAroundWindow, "absorbInputAroundWindow");
     }
 }
-#endif // !v1_5

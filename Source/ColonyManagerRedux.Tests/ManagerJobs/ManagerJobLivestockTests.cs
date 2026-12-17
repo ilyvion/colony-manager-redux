@@ -409,7 +409,6 @@ internal sealed class ManagerJobLivestockTests
         Expect.IsFalse(visible);
     }
 
-#if !v1_5
     [Test]
     public static void OdysseySpecialTrainableNotListedRejectsAndHides()
     {
@@ -443,7 +442,6 @@ internal sealed class ManagerJobLivestockTests
         Expect.IsTrue(report.Accepted);
         Expect.IsTrue(visible);
     }
-#endif
 
     [Test]
     public static void TrainableTagMatchButTooSmallIsVisibleButRejected()
@@ -477,9 +475,7 @@ internal sealed class ManagerJobLivestockTests
         {
             defName = "Unrelated",
             defaultTrainable = false,
-#if !v1_5
             specialTrainable = false,
-#endif
         };
 
         var report = ManagerJob_Livestock.CanBeTrained(

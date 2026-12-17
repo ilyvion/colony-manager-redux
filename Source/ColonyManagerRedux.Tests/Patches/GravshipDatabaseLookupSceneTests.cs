@@ -1,7 +1,6 @@
 // GravshipDatabaseLookupSceneTests.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
-#if !v1_5
 using DevTools.Testing;
 using RimWorld.Planet;
 
@@ -95,4 +94,3 @@ internal sealed class GravshipDatabaseLookupSceneTests
         Expect.IsNull(gravship.ManagerDatabase());
     }
 }
-#endif // !v1_5

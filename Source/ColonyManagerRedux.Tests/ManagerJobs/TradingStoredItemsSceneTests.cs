@@ -116,7 +116,6 @@ internal sealed class TradingStoredItemsSceneTests
         ExpectStock(scene, ThingDefOf.Genepack, 2);
     }
 
-#if !v1_5
     [Test]
     [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void ApparelOnOutfitStandsIsCountedAndSoldDownToTheThreshold()
@@ -140,5 +139,4 @@ internal sealed class TradingStoredItemsSceneTests
         Expect.AreEqual(1, container.Count + (loose.Spawned ? 1 : 0));
         Expect.AreEqual(1, scene.Job.ComputeColonyStock(duster));
     }
-#endif
 }
