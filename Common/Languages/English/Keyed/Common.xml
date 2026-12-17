@@ -58,6 +58,8 @@
     <ColonyManagerRedux.Job.Suspend>suspend</ColonyManagerRedux.Job.Suspend>
     <ColonyManagerRedux.Job.Unsuspend>unsuspend</ColonyManagerRedux.Job.Unsuspend>
     <ColonyManagerRedux.Job.CausedException>This job has been suspended because it caused an exception:\n\n{0}.</ColonyManagerRedux.Job.CausedException>
+    <ColonyManagerRedux.Job.CopyExceptionToClipboard>Copy to clipboard</ColonyManagerRedux.Job.CopyExceptionToClipboard>
+    <ColonyManagerRedux.Job.ExceptionCopiedToClipboard>Exception copied to clipboard.</ColonyManagerRedux.Job.ExceptionCopiedToClipboard>
     <ColonyManagerRedux.Threshold>Threshold</ColonyManagerRedux.Threshold>
     <ColonyManagerRedux.Threshold.CheckReachability>Check if targets are reachable</ColonyManagerRedux.Threshold.CheckReachability>
     <ColonyManagerRedux.Threshold.CheckReachability.Tip>Calculate if a path to the target exists (for any pawn) before creating a designation.</ColonyManagerRedux.Threshold.CheckReachability.Tip>

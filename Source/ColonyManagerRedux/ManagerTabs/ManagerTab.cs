@@ -239,6 +239,9 @@ public abstract class ManagerTab<T>(Manager manager) : ManagerTab(manager)
 public abstract class ManagerTab(Manager manager)
 #pragma warning restore CS8618
 {
+    internal const string CopyExceptionKey = "ColonyManagerRedux.Job.CopyExceptionToClipboard";
+    internal const string ExceptionCopiedKey = "ColonyManagerRedux.Job.ExceptionCopiedToClipboard";
+
     /// <summary>
     /// The default width of the left row in the manager tab UI.
     /// </summary>
@@ -387,7 +390,6 @@ public abstract class ManagerTab(Manager manager)
                     );
 
                     var textRect = exceptionRect.AtZero();
-                    //textRect.yMin += Margin;
                     textRect.width = scrollView.ViewRect.width;
                     textRect.height = Mathf.Max(textHeight + (4 * Margin), exceptionRect.height);
                     scrollView.Height = textRect.height;
@@ -409,11 +411,11 @@ public abstract class ManagerTab(Manager manager)
                     ButtonWidth,
                     Text.LineHeight
                 );
-                if (Widgets.ButtonText(buttonRect, "Copy to clipboard"))
+                if (Widgets.ButtonText(buttonRect, CopyExceptionKey.Translate()))
                 {
                     GUIUtility.systemCopyBuffer = exceptionText;
                     Messages.Message(
-                        "Exception copied to clipboard.",
+                        ExceptionCopiedKey.Translate(),
                         MessageTypeDefOf.NeutralEvent,
                         historical: false
                     );

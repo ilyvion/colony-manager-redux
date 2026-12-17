@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Production job no longer adds a bill to a workbench that was deconstructed or moved since the job last checked, and no longer changes a bill you deleted in the meantime. Its log entries now list every change it makes to its bills (removed, suspended, resumed, repeat count, skill range, ingredient radius, storage and allowed ingredients), not just the bills it adds.
 - Saving a job template or an export file no longer fails because one job (for example from another mod) causes an error while being prepared for export; the error is logged and the other jobs are still saved. If saving does fail, any existing file with that name is kept as it was, rather than being replaced with a broken, half-written file.
 - On RimWorld 1.6 and 1.7, the error details of a job that stopped because of an error (shown in its tab and in the job list tooltips) caused another error instead of showing what went wrong.
+- The 'Copy to clipboard' button above a job's error details, and the message shown after clicking it, couldn't be translated.
 
 ## [0.26.1] - 2026-12-17
 
