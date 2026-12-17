@@ -1168,20 +1168,23 @@ internal sealed class ManagerJob_Mining
         }
 
         // check if any adjacent region is more than x regions from any other region
-        return AnyPairFarApart(
-            adjacent,
-            (a, b) =>
-            {
-                var path = Manager.map.pathFinder.FindPathCmr(
-                    a,
-                    b,
-                    TraverseParms.For(TraverseMode.NoPassClosedDoors, Danger.Some)
-                );
-                var cost = path.TotalCost;
-                path.ReleaseToPool();
-                return cost;
-            }
+        return AnyPairFarApart(adjacent, (a, b) => RoomDividerPathCost(Manager.map, a, b));
+    }
+
+    /// <summary>
+    /// The cost of walking from <paramref name="a"/> to <paramref name="b"/> without opening
+    /// closed doors, or <see cref="float.PositiveInfinity"/> when no such path exists.
+    /// </summary>
+    internal static float RoomDividerPathCost(Map map, IntVec3 a, IntVec3 b)
+    {
+        var path = map.pathFinder.FindPathCmr(
+            a,
+            b,
+            TraverseParms.For(TraverseMode.NoPassClosedDoors, Danger.Some)
         );
+        var cost = path.Found ? path.TotalCost : float.PositiveInfinity;
+        path.ReleaseToPool();
+        return cost;
     }
 
     /// <summary>

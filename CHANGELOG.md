@@ -41,6 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An AI manager that lost power, or was deconstructed or destroyed, finished the managing work it had started anyway, and kept colonists from doing managing work until then. It now stops right away, like a colonist who is interrupted.
 - For mod authors: a ManagerDef without a managerTabClass, or with an abstract job, tab, settings or default settings class, is now reported as a config error at startup instead of causing errors when a map is created. Two ManagerDefs using the same managerTabClass are also reported as a config error.
 - For mod authors: ManagerJobTemplates.TryLoadTemplateJobs and ApplyTemplate returned nothing for a template saved with a different mod list, and threw its jobs away if the player then confirmed loading it. The new ManagerJobTemplates.LoadTemplateJobs, and an ApplyTemplate overload, take callbacks that run once the template has loaded, including after the player confirms. TryLoadTemplateJobs and the old ApplyTemplate are now obsolete; the old ApplyTemplate applies the jobs once the player confirms, but still returns nothing.
+- The Mining job's room division check no longer counts walking through a closed door as a way around the wall it's checking, so a wall is now kept when the only short way around it leads through a door.
+- For mod authors: the FindPathCmr pathfinding helper ignored the traversal parameters and path end mode passed to it, and always pathed as if through doors to a touching cell. It now uses the ones it's given.
 
 ## [0.25.0] - 2026-12-11
 

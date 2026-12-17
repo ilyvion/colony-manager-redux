@@ -218,4 +218,32 @@ internal sealed class ManagerSceneTests
             "The saved manager settings weren't brought back."
         );
     }
+
+    [Test]
+    public static void SceneFindsPathsThroughADoorwayWhereAnEarlierSceneOfTheSameTickHadADoor()
+    {
+        IntVec3 roomA,
+            roomB;
+        using (var earlier = new ManagerScene())
+        {
+            (roomA, roomB) = PathFinderExtensionsSceneTests.BuildTwoRoomsJoinedByADoor(earlier);
+            var blocked = earlier.Map.pathFinder.FindPathCmr(
+                roomA,
+                roomB,
+                TraverseParms.For(TraverseMode.NoPassClosedDoors, Danger.Some)
+            );
+            Expect.IsFalse(blocked.Found, "Precondition: the door blocks the path.");
+            blocked.ReleaseToPool();
+        }
+
+        using var scene = new ManagerScene();
+        _ = PathFinderExtensionsSceneTests.BuildTwoRoomsJoinedByADoor(scene, withDoor: false);
+        var path = scene.Map.pathFinder.FindPathCmr(
+            roomA,
+            roomB,
+            TraverseParms.For(TraverseMode.NoPassClosedDoors, Danger.Some)
+        );
+        Expect.IsTrue(path.Found, "The earlier scene's door should no longer block the doorway.");
+        path.ReleaseToPool();
+    }
 }

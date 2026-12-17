@@ -56,7 +56,10 @@
             Include="..\ColonyManagerRedux.Tests\Scene\ManagerScene.cs"
             Link="ManagerScene.cs"
         />
+        <Compile Include="..\ColonyManagerRedux.Tests\Scene\PathData.cs" Link="PathData.cs" />
         <Publicize Include="Assembly-CSharp:Verse.FogGrid.fogGrid" />
+        <Publicize Include="Assembly-CSharp:Verse.PathFinderMapData.lastGatherTick" />
+        <Publicize Include="Assembly-CSharp:Verse.PathFinder.cachedTick" />
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._managerDefaultSettings" />
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._managerSettings" />
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._maxDesignationsPerJob" />

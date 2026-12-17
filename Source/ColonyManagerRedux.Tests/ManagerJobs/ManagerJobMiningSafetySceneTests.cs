@@ -130,6 +130,34 @@ internal sealed class ManagerJobMiningSafetySceneTests
     }
 
     [Test]
+    public static void RoomDividerPathCostIsInfiniteWhenOnlyAClosedDoorJoinsTheCells()
+    {
+        using var scene = new ManagerScene();
+        var (roomA, roomB) = PathFinderExtensionsSceneTests.BuildTwoRoomsJoinedByADoor(scene);
+
+        Expect.AreEqual(
+            float.PositiveInfinity,
+            ManagerJob_Mining.RoomDividerPathCost(scene.Map, roomA, roomB)
+        );
+    }
+
+    [Test]
+    public static void RoomDividerPathCostIsFiniteWithinARoom()
+    {
+        using var scene = new ManagerScene();
+        var (roomA, _) = PathFinderExtensionsSceneTests.BuildTwoRoomsJoinedByADoor(scene);
+
+        var cost = ManagerJob_Mining.RoomDividerPathCost(
+            scene.Map,
+            roomA + IntVec3.West,
+            roomA + IntVec3.East
+        );
+
+        Expect.GreaterThan(cost, 0f);
+        Expect.LessThan(cost, float.PositiveInfinity);
+    }
+
+    [Test]
     public static void RoomDividerAnswerIsCachedForTheCell()
     {
         using var scene = new ManagerScene();

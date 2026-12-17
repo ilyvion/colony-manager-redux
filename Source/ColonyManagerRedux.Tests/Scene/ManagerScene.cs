@@ -96,6 +96,8 @@ internal sealed class ManagerScene : TestScene
             v => settings.CustomUpdateIntervalTickList = v,
             fresh.CustomUpdateIntervalTickList
         );
+
+        PathData.MarkStale(Map);
     }
 
     /// <summary>
