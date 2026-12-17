@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Managing now trains a manager's Intellectual skill at the game's standard learning rate, slightly slower than before.
+
 ### Fixed
 
 - In the Hunting tab's animal tooltips, a butchering yield that only males give (from modded animals) showed the female name (or nothing) instead of the male name.

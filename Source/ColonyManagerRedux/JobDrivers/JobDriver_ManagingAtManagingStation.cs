@@ -80,12 +80,19 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
     ) => Math.Min(workDone + managingSpeed, workNeeded * GatherPhaseFraction);
 
     /// <summary>
+    /// The skill experience gained per tick of managing; proportional to the work done that
+    /// tick, so a whole job grants the same experience regardless of managing speed.
+    /// </summary>
+    internal static float ComputeSkillGainPerTick(float managingSpeed) =>
+        managingSpeed * SkillTuning.XpPerTickDefault;
+
+    /// <summary>
     /// The execute phase is meant to finish instantly rather than making the pawn stand
     /// around for the rest of the timer, but the pawn should still receive the full skill
     /// experience that timer would have granted; this computes the lump-sum catch-up amount.
     /// </summary>
     internal static float ComputeCatchUpSkillGain(float workDone, float workNeeded) =>
-        Math.Max(0f, workNeeded - workDone) * 0.11f;
+        Math.Max(0f, workNeeded - workDone) * SkillTuning.XpPerTickDefault;
 
     private Toil? Manage(TargetIndex targetIndex)
     {
@@ -189,7 +196,7 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
                     {
                         return true;
                     }
-                    intlSkill.Learn(managingSpeed * 0.11f);
+                    intlSkill.Learn(ComputeSkillGainPerTick(managingSpeed));
                     workDone = AdvanceWorkDoneWhileWaiting(workDone, managingSpeed, workNeeded);
                     return false;
                 }

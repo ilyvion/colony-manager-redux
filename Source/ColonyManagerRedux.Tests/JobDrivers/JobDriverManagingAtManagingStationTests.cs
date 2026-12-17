@@ -75,6 +75,13 @@ internal sealed class JobDriverManagingAtManagingStationTests
         );
 
     [Test]
+    public static void ComputeSkillGainPerTickIsVanillaDefaultRateScaledByManagingSpeed() =>
+        Expect.AreEqual(
+            2 * SkillTuning.XpPerTickDefault,
+            JobDriver_ManagingAtManagingStation.ComputeSkillGainPerTick(managingSpeed: 2)
+        );
+
+    [Test]
     public static void ComputeCatchUpSkillGainIsZeroWhenAlreadyAtFullWorkDone() =>
         Expect.AreEqual(
             0f,
@@ -87,9 +94,10 @@ internal sealed class JobDriverManagingAtManagingStationTests
     [Test]
     public static void ComputeCatchUpSkillGainCoversSkippedRemainderAtStandardRate() =>
         // The job finished with 5 units of workNeeded left unspent; the pawn should still
-        // get the 0.11-per-unit skill gain that timer would have granted had it run out.
+        // get the vanilla default per-unit skill gain that timer would have granted had it run
+        // out.
         Expect.AreEqual(
-            0.55f,
+            5 * SkillTuning.XpPerTickDefault,
             JobDriver_ManagingAtManagingStation.ComputeCatchUpSkillGain(
                 workDone: 95,
                 workNeeded: 100
