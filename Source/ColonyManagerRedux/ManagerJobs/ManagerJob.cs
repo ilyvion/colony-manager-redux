@@ -461,14 +461,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
         {
             if (field == null && CausedException != null)
             {
-                ref var noStacktraceCaching = ref AccessTools.StaticFieldRefAccess<bool>(
-                    "HarmonyMod.HarmonyMain:noStacktraceCaching"
-                );
-
-                var originalValue = noStacktraceCaching;
-                noStacktraceCaching = true;
-                field = CausedException.ToString();
-                noStacktraceCaching = originalValue;
+                field = HarmonyModStacktraceCaching.ToStringUncached(CausedException);
             }
             return field;
         }

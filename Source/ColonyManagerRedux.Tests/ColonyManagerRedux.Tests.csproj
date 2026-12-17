@@ -129,6 +129,11 @@
             <CopyLocal>False</CopyLocal>
             <Private>false</Private>
         </ProjectReference>
+        <Reference Include="HarmonyMod">
+            <HintPath>$(RimWorldSteamWorkshopFolderPath)\2009463077\$(RimWorldVersion)\Assemblies\HarmonyMod.dll</HintPath>
+            <CopyLocal>False</CopyLocal>
+            <Private>false</Private>
+        </Reference>
     </ItemGroup>
     <ItemGroup Condition="'$(RimWorldVersion)' != '1.6' And '$(RimWorldVersion)' != '1.7'">
         <Compile Remove="**/*.cs" />
