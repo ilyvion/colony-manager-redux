@@ -26,6 +26,7 @@ internal static class ManagerThingDefOf
 internal static class ManagerWorkTypeDefOf
 {
     public static WorkTypeDef Managing;
+    public static WorkTypeDef ManagedTrading;
 
     static ManagerWorkTypeDefOf()
     {

@@ -570,6 +570,15 @@ public class Settings : ModSettings
                 "ColonyManagerRedux.ManagerSettings.GravshipSettings".Translate()
             );
 #endif // !v1_5
+            if (Current.ProgramState == ProgramState.Playing)
+            {
+                Widgets_Section.Section(
+                    ref position,
+                    width,
+                    DrawWorkPriorityRepair,
+                    "ColonyManagerRedux.ManagerSettings.WorkPriorityRepair".Translate()
+                );
+            }
 
             Widgets_Section.EndSectionColumn("Shared.Settings", position);
         }
@@ -876,6 +885,49 @@ public class Settings : ModSettings
             "ColonyManagerRedux.ShowInfoCardButtonsWherePossible.Tip".Translate(),
             ref _showInfoCardButtonsWherePossible
         );
+
+        return pos.y - start.y;
+    }
+
+    private static float DrawWorkPriorityRepair(Vector2 pos, float width)
+    {
+        var start = pos;
+
+        string text =
+            "ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Explanation".Translate();
+        var textHeight = Text.CalcHeight(text, width - (2 * Margin));
+        Widgets.Label(new Rect(pos.x + Margin, pos.y, width - (2 * Margin), textHeight), text);
+        pos.y += textHeight + Margin;
+
+        var buttonRect = new Rect(pos.x + Margin, pos.y, width - (2 * Margin), ListEntryHeight);
+        pos.y += ListEntryHeight + Margin;
+        if (
+            Widgets.ButtonText(
+                buttonRect,
+                "ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Button".Translate()
+            )
+        )
+        {
+            Find.WindowStack.Add(
+                Dialog_MessageBox.CreateConfirmation(
+                    "ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Confirm".Translate(),
+                    () =>
+                    {
+                        var repaired = TradingWorkTypePriorities.Repair(
+                            TradingWorkTypePriorities.AllPawnsInGame
+                        );
+                        Messages.Message(
+                            "ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Done".Translate(
+                                repaired
+                            ),
+                            MessageTypeDefOf.PositiveEvent,
+                            false
+                        );
+                    },
+                    true
+                )
+            );
+        }
 
         return pos.y - start.y;
     }

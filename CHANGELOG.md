@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Loading a save made with an earlier version mixed up the colonists' work priorities: from the 'manage' work type onwards, including work types added by mods loaded after this one, every work type got the priority of the one after it. Such saves now load with every priority on its own work type, and the new 'trade' work type turned off. If you already loaded such a save with 0.26.0 and saved it again, the mod settings now have a 'Repair work priorities' button (shown while a game is loaded) that puts them back. Use it only once, and only on such a save.
+
 ## [0.26.0] - 2026-12-17
 
 ### Added
