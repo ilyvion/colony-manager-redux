@@ -285,7 +285,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
                         label += ", ";
                         label += kind.labelMale.NullOrEmpty()
                             ? $"ColonyManagerRedux.Info.Gender.{Gender.Male}".Translate()
-                            : kind.labelFemale;
+                            : kind.labelMale;
                     }
 
                     _tmpAnimalKindTooltipYields.Add($"{part.thing.label} ({label})");

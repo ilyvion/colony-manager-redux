@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- In the Hunting tab's animal tooltips, a butchering yield that only males give (from modded animals) showed the female name (or nothing) instead of the male name.
+
 ## [0.26.1] - 2026-12-17
 
 ### Fixed
