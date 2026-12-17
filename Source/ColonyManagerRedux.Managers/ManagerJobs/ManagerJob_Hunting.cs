@@ -17,8 +17,7 @@ internal sealed class ManagerJob_Hunting
     >
 {
     // What GatherJobDataCoroutine decided needs to happen; ExecuteJobDataCoroutine applies it.
-    // Gathering only ever decides on one of these paths per run (mirroring the branches that
-    // used to early-return/yield break in the old single-phase TryDoJobCoroutine).
+    // Gathering only ever decides on one of these paths per run.
     internal enum HuntingWorkKind
     {
         // Trigger is disabled: clean up all existing designations and stop hunting.
@@ -799,8 +798,7 @@ internal sealed class ManagerJob_Hunting
 
         if (data.Kind == HuntingWorkKind.CleanUp)
         {
-            // Matches the old behavior of not counting a completion cleanup as "work done"
-            // for this cycle.
+            // A completion cleanup doesn't count as "work done" for this cycle.
             CleanUp(jobLog);
             yield break;
         }

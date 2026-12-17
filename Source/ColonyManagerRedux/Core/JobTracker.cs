@@ -239,10 +239,8 @@ public class JobTracker(Manager manager) : IExposable
     // recurse on the same pendingWork chain after IsRunningJobs has already been set true
     // by this same call chain, so recomputing it there would always yield false and the
     // chain would never reset IsRunningJobs once it finally succeeds or bottoms out. It's passed
-    // in as a nullable override rather than computed eagerly by the caller, so that - matching
-    // the pre-two-phase-split code - it's only read from IsRunningJobs lazily, on the coroutine's
-    // first pump, rather than at the moment this method is called (which, since the returned
-    // Coroutine isn't necessarily pumped immediately, could otherwise observe a stale value).
+    // in as a nullable override so that it's read from IsRunningJobs lazily, on the coroutine's
+    // first pump, since the returned Coroutine isn't necessarily pumped immediately.
     private Coroutine? TryGatherNextJobWork(
         AnyBoxed<PendingJobWork?> pendingWork,
         bool? responsibleForFlagOverride
@@ -604,7 +602,7 @@ public class JobTracker(Manager manager) : IExposable
     }
 
     // Renumbers priorities densely from 0, preserving the relative order jobs are already in
-    // (ties broken by original position, matching the stable sort this replaced).
+    // (ties broken by original position).
     internal static int[] ComputeCleanedPriorities(IReadOnlyList<int> currentPrioritiesInOrder)
     {
         var order = ComputeSortOrder(currentPrioritiesInOrder);
@@ -720,7 +718,7 @@ public class JobTracker(Manager manager) : IExposable
     // Finds the priority value immediately adjacent to `currentPriority` within
     // `prioritiesOfType` (the largest one below it, or the smallest one above it). Throws
     // InvalidOperationException if there's no such value (i.e. currentPriority is already at
-    // the top/bottom of its type), matching the previous .First(...) behavior this replaced.
+    // the top/bottom of its type).
     internal static int FindAdjacentPriority(
         IReadOnlyList<int> prioritiesOfType,
         int currentPriority,

@@ -1818,10 +1818,9 @@ internal sealed class ManagerJob_Production
             AddBillDetail(jobLog, "BillRepeatCountSet", bill, repeatCount);
             bill.repeatMode = BillRepeatModeDefOf.RepeatCount;
             bill.repeatCount = repeatCount;
-            // MaintainStock no longer uses suspend/resume (a repeatCount of 0 already leaves
-            // the bench idle) — but a bill migrating from the old Forever+suspend mechanism, or
-            // one left suspended from before, still needs to be unsuspended so RepeatCount mode
-            // can actually take over.
+            // A repeatCount of 0 already leaves the bench idle, so a bill saved suspended
+            // (e.g. by an earlier version's Forever+suspend mechanism) is unsuspended so
+            // RepeatCount mode can take over.
             bill.suspended = false;
             workDone.Value = true;
         }

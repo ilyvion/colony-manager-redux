@@ -24,9 +24,8 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
 
         Scribe_Values.Look(ref workNeeded, "workNeeded", 100);
         Scribe_Values.Look(ref workDone, "workDone");
-        // phase itself isn't persisted, matching the pre-tagged-union code (its handle/pending-work
-        // fields were never persisted either, since a CoroutineHandle can't survive a save/load);
-        // resuming from NotStarted just re-runs the side-effect-free gather phase, which is safe.
+        // phase isn't persisted, since a CoroutineHandle can't survive a save/load; resuming from
+        // NotStarted just re-runs the side-effect-free gather phase.
     }
 
     public override bool TryMakePreToilReservations(bool errorOnFailed) =>

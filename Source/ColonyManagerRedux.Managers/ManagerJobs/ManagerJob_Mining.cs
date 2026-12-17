@@ -15,8 +15,7 @@ internal sealed class ManagerJob_Mining
         INotifyStoneChunkMined
 {
     // What GatherJobDataCoroutine decided needs to happen; ExecuteJobDataCoroutine applies it.
-    // Gathering only ever decides on one of these paths per run (mirroring the branches that
-    // used to early-return/yield break in the old single-phase TryDoJobCoroutine).
+    // Gathering only ever decides on one of these paths per run.
     internal enum MiningWorkKind
     {
         // Trigger is disabled: clean up all existing designations and stop drilling.
@@ -1498,10 +1497,9 @@ internal sealed class ManagerJob_Mining
                 + DesignatedCachedValue.Value
         );
 
-        // Plan drill updates once, against the not-yet-decremented count, exactly like the
-        // pre-two-phase-split code did before branching on whether to reduce or add
-        // designations below — the drill on/off decision only cares whether the trigger's
-        // target is currently met, not which branch that leads to.
+        // Plan drill updates once, against the not-yet-decremented count, before branching on
+        // whether to reduce or add designations below — the drill on/off decision only cares
+        // whether the trigger's target is currently met, not which branch that leads to.
         var workData = new MiningWorkData();
         workData.DisallowedDesignationsToRemove.AddRange(
             PlanDisallowedDesignations(_designations, [], IsDisallowedDesignation)
@@ -1730,10 +1728,9 @@ internal sealed class ManagerJob_Mining
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         // Removal is only planned here, not applied, so _designations.Count itself never
-        // shrinks as we go (unlike the pre-two-phase-split code, which deleted designations
-        // as it iterated). Track how many we've planned to remove so far and subtract that
-        // from KeptDesignationCount to get the same shrinking "effective count" the old
-        // ShouldRemoveMoreDesignations checks relied on to stop once back under the cap.
+        // shrinks as we go. Track how many we've planned to remove so far and subtract that
+        // from KeptDesignationCount to get the shrinking "effective count" that stops removal
+        // once back under the cap.
         var plannedRemovalCount = 0;
 
         // plan reducing designations until we're just above target
@@ -2077,8 +2074,8 @@ internal sealed class ManagerJob_Mining
     {
         if (data.Kind == MiningWorkKind.CleanUpAndDisableDrills)
         {
-            // Matches the old behavior of not counting a completion cleanup, or flicking off
-            // newly discovered drills after completion, as "work done" for this cycle.
+            // A completion cleanup, or flicking off newly discovered drills after completion,
+            // doesn't count as "work done" for this cycle.
             // CleanUp() plans and applies its own drill flicks synchronously (data's
             // DrillCandidatesToFlick is never populated for this Kind), so there's nothing
             // left for ExecuteDrillFlicks to do here.

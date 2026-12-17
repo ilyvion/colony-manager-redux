@@ -1666,9 +1666,8 @@ public class Settings : ModSettings
         {
             // Migrate before reconciling: reconciliation below prunes any jobSettings entry
             // whose def no longer has a managerSettingsClass, which is exactly what identifies a
-            // legacy entry here. Migration must run in PostLoadInit (not LoadingVars, where the
-            // rest of this method's own reconciliation historically ran) so that legacy entries'
-            // own PostLoadInit-conditioned fixups (e.g. ManagerSettings_Livestock's old
+            // legacy entry here. Migration runs in PostLoadInit so that legacy entries' own
+            // PostLoadInit-conditioned fixups (e.g. ManagerSettings_Livestock's
             // defaultButcherExcess-to-cullingStrategy conversion) have already applied by the
             // time their values are copied out.
             MigrateLegacyManagerDefaultSettings();

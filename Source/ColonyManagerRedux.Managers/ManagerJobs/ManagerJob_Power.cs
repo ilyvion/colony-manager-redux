@@ -12,8 +12,7 @@ internal sealed class ManagerJob_Power
     : ManagerJob<ManagerSettings_Power, ManagerJob_Power.PowerWorkData>
 {
     // What GatherJobDataCoroutine decided about this run. RefreshLists is the only outcome that
-    // leads to any work being reported as done; the other two mirror the old TryDoJobCoroutine's
-    // early yield breaks (no powered station online / historical data recording disabled).
+    // leads to any work being reported as done.
     internal enum PowerJobOutcome
     {
         NoPoweredStationOnline,
@@ -262,8 +261,7 @@ internal sealed class ManagerJob_Power
 
     /// <summary>
     /// Decides what a run of the job should do based on whether any powered manager station is
-    /// online and whether historical data recording is enabled, mirroring the early yield-break
-    /// branches the old single-phase <c>TryDoJobCoroutine</c> used to have.
+    /// online and whether historical data recording is enabled.
     /// </summary>
     internal static PowerJobOutcome DeterminePowerJobOutcome(
         bool anyPoweredStationOnline,

@@ -592,11 +592,8 @@ internal sealed partial class ManagerJob_Livestock
 
     /// <summary>
     /// Decides which animals need their master and/or follow settings changed, without
-    /// touching the game. The original single-phase code ran this as a single unthrottled pass
-    /// over every tame animal (no coroutine, no per-item yields); since it now runs as part of
-    /// a coroutine and iterates the same potentially-large "all tame animals of this kind" set
-    /// as <see cref="PlanAreaRestrictions"/>, it's given the same per-item throttling here
-    /// rather than repeating the missing-throttle mistake called out for the Mining migration.
+    /// touching the game. It iterates the same potentially-large "all tame animals of this
+    /// kind" set as <see cref="PlanAreaRestrictions"/>, so it's throttled per item the same way.
     /// </summary>
     [CoroutineSettingsMethod]
     private Coroutine PlanFollowSettings(LivestockWorkData data)
@@ -2151,8 +2148,7 @@ internal sealed partial class ManagerJob_Livestock
     /// Decides which up to <paramref name="count"/> animals currently designated with
     /// <paramref name="def"/> for <paramref name="ageSex"/> would be picked by
     /// <see cref="RemoveDesignationOn"/>, without touching the game. Picks from the end of the
-    /// tracked list first (i.e. the same "youngest/oldest" designation last-in-first-out order
-    /// the single-phase code used to remove in).
+    /// tracked list first (last-in-first-out).
     /// </summary>
     private List<Pawn> PeekDesignationsToRemove(DesignationDef def, AgeAndSex ageSex, int count)
     {
@@ -2164,9 +2160,7 @@ internal sealed partial class ManagerJob_Livestock
 
     /// <summary>
     /// Returns up to <paramref name="count"/> items from the end of <paramref name="items"/>,
-    /// most-recently-added first (i.e. <c>items[^1]</c>, then <c>items[^2]</c>, ...) - the same
-    /// order the pre-migration single-phase code removed designations in (it always called
-    /// <c>.Last()</c> repeatedly). Kept generic and side-effect-free so the selection order is
+    /// most-recently-added first (i.e. <c>items[^1]</c>, then <c>items[^2]</c>, ...). Kept generic and side-effect-free so the selection order is
     /// unit-testable without live <see cref="Designation"/>/<see cref="Pawn"/> objects.
     /// </summary>
     internal static List<TResult> TakeLastReversed<TItem, TResult>(

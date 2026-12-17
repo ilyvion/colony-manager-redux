@@ -17,8 +17,7 @@ internal sealed class ManagerJob_Forestry
     >
 {
     // What GatherJobDataCoroutine decided needs to happen; ExecuteJobDataCoroutine applies it.
-    // Gathering only ever decides on one of these paths per run (mirroring the branches that
-    // used to early-return/yield break in the old single-phase TryDoJobCoroutine).
+    // Gathering only ever decides on one of these paths per run.
     internal enum ForestryWorkKind
     {
         // Nothing to execute this cycle (e.g. Type == ClearArea with no clear areas
@@ -706,8 +705,7 @@ internal sealed class ManagerJob_Forestry
 
         if (data.Kind == ForestryWorkKind.CleanUp)
         {
-            // Matches the old behavior of not counting a completion cleanup as "work done"
-            // for this cycle.
+            // A completion cleanup doesn't count as "work done" for this cycle.
             CleanUp(jobLog);
             yield break;
         }
