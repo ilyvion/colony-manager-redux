@@ -78,7 +78,7 @@ public class JobTracker(Manager manager) : IExposable
         var stringBuilder = new StringBuilder()
             .AppendLine("Job count: " + jobTracker.JobList.Count)
             .AppendLine("Has no jobs: " + jobTracker.HasNoJobs)
-            .AppendLine(("Next job: " + jobTracker.NextJob?.GetUniqueLoadID()) ?? "<none>")
+            .AppendLine("Next job: " + (jobTracker.NextJob?.GetUniqueLoadID() ?? "<none>"))
             .AppendLine();
 
         _ = stringBuilder.AppendLine("Next jobs in order of priority: ");

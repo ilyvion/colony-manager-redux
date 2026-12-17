@@ -1186,7 +1186,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
             .AppendLine(Label)
             .AppendLine("Load ID:" + GetUniqueLoadID())
             .AppendLine("Priority: " + Priority)
-            .AppendLine("Active: " + IsSuspended)
+            .AppendLine("Active: " + !IsSuspended)
             .AppendLine("JobCreatedTick: " + _jobCreatedTick)
             .AppendLine("LastActionTick: " + _lastActionTick)
             .AppendLine("ForceUpdateRequested: " + _forceUpdateRequested)

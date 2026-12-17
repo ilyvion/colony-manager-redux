@@ -280,4 +280,54 @@ internal sealed class JobTrackerSceneTests
         Expect.All(tracker.Jobs, j => j is TestManagerJobA);
         ExpectDenseAndSorted(tracker);
     }
+
+    // JobTracker.JobStatuses debug output
+
+    private static string JobStatusesOutput()
+    {
+        var log = LogCapture.Run(Prefs.LogVerbose, true, JobTracker.JobStatuses);
+        return string.Join("\n", log);
+    }
+
+    [Test]
+    public static void JobStatusesShowsNoneWithoutANextJob()
+    {
+        using var scene = new ManagerScene();
+
+        var output = JobStatusesOutput();
+
+        Expect.That(
+            () => output.Contains("Next job: <none>", StringComparison.Ordinal),
+            "The debug output says there is no next job"
+        );
+    }
+
+    [Test]
+    public static void JobStatusesShowsASuspendedJobAsInactive()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<TestManagerJobA>();
+        job.IsSuspended = true;
+
+        var output = JobStatusesOutput();
+
+        Expect.That(
+            () => output.Contains("Active: False", StringComparison.Ordinal),
+            "The debug output shows the suspended job as inactive"
+        );
+    }
+
+    [Test]
+    public static void JobStatusesShowsAnUnsuspendedJobAsActive()
+    {
+        using var scene = new ManagerScene();
+        _ = scene.AddJob<TestManagerJobA>();
+
+        var output = JobStatusesOutput();
+
+        Expect.That(
+            () => output.Contains("Active: True", StringComparison.Ordinal),
+            "The debug output shows the unsuspended job as active"
+        );
+    }
 }
