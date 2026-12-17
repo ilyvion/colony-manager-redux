@@ -22,18 +22,9 @@ internal sealed class ManagerJobMiningCountChunkProductsSceneTests
 
     private static ManagerJob_Mining NewJob(ManagerScene scene, bool countChunkProducts)
     {
-        var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
-        job.CheckRoofSupport = false;
-        job.CheckRoomDivision = false;
-        job.ShouldCheckReachable = false;
-        job.HaulMapChunks = true;
-        job.HaulMinedChunks = true;
+        var job = scene.AddMiningJob();
         job.CountChunkProducts = countChunkProducts;
-        job.TriggerThreshold.ThresholdFilter.SetDisallowAll();
-        job.TriggerThreshold.ThresholdFilter.SetAllow(ThingDefOf.Steel, true);
         job.TriggerThreshold.ThresholdFilter.SetAllow(ThingDefOf.BlocksGranite, true);
-        job.TriggerThreshold.Op = Trigger_Threshold.Ops.LowerThan;
-        job.TriggerThreshold.TargetCount = 100000;
         return job;
     }
 
@@ -185,17 +176,10 @@ internal sealed class ManagerJobMiningCountChunkProductsSceneTests
     [Test]
     public static void NewJobTakesTheDefaultFromTheManagerSettings()
     {
-        var def = DefDatabase<ManagerDef>.GetNamed("CM_MiningManager");
-        var defaults =
-            ColonyManagerReduxMod.Settings.ManagerDefaultSettingsFor<ManagerDefaultSettings_Mining>(
-                def
-            )!;
         using var scene = new ManagerScene();
-        scene.Set(
-            () => defaults.DefaultCountChunkProducts,
-            v => defaults.DefaultCountChunkProducts = v,
-            false
-        );
+        ManagerScene
+            .DefaultSettings<ManagerDefaultSettings_Mining>("CM_MiningManager")
+            .DefaultCountChunkProducts = false;
         var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
         job.PostMake();
 

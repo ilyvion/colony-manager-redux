@@ -23,33 +23,7 @@ internal sealed class ManagerJobHuntingCorpseSceneTests
         ManagerScene scene,
         ManagerJob_Hunting.HuntingTargetResource resource =
             ManagerJob_Hunting.HuntingTargetResource.Meat
-    )
-    {
-        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
-        job.ShouldCheckReachable = false;
-        job.HuntingGrounds = null;
-        job.InvertHuntingGrounds = false;
-        job.UnforbidAllCorpses = true;
-        job.UnforbidHumanCorpses = false;
-        job.TargetResource = resource;
-        job.AllowedAnimals.Clear();
-        _ = job.AllowedAnimals.Add(Prey);
-        job.TriggerThreshold.ThresholdFilter.SetDisallowAll();
-        job.TriggerThreshold.ThresholdFilter.SetAllow(ResourceOf(Prey, resource), true);
-        job.TriggerThreshold.Op = Trigger_Threshold.Ops.LowerThan;
-        job.TriggerThreshold.TargetCount = 100000;
-        // Reachability is judged from the colony, which needs a colonist.
-        _ = scene.SpawnColonist(Slot(scene, 30));
-        return job;
-    }
-
-    private static ThingDef ResourceOf(
-        PawnKindDef kind,
-        ManagerJob_Hunting.HuntingTargetResource resource
-    ) =>
-        resource == ManagerJob_Hunting.HuntingTargetResource.Meat
-            ? kind.race.race.meatDef
-            : kind.race.race.leatherDef;
+    ) => scene.AddHuntingJob(Prey, resource, colonistCell: Slot(scene, 30));
 
     private static int CountCorpses(ManagerJob_Hunting job)
     {

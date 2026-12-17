@@ -60,19 +60,8 @@ internal sealed class ManagerJobMiningSafetySceneTests
 
     private static ManagerJob_Mining NewJob(ManagerScene scene)
     {
-        var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
-        job.CheckRoofSupport = false;
-        job.CheckRoomDivision = false;
-        job.ShouldCheckReachable = false;
-        job.MineThickRoofs = true;
-        job.MiningArea = null;
-        job.InvertMiningArea = false;
-        job.AllowedMinerals.Clear();
-        _ = job.AllowedMinerals.Add(SteelVein);
-        job.AllowedBuildings.Clear();
-        _ = job.AllowedBuildings.Add(ThingDefOf.Wall);
+        var job = scene.AddMiningJob();
         _ = job.AllowedBuildings.Add(ThingDefOf.Door);
-        job.TriggerThreshold.ThresholdFilter.SetAllow(ThingDefOf.Steel, true);
         return job;
     }
 

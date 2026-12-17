@@ -13,18 +13,10 @@ namespace ColonyManagerRedux.Tests;
 [TestFixture(TestType.Playing)]
 internal sealed class ManagerJobGatheringSceneTests
 {
-    private const int FarTarget = 100000;
+    private const int FarTarget = SceneJobs.FarTarget;
 
     private static IntVec3 Slot(ManagerScene scene, int i, int row = 0) =>
         scene.Cells(1, 1, -60 + (i * 3), -40 + (row * 3)).First();
-
-    private static void RunJob(ManagerScene scene, ManagerJob job, Trigger_Threshold trigger)
-    {
-        scene.Map.resourceCounter.UpdateResourceCounts();
-        _ = trigger.GetCurrentCount(cached: false);
-        job.Untouch();
-        ManagerScene.RunToCompletion(scene.Manager.TryDoWork());
-    }
 
     private static void Configure(Trigger_Threshold trigger, ThingDef counted, int target)
     {
@@ -44,23 +36,12 @@ internal sealed class ManagerJobGatheringSceneTests
     private static int GameDesignations(ManagerScene scene, DesignationDef def) =>
         scene.Map.designationManager.SpawnedDesignationsOfDef(def).Count();
 
-    private static ManagerLog NewLog(ManagerJob job) => new(job) { _workDone = true };
-
     // Hunting
 
     private static readonly PawnKindDef Prey = PawnKindDefOf.Muffalo;
 
-    private static ManagerJob_Hunting NewHunting(ManagerScene scene, int target = FarTarget)
-    {
-        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
-        job.ShouldCheckReachable = false;
-        job.HuntingGrounds = null;
-        job.InvertHuntingGrounds = false;
-        job.AllowedAnimals.Clear();
-        _ = job.AllowedAnimals.Add(Prey);
-        Configure(job.TriggerThreshold, Prey.race.race.meatDef, target);
-        return job;
-    }
+    private static ManagerJob_Hunting NewHunting(ManagerScene scene, int target = FarTarget) =>
+        scene.AddHuntingJob(Prey, targetCount: target);
 
     private static Pawn WildPrey(ManagerScene scene, int slot, int row = 0) =>
         scene.SpawnAnimal(Prey, Slot(scene, slot, row));
@@ -72,7 +53,7 @@ internal sealed class ManagerJobGatheringSceneTests
         var job = NewHunting(scene);
         var animal = WildPrey(scene, 0);
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNotNull(scene.Map.designationManager.DesignationOn(animal, DesignationDefOf.Hunt));
         Expect.AreEqual(1, job.Designations.Count);
@@ -88,7 +69,7 @@ internal sealed class ManagerJobGatheringSceneTests
         var otherKind = scene.SpawnAnimal(PawnKindDef.Named("Alpaca"), Slot(scene, 1));
         var fogged = WildPrey(scene, 2);
         scene.Fog(fogged.Position);
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNull(scene.Map.designationManager.DesignationOn(tame, DesignationDefOf.Hunt));
         Expect.IsNull(scene.Map.designationManager.DesignationOn(otherKind, DesignationDefOf.Hunt));
@@ -107,12 +88,12 @@ internal sealed class ManagerJobGatheringSceneTests
             [animal.Position + new IntVec3(20, 0, 0)]
         );
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNull(scene.Map.designationManager.DesignationOn(animal, DesignationDefOf.Hunt));
 
         job.HuntingGrounds = scene.AddArea("CMRTest-hunting-here", [animal.Position]);
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNotNull(scene.Map.designationManager.DesignationOn(animal, DesignationDefOf.Hunt));
     }
@@ -133,7 +114,7 @@ internal sealed class ManagerJobGatheringSceneTests
             _ = Designate(scene, animal, DesignationDefOf.Hunt);
         }
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.AreEqual(1, GameDesignations(scene, DesignationDefOf.Hunt));
         Expect.AreEqual(1, job.Designations.Count);
@@ -145,12 +126,12 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var job = NewHunting(scene);
         var animal = WildPrey(scene, 0);
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
         Expect.AreEqual(1, job.Designations.Count, "Precondition: the job designated the animal.");
         Expect.IsNotNull(scene.Map.designationManager.DesignationOn(animal, DesignationDefOf.Hunt));
 
         job.TriggerThreshold.TargetCount = 0;
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.AreEqual(ManagerJobState.Completed, job.JobState);
         Expect.AreEqual(0, GameDesignations(scene, DesignationDefOf.Hunt));
@@ -165,7 +146,7 @@ internal sealed class ManagerJobGatheringSceneTests
         var corpse = scene.SpawnCorpse(Prey, Slot(scene, 0));
         corpse.SetForbidden(true, warnOnFail: false);
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsFalse(corpse.IsForbidden(Faction.OfPlayer));
     }
@@ -179,7 +160,7 @@ internal sealed class ManagerJobGatheringSceneTests
         var corpse = scene.SpawnCorpse(Prey, Slot(scene, 0));
         corpse.SetForbidden(true, warnOnFail: false);
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsTrue(corpse.IsForbidden(Faction.OfPlayer));
     }
@@ -196,7 +177,7 @@ internal sealed class ManagerJobGatheringSceneTests
         var dropped = scene.SpawnAnimal(alpaca, Slot(scene, 1));
         _ = Designate(scene, kept, DesignationDefOf.Hunt);
         _ = Designate(scene, dropped, DesignationDefOf.Hunt);
-        job.AddRelevantGameDesignations(NewLog(job));
+        job.AddRelevantGameDesignations(ManagerScene.NewLog(job));
         Expect.AreEqual(2, job.Designations.Count, "Precondition: the job tracks both animals.");
 
         _ = job.AllowedAnimals.Remove(alpaca);
@@ -209,7 +190,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var (job, kept, dropped) = HuntingWithDroppedAnimal(scene, FarTarget);
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNull(scene.Map.designationManager.DesignationOn(dropped, DesignationDefOf.Hunt));
         Expect.IsNotNull(scene.Map.designationManager.DesignationOn(kept, DesignationDefOf.Hunt));
@@ -222,7 +203,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var (job, kept, dropped) = HuntingWithDroppedAnimal(scene, 1);
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNull(scene.Map.designationManager.DesignationOn(dropped, DesignationDefOf.Hunt));
         Expect.IsNotNull(scene.Map.designationManager.DesignationOn(kept, DesignationDefOf.Hunt));
@@ -252,7 +233,7 @@ internal sealed class ManagerJobGatheringSceneTests
         var adopted = Designate(scene, wanted, DesignationDefOf.Hunt);
         _ = Designate(scene, tame, DesignationDefOf.Hunt);
         _ = Designate(scene, otherKind, DesignationDefOf.Hunt);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
 
         job.AddRelevantGameDesignations(log);
         job.AddRelevantGameDesignations(log);
@@ -270,8 +251,6 @@ internal sealed class ManagerJobGatheringSceneTests
     {
         var job = scene.AddJob<ManagerJob_Foraging>("CM_ForagingManager");
         job.ShouldCheckReachable = false;
-        job.ForagingArea = null;
-        job.InvertForagingArea = false;
         job.AllowedPlants.Clear();
         _ = job.AllowedPlants.Add(Bush);
         Configure(job.TriggerThreshold, Bush.plant.harvestedThingDef, target);
@@ -292,7 +271,7 @@ internal sealed class ManagerJobGatheringSceneTests
         var job = NewForaging(scene);
         var plant = Grown(scene, Bush, 0, 1);
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNotNull(
             scene.Map.designationManager.DesignationOn(plant, DesignationDefOf.HarvestPlant)
@@ -309,7 +288,7 @@ internal sealed class ManagerJobGatheringSceneTests
         var away = Grown(scene, Bush, 1, 1);
         job.ForagingArea = scene.AddArea("CMRTest-foraging-elsewhere", [other.Position]);
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNull(
             scene.Map.designationManager.DesignationOn(other, DesignationDefOf.HarvestPlant)
@@ -338,7 +317,7 @@ internal sealed class ManagerJobGatheringSceneTests
             _ = Designate(scene, plant, DesignationDefOf.HarvestPlant);
         }
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.AreEqual(1, GameDesignations(scene, DesignationDefOf.HarvestPlant));
         Expect.AreEqual(1, job.Designations.Count);
@@ -356,7 +335,7 @@ internal sealed class ManagerJobGatheringSceneTests
         var dropped = Grown(scene, dandelion, 1, 1);
         _ = Designate(scene, kept, DesignationDefOf.HarvestPlant);
         _ = Designate(scene, dropped, DesignationDefOf.HarvestPlant);
-        job.AddRelevantGameDesignations(NewLog(job));
+        job.AddRelevantGameDesignations(ManagerScene.NewLog(job));
         Expect.AreEqual(2, job.Designations.Count, "Precondition: the job tracks both plants.");
 
         _ = job.AllowedPlants.Remove(dandelion);
@@ -369,7 +348,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var (job, kept, dropped) = ForagingWithDroppedPlant(scene, FarTarget);
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNull(
             scene.Map.designationManager.DesignationOn(dropped, DesignationDefOf.HarvestPlant)
@@ -386,7 +365,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var (job, kept, dropped) = ForagingWithDroppedPlant(scene, 1);
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNull(
             scene.Map.designationManager.DesignationOn(dropped, DesignationDefOf.HarvestPlant)
@@ -418,7 +397,7 @@ internal sealed class ManagerJobGatheringSceneTests
         var other = Grown(scene, DefDatabase<ThingDef>.GetNamed("Plant_Dandelion"), 1, 1);
         var adopted = Designate(scene, wanted, DesignationDefOf.HarvestPlant);
         _ = Designate(scene, other, DesignationDefOf.HarvestPlant);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
 
         job.AddRelevantGameDesignations(log);
         job.AddRelevantGameDesignations(log);
@@ -436,9 +415,6 @@ internal sealed class ManagerJobGatheringSceneTests
     {
         var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
         job.ShouldCheckReachable = false;
-        job.LoggingArea = null;
-        job.InvertLoggingArea = false;
-        job.AllowSaplings = false;
         job.ClearAreas.Clear();
         job.AllowedTrees.Clear();
         _ = job.AllowedTrees.Add(Oak);
@@ -453,7 +429,7 @@ internal sealed class ManagerJobGatheringSceneTests
         var job = NewForestry(scene);
         var tree = Grown(scene, Oak, 0, 2);
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNotNull(
             scene.Map.designationManager.DesignationOn(tree, DesignationDefOf.HarvestPlant)
@@ -469,7 +445,7 @@ internal sealed class ManagerJobGatheringSceneTests
         var sapling = (Plant)scene.SpawnThing(Oak, Slot(scene, 0, 2));
         sapling.Growth = 0.02f;
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNull(
             scene.Map.designationManager.DesignationOn(sapling, DesignationDefOf.HarvestPlant)
@@ -494,7 +470,7 @@ internal sealed class ManagerJobGatheringSceneTests
             _ = Designate(scene, tree, DesignationDefOf.HarvestPlant);
         }
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.AreEqual(1, GameDesignations(scene, DesignationDefOf.HarvestPlant));
         Expect.AreEqual(1, job.Designations.Count);
@@ -512,7 +488,7 @@ internal sealed class ManagerJobGatheringSceneTests
         var dropped = Grown(scene, poplar, 1, 2);
         _ = Designate(scene, kept, DesignationDefOf.HarvestPlant);
         _ = Designate(scene, dropped, DesignationDefOf.HarvestPlant);
-        job.AddRelevantGameDesignations(NewLog(job));
+        job.AddRelevantGameDesignations(ManagerScene.NewLog(job));
         Expect.AreEqual(2, job.Designations.Count, "Precondition: the job tracks both trees.");
 
         _ = job.AllowedTrees.Remove(poplar);
@@ -525,7 +501,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var (job, kept, dropped) = ForestryWithDroppedTree(scene, FarTarget);
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNull(
             scene.Map.designationManager.DesignationOn(dropped, DesignationDefOf.HarvestPlant)
@@ -542,7 +518,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var (job, kept, dropped) = ForestryWithDroppedTree(scene, 1);
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNull(
             scene.Map.designationManager.DesignationOn(dropped, DesignationDefOf.HarvestPlant)
@@ -574,7 +550,7 @@ internal sealed class ManagerJobGatheringSceneTests
         var other = Grown(scene, DefDatabase<ThingDef>.GetNamed("Plant_TreePoplar"), 1, 2);
         var adopted = Designate(scene, wanted, DesignationDefOf.HarvestPlant);
         _ = Designate(scene, other, DesignationDefOf.HarvestPlant);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
 
         job.AddRelevantGameDesignations(log);
         job.AddRelevantGameDesignations(log);
@@ -624,7 +600,9 @@ internal sealed class ManagerJobGatheringSceneTests
         var (job, allowed, _, _, _, _, area) = ClearCutScene(scene);
         var data = new ManagerJob_Forestry.ForestryWorkData();
 
-        ManagerScene.RunToCompletion(job.PlanClearAreaDesignations(NewLog(job), area, data));
+        ManagerScene.RunToCompletion(
+            job.PlanClearAreaDesignations(ManagerScene.NewLog(job), area, data)
+        );
 
         Expect.AreEqual(1, data.ClearAreaDesignationsToAdd.Count);
         Expect.ReferencesAreEqual(allowed, data.ClearAreaDesignationsToAdd[0].Target);
@@ -651,7 +629,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var (job, allowed, disallowed, _, farmed, potted, _) = ClearCutScene(scene);
 
-        RunJob(scene, job, job.TriggerThreshold);
+        scene.RunJob(job);
 
         Expect.IsNotNull(
             scene.Map.designationManager.DesignationOn(allowed, DesignationDefOf.CutPlant)
@@ -705,7 +683,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var job = NewHunting(scene);
         var animal = WildPrey(scene, 0);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         animal.DeSpawn();
 
         ExecuteHuntingAdd(job, animal, log);
@@ -721,7 +699,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var job = NewHunting(scene);
         var animal = WildPrey(scene, 0);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         animal.Kill(null);
         animal.Corpse.Destroy();
 
@@ -737,7 +715,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var job = NewHunting(scene);
         var animal = WildPrey(scene, 0);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         _ = Designate(scene, animal, DesignationDefOf.Hunt);
 
         ExecuteHuntingAdd(job, animal, log);
@@ -753,7 +731,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var job = NewForaging(scene);
         var plant = Grown(scene, Bush, 0, 1);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         plant.DeSpawn();
 
         ExecuteForagingAdd(job, plant, log);
@@ -769,7 +747,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var job = NewForaging(scene);
         var plant = Grown(scene, Bush, 0, 1);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         _ = Designate(scene, plant, DesignationDefOf.HarvestPlant);
 
         ExecuteForagingAdd(job, plant, log);
@@ -785,7 +763,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var job = NewForestry(scene);
         var tree = Grown(scene, Oak, 0, 2);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         tree.DeSpawn();
 
         ExecuteForestryAdd(job, tree, log);
@@ -801,7 +779,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var job = NewForestry(scene);
         var tree = Grown(scene, Oak, 0, 2);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         _ = Designate(scene, tree, DesignationDefOf.HarvestPlant);
 
         ExecuteForestryAdd(job, tree, log);
@@ -817,7 +795,7 @@ internal sealed class ManagerJobGatheringSceneTests
         using var scene = new ManagerScene();
         var job = NewForestry(scene);
         var tree = Grown(scene, Oak, 0, 2);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
 
         ExecuteForestryAdd(job, tree, log);
 

@@ -22,21 +22,6 @@ internal sealed class ManagerJobMiningCountSceneTests
     private static IntVec3 Slot(ManagerScene scene, int i, int row = 0) =>
         scene.Cells(1, 1, -60 + (i * 3), -40 + (row * 3)).First();
 
-    private static ManagerJob_Mining NewJob(ManagerScene scene)
-    {
-        var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
-        job.CheckRoofSupport = false;
-        job.CheckRoomDivision = false;
-        job.ShouldCheckReachable = false;
-        job.AllowedMinerals.Clear();
-        _ = job.AllowedMinerals.Add(SteelVein);
-        job.AllowedBuildings.Clear();
-        _ = job.AllowedBuildings.Add(ThingDefOf.Wall);
-        job.TriggerThreshold.ThresholdFilter.SetDisallowAll();
-        job.TriggerThreshold.ThresholdFilter.SetAllow(ThingDefOf.Steel, true);
-        return job;
-    }
-
     private static int CountInChunks(ManagerJob_Mining job)
     {
         var count = new AnyBoxed<int>(0);
@@ -57,7 +42,7 @@ internal sealed class ManagerJobMiningCountSceneTests
     public static void ChunkInAStockpileIsCounted()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var cell = Slot(scene, 0);
         _ = scene.AddStockpile([cell]);
         _ = scene.SpawnThing(SlagChunk, cell);
@@ -71,7 +56,7 @@ internal sealed class ManagerJobMiningCountSceneTests
     public static void ChunkLyingOnTheFloorIsNotCounted()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         _ = scene.SpawnThing(SlagChunk, Slot(scene, 0));
 
         Expect.AreEqual(0, CountInChunks(job));
@@ -81,7 +66,7 @@ internal sealed class ManagerJobMiningCountSceneTests
     public static void StockpiledChunkWhoseProductsAreNotCountedContributesNothing()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var cell = Slot(scene, 0);
         _ = scene.AddStockpile([cell]);
         _ = scene.SpawnThing(GraniteChunk, cell);
@@ -94,7 +79,7 @@ internal sealed class ManagerJobMiningCountSceneTests
     public static void CountingChunksTwiceGivesTheSameAnswer()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var cells = new[] { Slot(scene, 0), Slot(scene, 1) };
         _ = scene.AddStockpile(cells);
         _ = scene.SpawnThing(SlagChunk, cells[0]);
@@ -113,7 +98,7 @@ internal sealed class ManagerJobMiningCountSceneTests
     public static void MixedDesignationsProduceTheSumOfTheirParts()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var wall = (Building)
             scene.SpawnThing(ThingDefOf.Wall, Slot(scene, 0), stuff: ThingDefOf.Steel);
         var veins = new[]
@@ -141,7 +126,7 @@ internal sealed class ManagerJobMiningCountSceneTests
     public static void DeconstructDesignationOnABuildingNoLongerAllowedIsSkipped()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var wall = (Building)
             scene.SpawnThing(ThingDefOf.Wall, Slot(scene, 0), stuff: ThingDefOf.Steel);
         var vein = (Mineable)scene.SpawnThing(SteelVein, Slot(scene, 1));
@@ -156,7 +141,7 @@ internal sealed class ManagerJobMiningCountSceneTests
     public static void MineDesignationOnACellCountsTheMineralInIt()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = (Mineable)scene.SpawnThing(SteelVein, Slot(scene, 0));
         job._designations.Add(new Designation(vein.Position, DesignationDefOf.Mine));
 
@@ -167,7 +152,7 @@ internal sealed class ManagerJobMiningCountSceneTests
     public static void MineDesignationOnACellWithoutAnAllowedMineralIsSkipped()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var gold = scene.SpawnThing(GoldVein, Slot(scene, 0));
         var empty = Slot(scene, 1);
         job._designations.Add(new Designation(gold.Position, DesignationDefOf.Mine));
@@ -182,7 +167,7 @@ internal sealed class ManagerJobMiningCountSceneTests
     public static void MineDesignationCountsTheVeinEvenWhenAnItemWasPlacedInItsCellFirst()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var cell = Slot(scene, 0);
         _ = scene.SpawnThing(ThingDefOf.Steel, cell, 5);
         var vein = (Mineable)scene.SpawnThing(SteelVein, cell);
@@ -199,7 +184,7 @@ internal sealed class ManagerJobMiningCountSceneTests
     public static void HaulDesignationOnACellIsIgnored()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         job._designations.Add(new Designation(Slot(scene, 0), DesignationDefOf.Haul));
 
         Expect.AreEqual(0, CountInDesignations(job));
@@ -209,7 +194,7 @@ internal sealed class ManagerJobMiningCountSceneTests
     public static void DeconstructDesignationOnANonBuildingAddsNothing()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var item = scene.SpawnThing(ThingDefOf.Steel, Slot(scene, 0), 5);
         job._designations.Add(new Designation(item, DesignationDefOf.Deconstruct));
 

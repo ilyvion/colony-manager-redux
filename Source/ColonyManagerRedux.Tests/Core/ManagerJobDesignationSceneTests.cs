@@ -48,8 +48,6 @@ internal sealed class ManagerJobDesignationSceneTests
     private static int GameDesignationCount(ManagerScene scene, DesignationDef def) =>
         scene.Map.designationManager.SpawnedDesignationsOfDef(def).Count();
 
-    private static ManagerLog NewLog(ManagerJob job) => new(job) { _workDone = true };
-
     // CleanDeadDesignations
 
     [Test]
@@ -57,7 +55,7 @@ internal sealed class ManagerJobDesignationSceneTests
     {
         using var scene = new ManagerScene();
         var job = scene.AddJob<TestManagerJobA>();
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var kept1 = Designate(scene, SpawnTarget(scene, 0), DesignationDefOf.Haul);
         var dead = Designate(scene, SpawnTarget(scene, 2), DesignationDefOf.Haul);
         var kept2 = Designate(scene, SpawnTarget(scene, 4), DesignationDefOf.Haul);
@@ -105,7 +103,7 @@ internal sealed class ManagerJobDesignationSceneTests
     {
         using var scene = new ManagerScene();
         var job = scene.AddJob<TestManagerJobA>();
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var designations = new List<Designation>
         {
             Designate(scene, SpawnTarget(scene, 0), DesignationDefOf.Haul),
@@ -122,7 +120,7 @@ internal sealed class ManagerJobDesignationSceneTests
     {
         using var scene = new ManagerScene();
         var job = scene.AddJob<TestManagerJobA>();
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var designations = new List<Designation>();
 
         job.CleanDead(designations, DesignationDefOf.Haul, log);
@@ -149,7 +147,7 @@ internal sealed class ManagerJobDesignationSceneTests
     {
         using var scene = new ManagerScene();
         var job = scene.AddJob<TestManagerJobA>();
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var baseline = GameDesignationCount(scene, DesignationDefOf.Haul);
         var designations = new List<Designation>
         {
@@ -194,7 +192,7 @@ internal sealed class ManagerJobDesignationSceneTests
     {
         using var scene = new ManagerScene();
         var job = scene.AddJob<TestManagerJobA>();
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var kept = Designate(scene, SpawnTarget(scene, 0), DesignationDefOf.Haul);
         var removed = Designate(scene, SpawnTarget(scene, 2), DesignationDefOf.Haul);
         var designations = new List<Designation> { kept, removed };
@@ -214,7 +212,7 @@ internal sealed class ManagerJobDesignationSceneTests
     {
         using var scene = new ManagerScene();
         var job = scene.AddJob<TestManagerJobA>();
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var reallowed = Designate(scene, SpawnTarget(scene, 0), DesignationDefOf.Haul);
         var designations = new List<Designation> { reallowed };
 

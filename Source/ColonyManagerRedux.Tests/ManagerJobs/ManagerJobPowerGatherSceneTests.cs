@@ -68,12 +68,6 @@ internal sealed class ManagerJobPowerGatherSceneTests
         }
     }
 
-    private static void RunJob(ManagerScene scene, ManagerJob_Power job)
-    {
-        job.Untouch();
-        ManagerScene.RunToCompletion(scene.Manager.TryDoWork());
-    }
-
     private static void Drain(Coroutine coroutine)
     {
         foreach (var _ in coroutine) { }
@@ -91,7 +85,7 @@ internal sealed class ManagerJobPowerGatherSceneTests
         _ = Powered(scene, Lamp, 1);
         _ = Powered(scene, Solar, 2, output: 100f);
         _ = Powered(scene, Battery, 3);
-        RunJob(scene, job);
+        scene.RunJob(job);
         var tab = scene.Manager.Tabs.OfType<ManagerTab_Power>().Single();
 
         var subLabel = tab.GetSubLabel(job);
@@ -114,7 +108,7 @@ internal sealed class ManagerJobPowerGatherSceneTests
         job._jobState = ManagerJobState.Completed;
         var lamp = Powered(scene, Lamp, 0);
 
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(ManagerJobState.Completed, job.JobState);
         Expect.IsFalse(job._traderBuildings.Contains(lamp));
@@ -129,7 +123,7 @@ internal sealed class ManagerJobPowerGatherSceneTests
         _ = Powered(scene, DefDatabase<ThingDef>.GetNamed("CM_ManagerStation"), 0);
         var lamp = Powered(scene, Lamp, 1);
 
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(ManagerJobState.Completed, job.JobState);
         Expect.IsFalse(job._traderBuildings.Contains(lamp));
@@ -146,7 +140,7 @@ internal sealed class ManagerJobPowerGatherSceneTests
         var lamp = Powered(scene, Lamp, 1);
         var battery = Powered(scene, Battery, 2);
 
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(ManagerJobState.Active, job.JobState);
         Expect.IsTrue(job._traderBuildings.Contains(lamp));

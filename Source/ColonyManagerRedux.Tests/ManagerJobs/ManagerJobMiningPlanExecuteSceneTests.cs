@@ -16,23 +16,6 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
 {
     private static ThingDef SteelVein => DefDatabase<ThingDef>.GetNamed("MineableSteel");
 
-    private static ManagerJob_Mining NewJob(ManagerScene scene)
-    {
-        var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
-        job.CheckRoofSupport = false;
-        job.CheckRoomDivision = false;
-        job.ShouldCheckReachable = false;
-        job.AllowedMinerals.Clear();
-        _ = job.AllowedMinerals.Add(SteelVein);
-        job.AllowedBuildings.Clear();
-        _ = job.AllowedBuildings.Add(ThingDefOf.Wall);
-        job.TriggerThreshold.ThresholdFilter.SetAllow(ThingDefOf.Steel, true);
-        job.TriggerThreshold.Op = Trigger_Threshold.Ops.LowerThan;
-        return job;
-    }
-
-    private static ManagerLog NewLog(ManagerJob job) => new(job) { _workDone = true };
-
     private static IntVec3 Slot(ManagerScene scene, int i) =>
         scene.Cells(1, 1, 60 + (i * 3), -30).First();
 
@@ -73,7 +56,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     {
         var data = new MiningWorkData { Kind = MiningWorkKind.ReduceDesignations };
         ManagerScene.RunToCompletion(
-            job.PlanReduceDesignations(NewLog(job), new Boxed<int>(count), data)
+            job.PlanReduceDesignations(ManagerScene.NewLog(job), new Boxed<int>(count), data)
         );
         return data;
     }
@@ -84,7 +67,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ReducePlansRemovalsDownToTheTarget()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var veins = new[]
         {
             DesignatedVein(scene, job, 0),
@@ -114,7 +97,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ReducePlansEveryRemovalWhenTheTargetIsZero()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var veins = new[]
         {
             DesignatedVein(scene, job, 0),
@@ -133,7 +116,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ReducePlansNothingAndLogsItWhenRemovingWouldFallBelowTheTarget()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = DesignatedVein(scene, job, 0);
         var yield = job.GetCountInMineral(vein);
         job.TriggerThreshold.TargetCount = 5 * yield;
@@ -150,7 +133,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ReducePlansOnlyDesignationsOfTheJobItself()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var tracked = DesignatedVein(scene, job, 0);
         var untracked = (Mineable)scene.SpawnThing(SteelVein, Slot(scene, 1));
         scene.Map.designationManager.AddDesignation(
@@ -167,7 +150,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ReduceLeavesDesignationsAlreadyBeingRemovedAsDisallowedAlone()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = DesignatedVein(scene, job, 0);
         var wall = DesignatedWall(scene, job, 1);
         job.TriggerThreshold.TargetCount = 0;
@@ -182,7 +165,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
 
         ManagerScene.RunToCompletion(
             job.PlanReduceDesignations(
-                NewLog(job),
+                ManagerScene.NewLog(job),
                 new Boxed<int>(job.GetCountInMineral(vein)),
                 data
             )
@@ -198,7 +181,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ReducePlansDeconstructRemovalsWhenThereAreNoMineDesignations()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var walls = new[]
         {
             DesignatedWall(scene, job, 0),
@@ -220,7 +203,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ReducePlansHaulRemovalsWhenThereAreNoOtherDesignations()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var chunks = new[]
         {
             DesignatedChunk(scene, job, 0),
@@ -246,7 +229,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ReduceMovesOnToLaterKindsOnceTheEarlierOnesAreAllPlanned()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = DesignatedVein(scene, job, 0);
         var wall = DesignatedWall(scene, job, 1);
         job.TriggerThreshold.TargetCount = 0;
@@ -261,7 +244,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ReduceCarriesTheUnremovedCandidatesYieldIntoTheNextKind()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = DesignatedVein(scene, job, 0);
         var wall = DesignatedWall(scene, job, 1);
         var veinYield = job.GetCountInMineral(vein);
@@ -287,7 +270,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ExecuteReduceDeletesPlannedDesignationsAndLogsThem()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = DesignatedVein(scene, job, 0);
         var wall = DesignatedWall(scene, job, 1);
         var chunk = DesignatedChunk(scene, job, 2);
@@ -308,7 +291,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
                 (DesignationOf(scene, chunk, DesignationDefOf.Haul)!, 2, 83),
             ],
         };
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var workDone = new Boxed<bool>();
 
         ManagerScene.RunToCompletion(job.ExecuteReduceDesignations(log, data, workDone));
@@ -326,7 +309,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ExecuteReduceStillCleansUpWhenTheTargetIsAlreadyGone()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = DesignatedVein(scene, job, 0);
         var designation = DesignationOf(scene, vein, DesignationDefOf.Mine)!;
         var data = new MiningWorkData
@@ -334,7 +317,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
             Kind = MiningWorkKind.ReduceDesignations,
             MineDesignationsToRemove = [(designation, 10, 90)],
         };
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var workDone = new Boxed<bool>();
         vein.Destroy(DestroyMode.Vanish);
 
@@ -351,7 +334,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ExecuteAddDesignatesEveryPlannedTargetAndLogsIt()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = (Mineable)scene.SpawnThing(SteelVein, Slot(scene, 0));
         var wall = scene.SpawnThing(ThingDefOf.Wall, Slot(scene, 1), stuff: ThingDefOf.Steel);
         var chunk = scene.SpawnThing(ThingDef.Named("ChunkSlagSteel"), Slot(scene, 2));
@@ -365,7 +348,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
                 (chunk, DesignationDefOf.Haul, 2, 17),
             ],
         };
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var workDone = new Boxed<bool>();
 
         ManagerScene.RunToCompletion(job.ExecuteAddDesignations(log, data, workDone));
@@ -391,14 +374,14 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ExecuteAddSkipsTargetsThatAreGoneByNow()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = (Mineable)scene.SpawnThing(SteelVein, Slot(scene, 0));
         var data = new MiningWorkData
         {
             Kind = MiningWorkKind.AddDesignations,
             DesignationsToAdd = [(vein, DesignationDefOf.Mine, 10, 10)],
         };
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var workDone = new Boxed<bool>();
         vein.Destroy(DestroyMode.Vanish);
 
@@ -413,14 +396,14 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ExecuteAddSkipsTargetsAlreadyDesignatedByAnotherActor()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = (Mineable)scene.SpawnThing(SteelVein, Slot(scene, 0));
         var data = new MiningWorkData
         {
             Kind = MiningWorkKind.AddDesignations,
             DesignationsToAdd = [(vein, DesignationDefOf.Mine, 10, 10)],
         };
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         scene.Map.designationManager.AddDesignation(new Designation(vein, DesignationDefOf.Mine));
 
         ManagerScene.RunToCompletion(job.ExecuteAddDesignations(log, data, new Boxed<bool>()));
@@ -433,7 +416,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ExecuteAddSkipsTargetsDespawnedSincePlanning()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var wall = (Building)
             scene.SpawnThing(ThingDefOf.Wall, Slot(scene, 0), stuff: ThingDefOf.Steel);
         var data = new MiningWorkData
@@ -441,7 +424,7 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
             Kind = MiningWorkKind.AddDesignations,
             DesignationsToAdd = [(wall, DesignationDefOf.Deconstruct, 10, 10)],
         };
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         wall.DeSpawn();
 
         ManagerScene.RunToCompletion(job.ExecuteAddDesignations(log, data, new Boxed<bool>()));
@@ -478,9 +461,9 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ExecuteDrillFlicksTurnsAnOffDrillOnAndCountsItAsWork()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var (drill, flickable) = Drill(scene, 0, on: false);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var workDone = new Boxed<bool>();
 
         ManagerScene.RunToCompletion(ExecuteDrillFlicks(log, DrillData(true, flickable), workDone));
@@ -495,9 +478,9 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ExecuteDrillFlicksTurnsAnOnDrillOffWithoutCountingItAsWork()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var (drill, flickable) = Drill(scene, 0, on: true);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var workDone = new Boxed<bool>();
 
         ManagerScene.RunToCompletion(
@@ -514,9 +497,9 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ExecuteDrillFlicksLeavesADrillInTheWantedStateAlone()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var (drill, flickable) = Drill(scene, 0, on: true);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var workDone = new Boxed<bool>();
 
         ManagerScene.RunToCompletion(ExecuteDrillFlicks(log, DrillData(true, flickable), workDone));
@@ -530,9 +513,9 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ExecuteDrillFlicksSkipsDestroyedDrills()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var (drill, flickable) = Drill(scene, 0, on: false);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var workDone = new Boxed<bool>();
         drill.Destroy();
 
@@ -547,9 +530,9 @@ internal sealed class ManagerJobMiningPlanExecuteSceneTests
     public static void ExecuteDrillFlicksWarnsWhenEnablingWithoutAWorkDoneBox()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var (_, flickable) = Drill(scene, 0, on: false);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
 
         ManagerScene.RunToCompletion(ExecuteDrillFlicks(log, DrillData(true, flickable), null));
 

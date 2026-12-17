@@ -22,23 +22,14 @@ internal sealed class ManagerJobMiningTaskPriorityOrderSceneTests
     ];
 
     private static ManagerDefaultSettings_Mining Defaults =>
-        ColonyManagerReduxMod.Settings.ManagerDefaultSettingsFor<ManagerDefaultSettings_Mining>(
-            DefDatabase<ManagerDef>.GetNamed("CM_MiningManager")
-        )!;
+        ManagerScene.DefaultSettings<ManagerDefaultSettings_Mining>("CM_MiningManager");
 
-    private static void WithDefaultOrder(Action action)
+    /// <summary>A scene whose Mining defaults use <see cref="Order"/>.</summary>
+    private static ManagerScene SceneWithDefaultOrder()
     {
-        var defaults = Defaults;
-        var saved = defaults.DefaultTaskPriorityOrder;
-        try
-        {
-            defaults.DefaultTaskPriorityOrder = [.. Order];
-            action();
-        }
-        finally
-        {
-            defaults.DefaultTaskPriorityOrder = saved;
-        }
+        var scene = new ManagerScene();
+        Defaults.DefaultTaskPriorityOrder = [.. Order];
+        return scene;
     }
 
     private static ManagerJob_Mining NewJob(ManagerScene scene)
@@ -54,43 +45,40 @@ internal sealed class ManagerJobMiningTaskPriorityOrderSceneTests
     private static void Reorder(List<Task> order) => (order[0], order[2]) = (order[2], order[0]);
 
     [Test]
-    public static void NewJobTakesTheDefaultOrder() =>
-        WithDefaultOrder(() =>
-        {
-            using var scene = new ManagerScene();
-            var job = NewJob(scene);
+    public static void NewJobTakesTheDefaultOrder()
+    {
+        using var scene = SceneWithDefaultOrder();
+        var job = NewJob(scene);
 
-            ExpectOrder(job.TaskPriorityOrder, "The job's order");
-        });
-
-    [Test]
-    public static void ReorderingANewJobLeavesTheDefaultsAndOtherJobsUnchanged() =>
-        WithDefaultOrder(() =>
-        {
-            using var scene = new ManagerScene();
-            var first = NewJob(scene);
-            var second = NewJob(scene);
-
-            Reorder(first.TaskPriorityOrder);
-
-            ExpectOrder(Defaults.DefaultTaskPriorityOrder, "The default order");
-            ExpectOrder(second.TaskPriorityOrder, "The second job's order");
-        });
+        ExpectOrder(job.TaskPriorityOrder, "The job's order");
+    }
 
     [Test]
-    public static void ReorderingAJobLoadedWithoutAnOrderLeavesTheDefaultsUnchanged() =>
-        WithDefaultOrder(() =>
-        {
-            using var scene = new ManagerScene();
-            var job = NewJob(scene);
-            job.TaskPriorityOrder = null!;
+    public static void ReorderingANewJobLeavesTheDefaultsAndOtherJobsUnchanged()
+    {
+        using var scene = SceneWithDefaultOrder();
+        var first = NewJob(scene);
+        var second = NewJob(scene);
 
-            var loaded = (ManagerJob_Mining)
-                ScribeRoundTrip.RoundTripJobs(scene.Manager, [job]).Single();
-            ExpectOrder(loaded.TaskPriorityOrder, "The loaded job's order");
+        Reorder(first.TaskPriorityOrder);
 
-            Reorder(loaded.TaskPriorityOrder);
+        ExpectOrder(Defaults.DefaultTaskPriorityOrder, "The default order");
+        ExpectOrder(second.TaskPriorityOrder, "The second job's order");
+    }
 
-            ExpectOrder(Defaults.DefaultTaskPriorityOrder, "The default order");
-        });
+    [Test]
+    public static void ReorderingAJobLoadedWithoutAnOrderLeavesTheDefaultsUnchanged()
+    {
+        using var scene = SceneWithDefaultOrder();
+        var job = NewJob(scene);
+        job.TaskPriorityOrder = null!;
+
+        var loaded = (ManagerJob_Mining)
+            ScribeRoundTrip.RoundTripJobs(scene.Manager, [job]).Single();
+        ExpectOrder(loaded.TaskPriorityOrder, "The loaded job's order");
+
+        Reorder(loaded.TaskPriorityOrder);
+
+        ExpectOrder(Defaults.DefaultTaskPriorityOrder, "The default order");
+    }
 }

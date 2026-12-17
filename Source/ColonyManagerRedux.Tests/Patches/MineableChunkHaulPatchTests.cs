@@ -61,7 +61,7 @@ internal sealed class MineableChunkHaulSceneTests
 
     private static ManagerJob_Mining NewJob(ManagerScene scene, bool haul = true)
     {
-        var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
+        var job = scene.AddMiningJob();
         job.HaulMinedChunks = haul;
         job.TriggerThreshold.ThresholdFilter.SetAllow(ThingDefOf.BlocksGranite, true);
         return job;

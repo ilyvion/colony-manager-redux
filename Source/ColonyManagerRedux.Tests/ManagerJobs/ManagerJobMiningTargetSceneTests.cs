@@ -20,22 +20,6 @@ internal sealed class ManagerJobMiningTargetSceneTests
             .Cells(20, 20, 20, 20)
             .First(c => ManagerJob_Mining.IsARoofSupport_Basic(c) == roofSupport);
 
-    /// <summary>A job that accepts steel veins, with every safety check switched off.</summary>
-    private static ManagerJob_Mining NewJob(ManagerScene scene)
-    {
-        var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
-        job.CheckRoofSupport = false;
-        job.CheckRoomDivision = false;
-        job.ShouldCheckReachable = false;
-        job.MineThickRoofs = true;
-        job.MiningArea = null;
-        job.InvertMiningArea = false;
-        job.AllowedMinerals.Clear();
-        _ = job.AllowedMinerals.Add(SteelVein);
-        job.TriggerThreshold.ThresholdFilter.SetAllow(ThingDefOf.Steel, true);
-        return job;
-    }
-
     private static Mineable SpawnVein(ManagerScene scene, IntVec3? cell = null) =>
         (Mineable)scene.SpawnThing(SteelVein, cell ?? CellWhere(scene, roofSupport: false));
 
@@ -43,7 +27,7 @@ internal sealed class ManagerJobMiningTargetSceneTests
     public static void AllowedVeinWithYieldOnOpenGroundIsValid()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = SpawnVein(scene);
 
         Expect.IsTrue(job.IsValidMiningTarget(vein));
@@ -53,7 +37,7 @@ internal sealed class ManagerJobMiningTargetSceneTests
     public static void NullTargetIsInvalid()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
 
         Expect.IsFalse(job.IsValidMiningTarget(null));
     }
@@ -62,7 +46,7 @@ internal sealed class ManagerJobMiningTargetSceneTests
     public static void MineralNotAllowedByTheJobIsRejected()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = SpawnVein(scene);
 
         _ = job.AllowedMinerals.Remove(SteelVein);
@@ -74,7 +58,7 @@ internal sealed class ManagerJobMiningTargetSceneTests
     public static void VeinWhoseYieldIsNotCountedIsRejected()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = SpawnVein(scene);
 
         job.TriggerThreshold.ThresholdFilter.SetAllow(ThingDefOf.Steel, false);
@@ -86,7 +70,7 @@ internal sealed class ManagerJobMiningTargetSceneTests
     public static void DesignatedVeinIsOnlyValidWhenDesignatedTargetsAreIncluded()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = SpawnVein(scene);
         var designation = new Designation(vein, DesignationDefOf.Mine);
         scene.Map.designationManager.AddDesignation(designation);
@@ -105,7 +89,7 @@ internal sealed class ManagerJobMiningTargetSceneTests
     public static void VeinWithAnotherKindOfDesignationIsRejectedEvenWhenIncludingDesignated()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = SpawnVein(scene);
         var designation = new Designation(vein, DesignationDefOf.Haul);
         scene.Map.designationManager.AddDesignation(designation);
@@ -123,7 +107,7 @@ internal sealed class ManagerJobMiningTargetSceneTests
     public static void VeinOutsideTheMiningAreaIsRejectedAndInsideIsValid()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = SpawnVein(scene);
         job.MiningArea = scene.AddArea("CMRTest-mining", [vein.Position + new IntVec3(10, 0, 0)]);
 
@@ -138,7 +122,7 @@ internal sealed class ManagerJobMiningTargetSceneTests
     public static void InvertedMiningAreaExcludesItsOwnCells()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = SpawnVein(scene);
         job.MiningArea = scene.AddArea("CMRTest-mining-inverted", [vein.Position]);
         job.InvertMiningArea = true;
@@ -150,7 +134,7 @@ internal sealed class ManagerJobMiningTargetSceneTests
     public static void VeinUnderAThickRoofIsRejectedUnlessThickRoofsAreAllowed()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = SpawnVein(scene);
         var roofGrid = scene.Map.roofGrid;
         var previousRoof = roofGrid.RoofAt(vein.Position);
@@ -173,7 +157,7 @@ internal sealed class ManagerJobMiningTargetSceneTests
     public static void VeinUnderAThinRoofIsValidEvenWhenThickRoofsAreNotAllowed()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = SpawnVein(scene);
         var roofGrid = scene.Map.roofGrid;
         var previousRoof = roofGrid.RoofAt(vein.Position);
@@ -194,7 +178,7 @@ internal sealed class ManagerJobMiningTargetSceneTests
     public static void VeinOnTheRoofSupportGridIsRejectedOnlyWhenTheCheckIsOn()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = SpawnVein(scene, CellWhere(scene, roofSupport: true));
 
         job.CheckRoofSupport = true;
@@ -208,7 +192,7 @@ internal sealed class ManagerJobMiningTargetSceneTests
     public static void FoggedVeinIsRejected()
     {
         using var scene = new ManagerScene();
-        var job = NewJob(scene);
+        var job = scene.AddMiningJob();
         var vein = SpawnVein(scene);
         scene.Fog(vein.Position);
         Expect.IsFalse(job.IsValidMiningTarget(vein));

@@ -30,15 +30,6 @@ internal sealed class ManagerJobProductionSceneTests
         (Building_WorkTable)
             scene.SpawnBuilding(Stove, scene.Cells(1, 1, offsetX: -10, offsetZ: index * 4).First());
 
-    private static void RunJob(ManagerScene scene, ManagerJob_Production job)
-    {
-        // Meals count through the resource counter, which the game only refreshes periodically.
-        scene.Map.resourceCounter.UpdateResourceCounts();
-        _ = job.TriggerThreshold.GetCurrentCount(cached: false);
-        job.Untouch();
-        ManagerScene.RunToCompletion(scene.Manager.TryDoWork());
-    }
-
     private static IEnumerable<Bill_Production> BillsOn(Building_WorkTable table) =>
         table.billStack.Bills.OfType<Bill_Production>();
 
@@ -73,7 +64,7 @@ internal sealed class ManagerJobProductionSceneTests
         job.IngredientSearchRadius = 50f;
         job.AllowedSkillRange = new IntRange(2, 10);
 
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         var bill = BillsOn(stove).SingleOrDefault();
         Expect.IsNotNull(bill);
@@ -105,7 +96,7 @@ internal sealed class ManagerJobProductionSceneTests
         var second = AddStove(scene, 1);
         var job = AddProductionJob(scene);
 
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         var firstBill = BillsOn(first).SingleOrDefault();
         var secondBill = BillsOn(second).SingleOrDefault();
@@ -126,7 +117,7 @@ internal sealed class ManagerJobProductionSceneTests
         var stove = AddStove(scene, 0);
         _ = scene.AddStockpile(scene.Cells(3, 3, offsetX: 10));
         var job = AddProductionJob(scene);
-        RunJob(scene, job);
+        scene.RunJob(job);
         var bill = BillsOn(stove).Single();
         Expect.IsTrue(bill.repeatCount > 0);
 
@@ -139,7 +130,7 @@ internal sealed class ManagerJobProductionSceneTests
             job.TriggerThreshold.GetCurrentCount(cached: false),
             "The threshold sees the stocked meals"
         );
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(0, bill.repeatCount);
         Expect.AreEqual(1, BillsOn(stove).Count());
@@ -154,7 +145,7 @@ internal sealed class ManagerJobProductionSceneTests
         var userBill = new Bill_Production(Recipe, null);
         second.billStack.AddBill(userBill);
         var job = AddProductionJob(scene);
-        RunJob(scene, job);
+        scene.RunJob(job);
         Expect.AreEqual(2, job.ManagedBills.Count);
 
         job.CleanUp();
@@ -171,7 +162,7 @@ internal sealed class ManagerJobProductionSceneTests
         using var scene = new ManagerScene();
         var stove = AddStove(scene, 0);
         var job = AddProductionJob(scene);
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.ReferencesAreEqual(
             job,
@@ -198,7 +189,7 @@ internal sealed class ManagerJobProductionSceneTests
         using var scene = new ManagerScene();
         var stove = AddStove(scene, 0);
         var job = AddProductionJob(scene);
-        RunJob(scene, job);
+        scene.RunJob(job);
         Expect.AreEqual(1, BillsOn(stove).Count());
 
         job.Recipe = DefDatabase<RecipeDef>.GetNamed("CookMealFine");
@@ -214,12 +205,12 @@ internal sealed class ManagerJobProductionSceneTests
         var kept = AddStove(scene, 0);
         var dropped = AddStove(scene, 1);
         var job = AddProductionJob(scene);
-        RunJob(scene, job);
+        scene.RunJob(job);
         Expect.AreEqual(2, job.ManagedBills.Count);
 
         job.AssignmentMode = ManagerJob_Production.WorkbenchAssignmentMode.Specific;
         _ = job.SpecificWorkbenches.Add(kept);
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(1, BillsOn(kept).Count());
         Expect.AreEqual(0, BillsOn(dropped).Count());
@@ -232,11 +223,11 @@ internal sealed class ManagerJobProductionSceneTests
         using var scene = new ManagerScene();
         var stove = AddStove(scene, 0);
         var job = AddProductionJob(scene);
-        RunJob(scene, job);
+        scene.RunJob(job);
         var bill = BillsOn(stove).Single();
 
         stove.billStack.Delete(bill);
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(1, job.ManagedBills.Count);
         var replacement = BillsOn(stove).SingleOrDefault();
@@ -251,7 +242,7 @@ internal sealed class ManagerJobProductionSceneTests
         var first = AddStove(scene, 0);
         var second = AddStove(scene, 1);
         var job = AddProductionJob(scene);
-        RunJob(scene, job);
+        scene.RunJob(job);
         var deleted = BillsOn(first).Single();
         var kept = BillsOn(second).Single();
         Expect.AreEqual(TargetCount, job.ExpectedYield);
@@ -269,7 +260,7 @@ internal sealed class ManagerJobProductionSceneTests
         using var scene = new ManagerScene();
         var stove = AddStove(scene, 0);
         var job = AddProductionJob(scene);
-        RunJob(scene, job);
+        scene.RunJob(job);
         Expect.AreEqual(TargetCount, job.ExpectedYield);
 
         stove.Destroy(DestroyMode.Vanish);
@@ -285,10 +276,10 @@ internal sealed class ManagerJobProductionSceneTests
         using var scene = new ManagerScene();
         var stove = AddStove(scene, 0);
         var job = AddProductionJob(scene);
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         stove.Destroy(DestroyMode.Vanish);
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.IsEmpty(job.ManagedBills);
     }
@@ -408,7 +399,7 @@ internal sealed class ManagerJobProductionSceneTests
         var there = AddStoveOn(other);
         var job = AddProductionJob(scene);
 
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(1, BillsOn(here).Count());
         Expect.AreEqual(0, BillsOn(there).Count());
@@ -424,7 +415,7 @@ internal sealed class ManagerJobProductionSceneTests
         var there = AddStoveOn(other);
         var job = AddProductionJob(scene);
 
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(0, BillsOn(there).Count());
         Expect.IsEmpty(job.ManagedBills);
@@ -441,8 +432,8 @@ internal sealed class ManagerJobProductionSceneTests
         var job = AddProductionJob(scene);
         var otherJob = AddProductionJob(otherScene);
 
-        RunJob(scene, job);
-        RunJob(otherScene, otherJob);
+        scene.RunJob(job);
+        otherScene.RunJob(otherJob);
 
         Expect.AreEqual(1, BillsOn(here).Count());
         Expect.AreEqual(1, BillsOn(there).Count());
@@ -482,7 +473,7 @@ internal sealed class ManagerJobProductionSceneTests
     )
     {
         _ = AddStove(scene, 0);
-        RunJob(scene, job);
+        scene.RunJob(job);
         return job.ManagedBills.Single();
     }
 
@@ -539,7 +530,7 @@ internal sealed class ManagerJobProductionSceneTests
         var first = AddStove(scene, 0);
         var second = AddStove(scene, 1);
         var job = AddProductionJob(scene);
-        RunJob(scene, job);
+        scene.RunJob(job);
         var deleted = BillsOn(first).Single();
         var kept = BillsOn(second).Single();
         first.billStack.Delete(deleted);

@@ -8,7 +8,9 @@ namespace ColonyManagerRedux.Tests;
 
 /// <summary>
 /// Shared, disposable scene for in-game manager tests. Everything a test adds through it is
-/// removed again on dispose, since all <c>Playing</c> fixtures share one map.
+/// removed again on dispose, since all <c>Playing</c> fixtures share one map. For the scene's
+/// lifetime, every manager's default job settings are freshly made instances, so new jobs don't
+/// take the defaults saved in the mod's config.
 /// </summary>
 internal sealed class ManagerScene : TestScene
 {
@@ -30,6 +32,41 @@ internal sealed class ManagerScene : TestScene
             "The previous test left manager jobs behind on the shared map."
         );
         _logsBefore = [.. Logs()];
+
+        var settings = ColonyManagerReduxMod.Settings;
+        Set(
+            () => settings._managerDefaultSettings,
+            v => settings._managerDefaultSettings = v,
+            [.. Settings.MakeManagerDefaultSettings()]
+        );
+    }
+
+    /// <summary>
+    /// The scene's own default settings for <paramref name="managerDefName"/>'s jobs, which a
+    /// test can change freely: they are thrown away on dispose.
+    /// </summary>
+    public static T DefaultSettings<T>(string managerDefName)
+        where T : ManagerDefaultSettings =>
+        ColonyManagerReduxMod.Settings.ManagerDefaultSettingsFor<T>(
+            DefDatabase<ManagerDef>.GetNamed(managerDefName)
+        )!;
+
+    /// <summary>A log for <paramref name="job"/> that counts as having done work.</summary>
+    public static ManagerLog NewLog(ManagerJob job) => new(job) { _workDone = true };
+
+    /// <summary>
+    /// Refreshes the map's resource counts and the job's trigger count, then has the manager run
+    /// <paramref name="job"/> to completion.
+    /// </summary>
+    public void RunJob(ManagerJob job)
+    {
+        Map.resourceCounter.UpdateResourceCounts();
+        if (job.Trigger is Trigger_Threshold trigger)
+        {
+            _ = trigger.GetCurrentCount(cached: false);
+        }
+        job.Untouch();
+        RunToCompletion(Manager.TryDoWork());
     }
 
     private IEnumerable<ManagerLog> Logs() =>

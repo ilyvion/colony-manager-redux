@@ -68,14 +68,12 @@ internal sealed class ManagerJobLivestockSceneTests
         return designation;
     }
 
-    private static ManagerLog NewLog(ManagerJob job) => new(job) { _workDone = true };
-
     // PostMake
 
     /// <summary>
     /// Runs <paramref name="assertions"/> against a job made while the livestock defaults are
     /// <paramref name="defaults"/> plus <paramref name="overrideForKind"/> as the override for
-    /// <paramref name="kind"/> (when given), restoring the live settings afterwards.
+    /// <paramref name="kind"/> (when given).
     /// </summary>
     private static void WithSettings(
         PawnKindSettings defaults,
@@ -85,19 +83,12 @@ internal sealed class ManagerJobLivestockSceneTests
     )
     {
         kind ??= Kind;
-        var def = DefDatabase<ManagerDef>.GetNamed("CM_LivestockManager");
-        var live =
-            ColonyManagerReduxMod.Settings.ManagerDefaultSettingsFor<ManagerDefaultSettings_Livestock>(
-                def
-            )!;
-
         using var scene = new ManagerScene();
-        scene.Set(() => live.defaults, v => live.defaults = v, defaults);
-        scene.Set(
-            () => live.overrides,
-            v => live.overrides = v,
-            overrideForKind is null ? [] : new() { [kind] = overrideForKind }
+        var sceneDefaults = ManagerScene.DefaultSettings<ManagerDefaultSettings_Livestock>(
+            "CM_LivestockManager"
         );
+        sceneDefaults.defaults = defaults;
+        sceneDefaults.overrides = overrideForKind is null ? [] : new() { [kind] = overrideForKind };
         var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
         job.TriggerPawnKind.pawnKind = kind;
         job.PostMake();
@@ -374,7 +365,7 @@ internal sealed class ManagerJobLivestockSceneTests
         var slaughter = Designate(scene, slaughtered, DesignationDefOf.Slaughter);
         var tame = Designate(scene, wild, DesignationDefOf.Tame);
         _ = Designate(scene, otherKind, DesignationDefOf.Slaughter);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
 
         ManagerScene.RunToCompletion(job.AddRelevantGameDesignations(log));
 
@@ -390,7 +381,7 @@ internal sealed class ManagerJobLivestockSceneTests
         using var scene = new ManagerScene();
         var job = NewJob(scene);
         _ = Designate(scene, Tame(scene, 0), DesignationDefOf.Slaughter);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
 
         ManagerScene.RunToCompletion(job.AddRelevantGameDesignations(log));
         ManagerScene.RunToCompletion(job.AddRelevantGameDesignations(log));
@@ -404,7 +395,7 @@ internal sealed class ManagerJobLivestockSceneTests
     {
         using var scene = new ManagerScene();
         var job = NewJob(scene);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
 
         ManagerScene.RunToCompletion(job.AddRelevantGameDesignations(log));
 
@@ -418,7 +409,7 @@ internal sealed class ManagerJobLivestockSceneTests
         using var scene = new ManagerScene();
         var job = NewJob(scene, LivestockCullingStrategy.None);
         _ = Designate(scene, Tame(scene, 0), DesignationDefOf.Slaughter);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
 
         ManagerScene.RunToCompletion(job.AddRelevantGameDesignations(log));
 

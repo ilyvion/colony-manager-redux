@@ -39,8 +39,6 @@ internal sealed class TradeScene : IDisposable
 
         Job = Scene.AddJob<ManagerJob_Trading>("CM_TradingManager");
         Job.Mode = TradeMode.AutoTrade;
-        Job.ExcludeImpairedPawns = true;
-        Job.ReserveSilver = 0;
 
         Negotiator = SpawnCapableColonist(Scene.Cells(1, 1, 30, 4).First());
 

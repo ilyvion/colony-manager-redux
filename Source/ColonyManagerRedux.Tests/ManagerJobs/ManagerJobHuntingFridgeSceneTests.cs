@@ -15,22 +15,13 @@ namespace ColonyManagerRedux.Tests;
 [LoadIfModsActive("sbz.NeatStorageFridge")]
 internal sealed class ManagerJobHuntingFridgeSceneTests
 {
-    private static readonly ThingDef ChickenMeat = PawnKindDef.Named("Chicken").race.race.meatDef;
+    private static readonly PawnKindDef Chicken = PawnKindDef.Named("Chicken");
+    private static readonly ThingDef ChickenMeat = Chicken.race.race.meatDef;
 
     private const int StackCount = 75;
 
-    private static ManagerJob_Hunting NewJob(ManagerScene scene, IntVec3 colonistCell)
-    {
-        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
-        job.ShouldCheckReachable = false;
-        job.TargetResource = ManagerJob_Hunting.HuntingTargetResource.Meat;
-        job.TriggerThreshold.ThresholdFilter.SetDisallowAll();
-        job.TriggerThreshold.ThresholdFilter.SetAllow(ChickenMeat, true);
-        job.TriggerThreshold.Op = Trigger_Threshold.Ops.LowerThan;
-        job.TriggerThreshold.TargetCount = 100000;
-        _ = scene.SpawnColonist(colonistCell);
-        return job;
-    }
+    private static ManagerJob_Hunting NewJob(ManagerScene scene, IntVec3 colonistCell) =>
+        scene.AddHuntingJob(Chicken, colonistCell: colonistCell);
 
     /// <summary>
     /// Builds a closed 5x5 ring of walls and returns the cell in the middle of its north side.

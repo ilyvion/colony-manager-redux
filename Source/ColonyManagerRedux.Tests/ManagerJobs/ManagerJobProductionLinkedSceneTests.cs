@@ -75,14 +75,6 @@ internal sealed class ManagerJobProductionLinkedSceneTests
             [meat]
         );
 
-    private static void RunJob(ManagerScene scene, ManagerJob_Production job)
-    {
-        scene.Map.resourceCounter.UpdateResourceCounts();
-        _ = job.TriggerThreshold.GetCurrentCount(cached: false);
-        job.Untouch();
-        ManagerScene.RunToCompletion(scene.Manager.TryDoWork());
-    }
-
     private static Building_WorkTable AddTable(ManagerScene scene, ThingDef def, int index) =>
         (Building_WorkTable)
             scene.SpawnBuilding(def, scene.Cells(1, 1, offsetX: -10, offsetZ: index * 4).First());
@@ -105,7 +97,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         var expected = DemandFor(maintaining, MuffaloMeat);
         Expect.IsTrue(expected > 0, "The fixture consumer has a real ingredient demand");
 
-        RunJob(scene, producer);
+        scene.RunJob(producer);
 
         Expect.AreEqual(expected, producer.TriggerThreshold.TargetCount);
     }
@@ -121,7 +113,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         bearConsumer.TriggerThreshold.TargetCount = 10;
         var expected = DemandFor(muffaloConsumer, MuffaloMeat) + DemandFor(bearConsumer, BearMeat);
 
-        RunJob(scene, producer);
+        scene.RunJob(producer);
 
         Expect.AreEqual(expected, producer.TriggerThreshold.TargetCount);
     }
@@ -141,7 +133,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
             DemandFor(bearConsumer, BearMeat)
         );
 
-        RunJob(scene, producer);
+        scene.RunJob(producer);
 
         Expect.AreEqual(expected, producer.TriggerThreshold.TargetCount);
     }
@@ -154,7 +146,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         producer.TriggerThreshold.TargetCount = 7;
         _ = AddConsumer(scene, producer, MuffaloMeat);
 
-        RunJob(scene, producer);
+        scene.RunJob(producer);
 
         Expect.AreEqual(7, producer.TriggerThreshold.TargetCount);
     }
@@ -172,7 +164,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         var real = AddConsumer(scene, producer, MuffaloMeat);
         var expected = DemandFor(real, MuffaloMeat);
 
-        RunJob(scene, producer);
+        scene.RunJob(producer);
 
         Expect.IsNull(producer.CausedException, "The gather pass didn't fail");
         Expect.AreEqual(expected, producer.TriggerThreshold.TargetCount);
@@ -191,7 +183,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
             "The two races yield different meats"
         );
 
-        RunJob(scene, producer);
+        scene.RunJob(producer);
 
         Expect.IsTrue(producer.AllowedIngredients.Contains(CorpseOf(Muffalo)));
         Expect.IsTrue(producer.AllowedIngredients.Contains(CorpseOf(Grizzly)));
@@ -222,7 +214,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         consumer.AllowedIngredients.Clear();
         _ = consumer.AllowedIngredients.Add(ThingDefOf.RawPotatoes);
 
-        RunJob(scene, producer);
+        scene.RunJob(producer);
 
         Expect.That(
             () => producer.AllowedIngredients.SetEquals(before),
@@ -238,7 +230,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         producer.AutoRestrictIngredientsFromLinks = true;
         var before = producer.AllowedIngredients.ToHashSet();
 
-        RunJob(scene, producer);
+        scene.RunJob(producer);
 
         Expect.That(() => producer.AllowedIngredients.SetEquals(before));
     }
@@ -291,7 +283,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         StockMuffaloMeat(scene, perMeal * 5);
         job.ReservedStockOverrides[MuffaloMeat] = baseline + (perMeal * 5);
 
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(ManagerJobState.Completed, job.JobState);
         Expect.AreEqual(0, BillsOn(stove).Count());
@@ -308,7 +300,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         StockMuffaloMeat(scene, perMeal * 8);
         job.ReservedStockOverrides[MuffaloMeat] = baseline + (perMeal * 5);
 
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(ManagerJobState.Active, job.JobState);
         var bill = BillsOn(stove).SingleOrDefault();
@@ -323,7 +315,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         var stove = AddTable(scene, Stove, 0);
         var job = AddReservingMealJob(scene);
 
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(ManagerJobState.Active, job.JobState);
         Expect.AreEqual(ConsumerTarget, BillsOn(stove).Single().repeatCount);
@@ -341,12 +333,12 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         job.TriggerThreshold.TargetCount = ConsumerTarget;
         job.StoreMode = BillStoreModeDefOf.SpecificStockpile;
         job.StoreGroup = stockpile.slotGroup;
-        RunJob(scene, job);
+        scene.RunJob(job);
         var bill = BillsOn(stove).Single();
         Expect.AreEqual(BillStoreModeDefOf.SpecificStockpile, bill.GetStoreMode());
 
         stockpile.Delete();
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.IsNull(job.StoreGroup);
         Expect.AreEqual(BillStoreModeDefOf.BestStockpile, job.StoreMode);
@@ -364,7 +356,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         job.StoreMode = BillStoreModeDefOf.SpecificStockpile;
         job.StoreGroup = stockpile.slotGroup;
 
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.ReferencesAreEqual(stockpile.slotGroup, job.StoreGroup);
         Expect.AreEqual(BillStoreModeDefOf.SpecificStockpile, job.StoreMode);
@@ -380,7 +372,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         var stockpile = scene.AddStockpile(scene.Cells(3, 3, offsetX: 20));
         var job = AddJob(scene, MealRecipe);
         job.TriggerThreshold.TargetCount = ConsumerTarget;
-        RunJob(scene, job);
+        scene.RunJob(job);
         var bill = BillsOn(stove).Single();
 
         job.AllowedSkillRange = new IntRange(3, 12);
@@ -390,7 +382,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         var restricted = job.AllowedIngredients.First();
         job.AllowedIngredients.Clear();
         _ = job.AllowedIngredients.Add(restricted);
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(1, BillsOn(stove).Count());
         Expect.ReferencesAreEqual(bill, BillsOn(stove).Single());
@@ -426,7 +418,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         var baseline = job.TriggerThreshold.GetCurrentCount(cached: false);
         var meat = scene.SpawnThing(MuffaloMeat, stockpile.Cells.First(), 40);
 
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         var bill = BillsOn(stove).SingleOrDefault();
         Expect.IsNotNull(bill);
@@ -438,12 +430,12 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         Expect.IsFalse(bill.suspended, "A surplus above the target runs the bill");
 
         meat.Destroy();
-        RunJob(scene, job);
+        scene.RunJob(job);
         Expect.AreEqual(baseline, job.TriggerThreshold.GetCurrentCount(cached: false));
         Expect.IsTrue(bill.suspended, "Losing the surplus suspends the bill");
 
         _ = scene.SpawnThing(MuffaloMeat, stockpile.Cells.First(), 40);
-        RunJob(scene, job);
+        scene.RunJob(job);
         Expect.IsFalse(bill.suspended, "Regaining the surplus resumes the bill");
         Expect.AreEqual(1, BillsOn(stove).Count());
     }
@@ -463,7 +455,7 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         _ = job.SpecificWorkbenches.Add(destroyed);
         destroyed.Destroy();
 
-        RunJob(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(1, job.SpecificWorkbenches.Count);
         Expect.IsTrue(job.SpecificWorkbenches.Contains(kept));

@@ -16,7 +16,7 @@ namespace ColonyManagerRedux.Tests;
 [TestFixture(TestType.Playing)]
 internal sealed class ManagerJobMiningGatherSceneTests
 {
-    private const int FarTarget = 100000;
+    private const int FarTarget = SceneJobs.FarTarget;
 
     private static ThingDef SteelVein => DefDatabase<ThingDef>.GetNamed("MineableSteel");
     private static ThingDef GraniteChunk => ThingDef.Named("ChunkGranite");
@@ -27,29 +27,10 @@ internal sealed class ManagerJobMiningGatherSceneTests
 
     private static ManagerJob_Mining NewJob(ManagerScene scene, int target = FarTarget)
     {
-        var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
-        job.CheckRoofSupport = false;
-        job.CheckRoomDivision = false;
-        job.ShouldCheckReachable = false;
-        job.MineThickRoofs = true;
-        job.MiningArea = null;
-        job.InvertMiningArea = false;
-        job.DeconstructAncientDangerWhenFogged = false;
-        job.AllowMining = true;
-        job.HaulMapChunks = true;
+        var job = scene.AddMiningJob(target);
         job.DeconstructBuildings = true;
-        job.AllowedMinerals.Clear();
-        _ = job.AllowedMinerals.Add(SteelVein);
-        job.AllowedBuildings.Clear();
-        _ = job.AllowedBuildings.Add(ThingDefOf.Wall);
-        job.TriggerThreshold.ThresholdFilter.SetDisallowAll();
-        job.TriggerThreshold.ThresholdFilter.SetAllow(ThingDefOf.Steel, true);
-        job.TriggerThreshold.Op = Trigger_Threshold.Ops.LowerThan;
-        job.TriggerThreshold.TargetCount = target;
         return job;
     }
-
-    private static ManagerLog NewLog(ManagerJob job) => new(job) { _workDone = true };
 
     private static Boxed<int> ZeroCount() => new(0);
 
@@ -61,14 +42,6 @@ internal sealed class ManagerJobMiningGatherSceneTests
 
     private static Building FoeWall(ManagerScene scene, int slot) =>
         FoeWallAt(scene, Slot(scene, slot));
-
-    private static void Run(ManagerScene scene, ManagerJob_Mining job)
-    {
-        scene.Map.resourceCounter.UpdateResourceCounts();
-        _ = job.TriggerThreshold.GetCurrentCount(cached: false);
-        job.Untouch();
-        ManagerScene.RunToCompletion(scene.Manager.TryDoWork());
-    }
 
     private static void SetMaxDesignations(ManagerScene scene, int max)
     {
@@ -152,7 +125,7 @@ internal sealed class ManagerJobMiningGatherSceneTests
         var job = NewJob(scene);
         var center = Slot(scene, 0);
         _ = FoeWallAt(scene, center + new IntVec3(2, 0, 0));
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var data = new MiningWorkData();
 
         WithAncientDangerRect(
@@ -177,7 +150,7 @@ internal sealed class ManagerJobMiningGatherSceneTests
         job.DeconstructAncientDangerWhenFogged = true;
         var center = Slot(scene, 0);
         var wall = FoeWallAt(scene, center + new IntVec3(2, 0, 0));
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var data = new MiningWorkData();
 
         WithAncientDangerRect(
@@ -203,7 +176,7 @@ internal sealed class ManagerJobMiningGatherSceneTests
         var center = Slot(scene, 0);
         var wall = FoeWallAt(scene, center + new IntVec3(2, 0, 0));
         var rect = RectAround(center);
-        var log = NewLog(job);
+        var log = ManagerScene.NewLog(job);
         var data = new MiningWorkData();
         var pruned = false;
 
@@ -283,7 +256,7 @@ internal sealed class ManagerJobMiningGatherSceneTests
         ];
         AddOneOfEach(scene);
 
-        Run(scene, job);
+        scene.RunJob(job);
 
         Expect.That(() =>
             DesignationOrder(job)
@@ -308,7 +281,7 @@ internal sealed class ManagerJobMiningGatherSceneTests
         ];
         AddOneOfEach(scene);
 
-        Run(scene, job);
+        scene.RunJob(job);
 
         Expect.That(() =>
             DesignationOrder(job)
@@ -334,7 +307,7 @@ internal sealed class ManagerJobMiningGatherSceneTests
         ];
         AddOneOfEach(scene);
 
-        Run(scene, job);
+        scene.RunJob(job);
 
         Expect.That(() =>
             DesignationOrder(job)
@@ -360,7 +333,7 @@ internal sealed class ManagerJobMiningGatherSceneTests
         job.TriggerThreshold.TargetCount =
             job.TriggerThreshold.GetCurrentCount(cached: false) + job.GetCountInChunk(chunk);
 
-        Run(scene, job);
+        scene.RunJob(job);
 
         Expect.That(() => DesignationOrder(job).SequenceEqual([DesignationDefOf.Haul]));
     }
@@ -383,7 +356,7 @@ internal sealed class ManagerJobMiningGatherSceneTests
         var wall = FoeWall(scene, 20);
 
         SetMaxDesignations(scene, 10);
-        Run(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(10, job.Designations.Count);
         Expect.All(job.Designations, d => d.def == DesignationDefOf.Haul);
@@ -410,7 +383,7 @@ internal sealed class ManagerJobMiningGatherSceneTests
         }
 
         SetMaxDesignations(scene, 10);
-        Run(scene, job);
+        scene.RunJob(job);
 
         Expect.AreEqual(10, job.Designations.Count);
         Expect.IsFalse(LoggedCantAddMore(scene, job), "The cap was logged after the last task.");
@@ -465,7 +438,7 @@ internal sealed class ManagerJobMiningGatherSceneTests
         using var scene = new ManagerScene();
         var (job, kept, droppedVein, droppedWall) = MiningWithDroppedTargets(scene, FarTarget);
 
-        Run(scene, job);
+        scene.RunJob(job);
 
         ExpectOnlyKeptDesignated(scene, job, kept, droppedVein, droppedWall);
     }
@@ -476,7 +449,7 @@ internal sealed class ManagerJobMiningGatherSceneTests
         using var scene = new ManagerScene();
         var (job, kept, droppedVein, droppedWall) = MiningWithDroppedTargets(scene, 1);
 
-        Run(scene, job);
+        scene.RunJob(job);
 
         ExpectOnlyKeptDesignated(scene, job, kept, droppedVein, droppedWall);
     }
