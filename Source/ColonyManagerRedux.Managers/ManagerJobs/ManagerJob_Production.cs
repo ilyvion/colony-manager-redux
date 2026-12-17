@@ -458,6 +458,16 @@ internal sealed class ManagerJob_Production
     public ISlotGroup? StoreGroup;
 
     /// <summary>
+    /// <see cref="StoreMode"/>'s label, with <see cref="StoreGroup"/>'s name filled in.
+    /// </summary>
+    public string StoreModeLabel =>
+        string.Format(
+            CultureInfo.InvariantCulture,
+            StoreMode.LabelCap,
+            StoreGroup != null ? SlotGroup.GetGroupLabel(StoreGroup) : ""
+        );
+
+    /// <summary>
     /// Which of <see cref="Recipe"/>'s raw-material options managed bills are actually allowed to
     /// consume — mirrors <see cref="Bill.ingredientFilter"/>, applied to every bill this job
     /// manages (see <see cref="AddManagedBill"/>). Distinct from
@@ -1759,13 +1769,15 @@ internal sealed class ManagerJob_Production
         {
             if (!bill.DeletedOrDereferenced)
             {
+                AddBillDetail(jobLog, "BillRemoved", bill);
                 bill.billStack.Delete(bill);
+                workDone.Value = true;
             }
             _ = _managedBills.Remove(bill);
-            workDone.Value = true;
         }
 
-        foreach (var workTable in data.WorkTablesNeedingNewBill)
+        // The gather ran some time ago, so tables and bills it saw may have been removed since.
+        foreach (var workTable in data.WorkTablesNeedingNewBill.Where(wt => wt.Spawned))
         {
             var bill = AddManagedBill(workTable);
             bill.repeatMode = BillRepeatModeDefOf.Forever;
@@ -1783,6 +1795,11 @@ internal sealed class ManagerJob_Production
 
         foreach (var (workTable, repeatCount) in data.MaintainStockTablesNeedingNewBill)
         {
+            if (!workTable.Spawned)
+            {
+                continue;
+            }
+
             var bill = AddManagedBill(workTable);
             bill.repeatMode = BillRepeatModeDefOf.RepeatCount;
             bill.repeatCount = repeatCount;
@@ -1800,6 +1817,11 @@ internal sealed class ManagerJob_Production
 
         foreach (var (bill, repeatCount) in data.BillsNeedingRepeatCountUpdate)
         {
+            if (bill.DeletedOrDereferenced)
+            {
+                continue;
+            }
+            AddBillDetail(jobLog, "BillRepeatCountSet", bill, repeatCount);
             bill.repeatMode = BillRepeatModeDefOf.RepeatCount;
             bill.repeatCount = repeatCount;
             // MaintainStock no longer uses suspend/resume (a repeatCount of 0 already leaves
@@ -1810,32 +1832,44 @@ internal sealed class ManagerJob_Production
             workDone.Value = true;
         }
 
-        foreach (var bill in data.BillsToActivate)
+        foreach (var bill in data.BillsToActivate.Where(b => !b.DeletedOrDereferenced))
         {
+            AddBillDetail(jobLog, "BillResumed", bill);
             bill.suspended = false;
             workDone.Value = true;
         }
 
-        foreach (var bill in data.BillsToSuspend)
+        foreach (var bill in data.BillsToSuspend.Where(b => !b.DeletedOrDereferenced))
         {
+            AddBillDetail(jobLog, "BillSuspended", bill);
             bill.suspended = true;
             workDone.Value = true;
         }
 
-        foreach (var bill in data.BillsNeedingSkillRangeUpdate)
+        foreach (var bill in data.BillsNeedingSkillRangeUpdate.Where(b => !b.DeletedOrDereferenced))
         {
+            AddBillDetail(jobLog, "BillSkillRangeSet", bill, AllowedSkillRange.ToString());
             bill.allowedSkillRange = AllowedSkillRange;
             workDone.Value = true;
         }
 
-        foreach (var bill in data.BillsNeedingIngredientRadiusUpdate)
+        foreach (
+            var bill in data.BillsNeedingIngredientRadiusUpdate.Where(b => !b.DeletedOrDereferenced)
+        )
         {
+            AddBillDetail(
+                jobLog,
+                "BillIngredientRadiusSet",
+                bill,
+                IngredientSearchRadius.ToString("F0", CultureInfo.InvariantCulture)
+            );
             bill.ingredientSearchRadius = IngredientSearchRadius;
             workDone.Value = true;
         }
 
-        foreach (var bill in data.BillsNeedingStoreModeUpdate)
+        foreach (var bill in data.BillsNeedingStoreModeUpdate.Where(b => !b.DeletedOrDereferenced))
         {
+            AddBillDetail(jobLog, "BillStoreModeSet", bill, StoreModeLabel);
             bill.SetStoreMode(
                 StoreMode,
                 StoreMode == BillStoreModeDefOf.SpecificStockpile ? StoreGroup : null
@@ -1843,10 +1877,28 @@ internal sealed class ManagerJob_Production
             workDone.Value = true;
         }
 
-        foreach (var bill in data.BillsNeedingIngredientFilterUpdate)
+        foreach (
+            var bill in data.BillsNeedingIngredientFilterUpdate.Where(b => !b.DeletedOrDereferenced)
+        )
         {
+            AddBillDetail(jobLog, "BillIngredientsSet", bill);
             ApplyAllowedIngredients(bill);
             workDone.Value = true;
         }
+    }
+
+    private static void AddBillDetail(
+        ManagerLog jobLog,
+        string key,
+        Bill_Production bill,
+        NamedArgument? extra = null
+    )
+    {
+        var table = bill.billStack.billGiver as Thing;
+        var fullKey = $"ColonyManagerRedux.Production.Logs.{key}";
+        var text = extra is { } value
+            ? fullKey.Translate(bill.recipe.LabelCap, table?.LabelCap ?? "", value)
+            : fullKey.Translate(bill.recipe.LabelCap, table?.LabelCap ?? "");
+        jobLog.AddDetail(text, table ?? LocalTargetInfo.Invalid);
     }
 }

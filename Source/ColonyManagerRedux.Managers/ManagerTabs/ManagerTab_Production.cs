@@ -1600,9 +1600,7 @@ internal sealed class ManagerTab_Production(Manager manager)
         var start = pos;
 
         var buttonRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
-        var groupLabel = job.StoreGroup != null ? SlotGroup.GetGroupLabel(job.StoreGroup) : "";
-        var label = string.Format(CultureInfo.InvariantCulture, job.StoreMode.LabelCap, groupLabel);
-        if (Widgets.ButtonText(buttonRect, label))
+        if (Widgets.ButtonText(buttonRect, job.StoreModeLabel))
         {
             Find.WindowStack.Add(new FloatMenu(BuildStoreModeOptions(job)));
         }
