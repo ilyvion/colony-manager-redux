@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Saving a job template or an export file no longer fails because one job (for example from another mod) causes an error while being prepared for export; the error is logged and the other jobs are still saved. If saving does fail, any existing file with that name is kept as it was, rather than being replaced with a broken, half-written file.
 - On RimWorld 1.6 and 1.7, the error details of a job that stopped because of an error (shown in its tab and in the job list tooltips) caused another error instead of showing what went wrong.
 - The 'Copy to clipboard' button above a job's error details, and the message shown after clicking it, couldn't be translated.
+- In the Overview and Logs tabs, the tooltip of a disabled manager's icon had no space between the manager's name and the reason it is disabled.
 
 ## [0.26.1] - 2026-12-17
 

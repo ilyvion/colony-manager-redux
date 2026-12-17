@@ -251,10 +251,7 @@ internal sealed partial class ManagerTab_Logs(Manager manager)
                 GUI.DrawTexture(iconRect, tab.Def.icon);
                 TooltipHandler.TipRegion(
                     iconRect,
-                    tab.Label
-                        + "ColonyManagerRedux.Common.TabDisabledBecause".Translate(
-                            tab.DisabledReason
-                        )
+                    DisabledTabTooltip.Text(tab.Label, tab.DisabledReason)
                 );
             }
         }
@@ -350,8 +347,7 @@ internal sealed partial class ManagerTab_Logs(Manager manager)
             GUI.DrawTexture(iconRect, tab.Def.icon);
             TooltipHandler.TipRegion(
                 iconRect,
-                tab.Label
-                    + "ColonyManagerRedux.Common.TabDisabledBecause".Translate(tab.DisabledReason)
+                DisabledTabTooltip.Text(tab.Label, tab.DisabledReason)
             );
         }
 
