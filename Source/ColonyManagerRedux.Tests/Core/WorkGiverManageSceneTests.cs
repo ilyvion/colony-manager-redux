@@ -22,16 +22,18 @@ internal sealed class WorkGiverManageSceneTests
         var thing = scene.SpawnThing(ThingDefOf.Steel, cells[1]);
 
         var hasJob = false;
-        VerboseLog.With(
+        var log = LogCapture.Run(
             true,
+            Prefs.DevMode,
             () => hasJob = new WorkGiver_Manage().HasJobOnThing(pawn, thing, false)
         );
 
         Expect.IsFalse(hasJob);
-        Expect.IsTrue(
-            VerboseLog.Contains(
-                $"WorkGiver_Manage: {pawn.LabelShort} at {thing.ThingID} -> {ManageBlockReason.NotAStation}"
-            )
+        LogCapture.ExpectTracedAsVerbose(
+            log,
+            [
+                $"WorkGiver_Manage: {pawn.LabelShort} at {thing.ThingID} -> {ManageBlockReason.NotAStation}",
+            ]
         );
     }
 
@@ -43,9 +45,13 @@ internal sealed class WorkGiverManageSceneTests
         var pawn = scene.SpawnColonist(cells[0]);
         var thing = scene.SpawnThing(ThingDefOf.Steel, cells[1]);
 
-        VerboseLog.With(false, () => _ = new WorkGiver_Manage().HasJobOnThing(pawn, thing, false));
+        var log = LogCapture.Run(
+            false,
+            Prefs.DevMode,
+            () => _ = new WorkGiver_Manage().HasJobOnThing(pawn, thing, false)
+        );
 
-        Expect.IsFalse(VerboseLog.Contains($" at {thing.ThingID} -> "));
+        LogCapture.ExpectNotTraced(log, [$" at {thing.ThingID} -> "]);
     }
 
     [Test]

@@ -14,58 +14,61 @@ internal sealed class HistoryVerboseLoggingTests
     [Test]
     public static void HistoryCreationIsLoggedWithSeparatedLabels()
     {
-        var a = VerboseLog.NewMarker("HistoryA");
-        var b = VerboseLog.NewMarker("HistoryB");
-
-        VerboseLog.With(
+        var log = LogCapture.Run(
             true,
-            () => _ = new History([new DirectHistoryLabel(a), new DirectHistoryLabel(b)])
+            Prefs.DevMode,
+            () =>
+                _ = new History([
+                    new DirectHistoryLabel("HistoryA"),
+                    new DirectHistoryLabel("HistoryB"),
+                ])
         );
 
-        Expect.IsTrue(VerboseLog.Contains($"History created: {a}, {b}"));
+        LogCapture.ExpectTracedAsVerbose(log, ["History created: HistoryA, HistoryB"]);
     }
 
     [Test]
     public static void HistoryCreationIsNotLoggedWithVerboseLoggingOff()
     {
-        var a = VerboseLog.NewMarker("HistoryA");
+        var log = LogCapture.Run(
+            false,
+            Prefs.DevMode,
+            () => _ = new History([new DirectHistoryLabel("HistoryA")])
+        );
 
-        VerboseLog.With(false, () => _ = new History([new DirectHistoryLabel(a)]));
-
-        Expect.IsFalse(VerboseLog.Contains(a));
+        LogCapture.ExpectNotTraced(log, ["HistoryA"]);
     }
 
     [Test]
     public static void ChapterScribingIsLoggedForSavingAndLoading()
     {
-        var marker = VerboseLog.NewMarker("Chapter");
-        var chapter = new History.Chapter(new DirectHistoryLabel(marker), 10, Color.white);
+        var chapter = new History.Chapter(new DirectHistoryLabel("Chapter"), 10, Color.white);
         chapter.Add(5, 0, 0);
         var loaded = new History.Chapter();
 
-        VerboseLog.With(true, () => ScribeRoundTrip.Run(chapter, loaded));
+        var log = LogCapture.Run(true, Prefs.DevMode, () => ScribeRoundTrip.Run(chapter, loaded));
 
         var expectedCount = chapter.counts[(int)Period.Day].Size;
-        Expect.IsTrue(
-            VerboseLog.Contains(
-                $"{LoadSaveMode.Saving} for history chapter {marker}, day count: {expectedCount}"
-            )
-        );
-        Expect.IsTrue(
-            VerboseLog.Contains(
-                $"{LoadSaveMode.LoadingVars} for history chapter {marker}, day count: {expectedCount}"
-            )
+        LogCapture.ExpectTracedAsVerbose(
+            log,
+            [
+                $"{LoadSaveMode.Saving} for history chapter Chapter, day count: {expectedCount}",
+                $"{LoadSaveMode.LoadingVars} for history chapter Chapter, day count: {expectedCount}",
+            ]
         );
     }
 
     [Test]
     public static void ChapterScribingIsNotLoggedWithVerboseLoggingOff()
     {
-        var marker = VerboseLog.NewMarker("Chapter");
-        var chapter = new History.Chapter(new DirectHistoryLabel(marker), 10, Color.white);
+        var chapter = new History.Chapter(new DirectHistoryLabel("Chapter"), 10, Color.white);
 
-        VerboseLog.With(false, () => ScribeRoundTrip.Run(chapter, new History.Chapter()));
+        var log = LogCapture.Run(
+            false,
+            Prefs.DevMode,
+            () => ScribeRoundTrip.Run(chapter, new History.Chapter())
+        );
 
-        Expect.IsFalse(VerboseLog.Contains(marker));
+        LogCapture.ExpectNotTraced(log, ["history chapter Chapter"]);
     }
 }
