@@ -173,6 +173,94 @@ internal sealed class ResourceSyncSceneTests
         }
     }
 
+    [Test]
+    public static void HuntingDesignationLabelShowsTheTargetResourceYield()
+    {
+        foreach (
+            var resource in new[]
+            {
+                ManagerJob_Hunting.HuntingTargetResource.Meat,
+                ManagerJob_Hunting.HuntingTargetResource.Leather,
+            }
+        )
+        {
+            using var scene = new ManagerScene();
+            var job = AddHuntingJob(scene);
+            job.TargetResource = resource;
+            var animal = PawnGenerator.GeneratePawn(PawnKindDef.Named("Muffalo"));
+            _ = GenSpawn.Spawn(animal, scene.Cells(1, 1, offsetX: 5).First(), scene.Map);
+            try
+            {
+                var resourceDef =
+                    resource == ManagerJob_Hunting.HuntingTargetResource.Meat
+                        ? animal.RaceProps.meatDef
+                        : animal.RaceProps.leatherDef;
+                var label = job.DesignationLabel(new Designation(animal, DesignationDefOf.Hunt));
+
+                Expect.IsTrue(
+                    label != null
+                        && label.Contains(
+                            $"{animal.EstimatedYield(resource)}x {resourceDef.LabelCap}",
+                            StringComparison.Ordinal
+                        ),
+                    $"{resource} label: {label}"
+                );
+            }
+            finally
+            {
+                animal.Destroy();
+            }
+        }
+    }
+
+    [Test]
+    public static void HuntingDesignationLabelNamesTheResourceGenericallyWhenTheRaceHasNone()
+    {
+        foreach (
+            var resource in new[]
+            {
+                ManagerJob_Hunting.HuntingTargetResource.Meat,
+                ManagerJob_Hunting.HuntingTargetResource.Leather,
+            }
+        )
+        {
+            using var scene = new ManagerScene();
+            var job = AddHuntingJob(scene);
+            job.TargetResource = resource;
+            var animal = PawnGenerator.GeneratePawn(PawnKindDef.Named("Muffalo"));
+            _ = GenSpawn.Spawn(animal, scene.Cells(1, 1, offsetX: 5).First(), scene.Map);
+            var race = animal.RaceProps;
+            var meatDef = race.meatDef;
+            var leatherDef = race.leatherDef;
+            try
+            {
+                if (resource == ManagerJob_Hunting.HuntingTargetResource.Meat)
+                {
+                    race.meatDef = null;
+                }
+                else
+                {
+                    race.leatherDef = null;
+                }
+                var label = job.DesignationLabel(new Designation(animal, DesignationDefOf.Hunt));
+
+                var resourceName = $"ColonyManagerRedux.Hunting.TargetResource.{resource}"
+                    .Translate()
+                    .RawText.ToLower(CultureInfo.CurrentCulture);
+                Expect.IsTrue(
+                    label != null && label.EndsWith($"x {resourceName}", StringComparison.Ordinal),
+                    $"{resource} label: {label}"
+                );
+            }
+            finally
+            {
+                race.meatDef = meatDef;
+                race.leatherDef = leatherDef;
+                animal.Destroy();
+            }
+        }
+    }
+
     // ---- Foraging ----
 
     private static ThingDef? Harvested(ThingDef plant) => plant.plant?.harvestedThingDef;

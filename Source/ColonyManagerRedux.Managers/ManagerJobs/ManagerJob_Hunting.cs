@@ -378,13 +378,23 @@ internal sealed class ManagerJob_Hunting
         }
 
         // label, dist, yield.
-        var thing = designation.target.Thing;
+        var pawn = (Pawn)designation.target.Thing;
+        var resourceDef = SelectResourceDef(
+            TargetResource,
+            pawn.RaceProps.meatDef,
+            pawn.RaceProps.leatherDef
+        );
+        var resourceLabel =
+            resourceDef?.LabelCap.RawText
+            ?? $"ColonyManagerRedux.Hunting.TargetResource.{TargetResource}"
+                .Translate()
+                .RawText.ToLower(CultureInfo.CurrentCulture);
         return "ColonyManagerRedux.Job.DesignationLabel".Translate(
-            thing.LabelCap,
-            Distance(thing, Manager.map.GetBaseCenter())
+            pawn.LabelCap,
+            Distance(pawn, Manager.map.GetBaseCenter())
                 .ToString("F0", CultureInfo.InvariantCulture),
-            thing.GetStatValue(StatDefOf.MeatAmount).ToString("F0", CultureInfo.InvariantCulture),
-            thing.def.race.meatDef.LabelCap
+            pawn.EstimatedYield(TargetResource),
+            resourceLabel
         );
     }
 
