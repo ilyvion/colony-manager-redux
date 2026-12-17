@@ -36,6 +36,7 @@ internal static class Verse_WorldComponent_GravshipController_InitiateTakeoff
     internal static byte[] SerializeJobs(Manager manager)
     {
         byte[] bytes;
+        var previousSameMapData = manager.ScribeSameMapData;
         using (var m = new MemoryStream())
         {
             try
@@ -87,7 +88,7 @@ internal static class Verse_WorldComponent_GravshipController_InitiateTakeoff
             finally
             {
                 Scribe.saver.FinalizeSaving();
-                manager.ScribeSameMapData = true;
+                manager.ScribeSameMapData = previousSameMapData;
             }
 
             bytes = m.ToArray();

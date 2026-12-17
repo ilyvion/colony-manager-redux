@@ -304,6 +304,26 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    public static void ExportRestoresThePreviousSameMapDataFlag()
+    {
+        using var scene = new ManagerScene();
+        _ = AddJob(scene);
+        scene.Manager.ScribeSameMapData = false;
+        try
+        {
+            _ = Verse_WorldComponent_GravshipController_InitiateTakeoff.SerializeJobs(
+                scene.Manager
+            );
+
+            Expect.IsFalse(scene.Manager.ScribeSameMapData);
+        }
+        finally
+        {
+            scene.Manager.ScribeSameMapData = true;
+        }
+    }
+
+    [Test]
     public static void ExportedBytesAreExactlyTheXmlDocument()
     {
         using var scene = new ManagerScene();
@@ -381,6 +401,49 @@ internal sealed class GravshipJobTransferSceneTests
         Expect.IsNull(comp.JobTransferData);
         Expect.IsTrue(scene.Manager.ScribeSameMapData);
         Expect.AreEqual(LoadSaveMode.Inactive, Scribe.mode);
+    }
+
+    [Test]
+    public static void LoadingRestoresThePreviousSameMapDataFlag()
+    {
+        using var scene = new ManagerScene();
+        _ = AddJob(scene);
+        var comp = RequireComp();
+        comp.JobTransferData =
+            Verse_WorldComponent_GravshipController_InitiateTakeoff.SerializeJobs(scene.Manager);
+        scene.Manager.ScribeSameMapData = false;
+        try
+        {
+            _ = Verse_WorldComponent_GravshipController_LandingEnded.LoadJobs(comp, scene.Manager);
+
+            Expect.IsFalse(scene.Manager.ScribeSameMapData);
+        }
+        finally
+        {
+            scene.Manager.ScribeSameMapData = true;
+        }
+    }
+
+    [Test]
+    [ErrorsAllowed(LoadError, "XmlException", "root level", "Exception")]
+    public static void FailedLoadLogsUnderLandingEnded()
+    {
+        using var scene = new ManagerScene();
+        var comp = RequireComp();
+        comp.JobTransferData = System.Text.Encoding.UTF8.GetBytes("this is not xml");
+        var messages = ManagerScene.CaptureErrors(() =>
+            _ = Verse_WorldComponent_GravshipController_LandingEnded.LoadJobs(comp, scene.Manager)
+        );
+
+        Expect.IsTrue(
+            messages.Any(m =>
+                m.Contains(
+                    $"GravshipController.LandingEnded: {LoadError}",
+                    StringComparison.Ordinal
+                )
+            ),
+            string.Join("\n", messages)
+        );
     }
 
     [Test]

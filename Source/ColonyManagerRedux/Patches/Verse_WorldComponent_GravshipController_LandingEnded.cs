@@ -24,14 +24,14 @@ internal static class Verse_WorldComponent_GravshipController_LandingEnded
         if (compManagerDatabase == null)
         {
             ColonyManagerReduxMod.Instance.LogError(
-                "GravshipController.InitiateLanding: CompManagerDatabase not found on grav ship's manager database."
+                "GravshipController.LandingEnded: CompManagerDatabase not found on grav ship's manager database."
             );
             return;
         }
         if (compManagerDatabase.JobTransferData == null)
         {
             ColonyManagerReduxMod.Instance.LogError(
-                "GravshipController.InitiateLanding: JobTransferData is null, cannot transfer jobs."
+                "GravshipController.LandingEnded: JobTransferData is null, cannot transfer jobs."
             );
             return;
         }
@@ -74,6 +74,7 @@ internal static class Verse_WorldComponent_GravshipController_LandingEnded
         using var loadStreamReader = new StreamReader(jobTransferDataStream);
 
         List<ManagerJob> jobList = [];
+        var previousSameMapData = manager.ScribeSameMapData;
         try
         {
             CustomStreamReaderScribeLoader.InitLoading(loadStreamReader);
@@ -90,13 +91,13 @@ internal static class Verse_WorldComponent_GravshipController_LandingEnded
             Scribe.ForceStop();
             jobList = [];
             ColonyManagerReduxMod.Instance.LogException(
-                "GravshipController.InitiateLanding: Failed to load job list from grav ship's manager database.",
+                "GravshipController.LandingEnded: Failed to load job list from grav ship's manager database.",
                 ex
             );
         }
         finally
         {
-            manager.ScribeSameMapData = true;
+            manager.ScribeSameMapData = previousSameMapData;
             compManagerDatabase.JobTransferData = null; // Clear the data after use
         }
 
