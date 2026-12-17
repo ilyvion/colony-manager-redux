@@ -49,6 +49,60 @@ internal sealed class AlertsTests
         );
 
     [Test]
+    public static void OutdatedMapsKeepsOnlyMapsAtOrOverTheThreshold()
+    {
+        var maps = Alert_JobsNotUpdating.OutdatedMaps(
+            [("under", 499), ("at", 500), ("over", 900)],
+            500
+        );
+
+        Expect.AreEqual(2, maps.Count);
+        Expect.IsFalse(maps.Any(m => m.Map == "under"));
+    }
+
+    [Test]
+    public static void OutdatedMapsListsTheMostOutdatedMapFirst() =>
+        Expect.AreEqual(
+            "worst",
+            Alert_JobsNotUpdating
+                .OutdatedMaps([("bad", 600), ("worst", 900), ("ok", 700)], 500)[0]
+                .Map
+        );
+
+    [Test]
+    public static void NextCyclesThroughTheItemsAndWrapsAround()
+    {
+        List<string> items = ["a", "b", "c"];
+        var index = 0;
+
+        List<string?> shown =
+        [
+            .. Enumerable.Range(0, 4).Select(_ => ManagerAlertMaps.Next(items, ref index)),
+        ];
+
+        Expect.IsTrue(shown.SequenceEqual(["a", "b", "c", "a"]));
+    }
+
+    [Test]
+    public static void NextWrapsAnIndexLeftOverFromALongerList()
+    {
+        // The list of affected maps or jobs can shrink between clicks.
+        List<string> items = ["a", "b"];
+        var index = 5;
+
+        Expect.AreEqual("b", ManagerAlertMaps.Next(items, ref index));
+        Expect.AreEqual("a", ManagerAlertMaps.Next(items, ref index));
+    }
+
+    [Test]
+    public static void NextIsDefaultForAnEmptyList()
+    {
+        var index = 3;
+
+        Expect.IsNull(ManagerAlertMaps.Next(new List<string>(), ref index));
+    }
+
+    [Test]
     public static void ClassifyOutdatedPriorityIsMediumWellUnderThresholds() =>
         Expect.AreEqual(
             AlertPriority.Medium,

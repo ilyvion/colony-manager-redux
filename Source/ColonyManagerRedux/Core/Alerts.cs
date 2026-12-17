@@ -6,30 +6,32 @@ namespace ColonyManagerRedux;
 
 internal sealed class Alert_NoManager : Alert
 {
-    private readonly CachedValue<bool> _noManager;
+    private readonly CachedValue<List<Map>> _affectedMaps;
+    private int _nextMapToShow;
 
     public Alert_NoManager()
     {
         defaultLabel = "ColonyManagerRedux.Alerts.NoManagerLabel".Translate();
-        defaultExplanation = "ColonyManagerRedux.Alerts.NoManager".Translate();
 
-        _noManager = new(() =>
-        {
-            var currentMap = Find.CurrentMap;
-            if (currentMap == null)
-            {
-                return false;
-            }
-            var manager = Manager.For(currentMap);
-            return AnyUnsuspendedJobs(manager.JobTracker.JobList.Select(j => j.IsSuspended))
-                && !AnyConsciousManagerPawn();
-        });
+        _affectedMaps = new(() => [.. ManagerAlertMaps.HomeMaps.Where(NeedsManager)]);
     }
 
     public override AlertPriority Priority => AlertPriority.Medium;
 
     public override AlertReport GetReport() =>
-        ColonyManagerReduxMod.Settings.ShowNoManagerAlert && _noManager.Value;
+        ColonyManagerReduxMod.Settings.ShowNoManagerAlert && _affectedMaps.Value.Count > 0;
+
+    public override TaggedString GetExplanation() =>
+        "ColonyManagerRedux.Alerts.NoManager".Translate(
+            ManagerAlertMaps.AffectedMapsText(_affectedMaps.Value)
+        );
+
+    /// <summary>
+    /// Whether <paramref name="map"/> has manager jobs to work on, but nobody to work on them.
+    /// </summary>
+    internal static bool NeedsManager(Map map) =>
+        AnyUnsuspendedJobs(Manager.For(map).JobTracker.JobList.Select(j => j.IsSuspended))
+        && !AnyConsciousManagerPawn(map);
 
     /// <summary>
     /// Pure filter behind the "are there jobs that actually need a manager" checks in
@@ -39,45 +41,85 @@ internal sealed class Alert_NoManager : Alert
     internal static bool AnyUnsuspendedJobs(IEnumerable<bool> jobsIsSuspended) =>
         jobsIsSuspended.Any(isSuspended => !isSuspended);
 
-    private static bool AnyConsciousManagerPawn() =>
-        Find.CurrentMap.mapPawns.FreeColonistsSpawned.Any(pawn =>
+    private static bool AnyConsciousManagerPawn(Map map) =>
+        map.mapPawns.FreeColonistsSpawned.Any(pawn =>
             !pawn.health.Dead
             && !pawn.Downed
             && pawn.workSettings.WorkIsActive(ManagerWorkTypeDefOf.Managing)
-        ) || Find.CurrentMap.listerBuildings.ColonistsHaveBuilding(ManagerThingDefOf.CM_AIManager);
+        ) || map.listerBuildings.ColonistsHaveBuilding(ManagerThingDefOf.CM_AIManager);
 
-    protected override void OnClick() =>
+    protected override void OnClick()
+    {
+        if (ManagerAlertMaps.Next(_affectedMaps.Value, ref _nextMapToShow) is { } map)
+        {
+            ManagerAlertMaps.ShowMap(map);
+        }
         Find.MainTabsRoot.SetCurrentTab(ManagerMainButtonDefOf.Work);
+    }
 }
 
 [HotSwappable]
 internal sealed class Alert_JobsNotUpdating : Alert
 {
-    private readonly CachedValue<int> _mostOutdatedJobTicks;
+    private readonly CachedValue<List<(Map Map, int Ticks)>> _mostOutdatedJobTicksPerMap;
+    private int _nextMapToShow;
 
     public Alert_JobsNotUpdating()
     {
         defaultLabel = "ColonyManagerRedux.Alerts.JobsNotUpdatingLabel".Translate();
-        defaultExplanation = "ColonyManagerRedux.Alerts.JobsNotUpdating".Translate();
 
-        _mostOutdatedJobTicks = new(() =>
-        {
-            var currentMap = Find.CurrentMap;
-            if (currentMap == null)
-            {
-                return 0;
-            }
-            var manager = Manager.For(currentMap);
-            return MostOutdatedTicks(
-                manager.JobTracker.JobList.Select(j =>
-                    (j.IsSuspended, j.ShouldDoNow, j.TicksSinceShouldUpdate)
-                )
-            );
-        });
+        // No need to report jobs not being updated on a map that has no manager to update them,
+        // since the no manager alert covers that map
+        _mostOutdatedJobTicksPerMap = new(() =>
+            [
+                .. ManagerAlertMaps
+                    .HomeMaps.Where(map =>
+                        !(
+                            ColonyManagerReduxMod.Settings.ShowNoManagerAlert
+                            && Alert_NoManager.NeedsManager(map)
+                        )
+                    )
+                    .Select(map =>
+                        (
+                            map,
+                            MostOutdatedTicks(
+                                Manager
+                                    .For(map)
+                                    .JobTracker.JobList.Select(j =>
+                                        (j.IsSuspended, j.ShouldDoNow, j.TicksSinceShouldUpdate)
+                                    )
+                            )
+                        )
+                    ),
+            ]
+        );
     }
 
     /// <summary>
-    /// Pure filter/max behind <see cref="_mostOutdatedJobTicks"/>: finds the largest
+    /// The maps whose most outdated job is at least <paramref name="thresholdTicks"/> overdue,
+    /// most outdated first.
+    /// </summary>
+    internal static List<(T Map, int Ticks)> OutdatedMaps<T>(
+        IEnumerable<(T Map, int Ticks)> mostOutdatedTicksPerMap,
+        float thresholdTicks
+    ) =>
+        [
+            .. mostOutdatedTicksPerMap
+                .Where(m => m.Ticks >= thresholdTicks)
+                .OrderByDescending(m => m.Ticks),
+        ];
+
+    private List<(Map Map, int Ticks)> AffectedMaps =>
+        OutdatedMaps(
+            _mostOutdatedJobTicksPerMap.Value,
+            GenDate.TicksPerDay * ColonyManagerReduxMod.Settings.DaysBeforeShowingAlert
+        );
+
+    private int MostOutdatedJobTicks =>
+        _mostOutdatedJobTicksPerMap.Value.Max(m => (int?)m.Ticks) ?? 0;
+
+    /// <summary>
+    /// Pure filter/max behind <see cref="_mostOutdatedJobTicksPerMap"/>: finds the largest
     /// <c>ticksSinceShouldUpdate</c> among jobs that are active (not suspended) and currently due,
     /// defaulting to 0 when there are none.
     /// </summary>
@@ -89,7 +131,7 @@ internal sealed class Alert_JobsNotUpdating : Alert
 
     public override AlertPriority Priority =>
         ClassifyOutdatedPriority(
-            _mostOutdatedJobTicks.Value,
+            MostOutdatedJobTicks,
             ColonyManagerReduxMod.Settings.DaysBeforeShowingCriticalAlert,
             ColonyManagerReduxMod.Settings.DaysBeforeShowingHighAlert
         );
@@ -144,21 +186,26 @@ internal sealed class Alert_JobsNotUpdating : Alert
     }
 
     public override AlertReport GetReport() =>
-        // No need to report jobs not being updated if there's no manager to update them
-        ColonyManagerReduxMod.Settings.ShowJobsNotUpdatingAlert
-        && !Find.Alerts.activeAlerts.Any(a => a is Alert_NoManager)
-        && (
-            _mostOutdatedJobTicks.Value
-            >= GenDate.TicksPerDay * ColonyManagerReduxMod.Settings.DaysBeforeShowingAlert
-        );
+        ColonyManagerReduxMod.Settings.ShowJobsNotUpdatingAlert && AffectedMaps.Count > 0;
 
-    public override TaggedString GetExplanation() =>
-        "ColonyManagerRedux.Alerts.JobsNotUpdating".Translate(
-            _mostOutdatedJobTicks.Value.ToStringTicksToPeriod()
+    public override TaggedString GetExplanation()
+    {
+        var affectedMaps = AffectedMaps;
+        return "ColonyManagerRedux.Alerts.JobsNotUpdating".Translate(
+            MostOutdatedJobTicks.ToStringTicksToPeriod(),
+            ManagerAlertMaps.AffectedMapsText(affectedMaps.Select(m => m.Map))
         );
+    }
 
-    protected override void OnClick() =>
+    protected override void OnClick()
+    {
+        var affectedMaps = AffectedMaps.ConvertAll(m => m.Map);
+        if (ManagerAlertMaps.Next(affectedMaps, ref _nextMapToShow) is { } map)
+        {
+            ManagerAlertMaps.ShowMap(map);
+        }
         Find.MainTabsRoot.SetCurrentTab(ManagerMainButtonDefOf.Work);
+    }
 }
 
 [HotSwappable]
@@ -172,12 +219,10 @@ internal sealed class Alert_JobsErrored : Alert
         defaultLabel = "ColonyManagerRedux.Alerts.JobsErroredLabel".Translate();
 
         _erroredJobs = new(() =>
-        {
-            var currentMap = Find.CurrentMap;
-            return currentMap == null
-                ? []
-                : ErroredJobs(Manager.For(currentMap).JobTracker.JobList);
-        });
+            ErroredJobs(
+                ManagerAlertMaps.HomeMaps.SelectMany(map => Manager.For(map).JobTracker.JobList)
+            )
+        );
     }
 
     /// <summary>
@@ -193,7 +238,12 @@ internal sealed class Alert_JobsErrored : Alert
 
     public override TaggedString GetExplanation() =>
         "ColonyManagerRedux.Alerts.JobsErrored".Translate(
-            string.Join("\n", _erroredJobs.Value.Select(j => "  - " + JobLabel(j)))
+            string.Join(
+                "\n",
+                _erroredJobs.Value.Select(j =>
+                    "  - " + ManagerAlertMaps.OnMapText(JobLabel(j), j.Manager.map)
+                )
+            )
         );
 
     private static string JobLabel(ManagerJob job)
@@ -210,50 +260,39 @@ internal sealed class Alert_JobsErrored : Alert
 
     protected override void OnClick()
     {
-        var jobs = _erroredJobs.Value;
-        if (jobs.Count == 0)
+        if (ManagerAlertMaps.Next(_erroredJobs.Value, ref _nextJobToShow) is { } job)
         {
-            return;
+            ManagerAlertMaps.ShowJob(job);
         }
-
-        var job = jobs[_nextJobToShow % jobs.Count];
-        _nextJobToShow = (_nextJobToShow + 1) % jobs.Count;
-
-        Find.MainTabsRoot.SetCurrentTab(ManagerMainButtonDefOf.ColonyManagerRedux_Manager);
-        MainTabWindow_Manager.GoTo(job.Tab, job);
     }
 }
 
 [HotSwappable]
 internal sealed class Alert_NoTable : Alert
 {
-    private readonly CachedValue<bool> _noTable;
+    private readonly CachedValue<List<Map>> _affectedMaps;
+    private int _nextMapToShow;
 
     public Alert_NoTable()
     {
         defaultLabel = "ColonyManagerRedux.Alerts.NoTableLabel".Translate();
 
-        _noTable = new(() =>
-        {
-            var currentMap = Find.CurrentMap;
-            if (currentMap == null)
-            {
-                return false;
-            }
-            var manager = Manager.For(currentMap);
-            return Alert_NoManager.AnyUnsuspendedJobs(
-                    manager.JobTracker.JobsOfType<ManagerJob>().Select(j => j.IsSuspended)
-                ) && !AnyManagerWorkspace();
-        });
+        _affectedMaps = new(() => [.. ManagerAlertMaps.HomeMaps.Where(NeedsTable)]);
     }
+
+    private static bool NeedsTable(Map map) =>
+        Alert_NoManager.AnyUnsuspendedJobs(
+            Manager.For(map).JobTracker.JobsOfType<ManagerJob>().Select(j => j.IsSuspended)
+        ) && !AnyManagerWorkspace(map);
 
     public override AlertPriority Priority => AlertPriority.Medium;
 
     public override AlertReport GetReport() =>
-        ColonyManagerReduxMod.Settings.ShowNoTableAlert && _noTable.Value;
+        ColonyManagerReduxMod.Settings.ShowNoTableAlert && _affectedMaps.Value.Count > 0;
 
     public override TaggedString GetExplanation() =>
         "ColonyManagerRedux.Alerts.NoTable".Translate()
+        + ManagerAlertMaps.AffectedMapsText(_affectedMaps.Value)
         + "\n\n"
         + (
             BestBuildingResearchedThatCanBeBuilt == null
@@ -263,9 +302,9 @@ internal sealed class Alert_NoTable : Alert
                 )
         );
 
-    private static bool AnyManagerWorkspace()
+    private static bool AnyManagerWorkspace(Map map)
     {
-        var listerBuildings = Find.CurrentMap.listerBuildings;
+        var listerBuildings = map.listerBuildings;
         return listerBuildings.AllBuildingsColonistOfClass<Building_ManagerStation>().Any()
             || listerBuildings.ColonistsHaveBuilding(ManagerThingDefOf.CM_AIManager);
     }
@@ -276,6 +315,10 @@ internal sealed class Alert_NoTable : Alert
 
         if (bestBuildingDef != null)
         {
+            if (ManagerAlertMaps.Next(_affectedMaps.Value, ref _nextMapToShow) is { } map)
+            {
+                ManagerAlertMaps.ShowMap(map);
+            }
             Find.MainTabsRoot.SetCurrentTab(MainButtonDefOf.Architect);
             var architectTabWindow = (MainTabWindow_Architect)MainButtonDefOf.Architect.TabWindow;
             var desPanels = architectTabWindow.desPanelsCached;
@@ -331,44 +374,34 @@ internal sealed class Alert_NoTable : Alert
 
 internal sealed class Alert_TableAndAI : Alert
 {
-    private readonly CachedValue<bool> _hasAIManager;
     private readonly CachedValue<List<Thing>> _managerStations;
 
     public Alert_TableAndAI()
     {
         defaultLabel = "ColonyManagerRedux.Alerts.ManagerDeskAndAIManagerLabel".Translate();
-        defaultExplanation = "ColonyManagerRedux.Alerts.ManagerDeskAndAIManager".Translate();
 
-        _hasAIManager = new(updater: () =>
-        {
-            var currentMap = Find.CurrentMap;
-            return currentMap != null
-                && currentMap.listerBuildings.ColonistsHaveBuilding(ManagerThingDefOf.CM_AIManager);
-        });
-        _managerStations = new(() => ManagerStations);
+        _managerStations = new(() =>
+            [
+                .. ManagerAlertMaps
+                    .HomeMaps.Select(map => map.listerBuildings)
+                    .Where(listerBuildings =>
+                        listerBuildings.ColonistsHaveBuilding(ManagerThingDefOf.CM_AIManager)
+                    )
+                    .SelectMany(listerBuildings =>
+                        listerBuildings.AllBuildingsColonistOfClass<Building_ManagerStation>()
+                    ),
+            ]
+        );
     }
 
     public override AlertPriority Priority => AlertPriority.Medium;
 
     public override AlertReport GetReport() =>
-        !ColonyManagerReduxMod.Settings.ShowNoTableNeededAlert || !_hasAIManager.Value
+        !ColonyManagerReduxMod.Settings.ShowNoTableNeededAlert
             ? (AlertReport)false
             : AlertReport.CulpritsAre(_managerStations.Value);
 
-    private List<Thing> ManagerStations
-    {
-        get
-        {
-            var listerBuildings = Find.CurrentMap.listerBuildings;
-
-            field.Clear();
-            if (listerBuildings.ColonistsHaveBuilding(ManagerThingDefOf.CM_AIManager))
-            {
-                field.AddRange(
-                    listerBuildings.AllBuildingsColonistOfClass<Building_ManagerStation>()
-                );
-            }
-            return field;
-        }
-    } = [];
+    public override TaggedString GetExplanation() =>
+        "ColonyManagerRedux.Alerts.ManagerDeskAndAIManager".Translate()
+        + ManagerAlertMaps.AffectedMapsText(_managerStations.Value.Select(t => t.Map).Distinct());
 }

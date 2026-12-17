@@ -288,8 +288,10 @@ internal sealed class ManagerScene : TestScene
 
     /// <summary>
     /// Generates a small extra player map on its own world tile and removes it again on dispose.
+    /// The map is a player home (a settlement named <paramref name="settlementName"/>) when that
+    /// is given, otherwise a camp, which isn't one.
     /// </summary>
-    public Map AddExtraMap()
+    public Map AddExtraMap(string? settlementName = null)
     {
         PlanetTile tile = default;
         var found = false;
@@ -309,7 +311,18 @@ internal sealed class ManagerScene : TestScene
         }
         Expect.IsTrue(found, "No free world tile for an extra map.");
 
-        var parent = (MapParent)WorldObjectMaker.MakeWorldObject(WorldObjectDefOf.Camp);
+        MapParent parent;
+        if (settlementName != null)
+        {
+            var settlement = (Settlement)
+                WorldObjectMaker.MakeWorldObject(WorldObjectDefOf.Settlement);
+            settlement.Name = settlementName;
+            parent = settlement;
+        }
+        else
+        {
+            parent = (MapParent)WorldObjectMaker.MakeWorldObject(WorldObjectDefOf.Camp);
+        }
         parent.Tile = tile;
         parent.SetFaction(Faction.OfPlayer);
         Find.WorldObjects.Add(parent);

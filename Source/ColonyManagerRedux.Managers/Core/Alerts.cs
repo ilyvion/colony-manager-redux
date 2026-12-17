@@ -6,41 +6,63 @@ namespace ColonyManagerRedux.Managers;
 [HotSwappable]
 internal sealed class Alert_AutoslaughterOverlap : Alert
 {
-    private readonly CachedValue<List<ThingDef>> _overlappingAnimals;
+    private readonly CachedValue<List<ManagerJob_Livestock>> _overlappingJobs;
+    private int _nextJobToShow;
 
     public Alert_AutoslaughterOverlap()
     {
         defaultLabel = "ColonyManagerRedux.Alerts.AutoslaughterOverlapLabel".Translate();
-        defaultExplanation = "ColonyManagerRedux.Alerts.AutoslaughterOverlap".Translate();
 
-        _overlappingAnimals = new CachedValue<List<ThingDef>>(() =>
-        {
-            var autoSlaughterVanillaAnimals = AutoSlaughterVanillaAnimals();
-            var autoSlaugherLivestockAnimals = AutoSlaugherLivestockAnimals();
-
-            return [.. autoSlaughterVanillaAnimals.Intersect(autoSlaugherLivestockAnimals)];
-        });
+        _overlappingJobs = new(() => [.. ManagerAlertMaps.HomeMaps.SelectMany(OverlappingJobs)]);
     }
 
     public override AlertPriority Priority => AlertPriority.Medium;
 
-    public override AlertReport GetReport() => _overlappingAnimals.Value.Count > 0;
+    public override AlertReport GetReport() => _overlappingJobs.Value.Count > 0;
 
     public override TaggedString GetExplanation() =>
         "ColonyManagerRedux.Alerts.AutoslaughterOverlap".Translate(
             "ColonyManagerRedux.Livestock.CullExcess".Translate(),
-            "- " + _overlappingAnimals.Value.Join(a => a.race.AnyPawnKind.GetLabelPlural(), "\n- ")
+            "- "
+                + _overlappingJobs
+                    .Value.Select(job =>
+                        ManagerAlertMaps.OnMapText(
+                            job.TriggerPawnKind.pawnKind!.race.race.AnyPawnKind.GetLabelPlural(),
+                            job.Manager.map
+                        )
+                    )
+                    .Distinct()
+                    .Join(delimiter: "\n- ")
         );
 
-    private static IEnumerable<ThingDef> AutoSlaughterVanillaAnimals()
+    protected override void OnClick()
     {
-        var currentMap = Find.CurrentMap;
-        if (currentMap == null)
+        if (ManagerAlertMaps.Next(_overlappingJobs.Value, ref _nextJobToShow) is { } job)
         {
-            yield break;
+            ManagerAlertMaps.ShowJob(job);
         }
+    }
 
-        foreach (var config in currentMap.autoSlaughterManager.configs)
+    /// <summary>
+    /// The livestock jobs on <paramref name="map"/> that cull animals that the map's auto-slaughter
+    /// also limits.
+    /// </summary>
+    private static IEnumerable<ManagerJob_Livestock> OverlappingJobs(Map map)
+    {
+        var autoSlaughterAnimals = AutoSlaughterVanillaAnimals(map).ToHashSet();
+        return Manager
+            .For(map)
+            .JobTracker.JobsOfType<ManagerJob_Livestock>()
+            .Where(job =>
+                job.CullExcess
+                && job.TriggerPawnKind.pawnKind != null
+                && autoSlaughterAnimals.Contains(job.TriggerPawnKind.pawnKind.race)
+            );
+    }
+
+    private static IEnumerable<ThingDef> AutoSlaughterVanillaAnimals(Map map)
+    {
+        foreach (var config in map.autoSlaughterManager.configs)
         {
             if (
                 IsAutoSlaughterConfigActive(
@@ -74,25 +96,4 @@ internal sealed class Alert_AutoslaughterOverlap : Alert
         || maxFemalesYoung != -1
         || maxMales != -1
         || maxMalesYoung != -1;
-
-    private static IEnumerable<ThingDef> AutoSlaugherLivestockAnimals()
-    {
-        var currentMap = Find.CurrentMap;
-        if (currentMap == null)
-        {
-            yield break;
-        }
-
-        var manager = Manager.For(currentMap);
-        foreach (var managerJobLivestock in manager.JobTracker.JobsOfType<ManagerJob_Livestock>())
-        {
-            if (
-                managerJobLivestock.CullExcess
-                && managerJobLivestock.TriggerPawnKind.pawnKind != null
-            )
-            {
-                yield return managerJobLivestock.TriggerPawnKind.pawnKind.race;
-            }
-        }
-    }
 }
