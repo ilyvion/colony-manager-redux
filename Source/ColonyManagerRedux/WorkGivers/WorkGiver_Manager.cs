@@ -47,12 +47,14 @@ internal sealed class WorkGiver_Manage : WorkGiver_Scanner
 
         var failKey = reason switch
         {
-            ManageBlockReason.AIManagerPowered => "ColonyManagerRedux.CannotManage.AIManager",
-            ManageBlockReason.AlreadyBeingManaged =>
-                "ColonyManagerRedux.CannotManage.AlreadyBeingManaged",
-            ManageBlockReason.NoPower => "ColonyManagerRedux.CannotManage.NoPower",
-            ManageBlockReason.NoJobs => "ColonyManagerRedux.CannotManage.NoJobs",
-            ManageBlockReason.NoActiveJobs => "ColonyManagerRedux.CannotManage.NoActiveJobs",
+            ManageBlockReason.AIManagerPowered => LanguageData.Keys.CannotManage.AIManager,
+            ManageBlockReason.AlreadyBeingManaged => LanguageData
+                .Keys
+                .CannotManage
+                .AlreadyBeingManaged,
+            ManageBlockReason.NoPower => LanguageData.Keys.CannotManage.NoPower,
+            ManageBlockReason.NoJobs => LanguageData.Keys.CannotManage.NoJobs,
+            ManageBlockReason.NoActiveJobs => LanguageData.Keys.CannotManage.NoActiveJobs,
             ManageBlockReason.None
             or ManageBlockReason.NotAStation
             or ManageBlockReason.NoStationComp

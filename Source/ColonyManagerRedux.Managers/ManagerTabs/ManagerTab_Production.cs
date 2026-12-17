@@ -95,7 +95,7 @@ internal sealed class ManagerTab_Production(Manager manager)
         var productionJob = (ManagerJob_Production)job;
         var subLabel = base.GetSubLabel(job);
         subLabel +=
-            $" | {$"ColonyManagerRedux.Production.Mode.{productionJob.Mode}".Translate()}"
+            $" | {LanguageData.Production.Mode.Of(productionJob.Mode)}"
             + (
                 productionJob.Mode == ManagerJob_Production.ProductionMode.MaintainStock
                     ? $" ({productionJob.TriggerThreshold.TargetCount})"
@@ -135,14 +135,14 @@ internal sealed class ManagerTab_Production(Manager manager)
 
     private sealed class CurrentTab(Action<Rect> doJobList) : Tab
     {
-        public override string Title => "ColonyManagerRedux.Thresholds.Current".Translate();
+        public override string Title => LanguageData.Thresholds.Current;
 
         public override void DoTabContents(Rect inRect) => doJobList(inRect);
     }
 
     private sealed class AvailableTab(ManagerTab_Production managerTab) : Tab
     {
-        public override string Title => "ColonyManagerRedux.Thresholds.Available".Translate();
+        public override string Title => LanguageData.Thresholds.Available;
 
         public override void DoTabContents(Rect inRect) =>
             managerTab.DrawAvailableRecipeList(inRect);
@@ -197,12 +197,9 @@ internal sealed class ManagerTab_Production(Manager manager)
         Widgets.DrawHighlightIfMouseover(rect);
         using (GUIScope.TextAnchor(TextAnchor.MiddleCenter))
         {
-            Widgets.Label(rect, "ColonyManagerRedux.Production.GroupByWorkbench".Translate());
+            Widgets.Label(rect, LanguageData.Production.GroupByWorkbench.Self);
         }
-        TooltipHandler.TipRegion(
-            rect,
-            "ColonyManagerRedux.Production.GroupByWorkbench.Tip".Translate()
-        );
+        TooltipHandler.TipRegion(rect, LanguageData.Production.GroupByWorkbench.Tip);
 
         if (Widgets.ButtonInvisible(rect))
         {
@@ -358,7 +355,7 @@ internal sealed class ManagerTab_Production(Manager manager)
         {
             Widgets.Label(
                 new Rect(Margin, cur.y, scrollView.ViewRect.width - (2 * Margin), RecipeRowHeight),
-                "ColonyManagerRedux.Production.NoRecipesFound".Translate()
+                LanguageData.Production.NoRecipesFound
             );
             cur.y += RecipeRowHeight;
         }
@@ -404,7 +401,7 @@ internal sealed class ManagerTab_Production(Manager manager)
             ref position,
             width,
             DrawRecipeInfo,
-            "ColonyManagerRedux.Production.Recipe".Translate()
+            LanguageData.Production.Recipe
         );
         DrawSection(
             ProductionOptions,
@@ -412,7 +409,7 @@ internal sealed class ManagerTab_Production(Manager manager)
             ref position,
             width,
             DrawModeSelector,
-            "ColonyManagerRedux.Production.Mode".Translate()
+            LanguageData.Production.Mode.Self
         );
         DrawSection(
             ProductionOptions,
@@ -420,7 +417,7 @@ internal sealed class ManagerTab_Production(Manager manager)
             ref position,
             width,
             DrawThreshold,
-            "ColonyManagerRedux.Threshold".Translate()
+            LanguageData.Threshold.Self
         );
         // Only added when there's actually a link to show, avoiding an empty section otherwise.
         if (
@@ -435,7 +432,7 @@ internal sealed class ManagerTab_Production(Manager manager)
                 ref position,
                 width,
                 DrawLinkedJobs,
-                "ColonyManagerRedux.Production.LinkedJobs".Translate()
+                LanguageData.Production.LinkedJobs
             );
         }
         DrawSection(
@@ -444,7 +441,7 @@ internal sealed class ManagerTab_Production(Manager manager)
             ref position,
             width,
             DrawWorkbenchScope,
-            "ColonyManagerRedux.Production.WorkbenchScope".Translate()
+            LanguageData.Production.WorkbenchScope.Self
         );
         DrawSection(
             ProductionOptions,
@@ -452,7 +449,7 @@ internal sealed class ManagerTab_Production(Manager manager)
             ref position,
             width,
             DrawJobSettings,
-            "ColonyManagerRedux.Production.JobSettings".Translate()
+            LanguageData.Production.JobSettings
         );
         DrawSection(
             ProductionOptions,
@@ -460,7 +457,7 @@ internal sealed class ManagerTab_Production(Manager manager)
             ref position,
             width,
             DrawReservedStock,
-            "ColonyManagerRedux.Production.ReservedStock".Translate()
+            LanguageData.Production.ReservedStock.Self
         );
         DrawSection(ProductionOptions, "Status", ref position, width, DrawStatus);
         Widgets_Section.EndSectionColumn(ProductionOptions, position);
@@ -477,7 +474,7 @@ internal sealed class ManagerTab_Production(Manager manager)
             ref ingredientsPosition,
             ingredientsWidth,
             DrawIngredientShortcuts,
-            "ColonyManagerRedux.Production.Ingredients".Translate()
+            LanguageData.Production.Ingredients
         );
         DrawSection(
             ProductionIngredients,
@@ -590,10 +587,7 @@ internal sealed class ManagerTab_Production(Manager manager)
             {
                 var swapRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
                 if (
-                    Widgets.ButtonText(
-                        swapRect,
-                        "ColonyManagerRedux.Production.OtherRecipesAvailable".Translate()
-                    )
+                    Widgets.ButtonText(swapRect, LanguageData.Production.OtherRecipesAvailable.Self)
                 )
                 {
                     Find.WindowStack.Add(
@@ -602,7 +596,7 @@ internal sealed class ManagerTab_Production(Manager manager)
                 }
                 TooltipHandler.TipRegion(
                     swapRect,
-                    "ColonyManagerRedux.Production.OtherRecipesAvailable.Tip".Translate()
+                    LanguageData.Production.OtherRecipesAvailable.Tip
                 );
                 pos.y += ListEntryHeight;
             }
@@ -683,8 +677,8 @@ internal sealed class ManagerTab_Production(Manager manager)
         {
             Utilities.DrawToggle(
                 cellRect,
-                $"ColonyManagerRedux.Production.Mode.{mode}".Translate(),
-                $"ColonyManagerRedux.Production.Mode.{mode}.Tip".Translate(),
+                LanguageData.Production.Mode.Of(mode),
+                LanguageData.Production.Mode.Tip(mode),
                 job.Mode == mode,
                 () => job.Mode = mode,
                 () => { },
@@ -747,7 +741,7 @@ internal sealed class ManagerTab_Production(Manager manager)
         // custom labels.
         var label = trigger.StatusTooltip;
         var tooltip = trigger.WithCountFailureNote(
-            "ColonyManagerRedux.Thresholds.ThresholdCountTooltip".Translate(
+            LanguageData.Thresholds.ThresholdCountTooltip(
                 trigger.CurrentCountLabel,
                 trigger.TargetLabel
             )
@@ -765,10 +759,10 @@ internal sealed class ManagerTab_Production(Manager manager)
             var computedRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
             IlyvionWidgets.Label(
                 computedRect,
-                "ColonyManagerRedux.Production.AutoTargetFromLinks.ComputedTarget".Translate(
+                LanguageData.Production.AutoTargetFromLinks.ComputedTarget.Self(
                     trigger.TargetCount
                 ),
-                "ColonyManagerRedux.Production.AutoTargetFromLinks.ComputedTarget.Tip".Translate(),
+                LanguageData.Production.AutoTargetFromLinks.ComputedTarget.Tip,
                 TextAnchor.MiddleLeft
             );
             pos.y += ListEntryHeight;
@@ -815,8 +809,8 @@ internal sealed class ManagerTab_Production(Manager manager)
         var countAllOnMap = trigger.CountAllOnMap;
         Utilities.DrawToggle(
             countAllOnMapRect,
-            "ColonyManagerRedux.Threshold.CountAllOnMap".Translate(),
-            "ColonyManagerRedux.Threshold.CountAllOnMap.Tip".Translate(),
+            LanguageData.Threshold.CountAllOnMap.Self,
+            LanguageData.Threshold.CountAllOnMap.Tip,
             ref countAllOnMap,
             true
         );
@@ -832,10 +826,7 @@ internal sealed class ManagerTab_Production(Manager manager)
             {
                 job.CountedQualityRange = qualityRange;
             }
-            TooltipHandler.TipRegion(
-                qualityRect,
-                "ColonyManagerRedux.Production.QualityRange.Tip".Translate()
-            );
+            TooltipHandler.TipRegion(qualityRect, LanguageData.Production.QualityRange.Tip);
         }
     }
 
@@ -889,7 +880,7 @@ internal sealed class ManagerTab_Production(Manager manager)
                 pos,
                 width,
                 producer,
-                "ColonyManagerRedux.Production.LinkedRow.Supplies".Translate(summary),
+                LanguageData.Production.LinkedRow.Supplies(summary),
                 tooltip
             );
         }
@@ -912,8 +903,8 @@ internal sealed class ManagerTab_Production(Manager manager)
         var labelRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         IlyvionWidgets.Label(
             labelRect,
-            "ColonyManagerRedux.Production.LinkedDemandBufferCount".Translate(bufferCount),
-            "ColonyManagerRedux.Production.LinkedDemandBufferCount.Tip".Translate(),
+            LanguageData.Production.LinkedDemandBufferCount.Self(bufferCount),
+            LanguageData.Production.LinkedDemandBufferCount.Tip,
             TextAnchor.MiddleLeft
         );
         pos.y += ListEntryHeight;
@@ -941,7 +932,7 @@ internal sealed class ManagerTab_Production(Manager manager)
         }
 
         var shown = names.Take(MaxLinkedIngredientNamesShown).ToCommaList();
-        var summary = "ColonyManagerRedux.Production.LinkedRow.SuppliesMore".Translate(
+        var summary = LanguageData.Production.LinkedRow.SuppliesMore(
             shown,
             names.Count - MaxLinkedIngredientNamesShown
         );
@@ -965,8 +956,8 @@ internal sealed class ManagerTab_Production(Manager manager)
         var toggleRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         Utilities.DrawToggle(
             toggleRect,
-            "ColonyManagerRedux.Production.AutoTargetFromLinks".Translate(),
-            "ColonyManagerRedux.Production.AutoTargetFromLinks.Tip".Translate(),
+            LanguageData.Production.AutoTargetFromLinks.Self,
+            LanguageData.Production.AutoTargetFromLinks.Tip,
             ref job.AutoTargetFromLinks
         );
         pos.y += ListEntryHeight;
@@ -974,8 +965,8 @@ internal sealed class ManagerTab_Production(Manager manager)
         var restrictToggleRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         Utilities.DrawToggle(
             restrictToggleRect,
-            "ColonyManagerRedux.Production.AutoRestrictIngredientsFromLinks".Translate(),
-            "ColonyManagerRedux.Production.AutoRestrictIngredientsFromLinks.Tip".Translate(),
+            LanguageData.Production.AutoRestrictIngredientsFromLinks.Self,
+            LanguageData.Production.AutoRestrictIngredientsFromLinks.Tip,
             ref job.AutoRestrictIngredientsFromLinks
         );
         pos.y += ListEntryHeight;
@@ -989,8 +980,8 @@ internal sealed class ManagerTab_Production(Manager manager)
             {
                 Utilities.DrawToggle(
                     cellRect,
-                    $"ColonyManagerRedux.Production.DemandAggregation.{mode}".Translate(),
-                    $"ColonyManagerRedux.Production.DemandAggregation.{mode}.Tip".Translate(),
+                    LanguageData.Production.DemandAggregation.Self(mode),
+                    LanguageData.Production.DemandAggregation.Tip(mode),
                     job.DemandAggregation == mode,
                     () => job.DemandAggregation = mode,
                     () => { },
@@ -1008,10 +999,7 @@ internal sealed class ManagerTab_Production(Manager manager)
                 pos,
                 width,
                 consumer,
-                "ColonyManagerRedux.Production.LinkedRow.SuppliesWithDemand".Translate(
-                    summary,
-                    demand
-                ),
+                LanguageData.Production.LinkedRow.SuppliesWithDemand(summary, demand),
                 tooltip
             );
         }
@@ -1064,15 +1052,15 @@ internal sealed class ManagerTab_Production(Manager manager)
             Utilities.DrawToggle(
                 ref pos,
                 width,
-                "ColonyManagerRedux.SyncFilterAndAllowed".Translate(),
-                "ColonyManagerRedux.Production.SyncFilterAndAllowed.Tip".Translate(),
+                LanguageData.SyncFilterAndAllowed,
+                LanguageData.Production.SyncFilterAndAllowed.Tip,
                 ref job.SyncFilterAndAllowed
             );
             Utilities.DrawToggle(
                 ref pos,
                 width,
-                "ColonyManagerRedux.Production.ConsumeSurplusPerIngredient".Translate(),
-                "ColonyManagerRedux.Production.ConsumeSurplusPerIngredient.Tip".Translate(),
+                LanguageData.Production.ConsumeSurplusPerIngredient.Self,
+                LanguageData.Production.ConsumeSurplusPerIngredient.Tip,
                 ref job.ConsumeSurplusPerIngredient
             );
         }
@@ -1110,7 +1098,7 @@ internal sealed class ManagerTab_Production(Manager manager)
                 job.AllowedIngredients,
                 SetAllowed,
                 category.Key.LabelCap,
-                "ColonyManagerRedux.Production.IngredientCategory.Tip".Translate(category.Key.label)
+                LanguageData.Production.IngredientCategory.Tip(category.Key.label)
             );
         }
 
@@ -1189,7 +1177,7 @@ internal sealed class ManagerTab_Production(Manager manager)
             var linkedLocal = linked;
             opts.Add(
                 new FloatMenuOption(
-                    "ColonyManagerRedux.Production.Unlink".Translate(GetSubLabel(linkedLocal)),
+                    LanguageData.Production.Unlink(GetSubLabel(linkedLocal)),
                     () => job.LinkedProducers.Remove(linkedLocal)
                 )
             );
@@ -1203,9 +1191,7 @@ internal sealed class ManagerTab_Production(Manager manager)
             var producerLocal = producer;
             opts.Add(
                 new FloatMenuOption(
-                    "ColonyManagerRedux.Production.LinkToExisting".Translate(
-                        GetSubLabel(producerLocal)
-                    ),
+                    LanguageData.Production.LinkToExisting(GetSubLabel(producerLocal)),
                     () => job.LinkedProducers.Add(producerLocal)
                 )
             );
@@ -1219,7 +1205,7 @@ internal sealed class ManagerTab_Production(Manager manager)
             var recipeLocal = recipe;
             opts.Add(
                 new FloatMenuOption(
-                    "ColonyManagerRedux.Production.CreateLinkedJob".Translate(recipeLocal.LabelCap),
+                    LanguageData.Production.CreateLinkedJob(recipeLocal.LabelCap),
                     () => CreateLinkedProducerJob(job, recipeLocal)
                 )
             );
@@ -1347,10 +1333,10 @@ internal sealed class ManagerTab_Production(Manager manager)
         TooltipHandler.TipRegion(
             iconRect,
             linked
-                ? "ColonyManagerRedux.Production.IngredientLinked.Tip".Translate(
+                ? LanguageData.Production.IngredientLinked.Tip(
                     coveringProducers.Select(GetSubLabel).ToCommaList()
                 )
-                : "ColonyManagerRedux.Production.IngredientNotLinked.Tip".Translate()
+                : LanguageData.Production.IngredientNotLinked.Tip
         );
         Widgets.DrawHighlightIfMouseover(iconRect);
         if (Widgets.ButtonInvisible(iconRect))
@@ -1406,12 +1392,7 @@ internal sealed class ManagerTab_Production(Manager manager)
         }
 
         var addRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
-        if (
-            Widgets.ButtonText(
-                addRect,
-                "ColonyManagerRedux.Production.AddReservedStock".Translate()
-            )
-        )
+        if (Widgets.ButtonText(addRect, LanguageData.Production.AddReservedStock))
         {
             Find.WindowStack.Add(new FloatMenu(BuildAddJobReservedStockOptions(job)));
         }
@@ -1510,10 +1491,7 @@ internal sealed class ManagerTab_Production(Manager manager)
         }
         _reservedStockInputBuffers[ingredientDef] = buffer;
 
-        TooltipHandler.TipRegion(
-            fieldRect,
-            "ColonyManagerRedux.Production.ReservedStock.JobOverride.Tip".Translate()
-        );
+        TooltipHandler.TipRegion(fieldRect, LanguageData.Production.ReservedStock.JobOverride.Tip);
 
         if (isOverridden)
         {
@@ -1534,8 +1512,8 @@ internal sealed class ManagerTab_Production(Manager manager)
                 resetRect,
                 (
                     hasGlobalDefault
-                        ? "ColonyManagerRedux.Production.ReservedStock.ResetToGlobal"
-                        : "ColonyManagerRedux.Production.ReservedStock.Remove"
+                        ? LanguageData.Keys.Production.ReservedStock.ResetToGlobal
+                        : LanguageData.Keys.Production.ReservedStock.Remove
                 ).Translate()
             );
         }
@@ -1549,10 +1527,7 @@ internal sealed class ManagerTab_Production(Manager manager)
         var workSkill = job.Recipe!.workSkill!;
 
         var labelRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
-        Widgets.Label(
-            labelRect,
-            "ColonyManagerRedux.Production.SkillRange.Label".Translate(workSkill.LabelCap)
-        );
+        Widgets.Label(labelRect, LanguageData.Production.SkillRange.Label(workSkill.LabelCap));
         pos.y += ListEntryHeight;
 
         var rangeRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
@@ -1795,10 +1770,7 @@ internal sealed class ManagerTab_Production(Manager manager)
 
         var liveManagedBills = job.LiveManagedBills.ToList();
         var headerRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
-        Widgets.Label(
-            headerRect,
-            "ColonyManagerRedux.Production.ManagedBillCount".Translate(liveManagedBills.Count)
-        );
+        Widgets.Label(headerRect, LanguageData.Production.ManagedBillCount(liveManagedBills.Count));
         pos.y += ListEntryHeight;
 
         // AddManagedBill only ever puts one managed bill on a given work table's billStack
@@ -1871,8 +1843,8 @@ internal sealed class ManagerTab_Production(Manager manager)
                 Utilities.DrawToggle(
                     ref pos,
                     width,
-                    "ColonyManagerRedux.InvertArea".Translate(),
-                    "ColonyManagerRedux.InvertArea.Tip".Translate(),
+                    LanguageData.InvertArea.Self,
+                    LanguageData.InvertArea.Tip,
                     ref job.InvertWorkbenchArea
                 );
                 break;
@@ -1903,8 +1875,8 @@ internal sealed class ManagerTab_Production(Manager manager)
         {
             Utilities.DrawToggle(
                 cellRect,
-                $"ColonyManagerRedux.Production.WorkbenchScope.{mode}".Translate(),
-                $"ColonyManagerRedux.Production.WorkbenchScope.{mode}.Tip".Translate(),
+                LanguageData.Production.WorkbenchScope.Of(mode),
+                LanguageData.Production.WorkbenchScope.Tip(mode),
                 job.AssignmentMode == mode,
                 () => job.AssignmentMode = mode,
                 () => { },
@@ -1927,10 +1899,7 @@ internal sealed class ManagerTab_Production(Manager manager)
         if (workTables.Count == 0)
         {
             var emptyRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
-            Widgets.Label(
-                emptyRect,
-                "ColonyManagerRedux.Production.WorkbenchScope.NoEligibleWorkbenches".Translate()
-            );
+            Widgets.Label(emptyRect, LanguageData.Production.WorkbenchScope.NoEligibleWorkbenches);
             return ListEntryHeight;
         }
 

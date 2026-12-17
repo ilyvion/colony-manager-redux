@@ -485,7 +485,7 @@ public sealed class Trigger_Threshold : Trigger
     /// <inheritdoc/>
     public override string StatusTooltip =>
         Job.ExpectedAdditionalCount > 0 || Job.ExpectedAdditionalCountFailed
-            ? "ColonyManagerRedux.Thresholds.ThresholdCountWithExpected".Translate(
+            ? LanguageData.Thresholds.ThresholdCountWithExpected(
                 CurrentCountLabel,
                 Utilities.CountLabel(
                     Job.ExpectedAdditionalCount,
@@ -493,10 +493,7 @@ public sealed class Trigger_Threshold : Trigger
                 ),
                 TargetLabel
             )
-            : "ColonyManagerRedux.Thresholds.ThresholdCount".Translate(
-                CurrentCountLabel,
-                TargetLabel
-            );
+            : LanguageData.Thresholds.ThresholdCount(CurrentCountLabel, TargetLabel);
 
     /// <inheritdoc/>
     public override void DrawVerticalProgressBars(Rect progressRect, bool active)
@@ -571,19 +568,12 @@ public sealed class Trigger_Threshold : Trigger
         Widgets.DrawHighlightIfMouseover(thresholdLabelRect);
         if (label.NullOrEmpty())
         {
-            label =
-                "ColonyManagerRedux.Thresholds.ThresholdCount".Translate(
-                    CurrentCountLabel,
-                    TargetLabel
-                ) + ":";
+            label = LanguageData.Thresholds.ThresholdCount(CurrentCountLabel, TargetLabel) + ":";
         }
 
         if (tooltip.NullOrEmpty())
         {
-            tooltip = "ColonyManagerRedux.Thresholds.ThresholdCountTooltip".Translate(
-                CurrentCountLabel,
-                TargetLabel
-            );
+            tooltip = LanguageData.Thresholds.ThresholdCountTooltip(CurrentCountLabel, TargetLabel);
         }
 
         IlyvionWidgets.Label(
@@ -679,8 +669,8 @@ public sealed class Trigger_Threshold : Trigger
         //allowAnyThresholdRect.height = allowAnyThresholdLabelHeight;
         Utilities.DrawToggle(
             allowAnyThresholdRect,
-            "ColonyManagerRedux.Threshold.AllowAnyThreshold".Translate(),
-            "ColonyManagerRedux.Threshold.AllowAnyThreshold.Tip".Translate(),
+            LanguageData.Threshold.AllowAnyThreshold.Self,
+            LanguageData.Threshold.AllowAnyThreshold.Tip,
             ref allowAnyThreshold,
             leaveRoomForAdditionalIcon: false
         );
@@ -722,8 +712,8 @@ public sealed class Trigger_Threshold : Trigger
         var currentCountAllOnMap = countAllOnMap;
         Utilities.DrawToggle(
             countAllOnMapRect,
-            "ColonyManagerRedux.Threshold.CountAllOnMap".Translate(),
-            "ColonyManagerRedux.Threshold.CountAllOnMap.Tip".Translate(),
+            LanguageData.Threshold.CountAllOnMap.Self,
+            LanguageData.Threshold.CountAllOnMap.Tip,
             ref countAllOnMap,
             true
         );

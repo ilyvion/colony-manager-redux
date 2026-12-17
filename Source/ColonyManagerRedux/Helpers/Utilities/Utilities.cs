@@ -35,31 +35,13 @@ public static class Utilities
 
     private static readonly List<UpdateInterval> _defaultUpdateIntervalOptions =
     [
-        new UpdateInterval(
-            GenDate.TicksPerHour,
-            "ColonyManagerRedux.UpdateInterval.Hourly".Translate()
-        ),
-        new UpdateInterval(
-            GenDate.TicksPerHour * 2,
-            "ColonyManagerRedux.UpdateInterval.MultipleHourly".Translate(2)
-        ),
-        new UpdateInterval(
-            GenDate.TicksPerHour * 4,
-            "ColonyManagerRedux.UpdateInterval.MultipleHourly".Translate(4)
-        ),
-        new UpdateInterval(
-            GenDate.TicksPerHour * 8,
-            "ColonyManagerRedux.UpdateInterval.MultipleHourly".Translate(8)
-        ),
+        new UpdateInterval(GenDate.TicksPerHour, LanguageData.UpdateInterval.Hourly),
+        new UpdateInterval(GenDate.TicksPerHour * 2, LanguageData.UpdateInterval.MultipleHourly(2)),
+        new UpdateInterval(GenDate.TicksPerHour * 4, LanguageData.UpdateInterval.MultipleHourly(4)),
+        new UpdateInterval(GenDate.TicksPerHour * 8, LanguageData.UpdateInterval.MultipleHourly(8)),
         UpdateInterval.Daily,
-        new UpdateInterval(
-            GenDate.TicksPerTwelfth,
-            "ColonyManagerRedux.UpdateInterval.Monthly".Translate()
-        ),
-        new UpdateInterval(
-            GenDate.TicksPerYear,
-            "ColonyManagerRedux.UpdateInterval.Yearly".Translate()
-        ),
+        new UpdateInterval(GenDate.TicksPerTwelfth, LanguageData.UpdateInterval.Monthly),
+        new UpdateInterval(GenDate.TicksPerYear, LanguageData.UpdateInterval.Yearly),
     ];
 
     /// <summary>
@@ -82,7 +64,7 @@ public static class Utilities
                     ColonyManagerReduxMod.Settings.CustomUpdateIntervalTickList.Select(
                         ticks => new UpdateInterval(
                             ticks,
-                            "ColonyManagerRedux.UpdateInterval.Custom".Translate(
+                            LanguageData.UpdateInterval.Custom(
                                 ticks.ToStringTicksToPeriodVerboseFull()
                             )
                         )
@@ -226,9 +208,7 @@ public static class Utilities
     /// <param name="anyCountFailed">Whether any count the tooltip belongs to failed.</param>
     /// <returns>The tooltip, with the note if a count failed.</returns>
     public static string WithCountFailureNote(string tooltip, bool anyCountFailed) =>
-        anyCountFailed
-            ? tooltip + "\n\n" + "ColonyManagerRedux.Thresholds.CountFailed".Translate()
-            : tooltip;
+        anyCountFailed ? tooltip + "\n\n" + LanguageData.Thresholds.CountFailed : tooltip;
 
     /// <summary>
     /// Runs a coroutine, and every coroutine started while it runs, to completion before returning.
@@ -442,8 +422,8 @@ public static class Utilities
         DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Threshold.CheckReachability".Translate(),
-            "ColonyManagerRedux.Threshold.CheckReachability.Tip".Translate(),
+            LanguageData.Threshold.CheckReachability.Self,
+            LanguageData.Threshold.CheckReachability.Tip,
             ref reachability,
             expensive: true
         );
@@ -571,10 +551,7 @@ public static class Utilities
         if (expensive)
         {
             iconRect.x -= size + margin;
-            TooltipHandler.TipRegion(
-                iconRect,
-                "ColonyManagerRedux.Common.Expensive.Tip".Translate()
-            );
+            TooltipHandler.TipRegion(iconRect, LanguageData.Common.Expensive.Tip);
             GUI.color = checkOn ? Resources.Orange : Color.grey;
             GUI.DrawTexture(iconRect, Resources.Stopwatch);
             GUI.color = Color.white;
@@ -795,10 +772,7 @@ public static class Utilities
         if (expensive)
         {
             iconRect.x -= size + margin;
-            TooltipHandler.TipRegion(
-                iconRect,
-                "ColonyManagerRedux.Common.Expensive.Tip".Translate()
-            );
+            TooltipHandler.TipRegion(iconRect, LanguageData.Common.Expensive.Tip);
             GUI.color = allOn ? Resources.Orange : Color.grey;
             GUI.DrawTexture(iconRect, Resources.Stopwatch);
             GUI.color = Color.white;

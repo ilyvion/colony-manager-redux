@@ -33,19 +33,19 @@ internal sealed class ManagerDefaultSettings_Hunting : ManagerDefaultSettings
             ref position,
             width,
             DrawTargetResource,
-            "ColonyManagerRedux.Hunting.ManagerSettings.DefaultTargetResource".Translate()
+            LanguageData.Hunting.ManagerSettings.DefaultTargetResource
         );
         Widgets_Section.Section(
             ref position,
             width,
             DrawSyncFilterAndAllowed,
-            "ColonyManagerRedux.ManagerSettings.DefaultThresholdSettings".Translate()
+            LanguageData.ManagerSettings.DefaultThresholdSettings
         );
         Widgets_Section.Section(
             ref position,
             width,
             DrawAllowWeirdMeat,
-            "ColonyManagerRedux.ManagerSettings.DefaultThresholdSettings".Translate()
+            LanguageData.ManagerSettings.DefaultThresholdSettings
         );
         Widgets_Section.Section(ref position, width, DrawUnforbidCorpses);
         Widgets_Section.EndSectionColumn("Hunting.Settings", position);
@@ -57,8 +57,8 @@ internal sealed class ManagerDefaultSettings_Hunting : ManagerDefaultSettings
 
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.SyncFilterAndAllowed".Translate(),
-            "ColonyManagerRedux.Hunting.SyncFilterAndAllowed.Tip".Translate(),
+            LanguageData.SyncFilterAndAllowed,
+            LanguageData.Hunting.SyncFilterAndAllowed.Tip,
             ref DefaultSyncFilterAndAllowed
         );
 
@@ -77,8 +77,8 @@ internal sealed class ManagerDefaultSettings_Hunting : ManagerDefaultSettings
         {
             Utilities.DrawToggle(
                 cellRect,
-                $"ColonyManagerRedux.Hunting.TargetResource.{type}".Translate(),
-                $"ColonyManagerRedux.Hunting.TargetResource.{type}.Tip".Translate(),
+                LanguageData.Hunting.TargetResource.Of(type),
+                LanguageData.Hunting.TargetResource.Tip(type),
                 DefaultTargetResource == type,
                 () => DefaultTargetResource = type,
                 () => { },
@@ -96,15 +96,15 @@ internal sealed class ManagerDefaultSettings_Hunting : ManagerDefaultSettings
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Hunting.AllowHumanMeat".Translate(),
-            "ColonyManagerRedux.Hunting.AllowHumanMeat.Tip".Translate(),
+            LanguageData.Hunting.AllowHumanMeat.Self,
+            LanguageData.Hunting.AllowHumanMeat.Tip,
             ref DefaultAllowHumanLikeMeat
         );
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Hunting.AllowInsectMeat".Translate(),
-            "ColonyManagerRedux.Hunting.AllowInsectMeat.Tip".Translate(),
+            LanguageData.Hunting.AllowInsectMeat.Self,
+            LanguageData.Hunting.AllowInsectMeat.Tip,
             ref DefaultAllowInsectMeat
         );
 
@@ -113,8 +113,8 @@ internal sealed class ManagerDefaultSettings_Hunting : ManagerDefaultSettings
             Utilities.DrawToggle(
                 ref pos,
                 width,
-                "ColonyManagerRedux.Hunting.AllowTwistedMeat".Translate(),
-                "ColonyManagerRedux.Hunting.AllowTwistedMeat.Tip".Translate(),
+                LanguageData.Hunting.AllowTwistedMeat.Self,
+                LanguageData.Hunting.AllowTwistedMeat.Tip,
                 ref DefaultAllowTwistedMeat
             );
         }
@@ -129,15 +129,15 @@ internal sealed class ManagerDefaultSettings_Hunting : ManagerDefaultSettings
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Hunting.UnforbidCorpses".Translate(),
-            "ColonyManagerRedux.Hunting.UnforbidCorpses.Tip".Translate(),
+            LanguageData.Hunting.UnforbidCorpses.Self,
+            LanguageData.Hunting.UnforbidCorpses.Tip,
             ref DefaultUnforbidCorpses
         );
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Hunting.UnforbidAllCorpses".Translate(),
-            "ColonyManagerRedux.Hunting.UnforbidAllCorpses.Tip".Translate(),
+            LanguageData.Hunting.UnforbidAllCorpses.Self,
+            LanguageData.Hunting.UnforbidAllCorpses.Tip,
             ref DefaultUnforbidAllCorpses
         );
 
@@ -146,8 +146,8 @@ internal sealed class ManagerDefaultSettings_Hunting : ManagerDefaultSettings
             Utilities.DrawToggle(
                 ref pos,
                 width,
-                "ColonyManagerRedux.Hunting.UnforbidHumanCorpses".Translate(),
-                "ColonyManagerRedux.Hunting.UnforbidHumanCorpses.Tip".Translate(),
+                LanguageData.Hunting.UnforbidHumanCorpses.Self,
+                LanguageData.Hunting.UnforbidHumanCorpses.Tip,
                 ref DefaultUnforbidHumanCorpses
             );
         }

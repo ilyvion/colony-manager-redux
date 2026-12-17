@@ -32,7 +32,7 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
         "ManagerJobs",
         ".cmr",
         "ManagerJobs",
-        "ColonyManagerRedux.Templates.FileTypeJobSave"
+        LanguageData.Keys.Templates.FileTypeJobSave
     );
 
     private ManagerJobFile CurrentFile => _templateMode ? ManagerJobTemplates.JobFile : JobSaveFile;
@@ -86,19 +86,15 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
         );
 
         if (
-            Widgets.ButtonText(
-                jobSavesRect,
-                "ColonyManagerRedux.ManagerImportExport.JobSaves".Translate()
-            ) && _templateMode
+            Widgets.ButtonText(jobSavesRect, LanguageData.ManagerImportExport.JobSaves)
+            && _templateMode
         )
         {
             SetMode(false);
         }
         if (
-            Widgets.ButtonText(
-                templatesRect,
-                "ColonyManagerRedux.ManagerImportExport.Templates".Translate()
-            ) && !_templateMode
+            Widgets.ButtonText(templatesRect, LanguageData.ManagerImportExport.Templates)
+            && !_templateMode
         )
         {
             SetMode(true);
@@ -164,8 +160,8 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
             Messages.Message(
                 (
                     _templateMode
-                        ? "ColonyManagerRedux.ManagerTemplateSaved"
-                        : "ColonyManagerRedux.ManagerJobsExported"
+                        ? LanguageData.Keys.ManagerTemplateSaved
+                        : LanguageData.Keys.ManagerJobsExported
                 ).Translate(exportJobs.Count),
                 MessageTypeDefOf.TaskCompletion
             );
@@ -188,7 +184,7 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
                         (count) =>
                         {
                             Messages.Message(
-                                "ColonyManagerRedux.ManagerJobsImported".Translate(count),
+                                LanguageData.ManagerJobsImported(count),
                                 MessageTypeDefOf.TaskCompletion
                             );
                             Refresh();
@@ -197,11 +193,7 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
                 ),
             ex =>
                 GenUI.ErrorDialog(
-                    "ColonyManagerRedux.ProblemLoadingFile".Translate(
-                        jobFile.FileTypeLabel,
-                        fileName,
-                        ex.ToString()
-                    )
+                    LanguageData.ProblemLoadingFile(jobFile.FileTypeLabel, fileName, ex.ToString())
                 )
         );
     }
@@ -220,23 +212,21 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
             _templateMode && ColonyManagerReduxMod.Settings.DefaultTemplateName == templateName;
 
         var loadButtonLabel = (
-            _templateMode
-                ? "ColonyManagerRedux.ManagerApplyTemplate"
-                : "ColonyManagerRedux.ManagerImport"
+            _templateMode ? LanguageData.Keys.ManagerApplyTemplate : LanguageData.Keys.ManagerImport
         ).Translate();
         var loadButtonWidth = ButtonWidthFor(loadButtonLabel);
 
         var defaultButtonLabel = (
             isDefaultTemplate
-                ? "ColonyManagerRedux.ManagerTemplateIsDefault"
-                : "ColonyManagerRedux.ManagerSetTemplateAsDefault"
+                ? LanguageData.Keys.ManagerTemplateIsDefault
+                : LanguageData.Keys.ManagerSetTemplateAsDefault.Self
         ).Translate();
         // Use the wider of the two possible labels so the column doesn't shift width between
         // rows depending on whether that row's template happens to be the default.
         var defaultButtonWidth = _templateMode
             ? ButtonWidthFor(
-                "ColonyManagerRedux.ManagerTemplateIsDefault".Translate(),
-                "ColonyManagerRedux.ManagerSetTemplateAsDefault".Translate()
+                LanguageData.ManagerTemplateIsDefault,
+                LanguageData.ManagerSetTemplateAsDefault.Self
             )
             : 0f;
         var defaultButtonReserve = _templateMode ? defaultButtonWidth + Constants.Margin : 0f;
@@ -317,7 +307,7 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
             }
             TooltipHandler.TipRegionByKey(
                 defaultRect,
-                "ColonyManagerRedux.ManagerSetTemplateAsDefault.Tip"
+                LanguageData.Keys.ManagerSetTemplateAsDefault.Tip
             );
         }
 
@@ -346,7 +336,7 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
                 )
             );
         }
-        TooltipHandler.TipRegionByKey(deleteRect, "ColonyManagerRedux.DeleteThisManagerFile");
+        TooltipHandler.TipRegionByKey(deleteRect, LanguageData.Keys.DeleteThisManagerFile);
 
         GUI.EndGroup();
     }
@@ -358,7 +348,7 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
             // no saves found.
             GUI.color = Color.gray;
             Text.Anchor = TextAnchor.MiddleCenter;
-            Widgets.Label(rect, "ColonyManagerRedux.ManagerNoSaves".Translate());
+            Widgets.Label(rect, LanguageData.ManagerNoSaves);
             Text.Anchor = TextAnchor.UpperLeft;
             GUI.color = Color.white;
         }
@@ -409,8 +399,8 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
             infoRect,
             (
                 _templateMode
-                    ? "ColonyManagerRedux.SelectTemplateJobs"
-                    : "ColonyManagerRedux.SelectExportJobs"
+                    ? LanguageData.Keys.SelectTemplateJobs
+                    : LanguageData.Keys.SelectExportJobs
             ).Translate()
         );
         infoRect.yMin += Constants.ListEntryHeight;
@@ -429,8 +419,8 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
                 buttonRect,
                 (
                     _templateMode
-                        ? "ColonyManagerRedux.SaveAsTemplate"
-                        : "ColonyManagerRedux.ManagerExport"
+                        ? LanguageData.Keys.SaveAsTemplate
+                        : LanguageData.Keys.ManagerExport
                 ).Translate(),
                 enabled: anySelected
             )
@@ -552,7 +542,7 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
         {
             Find.WindowStack.Add(
                 new Dialog_Confirm(
-                    "ColonyManagerRedux.ManagerConfirmOverwrite".Translate(name),
+                    LanguageData.ManagerConfirmOverwrite(name),
                     delegate
                     {
                         DoExport(name);

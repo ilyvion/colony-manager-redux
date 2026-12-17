@@ -25,7 +25,7 @@ internal sealed class ManagerDefaultSettings_Foraging : ManagerDefaultSettings
             ref position,
             width,
             DrawSyncFilterAndAllowed,
-            "ColonyManagerRedux.ManagerSettings.DefaultThresholdSettings".Translate()
+            LanguageData.ManagerSettings.DefaultThresholdSettings
         );
         Widgets_Section.Section(ref position, width, DrawForceFullyMature);
         Widgets_Section.EndSectionColumn("Foraging.Settings", position);
@@ -37,8 +37,8 @@ internal sealed class ManagerDefaultSettings_Foraging : ManagerDefaultSettings
 
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.SyncFilterAndAllowed".Translate(),
-            "ColonyManagerRedux.Foraging.SyncFilterAndAllowed.Tip".Translate(),
+            LanguageData.SyncFilterAndAllowed,
+            LanguageData.Foraging.SyncFilterAndAllowed.Tip,
             ref DefaultSyncFilterAndAllowed
         );
 
@@ -50,8 +50,8 @@ internal sealed class ManagerDefaultSettings_Foraging : ManagerDefaultSettings
         var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Foraging.ForceFullyMature".Translate(),
-            "ColonyManagerRedux.Foraging.ForceFullyMature.Tip".Translate(),
+            LanguageData.Foraging.ForceFullyMature.Self,
+            LanguageData.Foraging.ForceFullyMature.Tip,
             ref DefaultForceFullyMature
         );
 

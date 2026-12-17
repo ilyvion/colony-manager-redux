@@ -83,11 +83,7 @@ public sealed class TradeEntry : IExposable
     /// </summary>
     public static string LabelFor(ThingDef? thing, ThingCategoryDef? category) =>
         thing?.LabelCap.Resolve()
-        ?? (
-            category != null
-                ? "ColonyManagerRedux.Trading.CategoryLabel".Translate(CategoryPath(category))
-                : "?"
-        );
+        ?? (category != null ? LanguageData.Trading.CategoryLabel(CategoryPath(category)) : "?");
 
     /// <summary>
     /// Gets a category's names from the top-most category down to itself, separated by ' > '.

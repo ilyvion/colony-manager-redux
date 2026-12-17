@@ -11,7 +11,7 @@ internal sealed class Alert_NoManager : Alert
 
     public Alert_NoManager()
     {
-        defaultLabel = "ColonyManagerRedux.Alerts.NoManagerLabel".Translate();
+        defaultLabel = LanguageData.Alerts.NoManagerLabel;
 
         _affectedMaps = new(() => [.. ManagerAlertMaps.HomeMaps.Where(NeedsManager)]);
     }
@@ -22,9 +22,7 @@ internal sealed class Alert_NoManager : Alert
         ColonyManagerReduxMod.Settings.ShowNoManagerAlert && _affectedMaps.Value.Count > 0;
 
     public override TaggedString GetExplanation() =>
-        "ColonyManagerRedux.Alerts.NoManager".Translate(
-            ManagerAlertMaps.AffectedMapsText(_affectedMaps.Value)
-        );
+        LanguageData.Alerts.NoManager(ManagerAlertMaps.AffectedMapsText(_affectedMaps.Value));
 
     /// <summary>
     /// Whether <paramref name="map"/> has manager jobs to work on, but nobody to work on them.
@@ -66,7 +64,7 @@ internal sealed class Alert_JobsNotUpdating : Alert
 
     public Alert_JobsNotUpdating()
     {
-        defaultLabel = "ColonyManagerRedux.Alerts.JobsNotUpdatingLabel".Translate();
+        defaultLabel = LanguageData.Alerts.JobsNotUpdatingLabel;
 
         // No need to report jobs not being updated on a map that has no manager to update them,
         // since the no manager alert covers that map
@@ -191,7 +189,7 @@ internal sealed class Alert_JobsNotUpdating : Alert
     public override TaggedString GetExplanation()
     {
         var affectedMaps = AffectedMaps;
-        return "ColonyManagerRedux.Alerts.JobsNotUpdating".Translate(
+        return LanguageData.Alerts.JobsNotUpdating(
             MostOutdatedJobTicks.ToStringTicksToPeriod(),
             ManagerAlertMaps.AffectedMapsText(affectedMaps.Select(m => m.Map))
         );
@@ -216,7 +214,7 @@ internal sealed class Alert_JobsErrored : Alert
 
     public Alert_JobsErrored()
     {
-        defaultLabel = "ColonyManagerRedux.Alerts.JobsErroredLabel".Translate();
+        defaultLabel = LanguageData.Alerts.JobsErroredLabel;
 
         _erroredJobs = new(() =>
             ErroredJobs(
@@ -237,7 +235,7 @@ internal sealed class Alert_JobsErrored : Alert
         ColonyManagerReduxMod.Settings.ShowJobsErroredAlert && _erroredJobs.Value.Count > 0;
 
     public override TaggedString GetExplanation() =>
-        "ColonyManagerRedux.Alerts.JobsErrored".Translate(
+        LanguageData.Alerts.JobsErrored(
             string.Join(
                 "\n",
                 _erroredJobs.Value.Select(j =>
@@ -275,7 +273,7 @@ internal sealed class Alert_NoTable : Alert
 
     public Alert_NoTable()
     {
-        defaultLabel = "ColonyManagerRedux.Alerts.NoTableLabel".Translate();
+        defaultLabel = LanguageData.Alerts.NoTableLabel;
 
         _affectedMaps = new(() => [.. ManagerAlertMaps.HomeMaps.Where(NeedsTable)]);
     }
@@ -291,13 +289,13 @@ internal sealed class Alert_NoTable : Alert
         ColonyManagerReduxMod.Settings.ShowNoTableAlert && _affectedMaps.Value.Count > 0;
 
     public override TaggedString GetExplanation() =>
-        "ColonyManagerRedux.Alerts.NoTable".Translate()
+        LanguageData.Alerts.NoTable.Self
         + ManagerAlertMaps.AffectedMapsText(_affectedMaps.Value)
         + "\n\n"
         + (
             BestBuildingResearchedThatCanBeBuilt == null
-                ? "ColonyManagerRedux.Alerts.NoTable.NoTableResearched".Translate()
-                : "ColonyManagerRedux.Alerts.NoTable.ClickToBuild".Translate(
+                ? LanguageData.Alerts.NoTable.NoTableResearched
+                : LanguageData.Alerts.NoTable.ClickToBuild(
                     BestBuildingResearchedThatCanBeBuilt.label
                 )
         );
@@ -378,7 +376,7 @@ internal sealed class Alert_TableAndAI : Alert
 
     public Alert_TableAndAI()
     {
-        defaultLabel = "ColonyManagerRedux.Alerts.ManagerDeskAndAIManagerLabel".Translate();
+        defaultLabel = LanguageData.Alerts.ManagerDeskAndAIManagerLabel;
 
         _managerStations = new(() =>
             [
@@ -402,6 +400,6 @@ internal sealed class Alert_TableAndAI : Alert
             : AlertReport.CulpritsAre(_managerStations.Value);
 
     public override TaggedString GetExplanation() =>
-        "ColonyManagerRedux.Alerts.ManagerDeskAndAIManager".Translate()
+        LanguageData.Alerts.ManagerDeskAndAIManager
         + ManagerAlertMaps.AffectedMapsText(_managerStations.Value.Select(t => t.Map).Distinct());
 }

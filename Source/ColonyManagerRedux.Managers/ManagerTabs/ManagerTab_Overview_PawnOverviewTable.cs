@@ -85,8 +85,7 @@ internal partial class ManagerTab_Overview
         }
 
         private static string GetPawnActivityString(Pawn pawn) =>
-            pawn.jobs.curDriver?.GetReport()
-            ?? "ColonyManagerRedux.Overview.NoCurrentJob".Translate();
+            pawn.jobs.curDriver?.GetReport() ?? LanguageData.Overview.NoCurrentJob;
 
         public override int GetOptimalWidth(PawnTable table)
         {
@@ -160,8 +159,8 @@ internal partial class ManagerTab_Overview
 
         private static TaggedString GetLabel() =>
             Find.PlaySettings.useWorkPriorities
-                ? "ColonyManagerRedux.Overview.WorkPriority".Translate()
-                : "ColonyManagerRedux.Overview.WorkEnabled".Translate();
+                ? LanguageData.Overview.WorkPriority
+                : LanguageData.Overview.WorkEnabled;
 
         public override int GetMinWidth(PawnTable table) =>
             Math.Min((int)(24 + (2 * Constants.Margin)), (int)Text.CalcSize(GetHeaderTip(table)).x);

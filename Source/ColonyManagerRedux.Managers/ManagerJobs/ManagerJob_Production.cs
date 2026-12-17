@@ -1653,7 +1653,7 @@ internal sealed class ManagerJob_Production
         JobState = triggerActive ? ManagerJobState.Active : ManagerJobState.Completed;
 
         jobLog.AddDetail(
-            "ColonyManagerRedux.Production.Logs.CurrentCount".Translate(
+            LanguageData.Production.Logs.CurrentCount(
                 TriggerThreshold.GetCurrentCount(),
                 TriggerThreshold.TargetCount
             )
@@ -1784,10 +1784,7 @@ internal sealed class ManagerJob_Production
             workDone.Value = true;
 
             jobLog.AddDetail(
-                "ColonyManagerRedux.Production.Logs.BillAdded".Translate(
-                    Recipe!.LabelCap,
-                    workTable.LabelCap
-                )
+                LanguageData.Production.Logs.BillAdded(Recipe!.LabelCap, workTable.LabelCap)
             );
 
             yield return new ResumeAfterTicks(ticksBetweenOperations);
@@ -1806,10 +1803,7 @@ internal sealed class ManagerJob_Production
             workDone.Value = true;
 
             jobLog.AddDetail(
-                "ColonyManagerRedux.Production.Logs.BillAdded".Translate(
-                    Recipe!.LabelCap,
-                    workTable.LabelCap
-                )
+                LanguageData.Production.Logs.BillAdded(Recipe!.LabelCap, workTable.LabelCap)
             );
 
             yield return new ResumeAfterTicks(ticksBetweenOperations);

@@ -138,10 +138,8 @@ internal sealed class ManagerJob_Forestry
     protected override DesignationDef DesignationDef => DesignationDefOf.HarvestPlant;
     protected override Area? DesignationArea => LoggingArea;
     protected override bool InvertDesignationArea => InvertLoggingArea;
-    protected override string DesignationTargetLabel =>
-        "ColonyManagerRedux.Forestry.Logs.Tree".Translate();
-    protected override string DesignationTargetsLabel =>
-        "ColonyManagerRedux.Forestry.Logs.Trees".Translate();
+    protected override string DesignationTargetLabel => LanguageData.Forestry.Logs.Tree;
+    protected override string DesignationTargetsLabel => LanguageData.Forestry.Logs.Trees;
 
     protected override int YieldOf(Plant target) => target.YieldNow();
 
@@ -242,7 +240,7 @@ internal sealed class ManagerJob_Forestry
                 case ForestryJobType.ClearArea:
                     if (ClearAreas.Count == 0)
                     {
-                        return ["ColonyManagerRedux.Common.None".Translate().RawText];
+                        return [LanguageData.Common.None.RawText];
                     }
 
                     return ClearAreas.Select(ca => ca.Label);
@@ -279,7 +277,7 @@ internal sealed class ManagerJob_Forestry
 
         // label, dist, yield.
         var plant = (Plant)designation.target.Thing;
-        return "ColonyManagerRedux.Job.DesignationLabel".Translate(
+        return LanguageData.Job.DesignationLabel(
             plant.LabelCap,
             Distance(plant, Manager.map.GetBaseCenter())
                 .ToString("F0", CultureInfo.InvariantCulture),
@@ -490,7 +488,7 @@ internal sealed class ManagerJob_Forestry
             if (JobState != ManagerJobState.Completed)
             {
                 JobState = ManagerJobState.Completed;
-                jobLog.AddDetail("ColonyManagerRedux.Logs.JobCompleted".Translate());
+                jobLog.AddDetail(LanguageData.Logs.JobCompleted);
 
                 data.Value = new ForestryWorkData { Kind = ForestryWorkKind.CleanUp };
             }
@@ -576,12 +574,7 @@ internal sealed class ManagerJob_Forestry
 
         data.Kind = ForestryWorkKind.AddDesignations;
 
-        jobLog.AddDetail(
-            "ColonyManagerRedux.Logs.CurrentCount".Translate(
-                count.Value,
-                TriggerThreshold.TargetCount
-            )
-        );
+        jobLog.AddDetail(LanguageData.Logs.CurrentCount(count.Value, TriggerThreshold.TargetCount));
 
         yield return PlanAddDesignations(jobLog, keptDesignations.Count, count, data)
             .ResumeWhenOtherCoroutineSucceeds();
@@ -689,10 +682,7 @@ internal sealed class ManagerJob_Forestry
         if (!designationsPlanned)
         {
             jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.NoValidTargets".Translate(
-                    "ColonyManagerRedux.Foraging.Logs.Plants".Translate(),
-                    Def.label
-                )
+                LanguageData.Logs.NoValidTargets(LanguageData.Foraging.Logs.Plants, Def.label)
             );
         }
     }
@@ -801,9 +791,9 @@ internal sealed class ManagerJob_Forestry
 
             designationManager.AddDesignation(new Designation(plant, DesignationDefOf.CutPlant));
             jobLog.AddDetail(
-                "ColonyManagerRedux.Forestry.Logs.AddClearingDesignation".Translate(
+                LanguageData.Forestry.Logs.AddClearingDesignation(
                     DesignationDefOf.CutPlant.ActionText(),
-                    "ColonyManagerRedux.Foraging.Logs.Plant".Translate(),
+                    LanguageData.Foraging.Logs.Plant,
                     plant.Label,
                     area.Label
                 ),

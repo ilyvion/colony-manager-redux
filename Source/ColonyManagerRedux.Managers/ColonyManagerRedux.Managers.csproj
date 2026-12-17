@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <UseLaboratory>true</UseLaboratory>
+        <UseLanguageData>true</UseLanguageData>
         <RootNamespace>ColonyManagerRedux.Managers</RootNamespace>
         <AssemblyName>ColonyManagerRedux.Managers</AssemblyName>
         <!-- TODO: Remove and fix -->

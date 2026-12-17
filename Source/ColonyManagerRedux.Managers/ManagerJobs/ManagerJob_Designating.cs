@@ -135,10 +135,7 @@ internal abstract class ManagerJob_Designating<TDefaultSettings, TWorkData, TTar
         if (newTargets.Count > 0)
         {
             jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.AddRelevantGameDesignations".Translate(
-                    newTargets.Count,
-                    Def.label
-                ),
+                LanguageData.Logs.AddRelevantGameDesignations(newTargets.Count, Def.label),
                 newTargets
             );
         }
@@ -229,7 +226,7 @@ internal abstract class ManagerJob_Designating<TDefaultSettings, TWorkData, TTar
         if (missingThingCount != 0 || incorrectAreaCount != 0)
         {
             jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.CleanAreaDesignations".Translate(
+                LanguageData.Logs.CleanAreaDesignations(
                     missingThingCount + incorrectAreaCount,
                     missingThingCount,
                     incorrectAreaCount,
@@ -300,10 +297,7 @@ internal abstract class ManagerJob_Designating<TDefaultSettings, TWorkData, TTar
         if (!ColonyManagerReduxMod.Settings.CanAddMoreDesignations(keptDesignationCount))
         {
             jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.CantAddMoreDesignations".Translate(
-                    DesignationTargetsLabel,
-                    Def.label
-                )
+                LanguageData.Logs.CantAddMoreDesignations(DesignationTargetsLabel, Def.label)
             );
             yield break;
         }
@@ -319,12 +313,7 @@ internal abstract class ManagerJob_Designating<TDefaultSettings, TWorkData, TTar
 
         if (sortedTargets.Count == 0)
         {
-            jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.NoValidTargets".Translate(
-                    DesignationTargetsLabel,
-                    Def.label
-                )
-            );
+            jobLog.AddDetail(LanguageData.Logs.NoValidTargets(DesignationTargetsLabel, Def.label));
             yield break;
         }
 
@@ -374,7 +363,7 @@ internal abstract class ManagerJob_Designating<TDefaultSettings, TWorkData, TTar
             if (!target.DestroyedOrNull())
             {
                 jobLog.AddDetail(
-                    "ColonyManagerRedux.Logs.RemoveDesignation".Translate(
+                    LanguageData.Logs.RemoveDesignation(
                         DesignationDef.ActionText(),
                         DesignationTargetLabel,
                         target.Label,
@@ -396,12 +385,7 @@ internal abstract class ManagerJob_Designating<TDefaultSettings, TWorkData, TTar
 
         if (!workDone.Value)
         {
-            jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.TargetsAlreadySatisfied".Translate(
-                    DesignationTargetsLabel,
-                    Def.label
-                )
-            );
+            jobLog.AddDetail(LanguageData.Logs.TargetsAlreadySatisfied);
         }
     }
 
@@ -432,7 +416,7 @@ internal abstract class ManagerJob_Designating<TDefaultSettings, TWorkData, TTar
             workDone.Value = true;
 
             jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.AddDesignation".Translate(
+                LanguageData.Logs.AddDesignation(
                     DesignationDef.ActionText(),
                     DesignationTargetLabel,
                     target.Label,

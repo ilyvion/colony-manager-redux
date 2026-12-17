@@ -139,8 +139,8 @@ public static class AreaAllowedGUI
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.InvertArea".Translate(),
-            "ColonyManagerRedux.InvertArea.Tip".Translate(),
+            LanguageData.InvertArea.Self,
+            LanguageData.InvertArea.Tip,
             ref invert
         );
         return pos.y - start.y;

@@ -11,7 +11,9 @@
     <ColonyManagerRedux.Forestry.TargetCountTooltip>{0} in storage\nJob is active if {2} in storage\n{1} expected from current designations.</ColonyManagerRedux.Forestry.TargetCountTooltip>
     <ColonyManagerRedux.Forestry.ClearAreas>Clear areas of all vegetation:</ColonyManagerRedux.Forestry.ClearAreas>
     <ColonyManagerRedux.Forestry.JobType>Job type</ColonyManagerRedux.Forestry.JobType>
+    <!-- group: ColonyManagerRedux.Forestry.JobType.{type: ManagerJob_Forestry.ForestryJobType} as Forestry.JobType.Of -->
     <ColonyManagerRedux.Forestry.JobType.ClearArea>Clear areas</ColonyManagerRedux.Forestry.JobType.ClearArea>
+    <!-- group: ColonyManagerRedux.Forestry.JobType.{type: ManagerJob_Forestry.ForestryJobType}.Tip -->
     <ColonyManagerRedux.Forestry.JobType.ClearArea.Tip>Clearing areas to keep wind turbines running smoothly, and deny enemies any possible cover in the killing fields</ColonyManagerRedux.Forestry.JobType.ClearArea.Tip>
     <ColonyManagerRedux.Forestry.JobType.Logging>Wood logging</ColonyManagerRedux.Forestry.JobType.Logging>
     <ColonyManagerRedux.Forestry.JobType.Logging.Tip>Chop trees for wood</ColonyManagerRedux.Forestry.JobType.Logging.Tip>

@@ -44,7 +44,7 @@ public class ManagerLog : IExposable
         {
             if (!_workDone && _details.Count == 0)
             {
-                yield return new LogDetails("ColonyManagerRedux.Logs.NoWorkDone".Translate());
+                yield return new LogDetails(LanguageData.Logs.NoWorkDone);
             }
             foreach (var detail in _details)
             {

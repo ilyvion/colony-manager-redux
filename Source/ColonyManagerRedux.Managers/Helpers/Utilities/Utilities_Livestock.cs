@@ -17,20 +17,19 @@ internal enum AgeAndSex
 internal static class AgeAndSexExtensions
 {
     public static string GetLabel(this AgeAndSex ageAndSex, bool plural = false) =>
-        $"ColonyManagerRedux.AgeAndSex.Order".Translate(
-            GetAgeLabel(ageAndSex),
-            GetSexLabel(ageAndSex, plural)
-        );
+        LanguageData.AgeAndSex.Order(GetAgeLabel(ageAndSex), GetSexLabel(ageAndSex, plural));
 
     public static string GetAgeLabel(this AgeAndSex ageAndSex) =>
-        ageAndSex.IsAdult()
-            ? "ColonyManagerRedux.AgeAndSex.Adult".Translate()
-            : "ColonyManagerRedux.AgeAndSex.Juvenile".Translate();
+        ageAndSex.IsAdult() ? LanguageData.AgeAndSex.Adult : LanguageData.AgeAndSex.Juvenile;
 
     public static string GetSexLabel(this AgeAndSex ageAndSex, bool plural = false) =>
-        ageAndSex.IsMale()
-            ? $"ColonyManagerRedux.AgeAndSex.Male{(plural ? ".Plural" : "")}".Translate()
-            : $"ColonyManagerRedux.AgeAndSex.Female{(plural ? ".Plural" : "")}".Translate();
+        (ageAndSex.IsMale(), plural) switch
+        {
+            (true, false) => LanguageData.AgeAndSex.Male.Self,
+            (true, true) => LanguageData.AgeAndSex.Male.Plural,
+            (false, false) => LanguageData.AgeAndSex.Female.Self,
+            (false, true) => LanguageData.AgeAndSex.Female.Plural,
+        };
 
     public static bool IsAdult(this AgeAndSex ageAndSex) =>
         ageAndSex is AgeAndSex.AdultFemale or AgeAndSex.AdultMale;

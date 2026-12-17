@@ -52,6 +52,38 @@ internal sealed class TriggerPawnKindSceneTests
         Expect.IsTrue(trigger.State);
     }
 
+    [Test]
+    public static void StatusTooltipListsEachAgeAndSexCountInOrder()
+    {
+        using var scene = new ManagerScene();
+        var trigger = LivestockTrigger(scene, 0);
+        for (var i = 0; i < trigger.CountTargets.Length; i++)
+        {
+            trigger.CountTargets[i] = 11 + i;
+        }
+        var counts = trigger.Counts;
+
+        var lines = trigger.StatusTooltip.Split('\n');
+
+        Expect.AreEqual(lines.Length, 6);
+        Expect.AreEqual(lines[0], $"{PawnKindDefOf.Muffalo.GetLabelPlural().CapitalizeFirst()}:");
+        foreach (var ageAndSex in Utilities_Livestock.AgeSexArray)
+        {
+            var i = (int)ageAndSex;
+            var expected = $"{counts[i]}/{11 + i} {ageAndSex.GetLabel(true)}";
+            Expect.IsTrue(
+                lines[i + 1].StartsWith(expected, StringComparison.Ordinal),
+                $"line {i + 1} '{lines[i + 1]}' should start with '{expected}'"
+            );
+        }
+        Expect.AreEqual(
+            lines[5],
+            LanguageData
+                .Livestock.WildCount(PawnKindDefOf.Muffalo.GetWild(trigger.Job.Manager).Count())
+                .Resolve()
+        );
+    }
+
     private static string SavePawnKindTrigger(
         ManagerScene scene,
         PawnKindDef? pawnKind,

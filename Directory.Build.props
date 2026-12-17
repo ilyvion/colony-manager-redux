@@ -6,4 +6,8 @@
     <PropertyGroup>
         <VersionPrefix>0.26.1</VersionPrefix>
     </PropertyGroup>
+    <PropertyGroup>
+        <!-- Semicolon-separated key prefixes the generated LanguageData class leaves out -->
+        <LanguageDataStripPrefixes>ColonyManagerRedux.</LanguageDataStripPrefixes>
+    </PropertyGroup>
 </Project>

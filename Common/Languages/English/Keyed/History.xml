@@ -7,6 +7,7 @@
     <ColonyManagerRedux.History.Hide>hide</ColonyManagerRedux.History.Hide>
     <ColonyManagerRedux.History.ClickToEnable>Click to {0} {1} in plot.\nRight click to show only {1}.</ColonyManagerRedux.History.ClickToEnable>
     <ColonyManagerRedux.History.NoChapters>Nothing to show!</ColonyManagerRedux.History.NoChapters>
+    <!-- group: ColonyManagerRedux.History.PeriodShown.{period: Period} -->
     <ColonyManagerRedux.History.PeriodShown.Day>day</ColonyManagerRedux.History.PeriodShown.Day>
     <ColonyManagerRedux.History.PeriodShown.Month>month</ColonyManagerRedux.History.PeriodShown.Month>
     <ColonyManagerRedux.History.PeriodShown.Year>year</ColonyManagerRedux.History.PeriodShown.Year>

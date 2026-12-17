@@ -47,9 +47,9 @@ public abstract class ManagerTab<T>(Manager manager) : ManagerTab(manager)
     /// </summary>
     public T? SelectedJob => (T?)Selected;
 
-    internal const string ManageTipKey = "ColonyManagerRedux.Common.Manage.Tip";
-    internal const string DeleteTipKey = "ColonyManagerRedux.Common.Delete.Tip";
-    internal const string DeleteConfirmKey = "ColonyManagerRedux.Common.Delete.Confirm";
+    internal const string ManageTipKey = LanguageData.Keys.Common.Manage.Tip;
+    internal const string DeleteTipKey = LanguageData.Keys.Common.Delete.Tip;
+    internal const string DeleteConfirmKey = LanguageData.Keys.Common.Delete.Confirm;
 
     /// <summary>
     /// Draws the Manage button when the selected job is not managed yet, or the Delete button when
@@ -61,7 +61,7 @@ public abstract class ManagerTab<T>(Manager manager) : ManagerTab(manager)
         var job = SelectedJob!;
         if (!job.IsManaged)
         {
-            if (Widgets.ButtonText(rect, "ColonyManagerRedux.Common.Manage".Translate()))
+            if (Widgets.ButtonText(rect, LanguageData.Common.Manage.Self))
             {
                 ManageJob(job);
             }
@@ -70,7 +70,7 @@ public abstract class ManagerTab<T>(Manager manager) : ManagerTab(manager)
         else
         {
             if (
-                Widgets.ButtonText(rect, "ColonyManagerRedux.Common.Delete".Translate())
+                Widgets.ButtonText(rect, LanguageData.Common.Delete.Self)
                 && RequestDeleteJob(job, skipConfirmation: Event.current.shift) is { } dialog
             )
             {
@@ -239,8 +239,8 @@ public abstract class ManagerTab<T>(Manager manager) : ManagerTab(manager)
 public abstract class ManagerTab(Manager manager)
 #pragma warning restore CS8618
 {
-    internal const string CopyExceptionKey = "ColonyManagerRedux.Job.CopyExceptionToClipboard";
-    internal const string ExceptionCopiedKey = "ColonyManagerRedux.Job.ExceptionCopiedToClipboard";
+    internal const string CopyExceptionKey = LanguageData.Keys.Job.CopyExceptionToClipboard;
+    internal const string ExceptionCopiedKey = LanguageData.Keys.Job.ExceptionCopiedToClipboard;
 
     /// <summary>
     /// The default width of the left row in the manager tab UI.
@@ -541,9 +541,7 @@ public abstract class ManagerTab(Manager manager)
                     new TipSignal(
                         job.IsSuspendedDueToExceptionTooltip
                             + "\n\n"
-                            + "ColonyManagerRedux.Job.ClickToChangeJob".Translate(
-                                "ColonyManagerRedux.Job.Unsuspend".Translate()
-                            )
+                            + LanguageData.Job.ClickToChangeJob(LanguageData.Job.Unsuspend)
                     )
                     {
                         // We do this so the exception is shown after
@@ -557,9 +555,7 @@ public abstract class ManagerTab(Manager manager)
                     stampRect,
                     job.IsSuspendedTooltip
                         + "\n\n"
-                        + "ColonyManagerRedux.Job.ClickToChangeJob".Translate(
-                            "ColonyManagerRedux.Job.Unsuspend".Translate()
-                        )
+                        + LanguageData.Job.ClickToChangeJob(LanguageData.Job.Unsuspend)
                 );
             }
         }
@@ -569,18 +565,14 @@ public abstract class ManagerTab(Manager manager)
                 stampRect,
                 job.IsCompletedTooltip
                     + "\n\n"
-                    + "ColonyManagerRedux.Job.ClickToChangeJob".Translate(
-                        "ColonyManagerRedux.Job.Suspend".Translate()
-                    )
+                    + LanguageData.Job.ClickToChangeJob(LanguageData.Job.Suspend)
             );
         }
         else
         {
             TooltipHandler.TipRegion(
                 stampRect,
-                "ColonyManagerRedux.Job.ClickToChangeJob".Translate(
-                    "ColonyManagerRedux.Job.Suspend".Translate()
-                )
+                LanguageData.Job.ClickToChangeJob(LanguageData.Job.Suspend)
             );
         }
 
@@ -704,17 +696,13 @@ public abstract class ManagerTab(Manager manager)
             Widgets.DrawRectFast(bgRect, Color.black.ToTransparent(.8f));
             IlyvionWidgets.Label(
                 new(rect) { height = rect.height - 15f },
-                "ColonyManagerRedux.History.JobSuspended".Translate(),
+                LanguageData.History.JobSuspended,
                 TextAnchor.MiddleCenter,
                 GameFont.Medium
             );
             IlyvionWidgets.Label(
                 new(rect) { y = rect.y + 20, height = rect.height - 15f },
-                "("
-                    + "ColonyManagerRedux.Job.ClickToChangeJob".Translate(
-                        "ColonyManagerRedux.Job.Unsuspend".Translate()
-                    )
-                    + ")",
+                "(" + LanguageData.Job.ClickToChangeJob(LanguageData.Job.Unsuspend) + ")",
                 TextAnchor.MiddleCenter,
                 GameFont.Small
             );
@@ -908,8 +896,8 @@ public abstract class ManagerTab(Manager manager)
                 options,
                 selected,
                 setAllowed,
-                "ColonyManagerRedux.Shortcuts.All".Translate(),
-                "ColonyManagerRedux.Shortcuts.All.Tip".Translate(),
+                LanguageData.Shortcuts.All.Self,
+                LanguageData.Shortcuts.All.Tip,
                 isAllRow: true
             );
         }
@@ -1006,7 +994,7 @@ public abstract class ManagerTab(Manager manager)
         Utilities.DrawToggle(
             new Rect(x, y, width, ListEntryHeight),
             label.Italic(),
-            tooltip + "\n\n" + "ColonyManagerRedux.Shortcuts.Modifiers.Tip".Translate(),
+            tooltip + "\n\n" + LanguageData.Shortcuts.Modifiers.Tip,
             allSelected,
             noneSelected,
             () => OnClick(true),
@@ -1067,11 +1055,7 @@ public abstract class ManagerTab(Manager manager)
 
                     TooltipHandler.TipRegion(
                         drawnRow,
-                        new TipSignal(
-                            "ColonyManagerRedux.Job.CausedException".Translate(
-                                job.CausedExceptionText
-                            )
-                        )
+                        new TipSignal(LanguageData.Job.CausedException(job.CausedExceptionText))
                     );
                 }
 
@@ -1100,7 +1084,7 @@ public abstract class ManagerTab(Manager manager)
     /// <param name="rect">The rectangle area in which to draw the button.</param>
     protected virtual void DrawNewJobButton(Rect rect)
     {
-        if (Widgets.ButtonText(rect, "ColonyManagerRedux.Job.New".Translate().Resolve()))
+        if (Widgets.ButtonText(rect, LanguageData.Job.New.Resolve()))
         {
             Selected = MakeNewJob();
         }
@@ -1170,28 +1154,28 @@ public abstract class ManagerTab(Manager manager)
         reOrdered |= Utilities.DrawReorderButton(
             topRect,
             Resources.ArrowTop,
-            "ColonyManagerRedux.Job.TopPriority".Translate(),
+            LanguageData.Job.TopPriority,
             top,
             () => TopPriority(jobTracker, job)
         );
         reOrdered |= Utilities.DrawReorderButton(
             upRect,
             Resources.ArrowUp,
-            "ColonyManagerRedux.Job.IncreasePriority".Translate(),
+            LanguageData.Job.IncreasePriority,
             top,
             () => IncreasePriority(jobTracker, job)
         );
         reOrdered |= Utilities.DrawReorderButton(
             downRect,
             Resources.ArrowDown,
-            "ColonyManagerRedux.Job.DecreasePriority".Translate(),
+            LanguageData.Job.DecreasePriority,
             bottom,
             () => DecreasePriority(jobTracker, job)
         );
         reOrdered |= Utilities.DrawReorderButton(
             bottomRect,
             Resources.ArrowBottom,
-            "ColonyManagerRedux.Job.BottomPriority".Translate(),
+            LanguageData.Job.BottomPriority,
             bottom,
             () => BottomPriority(jobTracker, job)
         );

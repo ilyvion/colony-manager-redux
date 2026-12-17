@@ -499,9 +499,7 @@ public class Manager : MapComponent, ILoadReferenceable
         if (ShouldSkipDefaultTemplateForModMismatch(wouldApply, modMismatchDetected))
         {
             Messages.Message(
-                "ColonyManagerRedux.Templates.DefaultTemplateSkippedModMismatch".Translate(
-                    templateName
-                ),
+                LanguageData.Templates.DefaultTemplateSkippedModMismatch(templateName),
                 MessageTypeDefOf.RejectInput
             );
             return;
@@ -515,10 +513,7 @@ public class Manager : MapComponent, ILoadReferenceable
                 if (addedCount > 0)
                 {
                     Messages.Message(
-                        "ColonyManagerRedux.DefaultTemplateApplied".Translate(
-                            addedCount,
-                            templateName
-                        ),
+                        LanguageData.DefaultTemplateApplied(addedCount, templateName),
                         MessageTypeDefOf.TaskCompletion
                     );
                 }

@@ -11,7 +11,7 @@ internal sealed class Alert_AutoslaughterOverlap : Alert
 
     public Alert_AutoslaughterOverlap()
     {
-        defaultLabel = "ColonyManagerRedux.Alerts.AutoslaughterOverlapLabel".Translate();
+        defaultLabel = LanguageData.Alerts.AutoslaughterOverlapLabel;
 
         _overlappingJobs = new(() => [.. ManagerAlertMaps.HomeMaps.SelectMany(OverlappingJobs)]);
     }
@@ -21,8 +21,8 @@ internal sealed class Alert_AutoslaughterOverlap : Alert
     public override AlertReport GetReport() => _overlappingJobs.Value.Count > 0;
 
     public override TaggedString GetExplanation() =>
-        "ColonyManagerRedux.Alerts.AutoslaughterOverlap".Translate(
-            "ColonyManagerRedux.Livestock.CullExcess".Translate(),
+        LanguageData.Alerts.AutoslaughterOverlap(
+            LanguageData.Livestock.CullExcess.Self,
             "- "
                 + _overlappingJobs
                     .Value.Select(job =>

@@ -238,10 +238,7 @@ public sealed class MainTabWindow_Manager : MainTabWindow
         {
             using var _a = GUIScope.TextAnchor(TextAnchor.MiddleCenter);
             using var _c = GUIScope.Color(Color.grey);
-            Widgets.Label(
-                contentCanvas.AtZero(),
-                "ColonyManagerRedux.Common.NoTabsAvailable".Translate()
-            );
+            Widgets.Label(contentCanvas.AtZero(), LanguageData.Common.NoTabsAvailable);
         }
         GUI.EndGroup();
 
@@ -280,9 +277,7 @@ public sealed class MainTabWindow_Manager : MainTabWindow
             GUI.color = Color.white;
             TooltipHandler.TipRegion(
                 rect,
-                tab.Label
-                    + " "
-                    + "ColonyManagerRedux.Common.TabDisabledBecause".Translate(tab.DisabledReason)
+                tab.Label + " " + LanguageData.Common.TabDisabledBecause(tab.DisabledReason)
             );
         }
     }

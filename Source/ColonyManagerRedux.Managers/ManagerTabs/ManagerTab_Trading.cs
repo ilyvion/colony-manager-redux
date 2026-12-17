@@ -64,8 +64,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
     {
         var tradingJob = (ManagerJob_Trading)job;
         return tradingJob.CachedHasAnyCurrentTradeOpportunity
-            ? "ColonyManagerRedux.Trading.SubLabel.TradePending".Translate()
-            : "ColonyManagerRedux.Trading.SubLabel.Idle".Translate(
+            ? LanguageData.Trading.SubLabel.TradePending
+            : LanguageData.Trading.SubLabel.Idle(
                 tradingJob.SellEntries.Count + tradingJob.BuyEntries.Count
             );
     }
@@ -156,14 +156,14 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
     private sealed class AvailableTab(ManagerTab_Trading tab) : Tab
     {
-        public override string Title => "ColonyManagerRedux.Thresholds.Available".Translate();
+        public override string Title => LanguageData.Thresholds.Available;
 
         public override void DoTabContents(Rect inRect) => tab.DrawAvailableList(inRect);
     }
 
     private sealed class EntriesTab(ManagerTab_Trading tab, TradeDirection direction) : Tab
     {
-        public override string Title => $"ColonyManagerRedux.Trading.{direction}".Translate();
+        public override string Title => LanguageData.Trading.Direction(direction);
 
         public override void DoTabContents(Rect inRect) => tab.DrawEntryList(inRect, direction);
     }
@@ -212,7 +212,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         {
             Widgets.Label(
                 new Rect(Margin, cur.y, scrollView.ViewRect.width - (2 * Margin), ListEntryHeight),
-                "ColonyManagerRedux.Trading.NoTargetsFound".Translate()
+                LanguageData.Trading.NoTargetsFound
             );
             cur.y += ListEntryHeight;
         }
@@ -284,11 +284,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
     private void DrawAddButton(Rect rect, AvailableTarget target, TradeDirection direction)
     {
-        TooltipHandler.TipRegion(
-            rect,
-            $"ColonyManagerRedux.Trading.Add{direction}.Tip".Translate(target.Label)
-        );
-        if (!Widgets.ButtonText(rect, $"ColonyManagerRedux.Trading.{direction}".Translate()))
+        TooltipHandler.TipRegion(rect, LanguageData.Trading.Add.Tip(direction, target.Label));
+        if (!Widgets.ButtonText(rect, LanguageData.Trading.Direction(direction)))
         {
             return;
         }
@@ -331,8 +328,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             lines.Add(
                 (
                     entry.Thing != null
-                        ? "ColonyManagerRedux.Trading.OverlapWarning"
-                        : "ColonyManagerRedux.Trading.CategoryOverlapWarning"
+                        ? LanguageData.Keys.Trading.OverlapWarning
+                        : LanguageData.Keys.Trading.CategoryOverlapWarning
                 )
                     .Translate(entry.Label)
                     .Resolve()
@@ -340,11 +337,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         }
         if (overlapsCategoryEntry)
         {
-            lines.Add(
-                "ColonyManagerRedux.Trading.NestedCategoryOverlapWarning"
-                    .Translate(entry.Label)
-                    .Resolve()
-            );
+            lines.Add(LanguageData.Trading.NestedCategoryOverlapWarning(entry.Label).Resolve());
         }
         return lines.Count == 0 ? null : string.Join("\n", lines);
     }
@@ -418,7 +411,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         {
             Widgets.Label(
                 new Rect(Margin, cur.y, scrollView.ViewRect.width - (2 * Margin), ListEntryHeight),
-                "ColonyManagerRedux.Common.None".Translate()
+                LanguageData.Common.None
             );
             cur.y += ListEntryHeight;
         }
@@ -452,8 +445,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             warning != null ? Mathf.Max(ListEntryHeight, Text.CalcHeight(warning, warnWidth)) : 0f;
 
         var conflict = conflictingCount is { } otherCount
-            ? $"ColonyManagerRedux.Trading.ConflictWarning.{entry.Direction}"
-                .Translate(entry.Label, otherCount)
+            ? LanguageData
+                .Trading.ConflictWarning(entry.Direction, entry.Label, otherCount)
                 .Resolve()
             : null;
         var conflictHeight =
@@ -542,22 +535,19 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         _ = Utilities.DrawReorderButton(
             upRect,
             Resources.ArrowUp,
-            "ColonyManagerRedux.Task.IncreasePriority".Translate(),
+            LanguageData.Task.IncreasePriority,
             index == 0,
             () => requestSwap(index, index - 1)
         );
         _ = Utilities.DrawReorderButton(
             downRect,
             Resources.ArrowDown,
-            "ColonyManagerRedux.Task.DecreasePriority".Translate(),
+            LanguageData.Task.DecreasePriority,
             index == count - 1,
             () => requestSwap(index, index + 1)
         );
 
-        TooltipHandler.TipRegion(
-            duplicateRect,
-            "ColonyManagerRedux.Trading.DuplicateEntry".Translate()
-        );
+        TooltipHandler.TipRegion(duplicateRect, LanguageData.Trading.DuplicateEntry);
         if (
             Widgets.ButtonImage(
                 duplicateRect,
@@ -630,8 +620,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             var countUnsellable = entry.CountUnsellable;
             Utilities.DrawToggle(
                 new Rect(thresholdRect.x, cur.y, thresholdRect.width, countUnsellableHeight),
-                "ColonyManagerRedux.Trading.CountUnsellable".Translate(),
-                "ColonyManagerRedux.Trading.CountUnsellable.Tip".Translate(),
+                LanguageData.Trading.CountUnsellable.Self,
+                LanguageData.Trading.CountUnsellable.Tip,
                 ref countUnsellable
             );
             entry.CountUnsellable = countUnsellable;
@@ -679,12 +669,12 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
     /// </summary>
     internal static string SameTargetOverlapNoteKey(TradeEntry.ItemTraits overlapping) =>
         overlapping == TradeEntry.ItemTraits.Neither
-            ? "ColonyManagerRedux.Trading.SameTargetOverlapNote.NoQualityOrHitPoints"
+            ? LanguageData.Keys.Trading.SameTargetOverlapNote.NoQualityOrHitPoints
         : (overlapping & TradeEntry.WithQuality) == 0
-            ? "ColonyManagerRedux.Trading.SameTargetOverlapNote.NoQuality"
+            ? LanguageData.Keys.Trading.SameTargetOverlapNote.NoQuality
         : (overlapping & TradeEntry.WithHitPoints) == 0
-            ? "ColonyManagerRedux.Trading.SameTargetOverlapNote.NoHitPoints"
-        : "ColonyManagerRedux.Trading.SameTargetOverlapNote";
+            ? LanguageData.Keys.Trading.SameTargetOverlapNote.NoHitPoints
+        : LanguageData.Keys.Trading.SameTargetOverlapNote.Self;
 
     internal const int MaxListedOverlapItems = 30;
 
@@ -695,9 +685,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
     internal static string SameTargetOverlapTip(TradeEntry entry, TradeEntry.ItemTraits overlapping)
     {
         var defs = entry.ResolvedThingDefsWith(overlapping).ToList();
-        var builder = new StringBuilder(
-            "ColonyManagerRedux.Trading.SameTargetOverlapNote.Tip".Translate()
-        );
+        var builder = new StringBuilder(LanguageData.Trading.SameTargetOverlapNote.Tip);
         foreach (var def in defs.Take(MaxListedOverlapItems))
         {
             _ = builder.Append("\n  - ").Append(def.LabelCap);
@@ -707,7 +695,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             _ = builder
                 .Append('\n')
                 .Append(
-                    "ColonyManagerRedux.Trading.SameTargetOverlapNote.TipMore".Translate(
+                    LanguageData.Trading.SameTargetOverlapNote.TipMore(
                         defs.Count - MaxListedOverlapItems
                     )
                 );
@@ -755,10 +743,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
     private static TradeItemFilter DrawFilterSliders(Rect rect, TradeEntry entry)
     {
-        TooltipHandler.TipRegion(
-            rect,
-            $"ColonyManagerRedux.Trading.{entry.Direction}Filter.Tip".Translate()
-        );
+        TooltipHandler.TipRegion(rect, LanguageData.Trading.Filter.Tip(entry.Direction));
 
         var filter = entry.Filter;
         var sliderRect = new Rect(rect.x, rect.y, rect.width, FilterSliderHeight);
@@ -798,8 +783,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             rect,
             (
                 entry.Direction == TradeDirection.Sell
-                    ? "ColonyManagerRedux.Trading.SellOver.Tip"
-                    : "ColonyManagerRedux.Trading.BuyUnder.Tip"
+                    ? LanguageData.Keys.Trading.SellOver.Tip
+                    : LanguageData.Keys.Trading.BuyUnder.Tip
             ).Translate()
         );
 
@@ -812,8 +797,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             labelRect,
             (
                 entry.Direction == TradeDirection.Sell
-                    ? "ColonyManagerRedux.Trading.SellOver"
-                    : "ColonyManagerRedux.Trading.BuyUnder"
+                    ? LanguageData.Keys.Trading.SellOver.Self
+                    : LanguageData.Keys.Trading.BuyUnder.Self
             ).Translate(),
             TextAnchor.MiddleLeft
         );
@@ -848,37 +833,27 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
     private void DrawSidePanel(Rect rect)
     {
         Widgets_Section.BeginSectionColumn(rect, "Trading.Side", out var position, out var width);
-        Widgets_Section.Section(
-            ref position,
-            width,
-            DrawMode,
-            "ColonyManagerRedux.Trading.Mode".Translate()
-        );
+        Widgets_Section.Section(ref position, width, DrawMode, LanguageData.Trading.Mode.Self);
         Widgets_Section.Section(
             ref position,
             width,
             DrawReserveSilver,
-            "ColonyManagerRedux.Trading.ReserveSilver.Heading".Translate()
+            LanguageData.Trading.ReserveSilver.Heading
         );
         Widgets_Section.Section(ref position, width, DrawExcludeImpairedPawns);
         Widgets_Section.Section(ref position, width, DrawSendAutoTradeLetter);
-        Widgets_Section.Section(
-            ref position,
-            width,
-            DrawStockArea,
-            "ColonyManagerRedux.Trading.StockArea".Translate()
-        );
+        Widgets_Section.Section(ref position, width, DrawStockArea, LanguageData.Trading.StockArea);
         Widgets_Section.Section(
             ref position,
             width,
             DrawSilverHistory,
-            "ColonyManagerRedux.Trading.SilverBalance".Translate()
+            LanguageData.Trading.SilverBalance
         );
         Widgets_Section.Section(
             ref position,
             width,
             DrawTradeVolumeHistory,
-            "ColonyManagerRedux.Trading.TradeVolume".Translate()
+            LanguageData.Trading.TradeVolume
         );
         Widgets_Section.EndSectionColumn("Trading.Side", position);
     }
@@ -896,8 +871,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         {
             Utilities.DrawToggle(
                 cellRect,
-                $"ColonyManagerRedux.Trading.Mode.{mode}".Translate(),
-                $"ColonyManagerRedux.Trading.Mode.{mode}.Tip".Translate(),
+                LanguageData.Trading.Mode.Of(mode),
+                LanguageData.Trading.Mode.Tip(mode),
                 job.Mode == mode,
                 () => job.Mode = mode,
                 () => { },
@@ -923,8 +898,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
 
         IlyvionWidgets.Label(
             labelRect,
-            "ColonyManagerRedux.Trading.ReserveSilver".Translate(job.ReserveSilver),
-            "ColonyManagerRedux.Trading.ReserveSilver.Tip".Translate(),
+            LanguageData.Trading.ReserveSilver.Self(job.ReserveSilver),
+            LanguageData.Trading.ReserveSilver.Tip,
             TextAnchor.MiddleLeft
         );
 
@@ -958,8 +933,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Trading.ExcludeImpairedPawns".Translate(),
-            "ColonyManagerRedux.Trading.ExcludeImpairedPawns.Tip".Translate(),
+            LanguageData.Trading.ExcludeImpairedPawns.Self,
+            LanguageData.Trading.ExcludeImpairedPawns.Tip,
             ref job.ExcludeImpairedPawns
         );
 
@@ -972,8 +947,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Trading.SendAutoTradeLetter".Translate(),
-            "ColonyManagerRedux.Trading.SendAutoTradeLetter.Tip".Translate(),
+            LanguageData.Trading.SendAutoTradeLetter.Self,
+            LanguageData.Trading.SendAutoTradeLetter.Tip,
             ref job.SendAutoTradeLetter
         );
 

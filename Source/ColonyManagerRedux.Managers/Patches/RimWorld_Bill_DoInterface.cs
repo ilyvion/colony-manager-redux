@@ -34,7 +34,7 @@ internal static class RimWorld_Bill_DoInterface
         GUI.DrawTexture(iconRect, Resources.ManagedByColonyManagerIcon);
         TooltipHandler.TipRegion(
             iconRect,
-            "ColonyManagerRedux.Production.ManagedByJob".Translate(job.Recipe!.LabelCap)
+            LanguageData.Production.ManagedByJob(job.Recipe!.LabelCap)
         );
     }
 

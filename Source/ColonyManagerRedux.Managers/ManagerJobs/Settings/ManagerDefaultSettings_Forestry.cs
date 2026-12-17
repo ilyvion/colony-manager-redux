@@ -28,13 +28,13 @@ internal sealed class ManagerDefaultSettings_Forestry : ManagerDefaultSettings
             ref position,
             width,
             DrawJobType,
-            "ColonyManagerRedux.Forestry.ManagerSettings.DefaultJobType".Translate()
+            LanguageData.Forestry.ManagerSettings.DefaultJobType
         );
         Widgets_Section.Section(
             ref position,
             width,
             DrawSyncFilterAndAllowed,
-            "ColonyManagerRedux.ManagerSettings.DefaultThresholdSettings".Translate()
+            LanguageData.ManagerSettings.DefaultThresholdSettings
         );
         Widgets_Section.Section(ref position, width, DrawAllowSaplings);
         Widgets_Section.EndSectionColumn("Forestry.Settings", position);
@@ -46,8 +46,8 @@ internal sealed class ManagerDefaultSettings_Forestry : ManagerDefaultSettings
 
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.SyncFilterAndAllowed".Translate(),
-            "ColonyManagerRedux.Forestry.SyncFilterAndAllowed.Tip".Translate(),
+            LanguageData.SyncFilterAndAllowed,
+            LanguageData.Forestry.SyncFilterAndAllowed.Tip,
             ref DefaultSyncFilterAndAllowed
         );
 
@@ -68,8 +68,8 @@ internal sealed class ManagerDefaultSettings_Forestry : ManagerDefaultSettings
         {
             Utilities.DrawToggle(
                 cellRect,
-                $"ColonyManagerRedux.Forestry.JobType.{type}".Translate(),
-                $"ColonyManagerRedux.Forestry.JobType.{type}.Tip".Translate(),
+                LanguageData.Forestry.JobType.Of(type),
+                LanguageData.Forestry.JobType.Tip(type),
                 DefaultForestryJobType == type,
                 () => DefaultForestryJobType = type,
                 () => { },
@@ -88,8 +88,8 @@ internal sealed class ManagerDefaultSettings_Forestry : ManagerDefaultSettings
         // NOTE: AllowSaplings logic is the reverse from the label that is shown to the user.
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Forestry.AllowSaplings".Translate(),
-            "ColonyManagerRedux.Forestry.AllowSaplings.Tip".Translate(),
+            LanguageData.Forestry.AllowSaplings.Self,
+            LanguageData.Forestry.AllowSaplings.Tip,
             !DefaultAllowSaplings,
             () => DefaultAllowSaplings = false,
             () => DefaultAllowSaplings = true

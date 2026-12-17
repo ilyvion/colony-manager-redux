@@ -515,7 +515,7 @@ public class Settings : ModSettings
 
     private sealed class SharedManagerSettings(Settings settings) : Tab
     {
-        public override string Title => "ColonyManagerRedux.SharedSettingsTabLabel".Translate();
+        public override string Title => LanguageData.SharedSettingsTabLabel;
 
         public override void DoTabContents(Rect inRect)
         {
@@ -530,44 +530,44 @@ public class Settings : ModSettings
                 ref position,
                 width,
                 settings.DrawGeneralSettings,
-                "ColonyManagerRedux.GeneralSettingsTabLabel".Translate()
+                LanguageData.GeneralSettingsTabLabel
             );
             Widgets_Section.Section(
                 ref position,
                 width,
                 settings.DrawThreshold,
-                "ColonyManagerRedux.ManagerSettings.DefaultThresholdSettings".Translate()
+                LanguageData.ManagerSettings.DefaultThresholdSettings
             );
             Widgets_Section.Section(
                 ref position,
                 width,
                 settings.DrawCustomUpdateIntervals,
-                "ColonyManagerRedux.ManagerSettings.CustomUpdateIntervals".Translate()
+                LanguageData.ManagerSettings.CustomUpdateIntervals
             );
             Widgets_Section.Section(
                 ref position,
                 width,
                 settings.DrawAlertSettings,
-                "ColonyManagerRedux.ManagerSettings.AlertSettings".Translate()
+                LanguageData.ManagerSettings.AlertSettings.Self
             );
             Widgets_Section.Section(
                 ref position,
                 width,
                 settings.DrawDisableManagers,
-                "ColonyManagerRedux.ManagerSettings.DisableManagers".Translate()
+                LanguageData.ManagerSettings.DisableManagers.Self
             );
             Widgets_Section.Section(
                 ref position,
                 width,
                 settings.DrawTemplateSettings,
-                "ColonyManagerRedux.ManagerSettings.TemplateSettings".Translate()
+                LanguageData.ManagerSettings.TemplateSettings
             );
 #if !v1_5
             Widgets_Section.Section(
                 ref position,
                 width,
                 settings.DrawGravshipSettings,
-                "ColonyManagerRedux.ManagerSettings.GravshipSettings".Translate()
+                LanguageData.ManagerSettings.GravshipSettings
             );
 #endif // !v1_5
             if (Current.ProgramState == ProgramState.Playing)
@@ -576,7 +576,7 @@ public class Settings : ModSettings
                     ref position,
                     width,
                     DrawWorkPriorityRepair,
-                    "ColonyManagerRedux.ManagerSettings.WorkPriorityRepair".Translate()
+                    LanguageData.ManagerSettings.WorkPriorityRepair.Self
                 );
             }
 
@@ -586,7 +586,7 @@ public class Settings : ModSettings
 
     private sealed class JobDefaultsTab(Settings settings) : Tab
     {
-        public override string Title => "ColonyManagerRedux.JobDefaultsTabLabel".Translate();
+        public override string Title => LanguageData.JobDefaultsTabLabel;
 
         private ManagerDef? _selected;
 
@@ -674,8 +674,7 @@ public class Settings : ModSettings
 
     private sealed class PerformanceSettings(Settings settings) : Tab
     {
-        public override string Title =>
-            "ColonyManagerRedux.PerformanceSettingsTabLabel".Translate();
+        public override string Title => LanguageData.PerformanceSettingsTabLabel;
 
         public override void DoTabContents(Rect inRect)
         {
@@ -690,7 +689,7 @@ public class Settings : ModSettings
                 ref position,
                 width,
                 settings.DrawPerformanceSettings,
-                "ColonyManagerRedux.PerformanceSettingsTabLabel".Translate()
+                LanguageData.PerformanceSettingsTabLabel
             );
 
             if (settings._showAdvancedPerformanceSettings)
@@ -815,10 +814,7 @@ public class Settings : ModSettings
 
         // labels
         Text.Anchor = TextAnchor.MiddleLeft;
-        Widgets.Label(
-            rect.TrimLeft(Margin),
-            "ColonyManagerRedux.ManagerDefaultUpdateInterval".Translate()
-        );
+        Widgets.Label(rect.TrimLeft(Margin), LanguageData.ManagerDefaultUpdateInterval);
         Text.Anchor = TextAnchor.MiddleRight;
         Widgets.Label(rect.TrimRight(Margin), DefaultUpdateInterval.Label);
         Text.Anchor = TextAnchor.UpperLeft;
@@ -841,16 +837,16 @@ public class Settings : ModSettings
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.NewJobsAreImmediatelyOutdated".Translate(),
-            "ColonyManagerRedux.NewJobsAreImmediatelyOutdated.Tip".Translate(),
+            LanguageData.NewJobsAreImmediatelyOutdated.Self,
+            LanguageData.NewJobsAreImmediatelyOutdated.Tip,
             ref _newJobsAreImmediatelyOutdated
         );
 
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.RecordHistoricalData".Translate(),
-            "ColonyManagerRedux.RecordHistoricalData.Tip".Translate(),
+            LanguageData.RecordHistoricalData.Self,
+            LanguageData.RecordHistoricalData.Tip,
             ref _recordHistoricalData,
             true
         );
@@ -858,8 +854,8 @@ public class Settings : ModSettings
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.NewJobsShouldBeResourceLocked".Translate(),
-            "ColonyManagerRedux.NewJobsShouldBeResourceLocked.Tip".Translate(),
+            LanguageData.NewJobsShouldBeResourceLocked.Self,
+            LanguageData.NewJobsShouldBeResourceLocked.Tip,
             ref _newJobsShouldBeResourceLocked
         );
 
@@ -871,18 +867,16 @@ public class Settings : ModSettings
             width,
             SliderHeight,
             MaxDesignationsPerJob > 0
-                ? "ColonyManagerRedux.ManagerSettings.MaxDesignationsPerJob".Translate(
-                    MaxDesignationsPerJob
-                )
-                : "ColonyManagerRedux.ManagerSettings.NoMaxDesignationsPerJob".Translate(),
-            "ColonyManagerRedux.ManagerSettings.MaxDesignationsPerJob.Tip".Translate()
+                ? LanguageData.ManagerSettings.MaxDesignationsPerJob.Self(MaxDesignationsPerJob)
+                : LanguageData.ManagerSettings.NoMaxDesignationsPerJob,
+            LanguageData.ManagerSettings.MaxDesignationsPerJob.Tip
         );
 
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.ShowInfoCardButtonsWherePossible".Translate(),
-            "ColonyManagerRedux.ShowInfoCardButtonsWherePossible.Tip".Translate(),
+            LanguageData.ShowInfoCardButtonsWherePossible.Self,
+            LanguageData.ShowInfoCardButtonsWherePossible.Tip,
             ref _showInfoCardButtonsWherePossible
         );
 
@@ -893,33 +887,25 @@ public class Settings : ModSettings
     {
         var start = pos;
 
-        string text =
-            "ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Explanation".Translate();
+        string text = LanguageData.ManagerSettings.WorkPriorityRepair.Explanation;
         var textHeight = Text.CalcHeight(text, width - (2 * Margin));
         Widgets.Label(new Rect(pos.x + Margin, pos.y, width - (2 * Margin), textHeight), text);
         pos.y += textHeight + Margin;
 
         var buttonRect = new Rect(pos.x + Margin, pos.y, width - (2 * Margin), ListEntryHeight);
         pos.y += ListEntryHeight + Margin;
-        if (
-            Widgets.ButtonText(
-                buttonRect,
-                "ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Button".Translate()
-            )
-        )
+        if (Widgets.ButtonText(buttonRect, LanguageData.ManagerSettings.WorkPriorityRepair.Button))
         {
             Find.WindowStack.Add(
                 Dialog_MessageBox.CreateConfirmation(
-                    "ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Confirm".Translate(),
+                    LanguageData.ManagerSettings.WorkPriorityRepair.Confirm,
                     () =>
                     {
                         var repaired = TradingWorkTypePriorities.Repair(
                             TradingWorkTypePriorities.AllPawnsInGame
                         );
                         Messages.Message(
-                            "ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Done".Translate(
-                                repaired
-                            ),
+                            LanguageData.ManagerSettings.WorkPriorityRepair.Done(repaired),
                             MessageTypeDefOf.PositiveEvent,
                             false
                         );
@@ -943,15 +929,15 @@ public class Settings : ModSettings
             ref pos,
             width,
             SliderHeight,
-            "ColonyManagerRedux.ManagerSettings.TargetCount".Translate(DefaultTargetCount)
+            LanguageData.ManagerSettings.TargetCount(DefaultTargetCount)
         );
 
         var countAllOnMapToggleRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         pos.y += ListEntryHeight;
         Utilities.DrawToggle(
             countAllOnMapToggleRect,
-            "ColonyManagerRedux.Threshold.CountAllOnMap".Translate(),
-            "ColonyManagerRedux.Threshold.CountAllOnMap.Tip".Translate(),
+            LanguageData.Threshold.CountAllOnMap.Self,
+            LanguageData.Threshold.CountAllOnMap.Tip,
             ref _defaultCountAllOnMap,
             true
         );
@@ -960,8 +946,8 @@ public class Settings : ModSettings
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Threshold.PathBasedDistance".Translate(),
-            "ColonyManagerRedux.Threshold.PathBasedDistance.Tip".Translate(),
+            LanguageData.Threshold.PathBasedDistance.Self,
+            LanguageData.Threshold.PathBasedDistance.Tip,
             ref _defaultUsePathBasedDistance,
             true
         );
@@ -997,8 +983,7 @@ public class Settings : ModSettings
             adjustButtonLabels[2 + (2 * i)] =
                 $"ColonyManagerRedux.ManagerSettings.IncreaseCustomUpdateIntervalBy{unit}".Translate();
         }
-        var addButtonLabel =
-            "ColonyManagerRedux.ManagerSettings.AddCustomUpdateIntervals".Translate();
+        var addButtonLabel = LanguageData.ManagerSettings.AddCustomUpdateIntervals;
 
         var totalButtonsWidth = Margin;
         foreach (var label in adjustButtonLabels)
@@ -1091,40 +1076,40 @@ public class Settings : ModSettings
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.ManagerSettings.AlertSettings.ShowNoManagerAlert".Translate(),
-            "ColonyManagerRedux.ManagerSettings.AlertSettings.ShowNoManagerAlert.Tip".Translate(),
+            LanguageData.ManagerSettings.AlertSettings.ShowNoManagerAlert.Self,
+            LanguageData.ManagerSettings.AlertSettings.ShowNoManagerAlert.Tip,
             ref _showNoManagerAlert
         );
 
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.ManagerSettings.AlertSettings.ShowNoTableAlert".Translate(),
-            "ColonyManagerRedux.ManagerSettings.AlertSettings.ShowNoTableAlert.Tip".Translate(),
+            LanguageData.ManagerSettings.AlertSettings.ShowNoTableAlert.Self,
+            LanguageData.ManagerSettings.AlertSettings.ShowNoTableAlert.Tip,
             ref _showNoTableAlert
         );
 
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.ManagerSettings.AlertSettings.ShowNoTableNeededAlert".Translate(),
-            "ColonyManagerRedux.ManagerSettings.AlertSettings.ShowNoTableNeededAlert.Tip".Translate(),
+            LanguageData.ManagerSettings.AlertSettings.ShowNoTableNeededAlert.Self,
+            LanguageData.ManagerSettings.AlertSettings.ShowNoTableNeededAlert.Tip,
             ref _showNoTableNeededAlert
         );
 
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.ManagerSettings.AlertSettings.ShowJobsErroredAlert".Translate(),
-            "ColonyManagerRedux.ManagerSettings.AlertSettings.ShowJobsErroredAlert.Tip".Translate(),
+            LanguageData.ManagerSettings.AlertSettings.ShowJobsErroredAlert.Self,
+            LanguageData.ManagerSettings.AlertSettings.ShowJobsErroredAlert.Tip,
             ref _showJobsErroredAlert
         );
 
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.ManagerSettings.AlertSettings.ShowJobsNotUpdatingAlert".Translate(),
-            "ColonyManagerRedux.ManagerSettings.AlertSettings.ShowJobsNotUpdatingAlert.Tip".Translate(),
+            LanguageData.ManagerSettings.AlertSettings.ShowJobsNotUpdatingAlert.Self,
+            LanguageData.ManagerSettings.AlertSettings.ShowJobsNotUpdatingAlert.Tip,
             ref _showJobsNotUpdatingAlert
         );
 
@@ -1140,7 +1125,7 @@ public class Settings : ModSettings
                 ref pos,
                 width,
                 SliderHeight,
-                "ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingAlert".Translate(
+                LanguageData.ManagerSettings.AlertSettings.DaysBeforeShowingAlert(
                     _daysBeforeShowingAlert.ToString("F1", CultureInfo.InvariantCulture)
                 ),
                 minValue: 0.5f,
@@ -1160,7 +1145,7 @@ public class Settings : ModSettings
                 ref pos,
                 width,
                 SliderHeight,
-                "ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingHighAlert".Translate(
+                LanguageData.ManagerSettings.AlertSettings.DaysBeforeShowingHighAlert(
                     _daysBeforeShowingHighAlert.ToString("F1", CultureInfo.InvariantCulture)
                 ),
                 minValue: _daysBeforeShowingAlert,
@@ -1180,7 +1165,7 @@ public class Settings : ModSettings
                 ref pos,
                 width,
                 SliderHeight,
-                "ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingCriticalAlert".Translate(
+                LanguageData.ManagerSettings.AlertSettings.DaysBeforeShowingCriticalAlert(
                     _daysBeforeShowingCriticalAlert.ToString("F1", CultureInfo.InvariantCulture)
                 ),
                 minValue: _daysBeforeShowingHighAlert,
@@ -1228,7 +1213,7 @@ public class Settings : ModSettings
     {
         var start = pos;
 
-        var text = "ColonyManagerRedux.ManagerSettings.DisableManagers.Tip".Translate();
+        var text = LanguageData.ManagerSettings.DisableManagers.Tip;
         float height = -1;
         using (GUIScope.Font(GameFont.Tiny))
         {
@@ -1260,8 +1245,8 @@ public class Settings : ModSettings
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.ManagerSettings.AutoApplyDefaultTemplateOnFirstStation".Translate(),
-            "ColonyManagerRedux.ManagerSettings.AutoApplyDefaultTemplateOnFirstStation.Tip".Translate(),
+            LanguageData.ManagerSettings.AutoApplyDefaultTemplateOnFirstStation.Self,
+            LanguageData.ManagerSettings.AutoApplyDefaultTemplateOnFirstStation.Tip,
             ref _autoApplyDefaultTemplateOnFirstStation
         );
 
@@ -1269,15 +1254,12 @@ public class Settings : ModSettings
         pos.y += ListEntryHeight;
 
         Text.Anchor = TextAnchor.MiddleLeft;
-        Widgets.Label(
-            rect.TrimLeft(Margin),
-            "ColonyManagerRedux.ManagerSettings.DefaultTemplate".Translate()
-        );
+        Widgets.Label(rect.TrimLeft(Margin), LanguageData.ManagerSettings.DefaultTemplate.Self);
         Text.Anchor = TextAnchor.MiddleRight;
         Widgets.Label(
             rect.TrimRight(Margin),
             string.IsNullOrEmpty(_defaultTemplateName)
-                ? "ColonyManagerRedux.ManagerSettings.DefaultTemplate.None".Translate().Resolve()
+                ? LanguageData.ManagerSettings.DefaultTemplate.None.Resolve()
                 : _defaultTemplateName
         );
         Text.Anchor = TextAnchor.UpperLeft;
@@ -1288,7 +1270,7 @@ public class Settings : ModSettings
             var options = new List<FloatMenuOption>
             {
                 new(
-                    "ColonyManagerRedux.ManagerSettings.DefaultTemplate.None".Translate(),
+                    LanguageData.ManagerSettings.DefaultTemplate.None,
                     () => DefaultTemplateName = null
                 ),
             };
@@ -1319,12 +1301,14 @@ public class Settings : ModSettings
         Text.Anchor = TextAnchor.MiddleLeft;
         Widgets.Label(
             rect.TrimLeft(Margin),
-            "ColonyManagerRedux.ManagerSettings.GravshipJobConflictResolution".Translate()
+            LanguageData.ManagerSettings.GravshipJobConflictResolution.Self
         );
         Text.Anchor = TextAnchor.MiddleRight;
         Widgets.Label(
             rect.TrimRight(Margin),
-            $"ColonyManagerRedux.ManagerSettings.GravshipJobConflictResolution.{_gravshipJobConflictResolution}".Translate()
+            LanguageData.ManagerSettings.GravshipJobConflictResolution.Of(
+                _gravshipJobConflictResolution
+            )
         );
         Text.Anchor = TextAnchor.UpperLeft;
 
@@ -1332,7 +1316,7 @@ public class Settings : ModSettings
         if (Widgets.ButtonInvisible(rect))
         {
             var options = _gravshipJobConflictResolutions.Select(resolution => new FloatMenuOption(
-                $"ColonyManagerRedux.ManagerSettings.GravshipJobConflictResolution.{resolution}".Translate(),
+                LanguageData.ManagerSettings.GravshipJobConflictResolution.Of(resolution),
                 () => GravshipJobConflictResolution = resolution
             ));
 
@@ -1357,12 +1341,10 @@ public class Settings : ModSettings
             ref pos,
             width,
             SliderHeight,
-            "ColonyManagerRedux.PerformanceSettings.OperationsPerTick".Translate(
+            LanguageData.PerformanceSettings.OperationsPerTick.Self(
                 _operationsPerTick.ToString(CultureInfo.InvariantCulture)
             ),
-            "ColonyManagerRedux.PerformanceSettings.OperationsPerTick.Tip".Translate(
-                _operationsPerTick.ToString(CultureInfo.InvariantCulture)
-            ),
+            LanguageData.PerformanceSettings.OperationsPerTick.Tip,
             1
         );
 
@@ -1375,19 +1357,15 @@ public class Settings : ModSettings
             ref pos,
             width,
             SliderHeight,
-            "ColonyManagerRedux.PerformanceSettings.TicksBetweenOperations".Translate(
-                ticsBetweenOperationsText
-            ),
-            "ColonyManagerRedux.PerformanceSettings.TicksBetweenOperations.Tip".Translate(
-                ticsBetweenOperationsText
-            )
+            LanguageData.PerformanceSettings.TicksBetweenOperations.Self(ticsBetweenOperationsText),
+            LanguageData.PerformanceSettings.TicksBetweenOperations.Tip
         );
 
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.PerformanceSettings.AdvancedPerformanceSettings".Translate(),
-            "ColonyManagerRedux.PerformanceSettings.AdvancedPerformanceSettings.Tip".Translate(),
+            LanguageData.PerformanceSettings.AdvancedPerformanceSettings.Self,
+            LanguageData.PerformanceSettings.AdvancedPerformanceSettings.Tip,
             ref _showAdvancedPerformanceSettings
         );
 
@@ -1452,9 +1430,9 @@ public class Settings : ModSettings
                 MaxOperationsPerTick,
                 ref pos,
                 width,
-                "ColonyManagerRedux.PerformanceSettings.OperationsPerTick",
-                "ColonyManagerRedux.PerformanceSettings.OperationsPerTick.Tip",
-                "ColonyManagerRedux.PerformanceSettings.UseGlobalValue",
+                LanguageData.Keys.PerformanceSettings.OperationsPerTick.Self,
+                LanguageData.Keys.PerformanceSettings.OperationsPerTick.Tip,
+                LanguageData.Keys.PerformanceSettings.UseGlobalValue.Self,
                 0
             );
         }
@@ -1471,9 +1449,9 @@ public class Settings : ModSettings
                 MaxTicksBetweenOperations,
                 ref pos,
                 width,
-                "ColonyManagerRedux.PerformanceSettings.TicksBetweenOperations",
-                "ColonyManagerRedux.PerformanceSettings.TicksBetweenOperations.Tip",
-                "ColonyManagerRedux.PerformanceSettings.UseGlobalValue",
+                LanguageData.Keys.PerformanceSettings.TicksBetweenOperations.Self,
+                LanguageData.Keys.PerformanceSettings.TicksBetweenOperations.Tip,
+                LanguageData.Keys.PerformanceSettings.UseGlobalValue.Self,
                 -1,
                 v => $"{v} ({v.ToStringSecondsFromTicks()})"
             );

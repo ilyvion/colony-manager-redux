@@ -326,8 +326,8 @@ public partial class History : IExposable
             }),
         ])
         {
-            LegendLabel = "ColonyManagerRedux.History.Legend".Translate(),
-            NoDataLabel = "ColonyManagerRedux.History.NoChapters".Translate(),
+            LegendLabel = LanguageData.History.Legend,
+            NoDataLabel = LanguageData.History.NoChapters,
         };
 
         graphRenderer.DrawInlineLegend = DrawInlineLegend;
@@ -374,11 +374,9 @@ public partial class History : IExposable
                 {
                     var options = Periods
                         .Select(p => new FloatMenuOption(
-                            "ColonyManagerRedux.History.Period".Translate()
+                            LanguageData.History.Period
                                 + ": "
-                                + $"ColonyManagerRedux.History.PeriodShown.{p}"
-                                    .Translate()
-                                    .CapitalizeFirst(),
+                                + LanguageData.History.PeriodShown(p).CapitalizeFirst(),
                             () => PeriodShown = p
                         ))
                         .ToList();
@@ -387,7 +385,7 @@ public partial class History : IExposable
                     {
                         options.Add(
                             new FloatMenuOption(
-                                "ColonyManagerRedux.History.ShowHideLegend".Translate(),
+                                LanguageData.History.ShowHideLegend,
                                 delegate
                                 {
                                     DrawInlineLegend = !DrawInlineLegend;
@@ -398,12 +396,12 @@ public partial class History : IExposable
 
                     options.Add(
                         new FloatMenuOption(
-                            "ColonyManagerRedux.History.ClearThisJob".Translate(),
+                            LanguageData.History.ClearThisJob.Self,
                             delegate
                             {
                                 Find.WindowStack.Add(
                                     new Dialog_Confirm(
-                                        "ColonyManagerRedux.History.ClearThisJob.Confirm".Translate(),
+                                        LanguageData.History.ClearThisJob.Confirm,
                                         Clear
                                     )
                                 );
@@ -421,9 +419,7 @@ public partial class History : IExposable
 
             using var _f = GUIScope.Font(GameFont.Tiny);
             var periodShown =
-                "ColonyManagerRedux.History.Period".Translate()
-                + ": "
-                + $"ColonyManagerRedux.History.PeriodShown.{PeriodShown}".Translate();
+                LanguageData.History.Period + ": " + LanguageData.History.PeriodShown(PeriodShown);
             var labelSize = Text.CalcSize(periodShown);
 
             var labelRect = switchRect;
@@ -450,13 +446,13 @@ public partial class History : IExposable
             Widgets.DrawRectFast(bgRect, Color.black.ToTransparent(.8f));
             IlyvionWidgets.Label(
                 new(rect) { height = rect.height - 15f },
-                "ColonyManagerRedux.History.HistoryRecordingDisabled".Translate(),
+                LanguageData.History.HistoryRecordingDisabled,
                 TextAnchor.MiddleCenter,
                 GameFont.Medium
             );
             IlyvionWidgets.Label(
                 new(rect) { y = rect.y + 20, height = rect.height - 15f },
-                "(" + "ColonyManagerRedux.History.ClickToEnableHistoryRecording".Translate() + ")",
+                "(" + LanguageData.History.ClickToEnableHistoryRecording + ")",
                 TextAnchor.MiddleCenter,
                 GameFont.Small
             );

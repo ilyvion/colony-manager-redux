@@ -40,10 +40,10 @@ internal sealed class ManagerSettings_Trading : ManagerSettings
         var labelRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         IlyvionWidgets.Label(
             labelRect,
-            "ColonyManagerRedux.Trading.RefusedCommsRetry".Translate(
+            LanguageData.Trading.RefusedCommsRetry.Self(
                 (RefusedCommsRetryHours * GenDate.TicksPerHour).ToStringTicksToPeriod()
             ),
-            "ColonyManagerRedux.Trading.RefusedCommsRetry.Tip".Translate(),
+            LanguageData.Trading.RefusedCommsRetry.Tip,
             TextAnchor.MiddleLeft
         );
         pos.y += ListEntryHeight;

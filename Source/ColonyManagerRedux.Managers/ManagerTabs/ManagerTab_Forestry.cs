@@ -71,7 +71,7 @@ internal sealed class ManagerTab_Forestry(Manager manager)
             ref position,
             width,
             DrawJobType,
-            "ColonyManagerRedux.Forestry.JobType".Translate()
+            LanguageData.Forestry.JobType.Self
         );
 
         if (SelectedForestryJob.Type == ForestryJobType.ClearArea)
@@ -82,7 +82,7 @@ internal sealed class ManagerTab_Forestry(Manager manager)
                 ref position,
                 width,
                 DrawClearArea,
-                "ColonyManagerRedux.Forestry.JobType.ClearArea".Translate()
+                LanguageData.Forestry.JobType.Of(ForestryJobType.ClearArea)
             );
         }
 
@@ -94,7 +94,7 @@ internal sealed class ManagerTab_Forestry(Manager manager)
                 ref position,
                 width,
                 DrawThreshold,
-                "ColonyManagerRedux.Threshold".Translate()
+                LanguageData.Threshold.Self
             );
             DrawSection(
                 ForestOptions,
@@ -102,7 +102,7 @@ internal sealed class ManagerTab_Forestry(Manager manager)
                 ref position,
                 width,
                 DrawAreaRestriction,
-                "ColonyManagerRedux.Forestry.LoggingArea".Translate()
+                LanguageData.Forestry.LoggingArea
             );
             DrawSection(ForestOptions, "AllowSaplings", ref position, width, DrawAllowSaplings);
         }
@@ -133,7 +133,7 @@ internal sealed class ManagerTab_Forestry(Manager manager)
             ref position,
             width,
             DrawTreeShortcuts,
-            "ColonyManagerRedux.Forestry.Trees".Translate()
+            LanguageData.Forestry.Trees.Self
         );
         Widgets_Section.Section(ref position, width, DrawTreeList);
         Widgets_Section.EndSectionColumn("Forestry.Trees", position);
@@ -160,8 +160,8 @@ internal sealed class ManagerTab_Forestry(Manager manager)
         ((ManagerJob_Forestry)job).Type switch
         {
             ForestryJobType.Logging => base.GetSubLabel(job),
-            ForestryJobType.ClearArea => "ColonyManagerRedux.Forestry.Clear"
-                .Translate(string.Join(", ", job.Targets))
+            ForestryJobType.ClearArea => LanguageData
+                .Forestry.Clear(string.Join(", ", job.Targets))
                 .Resolve(),
             _ => throw new NotImplementedException(),
         };
@@ -173,8 +173,8 @@ internal sealed class ManagerTab_Forestry(Manager manager)
         // NOTE: AllowSaplings logic is the reverse from the label that is shown to the user.
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Forestry.AllowSaplings".Translate(),
-            "ColonyManagerRedux.Forestry.AllowSaplings.Tip".Translate(),
+            LanguageData.Forestry.AllowSaplings.Self,
+            LanguageData.Forestry.AllowSaplings.Tip,
             !job.AllowSaplings,
             () => job.AllowSaplings = false,
             () => job.AllowSaplings = true
@@ -224,8 +224,8 @@ internal sealed class ManagerTab_Forestry(Manager manager)
         {
             Utilities.DrawToggle(
                 cellRect,
-                $"ColonyManagerRedux.Forestry.JobType.{type}".Translate(),
-                $"ColonyManagerRedux.Forestry.JobType.{type}.Tip".Translate(),
+                LanguageData.Forestry.JobType.Of(type),
+                LanguageData.Forestry.JobType.Tip(type),
                 job.Type == type,
                 () => job.Type = type,
                 () => { },
@@ -249,16 +249,8 @@ internal sealed class ManagerTab_Forestry(Manager manager)
             ref pos,
             width,
             ListEntryHeight,
-            "ColonyManagerRedux.Forestry.TargetCount".Translate(
-                currentCount,
-                designatedCount,
-                targetLabel
-            ),
-            "ColonyManagerRedux.Forestry.TargetCountTooltip".Translate(
-                currentCount,
-                designatedCount,
-                targetLabel
-            ),
+            LanguageData.Forestry.TargetCount(currentCount, designatedCount, targetLabel),
+            LanguageData.Forestry.TargetCountTooltip(currentCount, designatedCount, targetLabel),
             job.Designations,
             delegate
             {
@@ -270,8 +262,8 @@ internal sealed class ManagerTab_Forestry(Manager manager)
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.SyncFilterAndAllowed".Translate(),
-            "ColonyManagerRedux.Forestry.SyncFilterAndAllowed.Tip".Translate(),
+            LanguageData.SyncFilterAndAllowed,
+            LanguageData.Forestry.SyncFilterAndAllowed.Tip,
             ref SelectedForestryJob.SyncFilterAndAllowed
         );
         Utilities.DrawReachabilityToggle(
@@ -282,8 +274,8 @@ internal sealed class ManagerTab_Forestry(Manager manager)
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Threshold.PathBasedDistance".Translate(),
-            "ColonyManagerRedux.Threshold.PathBasedDistance.Tip".Translate(),
+            LanguageData.Threshold.PathBasedDistance.Self,
+            LanguageData.Threshold.PathBasedDistance.Tip,
             ref SelectedForestryJob.UsePathBasedDistance,
             true
         );
@@ -329,18 +321,18 @@ internal sealed class ManagerTab_Forestry(Manager manager)
     internal static readonly ShortcutCategory<ThingDef>[] _treeShortcuts =
     [
         new(
-            "ColonyManagerRedux.Forestry.Mini",
-            "ColonyManagerRedux.Forestry.Mini.Tip",
+            LanguageData.Keys.Forestry.Mini.Self,
+            LanguageData.Keys.Forestry.Mini.Tip,
             p => IsTreeOfCategory(p, TreeCategory.Mini)
         ),
         new(
-            "ColonyManagerRedux.Forestry.Full",
-            "ColonyManagerRedux.Forestry.Full.Tip",
+            LanguageData.Keys.Forestry.Full.Self,
+            LanguageData.Keys.Forestry.Full.Tip,
             p => IsTreeOfCategory(p, TreeCategory.Full)
         ),
         new(
-            "ColonyManagerRedux.Forestry.Super",
-            "ColonyManagerRedux.Forestry.Super.Tip",
+            LanguageData.Keys.Forestry.Super.Self,
+            LanguageData.Keys.Forestry.Super.Tip,
             p => IsTreeOfCategory(p, TreeCategory.Super)
         ),
     ];
@@ -348,19 +340,19 @@ internal sealed class ManagerTab_Forestry(Manager manager)
     internal static readonly ShortcutCategory<ThingDef>[] _clearAreaTreeShortcuts =
     [
         new(
-            "ColonyManagerRedux.Forestry.Trees",
-            "ColonyManagerRedux.Forestry.Trees.Tip",
+            LanguageData.Keys.Forestry.Trees.Self,
+            LanguageData.Keys.Forestry.Trees.Tip,
             IsWoodTree
         ),
         new(
-            "ColonyManagerRedux.Forestry.Flammable",
-            "ColonyManagerRedux.Forestry.Flammable.Tip",
+            LanguageData.Keys.Forestry.Flammable.Self,
+            LanguageData.Keys.Forestry.Flammable.Tip,
             IsFlammable
         ),
-        new("ColonyManagerRedux.Forestry.Ugly", "ColonyManagerRedux.Forestry.Ugly.Tip", IsUgly),
+        new(LanguageData.Keys.Forestry.Ugly.Self, LanguageData.Keys.Forestry.Ugly.Tip, IsUgly),
         new(
-            "ColonyManagerRedux.Forestry.ProvidesCover",
-            "ColonyManagerRedux.Forestry.ProvidesCover.Tip",
+            LanguageData.Keys.Forestry.ProvidesCover.Self,
+            LanguageData.Keys.Forestry.ProvidesCover.Tip,
             ProvidesCover
         ),
     ];

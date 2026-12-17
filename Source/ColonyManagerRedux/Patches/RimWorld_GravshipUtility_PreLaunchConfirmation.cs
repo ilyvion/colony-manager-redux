@@ -34,7 +34,7 @@ internal static class RimWorld_GravshipUtility_PreLaunchConfirmation
         text +=
             "\n\n"
             + ("GravEngineWarning".Translate() + ": ").Colorize(ColorLibrary.RedReadable)
-            + "ColonyManagerRedux.Misc.NoManagerDatabaseOnShip".Translate().Resolve();
+            + LanguageData.Misc.NoManagerDatabaseOnShip.Resolve();
         return text;
     }
 

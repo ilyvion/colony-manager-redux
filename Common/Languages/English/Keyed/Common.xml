@@ -1,6 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
     <!-- Main Manager Tab -->
+    <!-- params: {0}: reason -->
     <ColonyManagerRedux.Common.TabDisabledBecause>(disabled: {0})</ColonyManagerRedux.Common.TabDisabledBecause>
     <ColonyManagerRedux.Common.NoTabsAvailable>No manager tabs are available. Turn on at least one manager under 'Active managers' in the mod settings.</ColonyManagerRedux.Common.NoTabsAvailable>
     <!-- Alert messages -->
@@ -28,6 +29,7 @@
     <ColonyManagerRedux.Common.Delete.Confirm>Are you sure you want to delete this {0} job? This cannot be undone.</ColonyManagerRedux.Common.Delete.Confirm>
     <ColonyManagerRedux.Common.None>None</ColonyManagerRedux.Common.None>
     <ColonyManagerRedux.Common.Expensive.Tip>Enabling this setting may decrease performance, particularly on large maps, mountainous maps, jobs with many potential targets, and colonies with high numbers of colonists.</ColonyManagerRedux.Common.Expensive.Tip>
+    <!-- params: {0}: jobName -->
     <ColonyManagerRedux.Common.GoToJob>Go to {0} job</ColonyManagerRedux.Common.GoToJob>
     <ColonyManagerRedux.Common.RefreshTargets.Tip>Refresh the list of targets, picking up any that have become available on this map since the list was last built.</ColonyManagerRedux.Common.RefreshTargets.Tip>
     <ColonyManagerRedux.Common.TargetsLockedToMap.Tip>Targets are locked to this map: only those that can be found here are listed.\n\nClick to list every target in the game, including those this map can't provide.</ColonyManagerRedux.Common.TargetsLockedToMap.Tip>

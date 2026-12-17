@@ -307,8 +307,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     /// <summary>
     /// Gets the tooltip text displayed when the manager job has been completed.
     /// </summary>
-    public virtual string IsCompletedTooltip =>
-        "ColonyManagerRedux.Job.JobHasbeenCompletedTooltip".Translate();
+    public virtual string IsCompletedTooltip => LanguageData.Job.JobHasbeenCompletedTooltip;
 
     /// <summary>
     /// Gets a value indicating whether this manager job is valid.
@@ -375,14 +374,13 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     /// <summary>
     /// Gets the tooltip text displayed when the manager job has been suspended.
     /// </summary>
-    public virtual string IsSuspendedTooltip =>
-        "ColonyManagerRedux.Job.JobHasBeenSuspendedTooltip".Translate();
+    public virtual string IsSuspendedTooltip => LanguageData.Job.JobHasBeenSuspendedTooltip;
 
     /// <summary>
     /// Gets the tooltip text displayed when the manager job has been suspended due to an exception.
     /// </summary>
     public virtual string IsSuspendedDueToExceptionTooltip =>
-        "ColonyManagerRedux.Job.JobHasBeenSuspendedDueToExceptionTooltip".Translate();
+        LanguageData.Job.JobHasBeenSuspendedDueToExceptionTooltip;
 
     /// <summary>
     /// Gets the <see cref="ManagerTab"/> associated with this manager job.
@@ -406,9 +404,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     public string TargetsLabel =>
         (
             _cachedTargetsLabel ??= new CachedValue<string>(() =>
-                Targets.Any()
-                    ? string.Join(", ", Targets)
-                    : (string)"ColonyManagerRedux.Common.None".Translate()
+                Targets.Any() ? string.Join(", ", Targets) : (string)LanguageData.Common.None
             )
         ).TryGetValue(out var label)
             ? label
@@ -732,7 +728,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
         if (originalCount != newCount)
         {
             jobLog?.AddDetail(
-                "ColonyManagerRedux.Logs.CleanJobCompletedDesignations".Translate(
+                LanguageData.Logs.CleanJobCompletedDesignations(
                     originalCount - newCount,
                     originalCount,
                     newCount
@@ -784,7 +780,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
         if (originalCount != newCount)
         {
             jobLog?.AddDetail(
-                "ColonyManagerRedux.Logs.CleanDeadDesignations".Translate(
+                LanguageData.Logs.CleanDeadDesignations(
                     originalCount - newCount,
                     originalCount,
                     newCount
@@ -845,10 +841,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
         if (removedTargets.Count != 0)
         {
             jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.CleanDisallowedDesignations".Translate(
-                    removedTargets.Count,
-                    targetsLabel
-                ),
+                LanguageData.Logs.CleanDisallowedDesignations(removedTargets.Count, targetsLabel),
                 removedTargets
             );
         }

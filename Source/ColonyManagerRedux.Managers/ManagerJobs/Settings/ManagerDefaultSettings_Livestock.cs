@@ -127,37 +127,37 @@ internal sealed class PawnKindSettings : IExposable
             ref position,
             width,
             DrawTargetCounts,
-            "ColonyManagerRedux.Livestock.ManagerSettings.DefaultTargetCountsHeader".Translate()
+            LanguageData.Livestock.ManagerSettings.DefaultTargetCountsHeader
         );
         Widgets_Section.Section(
             ref position,
             width,
             DrawTamingSection,
-            "ColonyManagerRedux.Livestock.ManagerSettings.DefaultTamingHeader".Translate()
+            LanguageData.Livestock.ManagerSettings.DefaultTamingHeader
         );
         Widgets_Section.Section(
             ref position,
             width,
             DrawCullingSection,
-            "ColonyManagerRedux.Livestock.ManagerSettings.DefaultCullingHeader".Translate()
+            LanguageData.Livestock.ManagerSettings.DefaultCullingHeader
         );
         Widgets_Section.Section(
             ref position,
             width,
             DrawCullingExceptionsSection,
-            "ColonyManagerRedux.Livestock.ManagerSettings.DefaultCullingExceptionsHeader".Translate()
+            LanguageData.Livestock.ManagerSettings.DefaultCullingExceptionsHeader
         );
         Widgets_Section.Section(
             ref position,
             width,
             DrawTrainingSection,
-            "ColonyManagerRedux.Livestock.ManagerSettings.DefaultTrainingHeader".Translate()
+            LanguageData.Livestock.ManagerSettings.DefaultTrainingHeader
         );
         Widgets_Section.Section(
             ref position,
             width,
             DrawFollowSection,
-            "ColonyManagerRedux.Livestock.ManagerSettings.DefaultFollowHeader".Translate()
+            LanguageData.Livestock.ManagerSettings.DefaultFollowHeader
         );
         if (_def != null)
         {
@@ -172,9 +172,7 @@ internal sealed class PawnKindSettings : IExposable
         if (
             Widgets.ButtonText(
                 buttonRect,
-                "ColonyManagerRedux.Livestock.ManagerSettings.DeleteOverrideFor".Translate(
-                    _def!.GetLabelPlural()
-                )
+                LanguageData.Livestock.ManagerSettings.DeleteOverrideFor(_def!.GetLabelPlural())
             )
         )
         {
@@ -227,13 +225,13 @@ internal sealed class PawnKindSettings : IExposable
         );
         IlyvionWidgets.Label(
             countRects[1, 0],
-            "ColonyManagerRedux.Livestock.Adult".Translate() + " ",
+            LanguageData.Livestock.Adult + " ",
             TextAnchor.MiddleRight,
             GameFont.Tiny
         );
         IlyvionWidgets.Label(
             countRects[2, 0],
-            "ColonyManagerRedux.Livestock.Juvenile".Translate() + " ",
+            LanguageData.Livestock.Juvenile + " ",
             TextAnchor.MiddleRight,
             GameFont.Tiny
         );
@@ -274,15 +272,15 @@ internal sealed class PawnKindSettings : IExposable
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Livestock.TameMore".Translate(),
-            "ColonyManagerRedux.Livestock.TameMore.Tip".Translate(),
+            LanguageData.Livestock.TameMore.Self,
+            LanguageData.Livestock.TameMore.Tip,
             ref DefaultTryTameMore
         );
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Livestock.TamePastTargets".Translate(),
-            "ColonyManagerRedux.Livestock.TamePastTargets.Tip".Translate(),
+            LanguageData.Livestock.TamePastTargets.Self,
+            LanguageData.Livestock.TamePastTargets.Tip,
             ref DefaultTamePastTargets
         );
 
@@ -302,8 +300,8 @@ internal sealed class PawnKindSettings : IExposable
         {
             Utilities.DrawToggle(
                 cellRect,
-                $"ColonyManagerRedux.Livestock.CullingStrategy.{cullingStrategy}".Translate(),
-                $"ColonyManagerRedux.Livestock.CullingStrategy.{cullingStrategy}.Tip".Translate(),
+                LanguageData.Livestock.CullingStrategy.Self(cullingStrategy),
+                LanguageData.Livestock.CullingStrategy.Tip(cullingStrategy),
                 DefaultCullingStrategy == cullingStrategy,
                 () =>
                 {
@@ -327,8 +325,8 @@ internal sealed class PawnKindSettings : IExposable
 
         Utilities.DrawToggle(
             cullingOptionRect,
-            "ColonyManagerRedux.Livestock.CullTrained".Translate(),
-            "ColonyManagerRedux.Livestock.CullTrained.Tip".Translate(),
+            LanguageData.Livestock.CullTrained.Self,
+            LanguageData.Livestock.CullTrained.Tip,
             ref DefaultCullTrained,
             font: GameFont.Tiny,
             wrap: false
@@ -337,8 +335,8 @@ internal sealed class PawnKindSettings : IExposable
 
         Utilities.DrawToggle(
             cullingOptionRect,
-            "ColonyManagerRedux.Livestock.CullPregnant".Translate(),
-            "ColonyManagerRedux.Livestock.CullPregnant.Tip".Translate(),
+            LanguageData.Livestock.CullPregnant.Self,
+            LanguageData.Livestock.CullPregnant.Tip,
             ref DefaultCullPregnant,
             font: GameFont.Tiny,
             wrap: false
@@ -347,8 +345,8 @@ internal sealed class PawnKindSettings : IExposable
 
         Utilities.DrawToggle(
             cullingOptionRect,
-            "ColonyManagerRedux.Livestock.CullBonded".Translate(),
-            "ColonyManagerRedux.Livestock.CullBonded.Tip".Translate(),
+            LanguageData.Livestock.CullBonded.Self,
+            LanguageData.Livestock.CullBonded.Tip,
             ref DefaultCullBonded,
             font: GameFont.Tiny,
             wrap: false
@@ -359,8 +357,8 @@ internal sealed class PawnKindSettings : IExposable
 
         Utilities.DrawToggle(
             cullingOptionRect,
-            "ColonyManagerRedux.Livestock.AvoidCullingNamed".Translate(),
-            "ColonyManagerRedux.Livestock.AvoidCullingNamed.Tip".Translate(),
+            LanguageData.Livestock.AvoidCullingNamed.Self,
+            LanguageData.Livestock.AvoidCullingNamed.Tip,
             ref DefaultAvoidCullingNamed,
             font: GameFont.Tiny,
             wrap: false
@@ -371,8 +369,8 @@ internal sealed class PawnKindSettings : IExposable
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Livestock.AvoidCullingMilkable".Translate(),
-            "ColonyManagerRedux.Livestock.AvoidCullingMilkable.Tip".Translate(),
+            LanguageData.Livestock.AvoidCullingMilkable.Self,
+            LanguageData.Livestock.AvoidCullingMilkable.Tip,
             ref DefaultAvoidCullingMilkable
         );
 
@@ -380,7 +378,7 @@ internal sealed class PawnKindSettings : IExposable
         {
             IlyvionWidgets.Label(
                 new Rect(pos.x + Margin, pos.y, width, ListEntryHeight),
-                "ColonyManagerRedux.Livestock.AvoidCullingMilkableThreshold".Translate(
+                LanguageData.Livestock.AvoidCullingMilkableThreshold(
                     DefaultAvoidCullingMilkableThreshold.ToString(
                         "0%",
                         CultureInfo.InvariantCulture
@@ -402,8 +400,8 @@ internal sealed class PawnKindSettings : IExposable
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Livestock.AvoidCullingShearable".Translate(),
-            "ColonyManagerRedux.Livestock.AvoidCullingShearable.Tip".Translate(),
+            LanguageData.Livestock.AvoidCullingShearable.Self,
+            LanguageData.Livestock.AvoidCullingShearable.Tip,
             ref DefaultAvoidCullingShearable
         );
 
@@ -411,7 +409,7 @@ internal sealed class PawnKindSettings : IExposable
         {
             IlyvionWidgets.Label(
                 new Rect(pos.x + Margin, pos.y, width, ListEntryHeight),
-                "ColonyManagerRedux.Livestock.AvoidCullingShearableThreshold".Translate(
+                LanguageData.Livestock.AvoidCullingShearableThreshold(
                     DefaultAvoidCullingShearableThreshold.ToString(
                         "0%",
                         CultureInfo.InvariantCulture
@@ -445,8 +443,8 @@ internal sealed class PawnKindSettings : IExposable
         var unassignTrainingRect = new Rect(pos.x, pos.y + height, width, ListEntryHeight);
         Utilities.DrawToggle(
             unassignTrainingRect,
-            "ColonyManagerRedux.Livestock.UnassignTraining".Translate(),
-            "ColonyManagerRedux.Livestock.UnassignTraining.Tip".Translate(),
+            LanguageData.Livestock.UnassignTraining.Self,
+            LanguageData.Livestock.UnassignTraining.Tip,
             ref DefaultUnassignTraining
         );
         height += ListEntryHeight;
@@ -454,8 +452,8 @@ internal sealed class PawnKindSettings : IExposable
         var trainYoungRect = new Rect(pos.x, pos.y + height, width, ListEntryHeight);
         Utilities.DrawToggle(
             trainYoungRect,
-            "ColonyManagerRedux.Livestock.TrainYoung".Translate(),
-            "ColonyManagerRedux.Livestock.TrainYoung.Tip".Translate(),
+            LanguageData.Livestock.TrainYoung.Self,
+            LanguageData.Livestock.TrainYoung.Tip,
             ref DefaultTrainYoung
         );
         height += ListEntryHeight;
@@ -541,8 +539,8 @@ internal sealed class PawnKindSettings : IExposable
         {
             IlyvionWidgets.Label(
                 rowRect,
-                "ColonyManagerRedux.Livestock.MasterDefault".Translate(),
-                "ColonyManagerRedux.Livestock.MasterDefault.Tip".Translate(),
+                LanguageData.Livestock.MasterDefault.Self,
+                LanguageData.Livestock.MasterDefault.Tip,
                 TextAnchor.MiddleLeft,
                 leftMargin: Margin
             );
@@ -551,7 +549,7 @@ internal sealed class PawnKindSettings : IExposable
         {
             IlyvionWidgets.Label(
                 rowRect,
-                "ColonyManagerRedux.Livestock.MasterDefault".Translate(),
+                LanguageData.Livestock.MasterDefault.Self,
                 report.Reason,
                 TextAnchor.MiddleLeft,
                 leftMargin: Margin,
@@ -560,8 +558,8 @@ internal sealed class PawnKindSettings : IExposable
         }
 
         var label = report.Accepted
-            ? $"ColonyManagerRedux.Livestock.MasterMode.{DefaultMasterMode}".Translate()
-            : "ColonyManagerRedux.Livestock.MasterUnavailable".Translate();
+            ? LanguageData.Livestock.MasterMode(DefaultMasterMode)
+            : LanguageData.Livestock.MasterUnavailable;
         if (IlyvionWidgets.DisableableButtonText(buttonRect, label, enabled: report.Accepted))
         {
             var options = new List<FloatMenuOption>();
@@ -575,7 +573,7 @@ internal sealed class PawnKindSettings : IExposable
             {
                 options.Add(
                     new FloatMenuOption(
-                        $"ColonyManagerRedux.Livestock.MasterMode.{mode}".Translate(),
+                        LanguageData.Livestock.MasterMode(mode),
                         () => DefaultMasterMode = mode
                     )
                 );
@@ -591,7 +589,7 @@ internal sealed class PawnKindSettings : IExposable
             DefaultRespectBonds = false;
             IlyvionWidgets.Label(
                 rowRect,
-                "ColonyManagerRedux.Livestock.RespectBonds".Translate(),
+                LanguageData.Livestock.RespectBonds.Self,
                 report.Reason,
                 color: Color.grey,
                 leftMargin: Margin
@@ -601,8 +599,8 @@ internal sealed class PawnKindSettings : IExposable
         {
             Utilities.DrawToggle(
                 rowRect,
-                "ColonyManagerRedux.Livestock.RespectBonds".Translate(),
-                "ColonyManagerRedux.Livestock.RespectBonds.Tip".Translate(),
+                LanguageData.Livestock.RespectBonds.Self,
+                LanguageData.Livestock.RespectBonds.Tip,
                 ref DefaultRespectBonds
             );
         }
@@ -613,8 +611,8 @@ internal sealed class PawnKindSettings : IExposable
         {
             Utilities.DrawToggle(
                 rowRect,
-                "ColonyManagerRedux.Livestock.Follow".Translate(),
-                "ColonyManagerRedux.Livestock.Follow.Tip".Translate(),
+                LanguageData.Livestock.Follow.Self,
+                LanguageData.Livestock.Follow.Tip,
                 ref DefaultSetFollow
             );
         }
@@ -623,7 +621,7 @@ internal sealed class PawnKindSettings : IExposable
             DefaultSetFollow = false;
             IlyvionWidgets.Label(
                 rowRect,
-                "ColonyManagerRedux.Livestock.Follow".Translate(),
+                LanguageData.Livestock.Follow.Self,
                 report.Reason,
                 color: Color.grey,
                 leftMargin: Margin
@@ -637,16 +635,16 @@ internal sealed class PawnKindSettings : IExposable
             followRect.width /= 2f;
             Utilities.DrawToggle(
                 followRect,
-                "ColonyManagerRedux.Livestock.FollowDrafted".Translate(),
-                "ColonyManagerRedux.Livestock.FollowDrafted.Tip".Translate(),
+                LanguageData.Livestock.FollowDrafted.Self,
+                LanguageData.Livestock.FollowDrafted.Tip,
                 ref DefaultFollowDrafted,
                 font: GameFont.Tiny
             );
             followRect.x += followRect.width;
             Utilities.DrawToggle(
                 followRect,
-                "ColonyManagerRedux.Livestock.FollowFieldwork".Translate(),
-                "ColonyManagerRedux.Livestock.FollowFieldwork.Tip".Translate(),
+                LanguageData.Livestock.FollowFieldwork.Self,
+                LanguageData.Livestock.FollowFieldwork.Tip,
                 ref DefaultFollowFieldwork,
                 font: GameFont.Tiny
             );
@@ -661,14 +659,11 @@ internal sealed class PawnKindSettings : IExposable
         rowRect.y += ListEntryHeight;
         if (report.Accepted)
         {
-            TooltipHandler.TipRegion(
-                rowRect,
-                "ColonyManagerRedux.Livestock.FollowTraining.Tip".Translate()
-            );
+            TooltipHandler.TipRegion(rowRect, LanguageData.Livestock.FollowTraining.Tip);
             Utilities.DrawToggle(
                 rowRect,
-                "ColonyManagerRedux.Livestock.FollowTraining".Translate(),
-                "ColonyManagerRedux.Livestock.FollowTraining.Tip".Translate(),
+                LanguageData.Livestock.FollowTraining.Self,
+                LanguageData.Livestock.FollowTraining.Tip,
                 ref DefaultFollowTraining
             );
         }
@@ -677,7 +672,7 @@ internal sealed class PawnKindSettings : IExposable
             DefaultFollowTraining = false;
             IlyvionWidgets.Label(
                 rowRect,
-                "ColonyManagerRedux.Livestock.FollowTraining".Translate(),
+                LanguageData.Livestock.FollowTraining.Self,
                 report.Reason,
                 color: Color.grey,
                 leftMargin: Margin
@@ -690,8 +685,8 @@ internal sealed class PawnKindSettings : IExposable
         {
             IlyvionWidgets.Label(
                 rowRect,
-                "ColonyManagerRedux.Livestock.MasterTraining".Translate(),
-                "ColonyManagerRedux.Livestock.MasterTraining.Tip".Translate(),
+                LanguageData.Livestock.MasterTraining.Self,
+                LanguageData.Livestock.MasterTraining.Tip,
                 TextAnchor.MiddleLeft,
                 leftMargin: Margin
             );
@@ -700,7 +695,7 @@ internal sealed class PawnKindSettings : IExposable
         {
             IlyvionWidgets.Label(
                 rowRect,
-                "ColonyManagerRedux.Livestock.MasterTraining".Translate(),
+                LanguageData.Livestock.MasterTraining.Self,
                 report.Reason,
                 TextAnchor.MiddleLeft,
                 color: Color.gray,
@@ -709,8 +704,8 @@ internal sealed class PawnKindSettings : IExposable
         }
 
         label = report.Accepted
-            ? $"ColonyManagerRedux.Livestock.MasterMode.{DefaultTrainerMode}".Translate()
-            : "ColonyManagerRedux.Livestock.MasterUnavailable".Translate();
+            ? LanguageData.Livestock.MasterMode(DefaultTrainerMode)
+            : LanguageData.Livestock.MasterUnavailable;
         buttonRect = buttonRect.CenteredOnYIn(rowRect);
         if (IlyvionWidgets.DisableableButtonText(buttonRect, label, enabled: report.Accepted))
         {
@@ -725,7 +720,7 @@ internal sealed class PawnKindSettings : IExposable
             {
                 options.Add(
                     new FloatMenuOption(
-                        $"ColonyManagerRedux.Livestock.MasterMode.{mode}".Translate(),
+                        LanguageData.Livestock.MasterMode(mode),
                         () => DefaultTrainerMode = mode
                     )
                 );
@@ -858,7 +853,7 @@ internal sealed class ManagerDefaultSettings_Livestock : ManagerDefaultSettings
     {
         _tmpTabRecords.Add(
             new TabRecord(
-                "ColonyManagerRedux.Livestock.ManagerSettings.Default".Translate(),
+                LanguageData.Livestock.ManagerSettings.Default,
                 () =>
                 {
                     _currentLivestockSettingsTab = -1;
@@ -884,7 +879,7 @@ internal sealed class ManagerDefaultSettings_Livestock : ManagerDefaultSettings
         _tmpTabRecords.Add(
             new TabRecordWithTip(
                 "+",
-                "ColonyManagerRedux.Livestock.ManagerSettings.AddOverride".Translate(),
+                LanguageData.Livestock.ManagerSettings.AddOverride,
                 () =>
                 {
                     var options = new List<FloatMenuOption>();

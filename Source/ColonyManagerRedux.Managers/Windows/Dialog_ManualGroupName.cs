@@ -62,7 +62,7 @@ internal sealed class Dialog_ManualGroupName : Window
     private AcceptanceReport NameIsValid(string name) =>
         name.Length == 0 ? false
         : IsDuplicateGroupName(name, _originalName, _existingGroups)
-            ? "ColonyManagerRedux.Overview.ManualGroup.NameInUse".Translate(name)
+            ? LanguageData.Overview.ManualGroup.NameInUse(name)
         : true;
 
     public override void DoWindowContents(Rect inRect)

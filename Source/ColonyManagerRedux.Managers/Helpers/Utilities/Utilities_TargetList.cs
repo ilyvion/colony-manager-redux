@@ -10,10 +10,13 @@ namespace ColonyManagerRedux.Managers;
 /// </summary>
 internal static class Utilities_TargetList
 {
-    internal const string RefreshTargetsTipKey = "ColonyManagerRedux.Common.RefreshTargets.Tip";
-    internal const string TargetsLockedToMapTipKey =
-        "ColonyManagerRedux.Common.TargetsLockedToMap.Tip";
-    internal const string TargetsUnlockedTipKey = "ColonyManagerRedux.Common.TargetsUnlocked.Tip";
+    internal const string RefreshTargetsTipKey = LanguageData.Keys.Common.RefreshTargets.Tip;
+    internal const string TargetsLockedToMapTipKey = LanguageData
+        .Keys
+        .Common
+        .TargetsLockedToMap
+        .Tip;
+    internal const string TargetsUnlockedTipKey = LanguageData.Keys.Common.TargetsUnlocked.Tip;
 
     internal static string LockToMapTipKey(bool lockedToMap) =>
         lockedToMap ? TargetsLockedToMapTipKey : TargetsUnlockedTipKey;

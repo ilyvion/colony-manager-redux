@@ -31,11 +31,10 @@ internal sealed class ManagerTab_Power(Manager manager)
     };
 
     public override string DisabledReason =>
-        !ResearchedFinished ? (string)"ColonyManagerRedux.Energy.NotResearched".Translate()
-        : !SelectedJob.AnyPoweredStationOnline
-            ? (string)"ColonyManagerRedux.Energy.NoPoweredStation".Translate()
+        !ResearchedFinished ? (string)LanguageData.Energy.NotResearched
+        : !SelectedJob.AnyPoweredStationOnline ? (string)LanguageData.Energy.NoPoweredStation
         : !ColonyManagerReduxMod.Settings.RecordHistoricalData
-            ? (string)"ColonyManagerRedux.Energy.RecordHistoricalDataDisabled".Translate()
+            ? (string)LanguageData.Energy.RecordHistoricalDataDisabled
         : "Not sure. It should be enabled? Send a bug report.";
 
     internal new ManagerJob_Power SelectedJob
@@ -256,31 +255,25 @@ internal sealed class ManagerTab_Power(Manager manager)
 
         // label
         Text.Anchor = TextAnchor.MiddleLeft;
-        var labelTextSize = Text.CalcSize(
-            "ColonyManagerRedux.Energy.PeriodShown".Translate() + ":"
-        );
-        Widgets.Label(periodRect, "ColonyManagerRedux.Energy.PeriodShown".Translate() + ":");
+        var labelTextSize = Text.CalcSize(LanguageData.Energy.PeriodShown + ":");
+        Widgets.Label(periodRect, LanguageData.Energy.PeriodShown + ":");
 
         var buttonTextSize = Text.CalcSize(
-            $"ColonyManagerRedux.History.PeriodShown.{overallHistory.PeriodShown}"
-                .Translate()
-                .CapitalizeFirst()
+            LanguageData.History.PeriodShown(overallHistory.PeriodShown).CapitalizeFirst()
         );
         periodRect.xMin += Margin + labelTextSize.x;
         periodRect.yMin += (periodRect.height - 30f) / 2;
         periodRect.width = buttonTextSize.x + LargeIconSize;
         periodRect.height = 30f;
 
-        var tooltip = "ColonyManagerRedux.Energy.PeriodShownTooltip".Translate(
-            $"ColonyManagerRedux.History.PeriodShown.{overallHistory.PeriodShown}".Translate()
+        var tooltip = LanguageData.Energy.PeriodShownTooltip(
+            LanguageData.History.PeriodShown(overallHistory.PeriodShown)
         );
         TooltipHandler.TipRegion(periodRect, tooltip);
         if (
             Widgets.ButtonText(
                 periodRect,
-                $"ColonyManagerRedux.History.PeriodShown.{overallHistory.PeriodShown}"
-                    .Translate()
-                    .CapitalizeFirst()
+                LanguageData.History.PeriodShown(overallHistory.PeriodShown).CapitalizeFirst()
             )
         )
         {
@@ -290,9 +283,7 @@ internal sealed class ManagerTab_Power(Manager manager)
                 var period = History.Periods[i];
                 periodOptions.Add(
                     new FloatMenuOption(
-                        $"ColonyManagerRedux.History.PeriodShown.{period}"
-                            .Translate()
-                            .CapitalizeFirst(),
+                        LanguageData.History.PeriodShown(period).CapitalizeFirst(),
                         delegate
                         {
                             overallHistory.PeriodShown = period;
@@ -341,7 +332,7 @@ internal sealed class ManagerTab_Power(Manager manager)
     public override string GetSubLabel(ManagerJob job)
     {
         var powerJob = (ManagerJob_Power)job;
-        return "ColonyManagerRedux.Energy.SubLabel".Translate(
+        return LanguageData.Energy.SubLabel(
             powerJob.ProducerCount,
             powerJob.ConsumerCount,
             powerJob.BatteryCount

@@ -46,32 +46,32 @@ internal sealed class ManagerDefaultSettings_Mining : ManagerDefaultSettings
             ref position,
             width,
             DrawSyncFilterAndAllowed,
-            "ColonyManagerRedux.ManagerSettings.DefaultThresholdSettings".Translate()
+            LanguageData.ManagerSettings.DefaultThresholdSettings
         );
         Widgets_Section.Section(
             ref position,
             width,
             DrawTaskPriorityOrder,
-            "ColonyManagerRedux.ManagerSettings.DefaultTaskPriorityOrder".Translate()
+            LanguageData.ManagerSettings.DefaultTaskPriorityOrder
         );
         Widgets_Section.Section(
             ref position,
             width,
             DrawMining,
-            "ColonyManagerRedux.Mining.ManagerSettings.DefaultMining".Translate()
+            LanguageData.Mining.ManagerSettings.DefaultMining
         );
         Widgets_Section.Section(
             ref position,
             width,
             DrawHaulChunks,
-            "ColonyManagerRedux.Mining.ManagerSettings.DefaultChunks".Translate()
+            LanguageData.Mining.ManagerSettings.DefaultChunks
         );
         Widgets_Section.Section(ref position, width, DrawDeconstructBuildings);
         Widgets_Section.Section(
             ref position,
             width,
             DrawRoofRoomChecks,
-            "ColonyManagerRedux.Mining.ManagerSettings.DefaultHealthAndSafety".Translate()
+            LanguageData.Mining.ManagerSettings.DefaultHealthAndSafety
         );
         Widgets_Section.EndSectionColumn("Mining.Settings", position);
     }
@@ -82,8 +82,8 @@ internal sealed class ManagerDefaultSettings_Mining : ManagerDefaultSettings
 
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.SyncFilterAndAllowed".Translate(),
-            "ColonyManagerRedux.Mining.SyncFilterAndAllowed.Tip".Translate(),
+            LanguageData.SyncFilterAndAllowed,
+            LanguageData.Mining.SyncFilterAndAllowed.Tip,
             ref DefaultSyncFilterAndAllowed
         );
 
@@ -99,24 +99,24 @@ internal sealed class ManagerDefaultSettings_Mining : ManagerDefaultSettings
 
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Mining.AllowMining".Translate(),
-            "ColonyManagerRedux.Mining.AllowMining.Tip".Translate(),
+            LanguageData.Mining.AllowMining.Self,
+            LanguageData.Mining.AllowMining.Tip,
             ref DefaultAllowMining
         );
 
         rowRect.y += ListEntryHeight;
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Mining.TakeOwnershipOfMiningJobs".Translate(),
-            "ColonyManagerRedux.Mining.TakeOwnershipOfMiningJobs.Tip".Translate(),
+            LanguageData.Mining.TakeOwnershipOfMiningJobs.Self,
+            LanguageData.Mining.TakeOwnershipOfMiningJobs.Tip,
             ref DefaultTakeOwnershipOfMiningJobs
         );
 
         rowRect.y += ListEntryHeight;
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Mining.ControlDeepDrills".Translate(),
-            "ColonyManagerRedux.Mining.ControlDeepDrills.Tip".Translate(),
+            LanguageData.Mining.ControlDeepDrills.Self,
+            LanguageData.Mining.ControlDeepDrills.Tip,
             ref DefaultControlDeepDrills
         );
 
@@ -128,8 +128,8 @@ internal sealed class ManagerDefaultSettings_Mining : ManagerDefaultSettings
         var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Mining.CountChunkProducts".Translate(),
-            "ColonyManagerRedux.Mining.CountChunkProducts.Tip".Translate(),
+            LanguageData.Mining.CountChunkProducts.Self,
+            LanguageData.Mining.CountChunkProducts.Tip,
             ref DefaultCountChunkProducts
         );
 
@@ -137,7 +137,7 @@ internal sealed class ManagerDefaultSettings_Mining : ManagerDefaultSettings
         ManagerTab_Mining.DrawHaulChunksToggle(
             rowRect,
             DefaultCountChunkProducts,
-            "ColonyManagerRedux.Mining.HaulMapChunks",
+            LanguageData.Keys.Mining.HaulMapChunks.Self,
             ref DefaultHaulMapChunks
         );
 
@@ -145,7 +145,7 @@ internal sealed class ManagerDefaultSettings_Mining : ManagerDefaultSettings
         ManagerTab_Mining.DrawHaulChunksToggle(
             rowRect,
             DefaultCountChunkProducts,
-            "ColonyManagerRedux.Mining.HaulMinedChunks",
+            LanguageData.Keys.Mining.HaulMinedChunks.Self,
             ref DefaultHaulMinedChunks
         );
 
@@ -157,16 +157,16 @@ internal sealed class ManagerDefaultSettings_Mining : ManagerDefaultSettings
         var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Mining.DeconstructBuildings".Translate(),
-            "ColonyManagerRedux.Mining.DeconstructBuildings.Tip".Translate(),
+            LanguageData.Mining.DeconstructBuildings.Self,
+            LanguageData.Mining.DeconstructBuildings.Tip,
             ref DefaultDeconstructBuildings
         );
 
         rowRect.y += ListEntryHeight;
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Mining.DeconstructAncientDangerWhenFogged".Translate(),
-            "ColonyManagerRedux.Mining.DeconstructAncientDangerWhenFogged.Tip".Translate(),
+            LanguageData.Mining.DeconstructAncientDangerWhenFogged.Self,
+            LanguageData.Mining.DeconstructAncientDangerWhenFogged.Tip,
             ref DefaultDeconstructAncientDangerWhenFogged
         );
 
@@ -178,24 +178,24 @@ internal sealed class ManagerDefaultSettings_Mining : ManagerDefaultSettings
         var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Mining.MineThickRoofs".Translate(),
-            "ColonyManagerRedux.Mining.MineThickRoofs.Tip".Translate(),
+            LanguageData.Mining.MineThickRoofs.Self,
+            LanguageData.Mining.MineThickRoofs.Tip,
             ref DefaultMineThickRoofs
         );
 
         rowRect.y += ListEntryHeight;
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Mining.CheckRoofSupport".Translate(),
-            "ColonyManagerRedux.Mining.CheckRoofSupport.Tip".Translate(),
+            LanguageData.Mining.CheckRoofSupport.Self,
+            LanguageData.Mining.CheckRoofSupport.Tip,
             ref DefaultCheckRoofSupport
         );
 
         rowRect.y += ListEntryHeight;
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Mining.CheckRoofSupportAdvanced".Translate(),
-            "ColonyManagerRedux.Mining.CheckRoofSupportAdvanced.Tip".Translate(),
+            LanguageData.Mining.CheckRoofSupportAdvanced.Self,
+            LanguageData.Mining.CheckRoofSupportAdvanced.Tip,
             ref DefaultCheckRoofSupportAdvanced,
             true
         );
@@ -203,8 +203,8 @@ internal sealed class ManagerDefaultSettings_Mining : ManagerDefaultSettings
         rowRect.y += ListEntryHeight;
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Mining.CheckRoomDivision".Translate(),
-            "ColonyManagerRedux.Mining.CheckRoomDivision.Tip".Translate(),
+            LanguageData.Mining.CheckRoomDivision.Self,
+            LanguageData.Mining.CheckRoomDivision.Tip,
             ref DefaultCheckRoomDivision,
             true
         );

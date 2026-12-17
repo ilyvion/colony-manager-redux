@@ -463,45 +463,42 @@ internal sealed class JobDriver_Trading : JobDriver
     {
         internal static TradeWording Completed { get; } =
             new(
-                "ColonyManagerRedux.Trading.Messages.AutoTradeSold",
-                "ColonyManagerRedux.Trading.Messages.AutoTradeBought",
-                "ColonyManagerRedux.Trading.Messages.AutoTradeSoldAndBought",
-                "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Text",
-                "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Sold",
-                "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Bought",
-                "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalReceived",
-                "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalPaid",
-                "ColonyManagerRedux.Trading.Logs.TradeCompletedWith",
-                "ColonyManagerRedux.Trading.Logs.Sold",
-                "ColonyManagerRedux.Trading.Logs.Bought",
-                "ColonyManagerRedux.Trading.Logs.TotalEarned",
-                "ColonyManagerRedux.Trading.Logs.TotalSpent"
+                LanguageData.Keys.Trading.Messages.AutoTradeSold,
+                LanguageData.Keys.Trading.Messages.AutoTradeBought,
+                LanguageData.Keys.Trading.Messages.AutoTradeSoldAndBought,
+                LanguageData.Keys.Trading.Letters.AutoTradeCompleted.Text,
+                LanguageData.Keys.Trading.Letters.AutoTradeCompleted.Sold,
+                LanguageData.Keys.Trading.Letters.AutoTradeCompleted.Bought,
+                LanguageData.Keys.Trading.Letters.AutoTradeCompleted.TotalReceived,
+                LanguageData.Keys.Trading.Letters.AutoTradeCompleted.TotalPaid,
+                LanguageData.Keys.Trading.Logs.TradeCompletedWith,
+                LanguageData.Keys.Trading.Logs.Sold,
+                LanguageData.Keys.Trading.Logs.Bought,
+                LanguageData.Keys.Trading.Logs.TotalEarned,
+                LanguageData.Keys.Trading.Logs.TotalSpent
             );
 
         internal static TradeWording Agreed { get; } =
             new(
-                "ColonyManagerRedux.Trading.Messages.AutoTradeAgreedSold",
-                "ColonyManagerRedux.Trading.Messages.AutoTradeAgreedBought",
-                "ColonyManagerRedux.Trading.Messages.AutoTradeAgreedSoldAndBought",
-                "ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Text",
-                "ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Sold",
-                "ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Bought",
-                "ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.TotalReceived",
-                "ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.TotalPaid",
-                "ColonyManagerRedux.Trading.Logs.TradeAgreedWith",
-                "ColonyManagerRedux.Trading.Logs.AgreedToSell",
-                "ColonyManagerRedux.Trading.Logs.AgreedToBuy",
-                "ColonyManagerRedux.Trading.Logs.AgreedTotalEarned",
-                "ColonyManagerRedux.Trading.Logs.AgreedTotalSpent"
+                LanguageData.Keys.Trading.Messages.AutoTradeAgreedSold,
+                LanguageData.Keys.Trading.Messages.AutoTradeAgreedBought,
+                LanguageData.Keys.Trading.Messages.AutoTradeAgreedSoldAndBought,
+                LanguageData.Keys.Trading.Letters.AutoTradeAgreed.Text,
+                LanguageData.Keys.Trading.Letters.AutoTradeAgreed.Sold,
+                LanguageData.Keys.Trading.Letters.AutoTradeAgreed.Bought,
+                LanguageData.Keys.Trading.Letters.AutoTradeAgreed.TotalReceived,
+                LanguageData.Keys.Trading.Letters.AutoTradeAgreed.TotalPaid,
+                LanguageData.Keys.Trading.Logs.TradeAgreedWith,
+                LanguageData.Keys.Trading.Logs.AgreedToSell,
+                LanguageData.Keys.Trading.Logs.AgreedToBuy,
+                LanguageData.Keys.Trading.Logs.AgreedTotalEarned,
+                LanguageData.Keys.Trading.Logs.AgreedTotalSpent
             );
     }
 
     private static void SendNothingToTradeMessage(Pawn tradingPawn, string traderName) =>
         Messages.Message(
-            "ColonyManagerRedux.Trading.Messages.NothingToTrade".Translate(
-                tradingPawn.LabelShortCap,
-                traderName
-            ),
+            LanguageData.Trading.Messages.NothingToTrade(tradingPawn.LabelShortCap, traderName),
             tradingPawn,
             MessageTypeDefOf.NeutralEvent,
             false
@@ -564,7 +561,7 @@ internal sealed class JobDriver_Trading : JobDriver
         AppendItemizedSection(text, wording.LetterBought, wording.LetterTotalPaid, bought);
 
         Find.LetterStack.ReceiveLetter(
-            "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Label".Translate(traderName),
+            LanguageData.Trading.Letters.AutoTradeCompleted.Label(traderName),
             text.ToString(),
             LetterDefOf.NeutralEvent,
             tradingPawn
@@ -589,7 +586,7 @@ internal sealed class JobDriver_Trading : JobDriver
         {
             _ = text.Append("\n  - ")
                 .Append(
-                    "ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Item".Translate(
+                    LanguageData.Trading.Letters.AutoTradeCompleted.Item(
                         count,
                         def.LabelCap,
                         (price * count).ToStringMoney()

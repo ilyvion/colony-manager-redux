@@ -29,10 +29,7 @@ public class UpdateInterval(int ticks, string label)
     {
         get
         {
-            field ??= new UpdateInterval(
-                GenDate.TicksPerDay,
-                "ColonyManagerRedux.UpdateInterval.Daily".Translate()
-            );
+            field ??= new UpdateInterval(GenDate.TicksPerDay, LanguageData.UpdateInterval.Daily);
 
             return field;
         }
@@ -103,8 +100,7 @@ public class UpdateInterval(int ticks, string label)
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.LowerLeft;
 
-            lastUpdateTooltip =
-                "ColonyManagerRedux.Job.ForceUpdatePendingTooltip".Translate() + " ";
+            lastUpdateTooltip = LanguageData.Job.ForceUpdatePendingTooltip + " ";
         }
         else if (display.State == IntervalDisplayState.Progress)
         {
@@ -134,9 +130,7 @@ public class UpdateInterval(int ticks, string label)
             }
 
             lastUpdateTooltip =
-                "ColonyManagerRedux.Job.LastUpdatedTooltip".Translate(
-                    lastUpdate.ToStringTicksToPeriod()
-                ) + " ";
+                LanguageData.Job.LastUpdatedTooltip(lastUpdate.ToStringTicksToPeriod()) + " ";
         }
         else
         {
@@ -148,27 +142,25 @@ public class UpdateInterval(int ticks, string label)
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.LowerLeft;
 
-            lastUpdateTooltip = "ColonyManagerRedux.Job.NeverUpdatedTooltip".Translate() + " ";
+            lastUpdateTooltip = LanguageData.Job.NeverUpdatedTooltip + " ";
         }
 
         if (suspended)
         {
-            lastUpdateTooltip +=
-                "ColonyManagerRedux.Job.ScheduledToBeUpdatedSuspendedTooltip".Translate(
-                    job.UpdateInterval.Ticks.ToStringTicksToPeriod()
-                );
+            lastUpdateTooltip += LanguageData.Job.ScheduledToBeUpdatedSuspendedTooltip(
+                job.UpdateInterval.Ticks.ToStringTicksToPeriod()
+            );
         }
         else
         {
-            lastUpdateTooltip += "ColonyManagerRedux.Job.ScheduledToBeUpdatedTooltip".Translate(
+            lastUpdateTooltip += LanguageData.Job.ScheduledToBeUpdatedTooltip(
                 job.UpdateInterval.Ticks.ToStringTicksToPeriod()
             );
         }
 
         if (!exporting)
         {
-            lastUpdateTooltip +=
-                "\n\n" + "ColonyManagerRedux.Job.ClickToChangeUpdateIntervalTooltip".Translate();
+            lastUpdateTooltip += "\n\n" + LanguageData.Job.ClickToChangeUpdateIntervalTooltip;
         }
         TooltipHandler.TipRegion(canvas, lastUpdateTooltip);
 
@@ -180,20 +172,15 @@ public class UpdateInterval(int ticks, string label)
                 var options = new List<FloatMenuOption>();
                 if (CanForceUpdate(job.IsSuspended, job.ShouldDoNow))
                 {
-                    options.Add(
-                        new FloatMenuOption(
-                            "ColonyManagerRedux.Job.ForceUpdate".Translate(),
-                            job.Untouch
-                        )
-                    );
+                    options.Add(new FloatMenuOption(LanguageData.Job.ForceUpdate, job.Untouch));
                 }
                 else
                 {
                     options.Add(
                         new FloatMenuOption(
-                            "ColonyManagerRedux.Job.ForceUpdate".Translate()
+                            LanguageData.Job.ForceUpdate
                                 + " ("
-                                + "ColonyManagerRedux.Job.AlreadyUpdatingOrSuspended".Translate()
+                                + LanguageData.Job.AlreadyUpdatingOrSuspended
                                 + ")",
                             null
                         )
@@ -203,9 +190,7 @@ public class UpdateInterval(int ticks, string label)
                 {
                     options.Add(
                         new FloatMenuOption(
-                            "ColonyManagerRedux.Job.Update".Translate(
-                                interval.Label.UncapitalizeFirst()
-                            ),
+                            LanguageData.Job.Update(interval.Label.UncapitalizeFirst()),
                             () => job.UpdateInterval = interval
                         )
                     );

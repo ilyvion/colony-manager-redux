@@ -253,7 +253,7 @@ public static class StockpileGUI
         rect = rect.ContractedBy(1f);
         GUI.DrawTexture(rect, tex);
         Text.Anchor = TextAnchor.MiddleLeft;
-        var label = zone?.label ?? "ColonyManagerRedux.AnyStockpile".Translate();
+        var label = zone?.label ?? LanguageData.AnyStockpile;
         var innerRect = rect;
         innerRect.xMin += 4f;
         innerRect.xMax -= 4f;

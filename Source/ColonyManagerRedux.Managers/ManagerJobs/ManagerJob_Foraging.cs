@@ -117,10 +117,8 @@ internal sealed class ManagerJob_Foraging
     protected override DesignationDef DesignationDef => DesignationDefOf.HarvestPlant;
     protected override Area? DesignationArea => ForagingArea;
     protected override bool InvertDesignationArea => InvertForagingArea;
-    protected override string DesignationTargetLabel =>
-        "ColonyManagerRedux.Foraging.Logs.Plant".Translate();
-    protected override string DesignationTargetsLabel =>
-        "ColonyManagerRedux.Foraging.Logs.Plants".Translate();
+    protected override string DesignationTargetLabel => LanguageData.Foraging.Logs.Plant;
+    protected override string DesignationTargetsLabel => LanguageData.Foraging.Logs.Plants;
 
     protected override int YieldOf(Plant target) => target.YieldNow();
 
@@ -254,14 +252,14 @@ internal sealed class ManagerJob_Foraging
         var plant = (Plant)designation.target.Thing;
         return plant.def.TrySpecialDesignationYieldTooltip(out var tooltip)
             ? (string)
-                "ColonyManagerRedux.Job.DesignationLabelMulti".Translate(
+                LanguageData.Job.DesignationLabelMulti(
                     plant.LabelCap,
                     Distance(plant, Manager.map.GetBaseCenter())
                         .ToString("F0", CultureInfo.InvariantCulture),
                     tooltip
                 )
             : (string)
-                "ColonyManagerRedux.Job.DesignationLabel".Translate(
+                LanguageData.Job.DesignationLabel(
                     plant.LabelCap,
                     Distance(plant, Manager.map.GetBaseCenter())
                         .ToString("F0", CultureInfo.InvariantCulture),
@@ -386,7 +384,7 @@ internal sealed class ManagerJob_Foraging
             if (JobState != ManagerJobState.Completed)
             {
                 JobState = ManagerJobState.Completed;
-                jobLog.AddDetail("ColonyManagerRedux.Logs.JobCompleted".Translate());
+                jobLog.AddDetail(LanguageData.Logs.JobCompleted);
 
                 data.Value = new ForagingWorkData { Kind = ForagingWorkKind.CleanUp };
             }
@@ -448,12 +446,7 @@ internal sealed class ManagerJob_Foraging
 
         workData.Kind = ForagingWorkKind.AddDesignations;
 
-        jobLog.AddDetail(
-            "ColonyManagerRedux.Logs.CurrentCount".Translate(
-                count.Value,
-                TriggerThreshold.TargetCount
-            )
-        );
+        jobLog.AddDetail(LanguageData.Logs.CurrentCount(count.Value, TriggerThreshold.TargetCount));
 
         yield return PlanAddDesignationsCore(
                 jobLog,

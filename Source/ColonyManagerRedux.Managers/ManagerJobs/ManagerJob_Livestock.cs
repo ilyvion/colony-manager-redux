@@ -548,7 +548,7 @@ internal sealed partial class ManagerJob_Livestock
         {
             visible = true;
             return new AcceptanceReport(
-                "ColonyManagerRedux.Livestock.CannotTrainTooSmall".Translate(
+                LanguageData.Livestock.CannotTrainTooSmall(
                     pawnKind.GetLabelPlural().CapitalizeFirst()
                 )
             );
@@ -770,8 +770,8 @@ internal sealed partial class ManagerJob_Livestock
             {
                 animal.playerSettings.Master = master;
                 jobLog.AddDetail(
-                    "ColonyManagerRedux.Livestock.Logs.AssigningMasterOf".Translate(
-                        master?.Label ?? "ColonyManagerRedux.Livestock.Logs.Nobody".Translate(),
+                    LanguageData.Livestock.Logs.AssigningMasterOf(
+                        master?.Label ?? LanguageData.Livestock.Logs.Nobody,
                         animal.Label
                     ),
                     animal,
@@ -795,10 +795,10 @@ internal sealed partial class ManagerJob_Livestock
                 {
                     animal.playerSettings.followDrafted = drafted;
                     jobLog.AddDetail(
-                        "ColonyManagerRedux.Livestock.Logs.SetFollow".Translate(
+                        LanguageData.Livestock.Logs.SetFollow(
                             animal.Label,
-                            drafted ? "" : "ColonyManagerRedux.Livestock.Logs.Not".Translate(),
-                            "ColonyManagerRedux.Livestock.Logs.Drafted".Translate()
+                            drafted ? "" : LanguageData.Livestock.Logs.Not,
+                            LanguageData.Livestock.Logs.Drafted
                         ),
                         animal
                     );
@@ -809,10 +809,10 @@ internal sealed partial class ManagerJob_Livestock
                 {
                     animal.playerSettings.followFieldwork = fieldwork;
                     jobLog.AddDetail(
-                        "ColonyManagerRedux.Livestock.Logs.SetFollow".Translate(
+                        LanguageData.Livestock.Logs.SetFollow(
                             animal.Label,
-                            fieldwork ? "" : "ColonyManagerRedux.Livestock.Logs.Not".Translate(),
-                            "ColonyManagerRedux.Livestock.Logs.FieldWork".Translate()
+                            fieldwork ? "" : LanguageData.Livestock.Logs.Not,
+                            LanguageData.Livestock.Logs.FieldWork
                         ),
                         animal
                     );
@@ -1255,10 +1255,7 @@ internal sealed partial class ManagerJob_Livestock
         if (addedCount > 0)
         {
             jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.AddRelevantGameDesignations".Translate(
-                    addedCount,
-                    Def.label
-                ),
+                LanguageData.Logs.AddRelevantGameDesignations(addedCount, Def.label),
                 newTargets
             );
         }
@@ -1464,8 +1461,8 @@ internal sealed partial class ManagerJob_Livestock
                 jobLog.AddDetail(
                     (
                         wanted
-                            ? "ColonyManagerRedux.Livestock.Logs.AddTraining"
-                            : "ColonyManagerRedux.Livestock.Logs.RemoveTraining"
+                            ? LanguageData.Keys.Livestock.Logs.AddTraining
+                            : LanguageData.Keys.Livestock.Logs.RemoveTraining
                     ).Translate(def.label, animal.Label),
                     animal
                 );
@@ -1602,43 +1599,43 @@ internal sealed partial class ManagerJob_Livestock
     private static string BuildAreaLogMessage(AreaAssignReason reason, Pawn animal, Area? area) =>
         reason switch
         {
-            AreaAssignReason.Culling => "ColonyManagerRedux.Livestock.Logs.AssigningToAreaFor"
-                .Translate(
+            AreaAssignReason.Culling => LanguageData
+                .Livestock.Logs.AssigningToAreaFor(
                     animal,
                     AreaUtility.AreaAllowedLabel_Area(area),
-                    "ColonyManagerRedux.Livestock.Culling".Translate()
+                    LanguageData.Livestock.Culling
                 )
                 .Resolve(),
-            AreaAssignReason.Milking => "ColonyManagerRedux.Livestock.Logs.AssigningToAreaFor"
-                .Translate(
+            AreaAssignReason.Milking => LanguageData
+                .Livestock.Logs.AssigningToAreaFor(
                     animal,
                     AreaUtility.AreaAllowedLabel_Area(area),
                     ManagerWorkGiverDefOf.Milk.gerund
                 )
                 .Resolve(),
-            AreaAssignReason.Shearing => "ColonyManagerRedux.Livestock.Logs.AssigningToAreaFor"
-                .Translate(
+            AreaAssignReason.Shearing => LanguageData
+                .Livestock.Logs.AssigningToAreaFor(
                     animal,
                     AreaUtility.AreaAllowedLabel_Area(area),
                     ManagerWorkGiverDefOf.Shear.gerund
                 )
                 .Resolve(),
-            AreaAssignReason.Training => "ColonyManagerRedux.Livestock.Logs.AssigningToAreaFor"
-                .Translate(
+            AreaAssignReason.Training => LanguageData
+                .Livestock.Logs.AssigningToAreaFor(
                     animal,
                     AreaUtility.AreaAllowedLabel_Area(area),
                     ManagerWorkGiverDefOf.Train.gerund
                 )
                 .Resolve(),
-            AreaAssignReason.Trained => "ColonyManagerRedux.Livestock.Logs.AssigningToAreaFor"
-                .Translate(
+            AreaAssignReason.Trained => LanguageData
+                .Livestock.Logs.AssigningToAreaFor(
                     animal,
                     AreaUtility.AreaAllowedLabel_Area(area),
-                    "ColonyManagerRedux.Livestock.Trained".Translate()
+                    LanguageData.Livestock.Trained
                 )
                 .Resolve(),
-            AreaAssignReason.Restrict => "ColonyManagerRedux.Livestock.Logs.AssigningToArea"
-                .Translate(animal, AreaUtility.AreaAllowedLabel_Area(area))
+            AreaAssignReason.Restrict => LanguageData
+                .Livestock.Logs.AssigningToArea(animal, AreaUtility.AreaAllowedLabel_Area(area))
                 .Resolve(),
             _ => throw new ArgumentException($"Unexpected {nameof(AreaAssignReason)} {reason}"),
         };
@@ -1715,7 +1712,7 @@ internal sealed partial class ManagerJob_Livestock
             );
 
             jobLog.AddDetail(
-                "ColonyManagerRedux.Livestock.Logs.CurrentCountCulling".Translate(
+                LanguageData.Livestock.Logs.CurrentCountCulling(
                     $"ColonyManagerRedux.Livestock.Logs.{cullingAction.TranslationKey}".Translate(),
                     TriggerPawnKind.pawnKind.label,
                     ageSex.GetLabel(true),
@@ -1724,8 +1721,8 @@ internal sealed partial class ManagerJob_Livestock
                     alreadyCulling,
                     $"ColonyManagerRedux.Livestock.Logs.{cullingAction.TranslationKey}.Action".Translate(),
                     targetDifference < 0
-                        ? "ColonyManagerRedux.Livestock.Logs.TooFew".Translate(-targetDifference)
-                        : "ColonyManagerRedux.Livestock.Logs.TooMany".Translate(targetDifference)
+                        ? LanguageData.Livestock.Logs.TooFew(-targetDifference)
+                        : LanguageData.Livestock.Logs.TooMany(targetDifference)
                 )
             );
 
@@ -1814,7 +1811,7 @@ internal sealed partial class ManagerJob_Livestock
             {
                 cullingAction.Cull(animal);
                 jobLog.AddDetail(
-                    "ColonyManagerRedux.Livestock.Logs.AddDesignation".Translate(
+                    LanguageData.Livestock.Logs.AddDesignation(
                         cullingAction.ActionText,
                         animal.Label,
                         ageSex.GetLabel(),
@@ -1839,7 +1836,7 @@ internal sealed partial class ManagerJob_Livestock
             {
                 cullingAction.StopCulling(animal);
                 jobLog.AddDetail(
-                    "ColonyManagerRedux.Livestock.Logs.RemoveDesignation".Translate(
+                    LanguageData.Livestock.Logs.RemoveDesignation(
                         cullingAction.ActionText,
                         animal.Label,
                         ageSex.GetLabel(),
@@ -1894,25 +1891,23 @@ internal sealed partial class ManagerJob_Livestock
             if (!TamePastTargets)
             {
                 jobLog.AddDetail(
-                    "ColonyManagerRedux.Livestock.Logs.CurrentCountTame".Translate(
+                    LanguageData.Livestock.Logs.CurrentCountTame(
                         TriggerPawnKind.pawnKind.label,
                         ageSex.GetLabel(true),
                         animalCount,
                         target,
                         alreadyTaming,
                         targetDifference > 0
-                            ? "ColonyManagerRedux.Livestock.Logs.TooFew".Translate(targetDifference)
-                            : "ColonyManagerRedux.Livestock.Logs.TooMany".Translate(
-                                -targetDifference
-                            )
+                            ? LanguageData.Livestock.Logs.TooFew(targetDifference)
+                            : LanguageData.Livestock.Logs.TooMany(-targetDifference)
                     )
                 );
             }
             else
             {
                 jobLog.AddDetail(
-                    "ColonyManagerRedux.Livestock.Logs.TamePastTargets".Translate(
-                        "ColonyManagerRedux.Livestock.TamePastTargets".Translate(),
+                    LanguageData.Livestock.Logs.TamePastTargets(
+                        LanguageData.Livestock.TamePastTargets.Self,
                         ageSex.GetLabel(true)
                     )
                 );
@@ -2005,7 +2000,7 @@ internal sealed partial class ManagerJob_Livestock
             {
                 AddDesignation(new(animal, DesignationDefOf.Tame));
                 jobLog.AddDetail(
-                    "ColonyManagerRedux.Livestock.Logs.AddDesignation".Translate(
+                    LanguageData.Livestock.Logs.AddDesignation(
                         DesignationDefOf.Tame.ActionText(),
                         ageSex.GetLabel(),
                         animal.Label,
@@ -2030,7 +2025,7 @@ internal sealed partial class ManagerJob_Livestock
             {
                 RemoveDesignationOn(animal, DesignationDefOf.Tame);
                 jobLog.AddDetail(
-                    "ColonyManagerRedux.Livestock.Logs.RemoveDesignation".Translate(
+                    LanguageData.Livestock.Logs.RemoveDesignation(
                         DesignationDefOf.Tame.ActionText(),
                         ageSex.GetLabel(),
                         animal.Label,

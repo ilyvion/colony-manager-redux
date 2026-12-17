@@ -78,7 +78,7 @@ internal sealed class Dialog_ScribeModMismatch(
         Text.Font = GameFont.Medium;
         Widgets.Label(
             new Rect(0f, y, inRect.width, Text.LineHeight),
-            "ColonyManagerRedux.Templates.ModMismatchTitle".Translate()
+            LanguageData.Templates.ModMismatchTitle
         );
         y += Text.LineHeight + 10f;
         Text.Font = GameFont.Small;

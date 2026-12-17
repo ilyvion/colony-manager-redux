@@ -35,10 +35,7 @@ public static class ManagerAlertMaps
     /// </summary>
     public static string AffectedMapsText(IEnumerable<Map> maps) =>
         ShouldNameMaps
-            ? "\n\n"
-                + "ColonyManagerRedux.Alerts.AffectedMaps".Translate(
-                    maps.Select(MapLabel).ToCommaList()
-                )
+            ? "\n\n" + LanguageData.Alerts.AffectedMaps(maps.Select(MapLabel).ToCommaList())
             : "";
 
     /// <summary>
@@ -46,7 +43,7 @@ public static class ManagerAlertMaps
     /// when <see cref="ShouldNameMaps"/> is false.
     /// </summary>
     public static string OnMapText(string text, Map map) =>
-        ShouldNameMaps ? "ColonyManagerRedux.Alerts.OnMap".Translate(text, MapLabel(map)) : text;
+        ShouldNameMaps ? LanguageData.Alerts.OnMap(text, MapLabel(map)) : text;
 
     /// <summary>
     /// The item at <paramref name="index"/> (wrapped around), advancing <paramref name="index"/>,

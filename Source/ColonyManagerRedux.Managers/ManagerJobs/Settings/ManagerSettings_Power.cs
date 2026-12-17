@@ -29,8 +29,8 @@ internal sealed class ManagerSettings_Power : ManagerSettings
         var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.AutoSuspendPowerJobOnNonHomeMaps".Translate(),
-            "ColonyManagerRedux.AutoSuspendPowerJobOnNonHomeMaps.Tip".Translate(),
+            LanguageData.AutoSuspendPowerJobOnNonHomeMaps.Self,
+            LanguageData.AutoSuspendPowerJobOnNonHomeMaps.Tip,
             ref AutoSuspendOnNonHomeMaps
         );
 

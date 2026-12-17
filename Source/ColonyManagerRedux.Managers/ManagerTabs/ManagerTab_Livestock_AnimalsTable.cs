@@ -76,9 +76,7 @@ internal partial class ManagerTab_Livestock
         }
 
         protected override string GetHeaderTip(PawnTable table) =>
-            "ColonyManagerRedux.Livestock.AgeHeader".Translate()
-            + "\n\n"
-            + base.GetHeaderTip(table);
+            LanguageData.Livestock.AgeHeader + "\n\n" + base.GetHeaderTip(table);
     }
 
     [HotSwappable]
@@ -90,10 +88,7 @@ internal partial class ManagerTab_Livestock
             IlyvionWidgets.Label(
                 rect,
                 estimatedMeatCount.ToString(CultureInfo.InvariantCulture),
-                "ColonyManagerRedux.Livestock.Yields".Translate(
-                    pawn.RaceProps.meatDef.LabelCap,
-                    estimatedMeatCount
-                ),
+                LanguageData.Livestock.Yields(pawn.RaceProps.meatDef.LabelCap, estimatedMeatCount),
                 TextAnchor.MiddleCenter,
                 GameFont.Tiny,
                 leftMargin: Margin
@@ -101,9 +96,7 @@ internal partial class ManagerTab_Livestock
         }
 
         protected override string GetHeaderTip(PawnTable table) =>
-            "ColonyManagerRedux.Livestock.MeatHeader".Translate()
-            + "\n\n"
-            + base.GetHeaderTip(table);
+            LanguageData.Livestock.MeatHeader + "\n\n" + base.GetHeaderTip(table);
 
         public override int Compare(Pawn a, Pawn b)
         {
@@ -126,7 +119,7 @@ internal partial class ManagerTab_Livestock
             IlyvionWidgets.Label(
                 rect,
                 milkableComp.Fullness.ToString("0%", CultureInfo.InvariantCulture),
-                "ColonyManagerRedux.Livestock.Yields".Translate(
+                LanguageData.Livestock.Yields(
                     milkableComp.Props.milkDef.LabelCap,
                     milkableComp.Props.milkAmount
                 ),
@@ -137,9 +130,7 @@ internal partial class ManagerTab_Livestock
         }
 
         protected override string GetHeaderTip(PawnTable table) =>
-            "ColonyManagerRedux.Livestock.MilkHeader".Translate()
-            + "\n\n"
-            + base.GetHeaderTip(table);
+            LanguageData.Livestock.MilkHeader + "\n\n" + base.GetHeaderTip(table);
 
         public override int Compare(Pawn a, Pawn b) =>
             CompareFullness(a.GetMilkFullness(), b.GetMilkFullness());
@@ -164,7 +155,7 @@ internal partial class ManagerTab_Livestock
             IlyvionWidgets.Label(
                 rect,
                 shearableComp.Fullness.ToString("0%", CultureInfo.InvariantCulture),
-                "ColonyManagerRedux.Livestock.Yields".Translate(
+                LanguageData.Livestock.Yields(
                     shearableComp.Props.woolDef.LabelCap,
                     shearableComp.Props.woolAmount
                 ),
@@ -175,9 +166,7 @@ internal partial class ManagerTab_Livestock
         }
 
         protected override string GetHeaderTip(PawnTable table) =>
-            "ColonyManagerRedux.Livestock.WoolHeader".Translate()
-            + "\n\n"
-            + base.GetHeaderTip(table);
+            LanguageData.Livestock.WoolHeader + "\n\n" + base.GetHeaderTip(table);
 
         public override int Compare(Pawn a, Pawn b) =>
             CompareFullness(a.GetWoolFullness(), b.GetWoolFullness());
@@ -199,7 +188,7 @@ internal partial class ManagerTab_Livestock
         public override bool VisibleCurrently => IsCurrentTableWildTable;
 
         protected override string GetHeaderTip(PawnTable table) =>
-            "ColonyManagerRedux.Livestock.TamingHeader".Translate();
+            LanguageData.Livestock.TamingHeader;
 
         public override void DoCell(Rect rect, Pawn pawn, PawnTable table)
         {
@@ -208,11 +197,8 @@ internal partial class ManagerTab_Livestock
                 GUI.DrawTexture(rect, Resources.Tame);
                 TooltipHandler.TipRegion(
                     rect,
-                    "ColonyManagerRedux.Livestock.AnimalIsDesignatedFor".Translate(
-                        "ColonyManagerRedux.Livestock.TamingHeader"
-                            .Translate()
-                            .ToString()
-                            .UncapitalizeFirst()
+                    LanguageData.Livestock.AnimalIsDesignatedFor(
+                        LanguageData.Livestock.TamingHeader.ToString().UncapitalizeFirst()
                     )
                 );
             }
@@ -255,7 +241,7 @@ internal partial class ManagerTab_Livestock
         protected override string GetHeaderTip(PawnTable table)
         {
             var job = jobGetter()!;
-            return "ColonyManagerRedux.Livestock.WhetherAnimalIsCulledBy".Translate(
+            return LanguageData.Livestock.WhetherAnimalIsCulledBy(
                 $"ColonyManagerRedux.Livestock.Logs.{job.CullingStrategyAction.TranslationKey}.Action".Translate()
             );
         }
@@ -276,10 +262,10 @@ internal partial class ManagerTab_Livestock
                 TooltipHandler.TipRegion(
                     rect,
                     isAlreadyCulling
-                        ? "ColonyManagerRedux.Livestock.AnimalIsCulling".Translate(
+                        ? LanguageData.Livestock.AnimalIsCulling(
                             $"ColonyManagerRedux.Livestock.Logs.{job.CullingStrategyAction.TranslationKey}.Action".Translate()
                         )
-                        : "ColonyManagerRedux.Livestock.AnimalIsCulled".Translate(
+                        : LanguageData.Livestock.AnimalIsCulled(
                             $"ColonyManagerRedux.Livestock.Logs.{job.CullingStrategyAction.TranslationKey}.Culled".Translate()
                         )
                 );

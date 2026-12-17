@@ -74,7 +74,7 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
             {
                 list.Add(
                     new(
-                        "ColonyManagerRedux.Threshold.LowerThan".Translate(),
+                        LanguageData.Threshold.LowerThan.Self,
                         () => _trigger.Op = Trigger_Threshold.Ops.LowerThan
                     )
                 );
@@ -83,7 +83,7 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
             {
                 list.Add(
                     new(
-                        "ColonyManagerRedux.Threshold.EqualTo".Translate(),
+                        LanguageData.Threshold.EqualTo.Self,
                         () => _trigger.Op = Trigger_Threshold.Ops.Equals
                     )
                 );
@@ -92,7 +92,7 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
             {
                 list.Add(
                     new(
-                        "ColonyManagerRedux.Threshold.NotEqualTo".Translate(),
+                        LanguageData.Threshold.NotEqualTo.Self,
                         () => _trigger.Op = Trigger_Threshold.Ops.NotEquals
                     )
                 );
@@ -101,7 +101,7 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
             {
                 list.Add(
                     new(
-                        "ColonyManagerRedux.Threshold.GreaterThan".Translate(),
+                        LanguageData.Threshold.GreaterThan.Self,
                         () => _trigger.Op = Trigger_Threshold.Ops.HigherThan
                     )
                 );
@@ -112,13 +112,13 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
         opTooltip = _trigger.Op switch
         {
             Trigger_Threshold.Ops.LowerThan => (string)
-                "ColonyManagerRedux.Threshold.LowerThan.Tip".Translate(_trigger.TargetCount),
+                LanguageData.Threshold.LowerThan.Tip(_trigger.TargetCount),
             Trigger_Threshold.Ops.Equals => (string)
-                "ColonyManagerRedux.Threshold.EqualTo.Tip".Translate(_trigger.TargetCount),
+                LanguageData.Threshold.EqualTo.Tip(_trigger.TargetCount),
             Trigger_Threshold.Ops.NotEquals => (string)
-                "ColonyManagerRedux.Threshold.NotEqualTo.Tip".Translate(_trigger.TargetCount),
+                LanguageData.Threshold.NotEqualTo.Tip(_trigger.TargetCount),
             Trigger_Threshold.Ops.HigherThan => (string)
-                "ColonyManagerRedux.Threshold.GreaterThan.Tip".Translate(_trigger.TargetCount),
+                LanguageData.Threshold.GreaterThan.Tip(_trigger.TargetCount),
             _ => "Unknown operator",
         };
         TooltipHandler.TipRegion(buttonRect, opTooltip);

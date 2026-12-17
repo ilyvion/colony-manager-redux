@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
+    <!-- group: ColonyManagerRedux.Trading.{direction: TradeDirection} as Trading.Direction -->
     <ColonyManagerRedux.Trading.Mode>Mode</ColonyManagerRedux.Trading.Mode>
+    <!-- group: ColonyManagerRedux.Trading.Mode.{mode: TradeMode} as Trading.Mode.Of -->
     <ColonyManagerRedux.Trading.Mode.AutoTrade>Auto-trade</ColonyManagerRedux.Trading.Mode.AutoTrade>
+    <!-- group: ColonyManagerRedux.Trading.Mode.{mode: TradeMode}.Tip -->
     <ColonyManagerRedux.Trading.Mode.AutoTrade.Tip>Trades are executed silently, without ever showing the trade dialog to you.</ColonyManagerRedux.Trading.Mode.AutoTrade.Tip>
     <ColonyManagerRedux.Trading.Mode.PreTrade>Pre-trade</ColonyManagerRedux.Trading.Mode.PreTrade>
     <ColonyManagerRedux.Trading.Mode.PreTrade.Tip>The trade dialog is opened, pre-filled with the desired trade, for you to review and accept (or cancel/edit) before it goes through.</ColonyManagerRedux.Trading.Mode.PreTrade.Tip>
@@ -15,6 +18,7 @@
     <ColonyManagerRedux.Trading.TradeVolume>Stock of traded items</ColonyManagerRedux.Trading.TradeVolume>
     <ColonyManagerRedux.Trading.Sell>Sell</ColonyManagerRedux.Trading.Sell>
     <ColonyManagerRedux.Trading.Buy>Buy</ColonyManagerRedux.Trading.Buy>
+    <!-- group: ColonyManagerRedux.Trading.Add{direction: TradeDirection}.Tip -->
     <ColonyManagerRedux.Trading.AddSell.Tip>Add an entry that sells {0}.</ColonyManagerRedux.Trading.AddSell.Tip>
     <ColonyManagerRedux.Trading.AddBuy.Tip>Add an entry that buys {0}.</ColonyManagerRedux.Trading.AddBuy.Tip>
     <ColonyManagerRedux.Trading.SellOver>Sell over</ColonyManagerRedux.Trading.SellOver>
@@ -23,8 +27,10 @@
     <ColonyManagerRedux.Trading.BuyUnder.Tip>The colony buys items until its stock of this entry is up to this amount. Anything short of it is bought from traders. Must not be higher than the sell over amount of a sell entry for the same target, unless no item can be in both entries' quality and hit points ranges.</ColonyManagerRedux.Trading.BuyUnder.Tip>
     <ColonyManagerRedux.Trading.CountUnsellable>Count unsellable items as stock</ColonyManagerRedux.Trading.CountUnsellable>
     <ColonyManagerRedux.Trading.CountUnsellable.Tip>Whether rotten items, apparel tainted by a corpse and biocoded items count toward the buy under amount. When turned off, the colony buys as if it didn't have them. Traders don't buy such items, so they never count toward a sell over amount.</ColonyManagerRedux.Trading.CountUnsellable.Tip>
+    <!-- group: ColonyManagerRedux.Trading.ConflictWarning.{direction: TradeDirection} -->
     <ColonyManagerRedux.Trading.ConflictWarning.Sell>Conflict: A buy entry for {0} buys up to {1}, more than this entry sells down to, so items sold here would be bought back.</ColonyManagerRedux.Trading.ConflictWarning.Sell>
     <ColonyManagerRedux.Trading.ConflictWarning.Buy>Conflict: A sell entry for {0} sells down to {1}, less than this entry buys up to, so items bought here would be sold again.</ColonyManagerRedux.Trading.ConflictWarning.Buy>
+    <!-- group: ColonyManagerRedux.Trading.{direction: TradeDirection}Filter.Tip -->
     <ColonyManagerRedux.Trading.SellFilter.Tip>Only items within these quality and hit points ranges count toward the sell over amount, and only they are sold.</ColonyManagerRedux.Trading.SellFilter.Tip>
     <ColonyManagerRedux.Trading.BuyFilter.Tip>Only items within these quality and hit points ranges count toward the buy under amount, and only they are bought.</ColonyManagerRedux.Trading.BuyFilter.Tip>
     <ColonyManagerRedux.Trading.OverlapWarning>Warning: {0} is also covered by a category entry.</ColonyManagerRedux.Trading.OverlapWarning>

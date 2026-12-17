@@ -56,7 +56,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             ref position,
             width,
             DrawTargetResource,
-            "ColonyManagerRedux.Hunting.TargetResource".Translate()
+            LanguageData.Hunting.TargetResource.Self
         );
         DrawSection(
             HuntingOptions,
@@ -64,7 +64,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             ref position,
             width,
             DrawThresholdSettings,
-            "ColonyManagerRedux.Threshold".Translate()
+            LanguageData.Threshold.Self
         );
         DrawSection(HuntingOptions, "UnforbidCorpses", ref position, width, DrawUnforbidCorpses);
         DrawSection(
@@ -73,7 +73,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             ref position,
             width,
             DrawHuntingGrounds,
-            "ColonyManagerRedux.Hunting.AreaRestriction".Translate()
+            LanguageData.Hunting.AreaRestriction
         );
         Widgets_Section.EndSectionColumn(HuntingOptions, position);
 
@@ -102,7 +102,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             ref position,
             width,
             DrawAnimalShortcuts,
-            "ColonyManagerRedux.Hunting.Animals".Translate()
+            LanguageData.Hunting.Animals
         );
         Widgets_Section.Section(ref position, width, DrawAnimalList);
         Widgets_Section.EndSectionColumn("Hunting.Animals", position);
@@ -167,10 +167,8 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
 
                 TooltipHandler.TipRegion(
                     iconRect,
-                    "ColonyManagerRedux.Hunting.VeneratedAnimal.Tip".Translate(
-                        allVenerated
-                            ? "ColonyManagerRedux.Misc.All".Translate()
-                            : "ColonyManagerRedux.Misc.Some".Translate()
+                    LanguageData.Hunting.VeneratedAnimal.Tip(
+                        allVenerated ? LanguageData.Misc.All : LanguageData.Misc.Some
                     )
                 );
 
@@ -277,14 +275,14 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
                     {
                         label += ", ";
                         label += kind.labelFemale.NullOrEmpty()
-                            ? $"ColonyManagerRedux.Info.Gender.{Gender.Female}".Translate()
+                            ? LanguageData.Info.Gender.Female
                             : kind.labelFemale;
                     }
                     else if (part.allowMale && !part.allowFemale)
                     {
                         label += ", ";
                         label += kind.labelMale.NullOrEmpty()
-                            ? $"ColonyManagerRedux.Info.Gender.{Gender.Male}".Translate()
+                            ? LanguageData.Info.Gender.Male
                             : kind.labelMale;
                     }
 
@@ -334,43 +332,39 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
     internal static readonly ShortcutCategory<PawnKindDef>[] _animalShortcuts =
     [
         new(
-            "ColonyManagerRedux.Hunting.Predators",
-            "ColonyManagerRedux.Hunting.Predators.Tip",
+            LanguageData.Keys.Hunting.Predators.Self,
+            LanguageData.Keys.Hunting.Predators.Tip,
             IsPredator
         ),
         new(
-            "ColonyManagerRedux.Hunting.Aggressive",
-            "ColonyManagerRedux.Hunting.Aggressive.Tip",
+            LanguageData.Keys.Hunting.Aggressive.Self,
+            LanguageData.Keys.Hunting.Aggressive.Tip,
             IsAggressive
         ),
         new(
-            "ColonyManagerRedux.Hunting.HerdAnimals",
-            "ColonyManagerRedux.Hunting.HerdAnimals.Tip",
+            LanguageData.Keys.Hunting.HerdAnimals.Self,
+            LanguageData.Keys.Hunting.HerdAnimals.Tip,
             IsHerdAnimal
         ),
         new(
-            "ColonyManagerRedux.Hunting.Exploding",
-            "ColonyManagerRedux.Hunting.Exploding.Tip",
+            LanguageData.Keys.Hunting.Exploding.Self,
+            LanguageData.Keys.Hunting.Exploding.Tip,
             IsExploding
         ),
         new(
-            "ColonyManagerRedux.Hunting.Insects",
-            "ColonyManagerRedux.Hunting.Insects.Tip",
+            LanguageData.Keys.Hunting.Insects.Self,
+            LanguageData.Keys.Hunting.Insects.Tip,
             IsInsect
         ),
+        new(LanguageData.Keys.Hunting.HasMeat.Self, LanguageData.Keys.Hunting.HasMeat.Tip, HasMeat),
         new(
-            "ColonyManagerRedux.Hunting.HasMeat",
-            "ColonyManagerRedux.Hunting.HasMeat.Tip",
-            HasMeat
-        ),
-        new(
-            "ColonyManagerRedux.Hunting.HasLeather",
-            "ColonyManagerRedux.Hunting.HasLeather.Tip",
+            LanguageData.Keys.Hunting.HasLeather.Self,
+            LanguageData.Keys.Hunting.HasLeather.Tip,
             HasLeather
         ),
         new(
-            "ColonyManagerRedux.Hunting.NonFlesh",
-            "ColonyManagerRedux.Hunting.NonFlesh.Tip",
+            LanguageData.Keys.Hunting.NonFlesh.Self,
+            LanguageData.Keys.Hunting.NonFlesh.Tip,
             kind => !IsFlesh(kind)
         ),
     ];
@@ -384,8 +378,8 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             (a, v) => SelectedHuntingJob.SetAnimalAllowed(a, v),
             _animalShortcuts.Append(
                 new ShortcutCategory<PawnKindDef>(
-                    "ColonyManagerRedux.Hunting.Venerated",
-                    "ColonyManagerRedux.Hunting.Venerated.Tip",
+                    LanguageData.Keys.Hunting.Venerated.Self,
+                    LanguageData.Keys.Hunting.Venerated.Tip,
                     IsVenerated
                 )
             )
@@ -398,8 +392,8 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.InvertArea".Translate(),
-            "ColonyManagerRedux.InvertArea.Tip".Translate(),
+            LanguageData.InvertArea.Self,
+            LanguageData.InvertArea.Tip,
             ref job.InvertHuntingGrounds
         );
         return pos.y - start.y;
@@ -417,8 +411,8 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
         {
             Utilities.DrawToggle(
                 cellRect,
-                $"ColonyManagerRedux.Hunting.TargetResource.{type}".Translate(),
-                $"ColonyManagerRedux.Hunting.TargetResource.{type}.Tip".Translate(),
+                LanguageData.Hunting.TargetResource.Of(type),
+                LanguageData.Hunting.TargetResource.Tip(type),
                 job.TargetResource == type,
                 () => job.TargetResource = type,
                 () => { },
@@ -448,13 +442,13 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             ref pos,
             width,
             ListEntryHeight,
-            "ColonyManagerRedux.Hunting.TargetCount".Translate(
+            LanguageData.Hunting.TargetCount(
                 currentCount,
                 corpseCount,
                 designatedCount,
                 targetLabel
             ),
-            "ColonyManagerRedux.Hunting.TargetCountTooltip".Translate(
+            LanguageData.Hunting.TargetCountTooltip(
                 currentCount,
                 corpseCount,
                 designatedCount,
@@ -471,16 +465,16 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.SyncFilterAndAllowed".Translate(),
-            "ColonyManagerRedux.Hunting.SyncFilterAndAllowed.Tip".Translate(),
+            LanguageData.SyncFilterAndAllowed,
+            LanguageData.Hunting.SyncFilterAndAllowed.Tip,
             ref job.SyncFilterAndAllowed
         );
 
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Threshold.PathBasedDistance".Translate(),
-            "ColonyManagerRedux.Threshold.PathBasedDistance.Tip".Translate(),
+            LanguageData.Threshold.PathBasedDistance.Self,
+            LanguageData.Threshold.PathBasedDistance.Tip,
             ref job.UsePathBasedDistance,
             true
         );
@@ -492,8 +486,8 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             Utilities.DrawToggle(
                 ref pos,
                 width,
-                "ColonyManagerRedux.Hunting.AllowHumanMeat".Translate(),
-                "ColonyManagerRedux.Hunting.AllowHumanMeat.Tip".Translate(),
+                LanguageData.Hunting.AllowHumanMeat.Self,
+                LanguageData.Hunting.AllowHumanMeat.Tip,
                 job.AllowAllHumanLikeMeat,
                 job.AllowNoneHumanLikeMeat,
                 () => job.AllowHumanLikeMeat = true,
@@ -503,8 +497,8 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             Utilities.DrawToggle(
                 ref pos,
                 width,
-                "ColonyManagerRedux.Hunting.AllowInsectMeat".Translate(),
-                "ColonyManagerRedux.Hunting.AllowInsectMeat.Tip".Translate(),
+                LanguageData.Hunting.AllowInsectMeat.Self,
+                LanguageData.Hunting.AllowInsectMeat.Tip,
                 job.TriggerThreshold.ThresholdFilter.Allows(ManagerThingDefOf.Meat_Megaspider),
                 () => job.AllowInsectMeat = true,
                 () => job.AllowInsectMeat = false
@@ -515,8 +509,8 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
                 Utilities.DrawToggle(
                     ref pos,
                     width,
-                    "ColonyManagerRedux.Hunting.AllowTwistedMeat".Translate(),
-                    "ColonyManagerRedux.Hunting.AllowTwistedMeat.Tip".Translate(),
+                    LanguageData.Hunting.AllowTwistedMeat.Self,
+                    LanguageData.Hunting.AllowTwistedMeat.Tip,
                     job.TriggerThreshold.ThresholdFilter.Allows(ManagerThingDefOf.Meat_Twisted),
                     () => job.AllowTwistedMeat = true,
                     () => job.AllowTwistedMeat = false
@@ -534,8 +528,8 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Hunting.UnforbidCorpses".Translate(),
-            "ColonyManagerRedux.Hunting.UnforbidCorpses.Tip".Translate(),
+            LanguageData.Hunting.UnforbidCorpses.Self,
+            LanguageData.Hunting.UnforbidCorpses.Tip,
             ref job.UnforbidCorpses
         );
 
@@ -544,8 +538,8 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             Utilities.DrawToggle(
                 ref pos,
                 width,
-                "ColonyManagerRedux.Hunting.UnforbidAllCorpses".Translate(),
-                "ColonyManagerRedux.Hunting.UnforbidAllCorpses.Tip".Translate(),
+                LanguageData.Hunting.UnforbidAllCorpses.Self,
+                LanguageData.Hunting.UnforbidAllCorpses.Tip,
                 ref job.UnforbidAllCorpses
             );
 
@@ -554,8 +548,8 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
                 Utilities.DrawToggle(
                     ref pos,
                     width,
-                    "ColonyManagerRedux.Hunting.UnforbidHumanCorpses".Translate(),
-                    "ColonyManagerRedux.Hunting.UnforbidHumanCorpses.Tip".Translate(),
+                    LanguageData.Hunting.UnforbidHumanCorpses.Self,
+                    LanguageData.Hunting.UnforbidHumanCorpses.Tip,
                     ref job.UnforbidHumanCorpses
                 );
             }

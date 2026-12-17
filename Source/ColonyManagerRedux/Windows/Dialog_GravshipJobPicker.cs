@@ -54,12 +54,12 @@ internal sealed class Dialog_GravshipJobPicker(
         Text.Font = GameFont.Medium;
         Widgets.Label(
             new Rect(0f, y, inRect.width, Text.LineHeight),
-            "ColonyManagerRedux.Gravship.JobPickerTitle".Translate()
+            LanguageData.Gravship.JobPickerTitle
         );
         y += Text.LineHeight + 10f;
         Text.Font = GameFont.Small;
 
-        var text = "ColonyManagerRedux.Gravship.JobPickerText".Translate();
+        var text = LanguageData.Gravship.JobPickerText;
         var textHeight = Text.CalcHeight(text, inRect.width);
         Widgets.Label(new Rect(0f, y, inRect.width, textHeight), text);
         y += textHeight + 10f;
@@ -76,7 +76,7 @@ internal sealed class Dialog_GravshipJobPicker(
         );
         Utilities.DrawToggle(
             localHeaderRect,
-            "ColonyManagerRedux.Gravship.LocalJobs".Translate(),
+            LanguageData.Gravship.LocalJobs,
             null,
             localAllOn,
             localAllOff,
@@ -85,7 +85,7 @@ internal sealed class Dialog_GravshipJobPicker(
         );
         Utilities.DrawToggle(
             gravshipHeaderRect,
-            "ColonyManagerRedux.Gravship.GravshipJobs".Translate(),
+            LanguageData.Gravship.GravshipJobs,
             null,
             gravshipAllOn,
             gravshipAllOff,

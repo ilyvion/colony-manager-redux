@@ -23,7 +23,7 @@ public static class ManagerJobTemplates
             "ManagerJobTemplates",
             TemplateExtension,
             "ManagerJobTemplate",
-            "ColonyManagerRedux.Templates.FileTypeTemplate"
+            LanguageData.Keys.Templates.FileTypeTemplate
         );
 
     /// <summary>

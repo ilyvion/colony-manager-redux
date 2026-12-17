@@ -74,10 +74,10 @@ internal sealed class AAAAManagerJobCompFieldProperties
     public string hideIfFieldWithNameIsTrue;
 
     [NoTranslate]
-    public string toggleLabelKey = "ColonyManagerRedux.AAAA.UseEvacuation";
+    public string toggleLabelKey = LanguageData.Keys.AAAA.UseEvacuation.Self;
 
     [NoTranslate]
-    public string toggleTooltipKey = "ColonyManagerRedux.AAAA.UseEvacuation.Tip";
+    public string toggleTooltipKey = LanguageData.Keys.AAAA.UseEvacuation.Tip;
 
     public bool defaultValue;
 

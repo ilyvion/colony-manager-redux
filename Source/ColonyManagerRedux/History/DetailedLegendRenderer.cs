@@ -178,7 +178,7 @@ public class DetailedLegendRenderer : IExposable
             GUI.DrawTexture(canvas.ContractedBy(Margin), Resources.SlightlyDarkBackground);
             IlyvionWidgets.Label(
                 canvas,
-                "ColonyManagerRedux.History.NoChapters".Translate(),
+                LanguageData.History.NoChapters,
                 TextAnchor.MiddleCenter,
                 color: Color.grey
             );
@@ -357,10 +357,8 @@ public class DetailedLegendRenderer : IExposable
                     chapter.ChapterSuffix ?? history.YAxisSuffix
                 )
                 + "\n\n"
-                + "ColonyManagerRedux.History.ClickToEnable".Translate(
-                    shown
-                        ? "ColonyManagerRedux.History.Hide".Translate()
-                        : "ColonyManagerRedux.History.Show".Translate(),
+                + LanguageData.History.ClickToEnable(
+                    shown ? LanguageData.History.Hide : LanguageData.History.Show,
                     labelTooltip
                 );
             TooltipHandler.TipRegion(row, tooltip);

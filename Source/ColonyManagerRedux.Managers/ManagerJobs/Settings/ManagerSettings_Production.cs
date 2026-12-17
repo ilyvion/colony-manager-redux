@@ -36,7 +36,7 @@ internal sealed class ManagerSettings_Production : ManagerSettings
             ref position,
             width,
             DrawReservedStock,
-            "ColonyManagerRedux.Production.ReservedStock".Translate()
+            LanguageData.Production.ReservedStock.Self
         );
         Widgets_Section.EndSectionColumn("Production.Settings", position);
     }
@@ -45,13 +45,10 @@ internal sealed class ManagerSettings_Production : ManagerSettings
     {
         var start = pos;
 
-        var tipHeight = Text.CalcHeight(
-            "ColonyManagerRedux.Production.ReservedStock.Tip".Translate(),
-            width
-        );
+        var tipHeight = Text.CalcHeight(LanguageData.Production.ReservedStock.Tip, width);
         Widgets.Label(
             new Rect(pos.x, pos.y, width, tipHeight),
-            "ColonyManagerRedux.Production.ReservedStock.Tip".Translate()
+            LanguageData.Production.ReservedStock.Tip
         );
         pos.y += tipHeight + Margin;
 
@@ -65,12 +62,7 @@ internal sealed class ManagerSettings_Production : ManagerSettings
         }
 
         var addRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
-        if (
-            Widgets.ButtonText(
-                addRect,
-                "ColonyManagerRedux.Production.AddReservedStock".Translate()
-            )
-        )
+        if (Widgets.ButtonText(addRect, LanguageData.Production.AddReservedStock))
         {
             Find.WindowStack.Add(new FloatMenu(BuildAddReservedStockOptions()));
         }

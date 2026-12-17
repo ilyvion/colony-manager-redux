@@ -180,7 +180,7 @@ internal sealed partial class ManagerTab_Logs(Manager manager)
         {
             IlyvionWidgets.Label(
                 rect,
-                "ColonyManagerRedux.Logs.NoLogs".Translate(),
+                LanguageData.Logs.NoLogs,
                 TextAnchor.MiddleCenter,
                 color: Color.gray
             );
@@ -240,10 +240,7 @@ internal sealed partial class ManagerTab_Logs(Manager manager)
                 {
                     log.GoToJobTab();
                 }
-                TooltipHandler.TipRegion(
-                    iconRect,
-                    "ColonyManagerRedux.Common.GoToJob".Translate(log.JobLabel)
-                );
+                TooltipHandler.TipRegion(iconRect, LanguageData.Common.GoToJob(log.JobLabel));
             }
             else
             {
@@ -259,21 +256,16 @@ internal sealed partial class ManagerTab_Logs(Manager manager)
         {
             using var color = GUIScope.Color(Color.gray);
             GUI.DrawTexture(iconRect, log.Icon);
-            TooltipHandler.TipRegion(
-                iconRect,
-                "ColonyManagerRedux.Logs.JobDoesNotExist".Translate()
-            );
+            TooltipHandler.TipRegion(iconRect, LanguageData.Logs.JobDoesNotExist);
         }
 
         // draw label
         IlyvionWidgets.Label(headerLabelRect, headerLabel, null, TextAnchor.UpperLeft);
         TooltipHandler.TipRegion(
             headerLabelRect,
-            "ColonyManagerRedux.Logs.ClickToExpandCollapse".Translate(
+            LanguageData.Logs.ClickToExpandCollapse(
                 (
-                    isSelectedLog
-                        ? "ColonyManagerRedux.Logs.Collapse"
-                        : "ColonyManagerRedux.Logs.Expand"
+                    isSelectedLog ? LanguageData.Keys.Logs.Collapse : LanguageData.Keys.Logs.Expand
                 ).Translate()
             )
         );
@@ -281,11 +273,9 @@ internal sealed partial class ManagerTab_Logs(Manager manager)
         IlyvionWidgets.Label(dateLabelRect, dateLabel, null, TextAnchor.UpperLeft);
         TooltipHandler.TipRegion(
             dateLabelRect,
-            "ColonyManagerRedux.Logs.ClickToExpandCollapse".Translate(
+            LanguageData.Logs.ClickToExpandCollapse(
                 (
-                    isSelectedLog
-                        ? "ColonyManagerRedux.Logs.Collapse"
-                        : "ColonyManagerRedux.Logs.Expand"
+                    isSelectedLog ? LanguageData.Keys.Logs.Collapse : LanguageData.Keys.Logs.Expand
                 ).Translate()
             )
         );
@@ -331,7 +321,7 @@ internal sealed partial class ManagerTab_Logs(Manager manager)
         });
 
         // draw label
-        var selectToFilter = "ColonyManagerRedux.Logs.SelectToFilterLogsByJob".Translate();
+        var selectToFilter = LanguageData.Logs.SelectToFilterLogsByJob;
         IlyvionWidgets.Label(labelRect, label, selectToFilter, TextAnchor.UpperLeft);
 
         if (tab.Enabled)

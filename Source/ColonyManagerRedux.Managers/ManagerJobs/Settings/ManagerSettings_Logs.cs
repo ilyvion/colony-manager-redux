@@ -34,8 +34,8 @@ internal sealed class ManagerSettings_Logs : ManagerSettings
             ref cur,
             width,
             SliderHeight,
-            "ColonyManagerRedux.Logs.ManagerSettings.KeepLogCount".Translate(KeepLogCount),
-            "ColonyManagerRedux.Logs.ManagerSettings.KeepLogCount.Tip".Translate()
+            LanguageData.Logs.ManagerSettings.KeepLogCount.Self(KeepLogCount),
+            LanguageData.Logs.ManagerSettings.KeepLogCount.Tip
         );
 
         return cur.y;

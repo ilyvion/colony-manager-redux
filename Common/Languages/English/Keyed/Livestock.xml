@@ -9,7 +9,9 @@
     <ColonyManagerRedux.Livestock.Culling>culling</ColonyManagerRedux.Livestock.Culling>
     <ColonyManagerRedux.Livestock.CullExcess>Cull excess livestock</ColonyManagerRedux.Livestock.CullExcess>
     <ColonyManagerRedux.Livestock.CullExcess.Tip>Should excess livestock be culled?</ColonyManagerRedux.Livestock.CullExcess.Tip>
+    <!-- group: ColonyManagerRedux.Livestock.CullingStrategy.{strategy: ManagerJob_Livestock.LivestockCullingStrategy} -->
     <ColonyManagerRedux.Livestock.CullingStrategy.None>None</ColonyManagerRedux.Livestock.CullingStrategy.None>
+    <!-- group: ColonyManagerRedux.Livestock.CullingStrategy.{strategy: ManagerJob_Livestock.LivestockCullingStrategy}.Tip -->
     <ColonyManagerRedux.Livestock.CullingStrategy.None.Tip>Don't cull excess animals</ColonyManagerRedux.Livestock.CullingStrategy.None.Tip>
     <ColonyManagerRedux.Livestock.CullingStrategy.Butcher>Butcher</ColonyManagerRedux.Livestock.CullingStrategy.Butcher>
     <ColonyManagerRedux.Livestock.CullingStrategy.Butcher.Tip>Cull excess animals by designating them for slaughter</ColonyManagerRedux.Livestock.CullingStrategy.Butcher.Tip>
@@ -60,6 +62,7 @@
     <ColonyManagerRedux.Livestock.LimitTrainedAnimals>Only train this many animals</ColonyManagerRedux.Livestock.LimitTrainedAnimals>
     <ColonyManagerRedux.Livestock.LimitTrainedAnimals.Tip>Limit training to a set number of animals. Animals that already have (or have finished) one of the training targets count toward the limit and keep their slot; once the limit is reached, no other animals are assigned training.</ColonyManagerRedux.Livestock.LimitTrainedAnimals.Tip>
     <ColonyManagerRedux.Livestock.TrainingPriority>Train first</ColonyManagerRedux.Livestock.TrainingPriority>
+    <!-- group: ColonyManagerRedux.Livestock.TrainingPriority.{priority: ManagerJob_Livestock.TrainingPriority} as Livestock.TrainingPriority.Of -->
     <ColonyManagerRedux.Livestock.TrainingPriority.Tip>Which animals to pick first when there's room for more animals to train</ColonyManagerRedux.Livestock.TrainingPriority.Tip>
     <ColonyManagerRedux.Livestock.TrainingPriority.Oldest>Oldest animals</ColonyManagerRedux.Livestock.TrainingPriority.Oldest>
     <ColonyManagerRedux.Livestock.TrainingPriority.Youngest>Youngest animals</ColonyManagerRedux.Livestock.TrainingPriority.Youngest>
@@ -118,6 +121,7 @@
     <ColonyManagerRedux.Livestock.MasterUnavailable>Unavailable</ColonyManagerRedux.Livestock.MasterUnavailable>
     <!-- 0; pawn name, 1; skill level -->
     <!-- MasterMode enum -->
+    <!-- group: ColonyManagerRedux.Livestock.MasterMode.{mode: MasterMode except Specific} -->
     <ColonyManagerRedux.Livestock.MasterMode.Manual>Manual</ColonyManagerRedux.Livestock.MasterMode.Manual>
     <ColonyManagerRedux.Livestock.MasterMode.Hunters>Hunters</ColonyManagerRedux.Livestock.MasterMode.Hunters>
     <ColonyManagerRedux.Livestock.MasterMode.Trainers>Trainers</ColonyManagerRedux.Livestock.MasterMode.Trainers>

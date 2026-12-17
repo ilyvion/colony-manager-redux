@@ -124,13 +124,13 @@ internal static class Verse_WorldComponent_GravshipController_LandingEnded
                 break;
             case GravshipLandingAction.KeepLocalOnly:
                 Messages.Message(
-                    "ColonyManagerRedux.Gravship.KeptLocalJobsMessage".Translate(),
+                    LanguageData.Gravship.KeptLocalJobsMessage,
                     MessageTypeDefOf.TaskCompletion
                 );
                 break;
             case GravshipLandingAction.KeepGravshipOnly:
                 Messages.Message(
-                    "ColonyManagerRedux.Gravship.KeptGravshipJobsMessage".Translate(),
+                    LanguageData.Gravship.KeptGravshipJobsMessage,
                     MessageTypeDefOf.TaskCompletion
                 );
                 DeleteJobs(manager, localJobs);

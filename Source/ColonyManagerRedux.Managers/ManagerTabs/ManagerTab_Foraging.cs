@@ -55,7 +55,7 @@ internal sealed class ManagerTab_Foraging(Manager manager)
             ref position,
             width,
             DrawThreshold,
-            "ColonyManagerRedux.Threshold".Translate()
+            LanguageData.Threshold.Self
         );
         DrawSection(
             ForagingOptions,
@@ -63,7 +63,7 @@ internal sealed class ManagerTab_Foraging(Manager manager)
             ref position,
             width,
             DrawAreaRestriction,
-            "ColonyManagerRedux.Foraging.ForagingArea".Translate()
+            LanguageData.Foraging.ForagingArea
         );
         DrawSection(ForagingOptions, "MaturePlants", ref position, width, DrawMaturePlants);
         Widgets_Section.EndSectionColumn(ForagingOptions, position);
@@ -92,7 +92,7 @@ internal sealed class ManagerTab_Foraging(Manager manager)
             ref position,
             width,
             DrawPlantShortcuts,
-            "ColonyManagerRedux.Foraging.Plants".Translate()
+            LanguageData.Foraging.Plants
         );
         Widgets_Section.Section(ref position, width, DrawPlantList);
         Widgets_Section.EndSectionColumn("Foraging.Plants", position);
@@ -115,8 +115,8 @@ internal sealed class ManagerTab_Foraging(Manager manager)
         var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Foraging.ForceFullyMature".Translate(),
-            "ColonyManagerRedux.Foraging.ForceFullyMature.Tip".Translate(),
+            LanguageData.Foraging.ForceFullyMature.Self,
+            LanguageData.Foraging.ForceFullyMature.Tip,
             ref job.ForceFullyMature
         );
 
@@ -200,33 +200,33 @@ internal sealed class ManagerTab_Foraging(Manager manager)
     internal static readonly ShortcutCategory<ThingDef>[] _plantShortcuts =
     [
         new(
-            "ColonyManagerRedux.Foraging.Edible",
-            "ColonyManagerRedux.Foraging.Edible.Tip",
+            LanguageData.Keys.Foraging.Edible.Self,
+            LanguageData.Keys.Foraging.Edible.Tip,
             IsEdible
         ),
         new(
-            "ColonyManagerRedux.Foraging.Mushrooms",
-            "ColonyManagerRedux.Foraging.Mushrooms.Tip",
+            LanguageData.Keys.Foraging.Mushrooms.Self,
+            LanguageData.Keys.Foraging.Mushrooms.Tip,
             IsMushroom
         ),
         new(
-            "ColonyManagerRedux.Foraging.Medicinal",
-            "ColonyManagerRedux.Foraging.Medicinal.Tip",
+            LanguageData.Keys.Foraging.Medicinal.Self,
+            LanguageData.Keys.Foraging.Medicinal.Tip,
             IsMedicinal
         ),
         new(
-            "ColonyManagerRedux.Foraging.Drugs",
-            "ColonyManagerRedux.Foraging.Drugs.Tip",
+            LanguageData.Keys.Foraging.Drugs.Self,
+            LanguageData.Keys.Foraging.Drugs.Tip,
             IsDrugPlant
         ),
         new(
-            "ColonyManagerRedux.Foraging.Textile",
-            "ColonyManagerRedux.Foraging.Textile.Tip",
+            LanguageData.Keys.Foraging.Textile.Self,
+            LanguageData.Keys.Foraging.Textile.Tip,
             IsTextile
         ),
         new(
-            "ColonyManagerRedux.Foraging.NonEdible",
-            "ColonyManagerRedux.Foraging.NonEdible.Tip",
+            LanguageData.Keys.Foraging.NonEdible.Self,
+            LanguageData.Keys.Foraging.NonEdible.Tip,
             IsNonEdible
         ),
     ];
@@ -253,16 +253,8 @@ internal sealed class ManagerTab_Foraging(Manager manager)
             ref pos,
             width,
             ListEntryHeight,
-            "ColonyManagerRedux.Foraging.TargetCount".Translate(
-                currentCount,
-                designatedCount,
-                targetLabel
-            ),
-            "ColonyManagerRedux.Foraging.TargetCountTooltip".Translate(
-                currentCount,
-                designatedCount,
-                targetLabel
-            ),
+            LanguageData.Foraging.TargetCount(currentCount, designatedCount, targetLabel),
+            LanguageData.Foraging.TargetCountTooltip(currentCount, designatedCount, targetLabel),
             job.Designations,
             () => job.Sync = Utilities.SyncDirection.FilterToAllowed,
             job.DesignationLabel
@@ -271,16 +263,16 @@ internal sealed class ManagerTab_Foraging(Manager manager)
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.SyncFilterAndAllowed".Translate(),
-            "ColonyManagerRedux.Foraging.SyncFilterAndAllowed.Tip".Translate(),
+            LanguageData.SyncFilterAndAllowed,
+            LanguageData.Foraging.SyncFilterAndAllowed.Tip,
             ref job.SyncFilterAndAllowed
         );
         Utilities.DrawReachabilityToggle(ref pos, width, ref job.ShouldCheckReachable);
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Threshold.PathBasedDistance".Translate(),
-            "ColonyManagerRedux.Threshold.PathBasedDistance.Tip".Translate(),
+            LanguageData.Threshold.PathBasedDistance.Self,
+            LanguageData.Threshold.PathBasedDistance.Tip,
             ref job.UsePathBasedDistance,
             true
         );

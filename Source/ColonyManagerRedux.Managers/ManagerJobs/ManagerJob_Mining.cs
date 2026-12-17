@@ -585,7 +585,7 @@ internal sealed class ManagerJob_Mining
         if (addedMineCount > 0 || addedDeconstructCount > 0 || addedHaulCount > 0)
         {
             jobLog?.AddDetail(
-                "ColonyManagerRedux.Mining.Logs.AddRelevantGameDesignations".Translate(
+                LanguageData.Mining.Logs.AddRelevantGameDesignations(
                     addedMineCount,
                     addedDeconstructCount,
                     addedHaulCount
@@ -622,7 +622,7 @@ internal sealed class ManagerJob_Mining
         if (originalCount != newCount)
         {
             jobLog?.AddDetail(
-                "ColonyManagerRedux.Logs.CleanJobCompletedDesignations".Translate(
+                LanguageData.Logs.CleanJobCompletedDesignations(
                     originalCount - newCount,
                     originalCount,
                     newCount
@@ -653,7 +653,7 @@ internal sealed class ManagerJob_Mining
             var buildingCounts = GetCountsInBuilding(building);
             if (buildingCounts.Count > 1)
             {
-                return "ColonyManagerRedux.Job.DesignationLabelMulti".Translate(
+                return LanguageData.Job.DesignationLabelMulti(
                     building.LabelCap,
                     Distance(building, Manager.map.GetBaseCenter())
                         .ToString("F0", CultureInfo.InvariantCulture),
@@ -663,7 +663,7 @@ internal sealed class ManagerJob_Mining
             else
             {
                 var buildingCount = buildingCounts[0];
-                return "ColonyManagerRedux.Job.DesignationLabel".Translate(
+                return LanguageData.Job.DesignationLabel(
                     building.LabelCap,
                     Distance(building, Manager.map.GetBaseCenter())
                         .ToString("F0", CultureInfo.InvariantCulture),
@@ -676,7 +676,7 @@ internal sealed class ManagerJob_Mining
         if (designation.def == DesignationDefOf.Mine)
         {
             var mineable = designation.target.Cell.GetFirstMineable(Manager.map);
-            return "ColonyManagerRedux.Job.DesignationLabel".Translate(
+            return LanguageData.Job.DesignationLabel(
                 mineable.LabelCap,
                 Distance(mineable, Manager.map.GetBaseCenter())
                     .ToString("F0", CultureInfo.InvariantCulture),
@@ -688,7 +688,7 @@ internal sealed class ManagerJob_Mining
         if (designation.def == DesignationDefOf.Haul && designation.target.HasThing)
         {
             var thing = designation.target.Thing;
-            return "ColonyManagerRedux.Job.DesignationLabel".Translate(
+            return LanguageData.Job.DesignationLabel(
                 thing.LabelCap,
                 Distance(thing, Manager.map.GetBaseCenter())
                     .ToString("F0", CultureInfo.InvariantCulture),
@@ -1450,7 +1450,7 @@ internal sealed class ManagerJob_Mining
             if (inactivePhase == InactivePhase.Complete)
             {
                 JobState = ManagerJobState.Completed;
-                jobLog.AddDetail("ColonyManagerRedux.Logs.JobCompleted".Translate());
+                jobLog.AddDetail(LanguageData.Logs.JobCompleted);
 
                 data.Value = new MiningWorkData { Kind = MiningWorkKind.CleanUpAndDisableDrills };
             }
@@ -1547,21 +1547,13 @@ internal sealed class ManagerJob_Mining
         if (activePhase == ActivePhase.AddCannotAddMore)
         {
             jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.CantAddMoreDesignations".Translate(
-                    "ColonyManagerRedux.Mining.Logs.Rocks".Translate(),
-                    Def.label
-                )
+                LanguageData.Logs.CantAddMoreDesignations(LanguageData.Mining.Logs.Rocks, Def.label)
             );
             data.Value = workData;
             yield break;
         }
 
-        jobLog.AddDetail(
-            "ColonyManagerRedux.Logs.CurrentCount".Translate(
-                count.Value,
-                TriggerThreshold.TargetCount
-            )
-        );
+        jobLog.AddDetail(LanguageData.Logs.CurrentCount(count.Value, TriggerThreshold.TargetCount));
 
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
@@ -1617,8 +1609,8 @@ internal sealed class ManagerJob_Mining
             )
             {
                 jobLog.AddDetail(
-                    "ColonyManagerRedux.Logs.CantAddMoreDesignations".Translate(
-                        "ColonyManagerRedux.Mining.Logs.Rocks".Translate(),
+                    LanguageData.Logs.CantAddMoreDesignations(
+                        LanguageData.Mining.Logs.Rocks,
                         Def.label
                     )
                 );
@@ -1669,7 +1661,7 @@ internal sealed class ManagerJob_Mining
                     $"Skipping deep drill {building.Label} - forbidden"
                 );
                 jobLog?.AddDetail(
-                    "ColonyManagerRedux.Mining.Logs.SkipForbiddenDeepDrill".Translate(resDef.label),
+                    LanguageData.Mining.Logs.SkipForbiddenDeepDrill(resDef.label),
                     building
                 );
                 continue;
@@ -1880,8 +1872,8 @@ internal sealed class ManagerJob_Mining
         )
         {
             jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.TargetsAlreadySatisfied".Translate(
-                    "ColonyManagerRedux.Mining.Logs.Rocks".Translate(),
+                LanguageData.Keys.Logs.TargetsAlreadySatisfied.Translate(
+                    LanguageData.Mining.Logs.Rocks,
                     Def.label
                 )
             );
@@ -2021,7 +2013,7 @@ internal sealed class ManagerJob_Mining
         if (skippedAncientDangerTargets.Count > 0)
         {
             jobLog.AddDetail(
-                "ColonyManagerRedux.Mining.Logs.SkippedAncientDangerBuildings".Translate(
+                LanguageData.Mining.Logs.SkippedAncientDangerBuildings(
                     skippedAncientDangerTargets.Count
                 ),
                 skippedAncientDangerTargets
@@ -2109,7 +2101,7 @@ internal sealed class ManagerJob_Mining
             _designations,
             data.DisallowedDesignationsToRemove,
             IsDisallowedDesignation,
-            "ColonyManagerRedux.Mining.Logs.Targets".Translate(),
+            LanguageData.Mining.Logs.Targets,
             jobLog
         );
 
@@ -2151,7 +2143,7 @@ internal sealed class ManagerJob_Mining
             if (flickable.WantsFlick())
             {
                 jobLog?.AddDetail(
-                    "ColonyManagerRedux.Mining.Logs.FlickedDeepDrill".Translate(
+                    LanguageData.Mining.Logs.FlickedDeepDrill(
                         resDef.label,
                         (
                             (string)(data.ShouldEnableDrills ? "On" : "Off").Translate()
@@ -2211,9 +2203,9 @@ internal sealed class ManagerJob_Mining
             if (!mineable.DestroyedOrNull())
             {
                 jobLog.AddDetail(
-                    "ColonyManagerRedux.Logs.RemoveDesignation".Translate(
+                    LanguageData.Logs.RemoveDesignation(
                         DesignationDefOf.Mine.ActionText(),
-                        "ColonyManagerRedux.Mining.Logs.Rock".Translate(),
+                        LanguageData.Mining.Logs.Rock,
                         mineable.Label,
                         yieldAmount,
                         countAfter,
@@ -2240,9 +2232,9 @@ internal sealed class ManagerJob_Mining
             if (!building.DestroyedOrNull())
             {
                 jobLog.AddDetail(
-                    "ColonyManagerRedux.Logs.RemoveDesignation".Translate(
+                    LanguageData.Logs.RemoveDesignation(
                         DesignationDefOf.Deconstruct.ActionText(),
-                        "ColonyManagerRedux.Mining.Logs.Building".Translate(),
+                        LanguageData.Mining.Logs.Building,
                         building.Label,
                         yieldAmount,
                         countAfter,
@@ -2269,9 +2261,9 @@ internal sealed class ManagerJob_Mining
             if (!chunk.DestroyedOrNull())
             {
                 jobLog.AddDetail(
-                    "ColonyManagerRedux.Logs.RemoveDesignation".Translate(
+                    LanguageData.Logs.RemoveDesignation(
                         DesignationDefOf.Haul.ActionText(),
-                        "ColonyManagerRedux.Mining.Logs.Chunk".Translate(),
+                        LanguageData.Mining.Logs.Chunk,
                         chunk.Label,
                         yieldAmount,
                         countAfter,
@@ -2321,22 +2313,13 @@ internal sealed class ManagerJob_Mining
 
             var (actionText, itemLabel) =
                 def == DesignationDefOf.Haul
-                    ? (
-                        DesignationDefOf.Haul.ActionText(),
-                        "ColonyManagerRedux.Mining.Logs.Chunk".Translate()
-                    )
+                    ? (DesignationDefOf.Haul.ActionText(), LanguageData.Mining.Logs.Chunk)
                 : def == DesignationDefOf.Deconstruct
-                    ? (
-                        DesignationDefOf.Deconstruct.ActionText(),
-                        "ColonyManagerRedux.Mining.Logs.Building".Translate()
-                    )
-                : (
-                    DesignationDefOf.Mine.ActionText(),
-                    "ColonyManagerRedux.Mining.Logs.Rock".Translate()
-                );
+                    ? (DesignationDefOf.Deconstruct.ActionText(), LanguageData.Mining.Logs.Building)
+                : (DesignationDefOf.Mine.ActionText(), LanguageData.Mining.Logs.Rock);
 
             jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.AddDesignation".Translate(
+                LanguageData.Logs.AddDesignation(
                     actionText,
                     itemLabel,
                     target.Label,

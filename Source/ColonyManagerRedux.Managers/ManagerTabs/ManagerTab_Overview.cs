@@ -118,10 +118,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
             {
                 Text.Anchor = TextAnchor.MiddleCenter;
                 GUI.color = Color.gray;
-                Widgets.Label(
-                    sideRectUpper,
-                    "ColonyManagerRedux.Overview.NoJobDetails".Translate()
-                );
+                Widgets.Label(sideRectUpper, LanguageData.Overview.NoJobDetails);
                 GUI.color = Color.white;
                 Text.Anchor = TextAnchor.LowerLeft;
             }
@@ -130,7 +127,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
         {
             Text.Anchor = TextAnchor.MiddleCenter;
             GUI.color = Color.gray;
-            Widgets.Label(sideRectUpper, "ColonyManagerRedux.Overview.NoJobSelected".Translate());
+            Widgets.Label(sideRectUpper, LanguageData.Overview.NoJobSelected);
             GUI.color = Color.white;
             Text.Anchor = TextAnchor.LowerLeft;
         }
@@ -207,11 +204,11 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
             job => job.IsSuspended,
             job => job.IsCompleted,
             GetManualGroup,
-            "ColonyManagerRedux.Overview.Status.NeedsAttention".Translate(),
-            "ColonyManagerRedux.Overview.Status.Active".Translate(),
-            "ColonyManagerRedux.Overview.Status.Suspended".Translate(),
-            "ColonyManagerRedux.Overview.Status.Completed".Translate(),
-            "ColonyManagerRedux.Overview.ManualGroup.Ungrouped".Translate(),
+            LanguageData.Overview.Status.NeedsAttention,
+            LanguageData.Overview.Status.Active,
+            LanguageData.Overview.Status.Suspended,
+            LanguageData.Overview.Status.Completed,
+            LanguageData.Overview.ManualGroup.Ungrouped,
             Resources.Warning
         );
 
@@ -321,9 +318,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
         using var _ = GUIScope.TextAnchor(TextAnchor.MiddleCenter);
         Widgets.Label(
             rect,
-            "ColonyManagerRedux.Overview.GroupBy".Translate(
-                $"ColonyManagerRedux.Overview.GroupBy.{_groupMode}".Translate()
-            )
+            LanguageData.Overview.GroupBy.Self(LanguageData.Overview.GroupBy.Of(_groupMode))
         );
 
         if (!Widgets.ButtonInvisible(rect))
@@ -333,7 +328,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
 
         var options = Enum.GetValues<OverviewGroupMode>()
             .Select(mode => new FloatMenuOption(
-                $"ColonyManagerRedux.Overview.GroupBy.{mode}".Translate(),
+                LanguageData.Overview.GroupBy.Of(mode),
                 () => _groupMode = mode
             ))
             .ToList();
@@ -366,8 +361,8 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
         TooltipHandler.TipRegion(
             rect,
             allCollapsed
-                ? "ColonyManagerRedux.Overview.CollapseAllGroups.ExpandAll".Translate()
-                : "ColonyManagerRedux.Overview.CollapseAllGroups.CollapseAll".Translate()
+                ? LanguageData.Overview.CollapseAllGroups.ExpandAll
+                : LanguageData.Overview.CollapseAllGroups.CollapseAll
         );
 
         if (!Widgets.ButtonInvisible(rect))
@@ -408,8 +403,8 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
         TooltipHandler.TipRegion(
             iconRect,
             allHidden
-                ? "ColonyManagerRedux.Overview.JobTypeFilter.ShowAll".Translate()
-                : "ColonyManagerRedux.Overview.JobTypeFilter.HideAll".Translate()
+                ? LanguageData.Overview.JobTypeFilter.ShowAll
+                : LanguageData.Overview.JobTypeFilter.HideAll
         );
         if (Widgets.ButtonInvisible(iconRect))
         {
@@ -441,12 +436,8 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
             TooltipHandler.TipRegion(
                 iconRect,
                 hidden
-                    ? "ColonyManagerRedux.Overview.JobTypeFilter.Show".Translate(
-                        jobType.label.CapitalizeFirst()
-                    )
-                    : "ColonyManagerRedux.Overview.JobTypeFilter.Hide".Translate(
-                        jobType.label.CapitalizeFirst()
-                    )
+                    ? LanguageData.Overview.JobTypeFilter.Show(jobType.label.CapitalizeFirst())
+                    : LanguageData.Overview.JobTypeFilter.Hide(jobType.label.CapitalizeFirst())
             );
 
             if (Widgets.ButtonInvisible(iconRect))
@@ -526,10 +517,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
 
     private void DrawGroupRenameButton(Rect rect, OverviewJobGroup<ManagerJob> group)
     {
-        TooltipHandler.TipRegion(
-            rect,
-            "ColonyManagerRedux.Overview.ManualGroup.RenameGroupTooltip".Translate()
-        );
+        TooltipHandler.TipRegion(rect, LanguageData.Overview.ManualGroup.RenameGroupTooltip);
 
         // TexButton.Rename has more internal padding than this row's custom icons, so it's drawn
         // oversized to read at the same visual weight as its neighbors. The hover tint still keys
@@ -556,7 +544,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
 
         Find.WindowStack.Add(
             new Dialog_ManualGroupName(
-                "ColonyManagerRedux.Overview.ManualGroup.RenameGroup".Translate(),
+                LanguageData.Overview.ManualGroup.RenameGroup,
                 otherGroups,
                 currentName,
                 newName =>
@@ -597,8 +585,8 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
         TooltipHandler.TipRegion(
             rect,
             allSuspended
-                ? "ColonyManagerRedux.Overview.GroupActions.ResumeAll".Translate()
-                : "ColonyManagerRedux.Overview.GroupActions.SuspendAll".Translate()
+                ? LanguageData.Overview.GroupActions.ResumeAll
+                : LanguageData.Overview.GroupActions.SuspendAll
         );
 
         if (Utilities.DrawGroupStampButton(rect, allSuspended))
@@ -612,10 +600,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
 
     private static void DrawGroupForceUpdateButton(Rect rect, List<ManagerJob> jobs)
     {
-        TooltipHandler.TipRegion(
-            rect,
-            "ColonyManagerRedux.Overview.GroupActions.ForceUpdateAll".Translate()
-        );
+        TooltipHandler.TipRegion(rect, LanguageData.Overview.GroupActions.ForceUpdateAll);
 
         if (Widgets.ButtonImage(rect, Resources.Refresh))
         {
@@ -634,10 +619,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
 
     private static void DrawGroupUpdateIntervalButton(Rect rect, List<ManagerJob> jobs)
     {
-        TooltipHandler.TipRegion(
-            rect,
-            "ColonyManagerRedux.Overview.GroupActions.SetUpdateIntervalAll".Translate()
-        );
+        TooltipHandler.TipRegion(rect, LanguageData.Overview.GroupActions.SetUpdateIntervalAll);
 
         if (!Widgets.ButtonImage(rect, Resources.Stopwatch))
         {
@@ -646,7 +628,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
 
         var options = Utilities
             .UpdateIntervalOptions.Select(interval => new FloatMenuOption(
-                "ColonyManagerRedux.Overview.GroupActions.SetUpdateIntervalAllTo".Translate(
+                LanguageData.Overview.GroupActions.SetUpdateIntervalAllTo(
                     interval.Label.UncapitalizeFirst()
                 ),
                 () =>
@@ -667,7 +649,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
         {
             Text.Anchor = TextAnchor.MiddleCenter;
             GUI.color = Color.grey;
-            Widgets.Label(rect, "ColonyManagerRedux.Overview.NoJobs".Translate());
+            Widgets.Label(rect, LanguageData.Overview.NoJobs);
             Text.Anchor = TextAnchor.UpperLeft;
             GUI.color = Color.white;
             return;
@@ -725,7 +707,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
         {
             Text.Anchor = TextAnchor.MiddleCenter;
             GUI.color = Color.grey;
-            Widgets.Label(listRect, "ColonyManagerRedux.Overview.NoMatchingJobs".Translate());
+            Widgets.Label(listRect, LanguageData.Overview.NoMatchingJobs);
             Text.Anchor = TextAnchor.UpperLeft;
             GUI.color = Color.white;
             return;
@@ -788,11 +770,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
 
                         TooltipHandler.TipRegion(
                             drawnRow,
-                            new TipSignal(
-                                "ColonyManagerRedux.Job.CausedException".Translate(
-                                    job.CausedExceptionText
-                                )
-                            )
+                            new TipSignal(LanguageData.Job.CausedException(job.CausedExceptionText))
                         );
                     }
 
@@ -820,8 +798,8 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
         TooltipHandler.TipRegion(
             rect,
             manualGroup != null
-                ? "ColonyManagerRedux.Overview.ManualGroup.AssignedTooltip".Translate(manualGroup)
-                : "ColonyManagerRedux.Overview.ManualGroup.UnassignedTooltip".Translate()
+                ? LanguageData.Overview.ManualGroup.AssignedTooltip(manualGroup)
+                : LanguageData.Overview.ManualGroup.UnassignedTooltip
         );
 
         if (!Widgets.ButtonInvisible(rect))
@@ -845,11 +823,11 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
 
         options.Add(
             new FloatMenuOption(
-                "ColonyManagerRedux.Overview.ManualGroup.NewGroup".Translate(),
+                LanguageData.Overview.ManualGroup.NewGroup,
                 () =>
                     Find.WindowStack.Add(
                         new Dialog_ManualGroupName(
-                            "ColonyManagerRedux.Overview.ManualGroup.CreateGroup".Translate(),
+                            LanguageData.Overview.ManualGroup.CreateGroup,
                             existingGroups,
                             null,
                             name => SetManualGroup(job, name)
@@ -862,7 +840,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
         {
             options.Add(
                 new FloatMenuOption(
-                    "ColonyManagerRedux.Overview.ManualGroup.RemoveFromGroup".Translate(),
+                    LanguageData.Overview.ManualGroup.RemoveFromGroup,
                     () => SetManualGroup(job, null)
                 )
             );
@@ -984,7 +962,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
             }
             TooltipHandler.TipRegion(
                 iconRect,
-                "ColonyManagerRedux.Common.GoToJob".Translate(job.Label.UncapitalizeFirst())
+                LanguageData.Common.GoToJob(job.Label.UncapitalizeFirst())
             );
         }
         else
@@ -1012,9 +990,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
                     new TipSignal(
                         job.IsSuspendedDueToExceptionTooltip
                             + "\n\n"
-                            + "ColonyManagerRedux.Job.ClickToChangeJob".Translate(
-                                "ColonyManagerRedux.Job.Unsuspend".Translate()
-                            )
+                            + LanguageData.Job.ClickToChangeJob(LanguageData.Job.Unsuspend)
                     )
                     {
                         // We do this so the exception is shown after
@@ -1028,9 +1004,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
                     stampRect,
                     job.IsSuspendedTooltip
                         + "\n\n"
-                        + "ColonyManagerRedux.Job.ClickToChangeJob".Translate(
-                            "ColonyManagerRedux.Job.Unsuspend".Translate()
-                        )
+                        + LanguageData.Job.ClickToChangeJob(LanguageData.Job.Unsuspend)
                 );
             }
         }
@@ -1040,18 +1014,14 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
                 stampRect,
                 job.IsCompletedTooltip
                     + "\n\n"
-                    + "ColonyManagerRedux.Job.ClickToChangeJob".Translate(
-                        "ColonyManagerRedux.Job.Suspend".Translate()
-                    )
+                    + LanguageData.Job.ClickToChangeJob(LanguageData.Job.Suspend)
             );
         }
         else
         {
             TooltipHandler.TipRegion(
                 stampRect,
-                "ColonyManagerRedux.Job.ClickToChangeJob".Translate(
-                    "ColonyManagerRedux.Job.Suspend".Translate()
-                )
+                LanguageData.Job.ClickToChangeJob(LanguageData.Job.Suspend)
             );
         }
 

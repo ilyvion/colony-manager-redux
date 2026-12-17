@@ -24,17 +24,12 @@ internal sealed class ManagerDefaultSettings_Trading : ManagerDefaultSettings
             out var position,
             out var width
         );
-        Widgets_Section.Section(
-            ref position,
-            width,
-            DrawMode,
-            "ColonyManagerRedux.Trading.Mode".Translate()
-        );
+        Widgets_Section.Section(ref position, width, DrawMode, LanguageData.Trading.Mode.Self);
         Widgets_Section.Section(
             ref position,
             width,
             DrawReserveSilver,
-            "ColonyManagerRedux.Trading.ReserveSilver.Heading".Translate()
+            LanguageData.Trading.ReserveSilver.Heading
         );
         Widgets_Section.Section(ref position, width, DrawExcludeImpairedPawns);
         Widgets_Section.Section(ref position, width, DrawSendAutoTradeLetter);
@@ -53,8 +48,8 @@ internal sealed class ManagerDefaultSettings_Trading : ManagerDefaultSettings
         {
             Utilities.DrawToggle(
                 cellRect,
-                $"ColonyManagerRedux.Trading.Mode.{mode}".Translate(),
-                $"ColonyManagerRedux.Trading.Mode.{mode}.Tip".Translate(),
+                LanguageData.Trading.Mode.Of(mode),
+                LanguageData.Trading.Mode.Tip(mode),
                 DefaultMode == mode,
                 () => DefaultMode = mode,
                 () => { },
@@ -79,8 +74,8 @@ internal sealed class ManagerDefaultSettings_Trading : ManagerDefaultSettings
 
         IlyvionWidgets.Label(
             labelRect,
-            "ColonyManagerRedux.Trading.ReserveSilver".Translate(DefaultReserveSilver),
-            "ColonyManagerRedux.Trading.ReserveSilver.Tip".Translate(),
+            LanguageData.Trading.ReserveSilver.Self(DefaultReserveSilver),
+            LanguageData.Trading.ReserveSilver.Tip,
             TextAnchor.MiddleLeft
         );
 
@@ -113,8 +108,8 @@ internal sealed class ManagerDefaultSettings_Trading : ManagerDefaultSettings
         var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Trading.ExcludeImpairedPawns".Translate(),
-            "ColonyManagerRedux.Trading.ExcludeImpairedPawns.Tip".Translate(),
+            LanguageData.Trading.ExcludeImpairedPawns.Self,
+            LanguageData.Trading.ExcludeImpairedPawns.Tip,
             ref DefaultExcludeImpairedPawns
         );
 
@@ -126,8 +121,8 @@ internal sealed class ManagerDefaultSettings_Trading : ManagerDefaultSettings
         var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         Utilities.DrawToggle(
             rowRect,
-            "ColonyManagerRedux.Trading.SendAutoTradeLetter".Translate(),
-            "ColonyManagerRedux.Trading.SendAutoTradeLetter.Tip".Translate(),
+            LanguageData.Trading.SendAutoTradeLetter.Self,
+            LanguageData.Trading.SendAutoTradeLetter.Tip,
             ref DefaultSendAutoTradeLetter
         );
 

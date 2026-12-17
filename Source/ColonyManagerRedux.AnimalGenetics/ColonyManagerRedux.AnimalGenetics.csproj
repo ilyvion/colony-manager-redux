@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <UseLaboratory>true</UseLaboratory>
+        <UseLanguageData>true</UseLanguageData>
         <RootNamespace>ColonyManagerRedux.AnimalGenetics</RootNamespace>
         <AssemblyName>ColonyManagerRedux.AnimalGenetics</AssemblyName>
         <OutputPath>../../Integrations/AnimalGenetics/$(RimWorldVersion)/Assemblies</OutputPath>

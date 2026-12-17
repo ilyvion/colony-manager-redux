@@ -150,10 +150,8 @@ internal sealed class ManagerJob_Hunting
     protected override DesignationDef DesignationDef => DesignationDefOf.Hunt;
     protected override Area? DesignationArea => HuntingGrounds;
     protected override bool InvertDesignationArea => InvertHuntingGrounds;
-    protected override string DesignationTargetLabel =>
-        "ColonyManagerRedux.Hunting.Logs.Animal".Translate();
-    protected override string DesignationTargetsLabel =>
-        "ColonyManagerRedux.Hunting.Logs.Animals".Translate();
+    protected override string DesignationTargetLabel => LanguageData.Hunting.Logs.Animal;
+    protected override string DesignationTargetsLabel => LanguageData.Hunting.Logs.Animals;
 
     protected override int YieldOf(Pawn target) => target.EstimatedYield(TargetResource);
 
@@ -386,10 +384,10 @@ internal sealed class ManagerJob_Hunting
         );
         var resourceLabel =
             resourceDef?.LabelCap.RawText
-            ?? $"ColonyManagerRedux.Hunting.TargetResource.{TargetResource}"
-                .Translate()
+            ?? LanguageData
+                .Hunting.TargetResource.Of(TargetResource)
                 .RawText.ToLower(CultureInfo.CurrentCulture);
-        return "ColonyManagerRedux.Job.DesignationLabel".Translate(
+        return LanguageData.Job.DesignationLabel(
             pawn.LabelCap,
             Distance(pawn, Manager.map.GetBaseCenter())
                 .ToString("F0", CultureInfo.InvariantCulture),
@@ -622,7 +620,7 @@ internal sealed class ManagerJob_Hunting
             if (JobState != ManagerJobState.Completed)
             {
                 JobState = ManagerJobState.Completed;
-                jobLog.AddDetail("ColonyManagerRedux.Logs.JobCompleted".Translate());
+                jobLog.AddDetail(LanguageData.Logs.JobCompleted);
 
                 data.Value = new HuntingWorkData { Kind = HuntingWorkKind.CleanUp };
             }
@@ -687,12 +685,7 @@ internal sealed class ManagerJob_Hunting
 
         workData.Kind = HuntingWorkKind.AddDesignations;
 
-        jobLog.AddDetail(
-            "ColonyManagerRedux.Logs.CurrentCount".Translate(
-                count.Value,
-                TriggerThreshold.TargetCount
-            )
-        );
+        jobLog.AddDetail(LanguageData.Logs.CurrentCount(count.Value, TriggerThreshold.TargetCount));
 
         // plan unforbidding corpses if allowed
         if (_unforbidCorpses)
@@ -885,7 +878,7 @@ internal sealed class ManagerJob_Hunting
             workDone.Value = true;
 
             jobLog.AddDetail(
-                "ColonyManagerRedux.Hunting.Logs.UnforbidCorpse".Translate(
+                LanguageData.Hunting.Logs.UnforbidCorpse(
                     corpse.Label,
                     yieldAmount,
                     countAfter,

@@ -122,7 +122,7 @@ internal sealed class Dialog_ImportJobs : Window
             {
                 label = job.GetType().FullName ?? job.GetType().Name;
             }
-            Widgets.Label(jobRowRect, "ColonyManagerRedux.InvalidJob".Translate(label));
+            Widgets.Label(jobRowRect, LanguageData.InvalidJob(label));
             if (!string.IsNullOrEmpty(reason))
             {
                 Widgets.DrawHighlightIfMouseover(jobRowRect);
@@ -139,14 +139,8 @@ internal sealed class Dialog_ImportJobs : Window
     {
         Text.Font = GameFont.Small;
 
-        var labelHeight = Text.CalcHeight(
-            "ColonyManagerRedux.SelectImportJobs".Translate(),
-            inRect.width
-        );
-        Widgets.Label(
-            new Rect(0f, 0f, inRect.width, labelHeight),
-            "ColonyManagerRedux.SelectImportJobs".Translate()
-        );
+        var labelHeight = Text.CalcHeight(LanguageData.SelectImportJobs, inRect.width);
+        Widgets.Label(new Rect(0f, 0f, inRect.width, labelHeight), LanguageData.SelectImportJobs);
         var nextY = labelHeight + 5f;
 
         Rect jobsRect = new(inRect) { y = nextY };
@@ -175,7 +169,7 @@ internal sealed class Dialog_ImportJobs : Window
                     ButtonSize.x,
                     ButtonSize.y
                 ),
-                "ColonyManagerRedux.ManagerImport".Translate(),
+                LanguageData.ManagerImport,
                 enabled: anySelected
             )
         )

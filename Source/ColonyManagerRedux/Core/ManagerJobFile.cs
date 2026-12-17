@@ -270,7 +270,7 @@ public sealed class ManagerJobFile(
 
         ScribeModMismatchUtility.LoadWithModMismatchConfirmation(
             filePath,
-            "ColonyManagerRedux.Templates.ModMismatchHeader".Translate(FileTypeLabel, name),
+            LanguageData.Templates.ModMismatchHeader(FileTypeLabel, name),
             () =>
             {
                 List<ManagerJob> jobs = [];

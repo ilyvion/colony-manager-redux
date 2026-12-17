@@ -38,6 +38,7 @@
     <!-- cur, chunks, designated, target -->
     <ColonyManagerRedux.Mining.TargetCount>Active if: {0} {3} (+{1}+{2} expected)</ColonyManagerRedux.Mining.TargetCount>
     <ColonyManagerRedux.Mining.TargetCount.Tip>{0} in storage\nJob is active if {3} in storage\n{1} expected from {4}\n{2} expected from current designations.</ColonyManagerRedux.Mining.TargetCount.Tip>
+    <!-- group: ColonyManagerRedux.Mining.TargetCount.Tip.{kind: ChunkProcessingKind} as Mining.TargetCount.Tip.Of -->
     <ColonyManagerRedux.Mining.TargetCount.Tip.Stonecutting>stonecutting</ColonyManagerRedux.Mining.TargetCount.Tip.Stonecutting>
     <ColonyManagerRedux.Mining.TargetCount.Tip.Smelting>smelting</ColonyManagerRedux.Mining.TargetCount.Tip.Smelting>
     <ColonyManagerRedux.Mining.TargetCount.Tip.Both>stonecutting and smelting</ColonyManagerRedux.Mining.TargetCount.Tip.Both>
@@ -46,6 +47,7 @@
     <ColonyManagerRedux.Mining.NewJob.Tip>Create a new resource gathering job</ColonyManagerRedux.Mining.NewJob.Tip>
     <!-- Tasks -->
     <ColonyManagerRedux.Mining.TaskPriorityOrder>Task priorities</ColonyManagerRedux.Mining.TaskPriorityOrder>
+    <!-- group: ColonyManagerRedux.Mining.TaskPriorityOrder.{task: ManagerJob_Mining.Task} as Mining.TaskPriorityOrder.Of -->
     <ColonyManagerRedux.Mining.TaskPriorityOrder.HaulChunks>Haul chunks</ColonyManagerRedux.Mining.TaskPriorityOrder.HaulChunks>
     <ColonyManagerRedux.Mining.TaskPriorityOrder.DeconstructBuildings>Deconstruct buildings</ColonyManagerRedux.Mining.TaskPriorityOrder.DeconstructBuildings>
     <ColonyManagerRedux.Mining.TaskPriorityOrder.Mine>Mine</ColonyManagerRedux.Mining.TaskPriorityOrder.Mine>

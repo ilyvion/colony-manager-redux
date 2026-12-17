@@ -249,7 +249,7 @@ internal sealed class ManagerJob_Power
     }
 
     public override string IsCompletedTooltip =>
-        "ColonyManagerRedux.Energy.RecordHistoricalDataDisabled".Translate().CapitalizeFirst();
+        LanguageData.Energy.RecordHistoricalDataDisabled.CapitalizeFirst();
 
     public override IEnumerable<string> Targets => [];
 
@@ -390,7 +390,7 @@ internal sealed class ManagerJob_Power
         if (buildingsBefore != buildingsAfter || batteriesBefore != batteriesAfter)
         {
             jobLog?.AddDetail(
-                "ColonyManagerRedux.Energy.Logs.InventoriedBuildings".Translate(
+                LanguageData.Energy.Logs.InventoriedBuildings(
                     buildingsBefore,
                     batteriesBefore,
                     buildingsAfter,
@@ -512,7 +512,7 @@ internal sealed class ManagerJob_Power
                 .Where(cl => cl.Count > 0)
                 .Select(cl => $" - {cl[0].parent.def.LabelCap}: {cl.Count}");
             jobLog?.AddDetail(
-                "ColonyManagerRedux.Energy.Logs.InventoriedBuildingPerType".Translate(
+                LanguageData.Energy.Logs.InventoriedBuildingPerType(
                     string.Join("\n", tradersPerType),
                     string.Join("\n", batteriesPerType)
                 )

@@ -43,15 +43,12 @@ internal sealed class Dialog_GravshipJobConflict(
         Text.Font = GameFont.Medium;
         Widgets.Label(
             new Rect(0f, y, inRect.width, Text.LineHeight),
-            "ColonyManagerRedux.Gravship.JobConflictTitle".Translate()
+            LanguageData.Gravship.JobConflictTitle
         );
         y += Text.LineHeight + 10f;
         Text.Font = GameFont.Small;
 
-        var text = "ColonyManagerRedux.Gravship.JobConflictText".Translate(
-            gravshipJobCount,
-            localJobCount
-        );
+        var text = LanguageData.Gravship.JobConflictText(gravshipJobCount, localJobCount);
         var textHeight = Text.CalcHeight(text, inRect.width);
         Widgets.Label(new Rect(0f, y, inRect.width, textHeight), text);
 
@@ -74,42 +71,25 @@ internal sealed class Dialog_GravshipJobConflict(
             ButtonHeight
         );
 
-        if (
-            Widgets.ButtonText(
-                keepLocalRect,
-                "ColonyManagerRedux.Gravship.KeepLocalJobs".Translate()
-            )
-        )
+        if (Widgets.ButtonText(keepLocalRect, LanguageData.Gravship.KeepLocalJobs))
         {
             SoundDefOf.Click.PlayOneShotOnCamera();
             keepLocalJobs();
             Close();
         }
-        if (
-            Widgets.ButtonText(keepBothRect, "ColonyManagerRedux.Gravship.KeepBothJobs".Translate())
-        )
+        if (Widgets.ButtonText(keepBothRect, LanguageData.Gravship.KeepBothJobs))
         {
             SoundDefOf.Click.PlayOneShotOnCamera();
             keepBothJobs();
             Close();
         }
-        if (
-            Widgets.ButtonText(
-                keepGravshipRect,
-                "ColonyManagerRedux.Gravship.KeepGravshipJobs".Translate()
-            )
-        )
+        if (Widgets.ButtonText(keepGravshipRect, LanguageData.Gravship.KeepGravshipJobs))
         {
             SoundDefOf.Click.PlayOneShotOnCamera();
             keepGravshipJobs();
             Close();
         }
-        if (
-            Widgets.ButtonText(
-                chooseIndividuallyRect,
-                "ColonyManagerRedux.Gravship.ChooseIndividually".Translate()
-            )
-        )
+        if (Widgets.ButtonText(chooseIndividuallyRect, LanguageData.Gravship.ChooseIndividually))
         {
             SoundDefOf.Click.PlayOneShotOnCamera();
             chooseIndividually();

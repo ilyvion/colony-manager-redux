@@ -10,6 +10,7 @@
     <ColonyManagerRedux.Overview.NoCurrentJob>no current job</ColonyManagerRedux.Overview.NoCurrentJob>
     <ColonyManagerRedux.Overview.NoMatchingJobs>No jobs match the current search and filters.</ColonyManagerRedux.Overview.NoMatchingJobs>
     <ColonyManagerRedux.Overview.GroupBy>Group by: {0}</ColonyManagerRedux.Overview.GroupBy>
+    <!-- group: ColonyManagerRedux.Overview.GroupBy.{mode: ManagerTab_Overview.OverviewGroupMode} as Overview.GroupBy.Of -->
     <ColonyManagerRedux.Overview.GroupBy.None>None</ColonyManagerRedux.Overview.GroupBy.None>
     <ColonyManagerRedux.Overview.GroupBy.JobType>Job type</ColonyManagerRedux.Overview.GroupBy.JobType>
     <ColonyManagerRedux.Overview.GroupBy.Status>Status</ColonyManagerRedux.Overview.GroupBy.Status>

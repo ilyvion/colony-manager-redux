@@ -112,7 +112,7 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
                 ref position,
                 width,
                 DrawAnimalGeneticsOverridesSection,
-                "ColonyManagerRedux.Livestock.AnimalGenetics.Use".Translate()
+                LanguageData.Livestock.AnimalGenetics.Use
             );
             if (_useForTaming || _useForCulling)
             {
@@ -120,7 +120,7 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
                     ref position,
                     width,
                     DrawAnimalGeneticsGeneBiasSection,
-                    "ColonyManagerRedux.Livestock.AnimalGenetics.GeneBias".Translate()
+                    LanguageData.Livestock.AnimalGenetics.GeneBias
                 );
             }
         }
@@ -219,15 +219,15 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Livestock.AnimalGenetics.OverrideTaming".Translate(),
-            "ColonyManagerRedux.Livestock.AnimalGenetics.OverrideTamingTip".Translate(),
+            LanguageData.Livestock.AnimalGenetics.OverrideTaming,
+            LanguageData.Livestock.AnimalGenetics.OverrideTamingTip,
             ref _useForTaming
         );
         Utilities.DrawToggle(
             ref pos,
             width,
-            "ColonyManagerRedux.Livestock.AnimalGenetics.OverrideCulling".Translate(),
-            "ColonyManagerRedux.Livestock.AnimalGenetics.OverrideCullingTip".Translate(),
+            LanguageData.Livestock.AnimalGenetics.OverrideCulling,
+            LanguageData.Livestock.AnimalGenetics.OverrideCullingTip,
             ref _useForCulling
         );
 
