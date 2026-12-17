@@ -10,10 +10,10 @@ namespace ColonyManagerRedux.Managers;
 [HotSwappable]
 [CoroutineSettingsType]
 internal sealed class ManagerJob_Forestry
-    : ManagerJob<
-        ManagerSettings,
+    : ManagerJob_Designating<
         ManagerDefaultSettings_Forestry,
-        ManagerJob_Forestry.ForestryWorkData
+        ManagerJob_Forestry.ForestryWorkData,
+        Plant
     >
 {
     // What GatherJobDataCoroutine decided needs to happen; ExecuteJobDataCoroutine applies it.
@@ -45,25 +45,20 @@ internal sealed class ManagerJob_Forestry
     /// the game) to <see cref="ExecuteJobDataCoroutine"/> (which applies them). No field here
     /// should ever be read as a signal that a change has already happened.
     /// </summary>
-    internal sealed class ForestryWorkData
+    /// <remarks>
+    /// The designation cleanup lists are considered when Type is Logging, regardless of
+    /// <see cref="Kind"/> (except CleanUp, where CleanUp() deletes every outstanding
+    /// designation anyway); <see cref="DesignatingWorkData{TTarget}.DesignationsToRemove"/> is
+    /// used only when Kind is ReduceDesignations and
+    /// <see cref="DesignatingWorkData{TTarget}.DesignationsToAdd"/> only when it is
+    /// AddDesignations.
+    /// </remarks>
+    internal sealed class ForestryWorkData : DesignatingWorkData<Plant>
     {
         public ForestryWorkKind Kind;
 
-        // Type == Logging, considered regardless of Kind (except CleanUp, where CleanUp()
-        // deletes every outstanding designation anyway).
-        public List<Designation> AreaDesignationsToRemove = [];
-
-        // Considered whenever AreaDesignationsToRemove is; never overlaps with it.
-        public List<Designation> DisallowedDesignationsToRemove = [];
-
         // Kind == ClearArea
         public List<(Plant Target, Area Area)> ClearAreaDesignationsToAdd = [];
-
-        // Kind == ReduceDesignations
-        public List<(Designation Designation, int Yield, int CountAfter)> DesignationsToRemove = [];
-
-        // Kind == AddDesignations
-        public List<(Plant Target, int Yield, int CountAfter)> DesignationsToAdd = [];
     }
 
     [CoroutineSettingsType]
@@ -140,7 +135,15 @@ internal sealed class ManagerJob_Forestry
 
     public bool SyncFilterAndAllowed = true;
 
-    private List<Designation> _designations = [];
+    protected override DesignationDef DesignationDef => DesignationDefOf.HarvestPlant;
+    protected override Area? DesignationArea => LoggingArea;
+    protected override bool InvertDesignationArea => InvertLoggingArea;
+    protected override string DesignationTargetLabel =>
+        "ColonyManagerRedux.Forestry.Logs.Tree".Translate();
+    protected override string DesignationTargetsLabel =>
+        "ColonyManagerRedux.Forestry.Logs.Trees".Translate();
+
+    protected override int YieldOf(Plant target) => target.YieldNow();
 
     internal MultiTickCachedValue<int> CachedCurrentDesignatedCount { get; }
 
@@ -190,8 +193,6 @@ internal sealed class ManagerJob_Forestry
 
     private ForestryJobType _type = ForestryJobType.Logging;
 
-    public Trigger_Threshold TriggerThreshold => (Trigger_Threshold)Trigger!;
-
     public ManagerJob_Forestry(Manager manager)
         : base(manager)
     {
@@ -226,8 +227,6 @@ internal sealed class ManagerJob_Forestry
 
         _ = AllowedTrees.RemoveWhere(t => !AllPlants.Contains(t));
     }
-
-    public List<Designation> Designations => [.. _designations];
 
     public override bool IsValid => base.IsValid && TriggerThreshold != null;
 
@@ -270,42 +269,6 @@ internal sealed class ManagerJob_Forestry
     }
 
     public override WorkTypeDef WorkTypeDef => WorkTypeDefOf.PlantCutting;
-
-    public void AddRelevantGameDesignations(ManagerLog jobLog)
-    {
-        // get list of game designations not managed by this job that could have been assigned
-        // by this job.
-        var addedCount = 0;
-        List<LocalTargetInfo> newTargets = [];
-        foreach (
-            var des in Manager
-                .map.designationManager.SpawnedDesignationsOfDef(DesignationDefOf.HarvestPlant)
-                .Except(_designations)
-                .Where(des => IsValidDesignatedForestryTarget(des.target))
-        )
-        {
-            addedCount++;
-            AddDesignation(des, false);
-            newTargets.Add(des.target);
-        }
-        if (addedCount > 0)
-        {
-            jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.AddRelevantGameDesignations".Translate(
-                    addedCount,
-                    Def.label
-                ),
-                newTargets
-            );
-        }
-    }
-
-    public override void CleanUp(ManagerLog? jobLog)
-    {
-        // clear the list of obsolete designations
-        CleanDeadDesignations(_designations, DesignationDefOf.HarvestPlant, jobLog);
-        CleanUpDesignations(_designations, jobLog);
-    }
 
     public string? DesignationLabel(Designation designation)
     {
@@ -357,7 +320,7 @@ internal sealed class ManagerJob_Forestry
             Scribe_References.Look(ref LoggingArea, "loggingArea");
 
             Scribe_Collections.Look(ref ClearAreas, "clearAreas", LookMode.Reference);
-            Utilities.Scribe_Designations(ref _designations, Manager);
+            ScribeDesignations();
         }
         else
         {
@@ -395,14 +358,14 @@ internal sealed class ManagerJob_Forestry
                 GetCurrentDesignatedCountCoroutine
             );
 
-        for (var i = 0; i < _designations.Count; i++)
+        for (var i = 0; i < ManagedDesignations.Count; i++)
         {
             if (i > 0 && i % operationsPerTick == 0)
             {
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
             }
 
-            var des = _designations[i];
+            var des = ManagedDesignations[i];
 
             if (!des.target.HasThing)
             {
@@ -414,7 +377,7 @@ internal sealed class ManagerJob_Forestry
                 continue;
             }
 
-            if (!IsValidDesignatedForestryTarget(plant))
+            if (!IsValidDesignatedTarget(plant))
             {
                 continue;
             }
@@ -513,103 +476,8 @@ internal sealed class ManagerJob_Forestry
         }
     }
 
-    private void AddDesignation(Designation des, bool addToGame = true)
-    {
-        // add to game
-        if (addToGame)
-        {
-            Manager.map.designationManager.AddDesignation(des);
-        }
-
-        // add to internal list
-        _designations.Add(des);
-    }
-
-    /// <summary>
-    /// Decides whether a designation whose target either has no thing, or whose thing is no
-    /// longer inside the configured logging area, should be removed. Pure function, kept
-    /// separate so it's unit-testable without a live <see cref="Map"/>.
-    /// </summary>
-    internal static bool ShouldRemoveForAreaCleanup(bool hasThing, bool inAllowedArea) =>
-        !hasThing || !inAllowedArea;
-
-    /// <summary>
-    /// Decides which designations need to be removed because their target has vanished or has
-    /// left the configured logging area, without deleting anything yet.
-    /// </summary>
-    private List<Designation> PlanAreaCleanupDesignations()
-    {
-        List<Designation> toRemove = [];
-        if (LoggingArea == null)
-        {
-            return toRemove;
-        }
-
-        foreach (var des in _designations)
-        {
-            var inAllowedArea =
-                des.target.HasThing
-                && Utilities.IsInAllowedArea(
-                    LoggingArea,
-                    des.target.Thing.Position,
-                    InvertLoggingArea
-                );
-            if (ShouldRemoveForAreaCleanup(des.target.HasThing, inAllowedArea))
-            {
-                toRemove.Add(des);
-            }
-        }
-        return toRemove;
-    }
-
-    private bool IsDisallowedDesignation(Designation des) =>
+    protected override bool IsDisallowedDesignation(Designation des) =>
         des.target.HasThing && !AllowedTrees.Contains(des.target.Thing.def);
-
-    private void ExecuteAreaCleanupDesignations(ManagerLog jobLog, ForestryWorkData data)
-    {
-        var missingThingCount = 0;
-        var incorrectAreaCount = 0;
-        foreach (var des in data.AreaDesignationsToRemove)
-        {
-            // The execute phase is gated behind ~95% of the job's work timer, so re-check
-            // that the condition which flagged this designation during gather still holds
-            // before deleting it.
-            var hasThing = des.target.HasThing;
-            var inAllowedArea =
-                hasThing
-                && Utilities.IsInAllowedArea(
-                    LoggingArea,
-                    des.target.Thing.Position,
-                    InvertLoggingArea
-                );
-            if (!ShouldRemoveForAreaCleanup(hasThing, inAllowedArea))
-            {
-                continue;
-            }
-
-            if (!hasThing)
-            {
-                missingThingCount++;
-            }
-            else
-            {
-                incorrectAreaCount++;
-            }
-            des.Delete();
-            _ = _designations.Remove(des);
-        }
-        if (missingThingCount != 0 || incorrectAreaCount != 0)
-        {
-            jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.CleanAreaDesignations".Translate(
-                    missingThingCount + incorrectAreaCount,
-                    missingThingCount,
-                    incorrectAreaCount,
-                    Def.label
-                )
-            );
-        }
-    }
 
     [CoroutineSettingsMethod(HasOperationsPerTickSetting = false)]
     protected override Coroutine GatherJobDataCoroutine(
@@ -641,7 +509,7 @@ internal sealed class ManagerJob_Forestry
         // Resync our own bookkeeping against designations that have disappeared or that
         // already exist in the game unbeknownst to us; this doesn't change anything in the
         // game itself, so it's safe to do while gathering.
-        CleanDeadDesignations(_designations, DesignationDefOf.HarvestPlant, jobLog);
+        CleanDeadDesignations(jobLog);
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         var workData = new ForestryWorkData();
@@ -675,27 +543,13 @@ internal sealed class ManagerJob_Forestry
         var ticksBetweenOperations =
             ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(PlanLoggingJob);
 
-        // plan removing designations not in zone.
-        data.AreaDesignationsToRemove.AddRange(PlanAreaCleanupDesignations());
-        data.DisallowedDesignationsToRemove.AddRange(
-            PlanDisallowedDesignations(
-                _designations,
-                data.AreaDesignationsToRemove,
-                IsDisallowedDesignation
-            )
-        );
-        yield return new ResumeAfterTicks(ticksBetweenOperations);
-
         // add external designations
         AddRelevantGameDesignations(jobLog);
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
-        List<Designation> keptDesignations =
-        [
-            .. _designations
-                .Except(data.AreaDesignationsToRemove)
-                .Except(data.DisallowedDesignationsToRemove),
-        ];
+        // plan removing designations not in zone or on trees no longer allowed.
+        var keptDesignations = PlanDesignationCleanup(data);
+        yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         // get current lumber count
         yield return CachedCurrentDesignatedCount.ForceUpdate().ResumeWhenOtherCoroutineSucceeds();
@@ -738,51 +592,16 @@ internal sealed class ManagerJob_Forestry
         List<Designation> keptDesignations,
         Boxed<int> count,
         ForestryWorkData data
-    )
-    {
-        var operationsPerTick = ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(
-            PlanReduceDesignations
-        );
-        var ticksBetweenOperations =
+    ) =>
+        PlanReduceDesignationsCore(
+            ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(PlanReduceDesignations),
             ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(
                 PlanReduceDesignations
-            );
-
-        List<Designation> sortedDesignations = [];
-        yield return GetThingsSorted(
-                keptDesignations.Where(d => d.target.HasThing),
-                sortedDesignations,
-                _ => true,
-                (p, d) => -p.YieldNow() / d,
-                d => (Plant)d.target.Thing
-            )
-            .ResumeWhenOtherCoroutineSucceeds();
-        yield return new ResumeAfterTicks(ticksBetweenOperations);
-
-        // plan reducing designations until we're just above target
-        var sortedYields = sortedDesignations
-            .Select(d => ((Plant)d.target.Thing).YieldNow())
-            .ToList();
-        var removeCount = Utilities_Plants.ComputeReduceCount(
-            count.Value,
-            sortedYields,
-            keptDesignations.Count,
-            TriggerThreshold.DoesCountMeetTarget,
-            ColonyManagerReduxMod.Settings.ShouldRemoveMoreDesignations
+            ),
+            keptDesignations,
+            count,
+            data
         );
-        for (var i = 0; i < removeCount; i++)
-        {
-            var designation = sortedDesignations[i];
-            var yield = sortedYields[i];
-            count.Value -= yield;
-            data.DesignationsToRemove.Add((designation, yield, count.Value));
-
-            if (i > 0 && i % operationsPerTick == 0)
-            {
-                yield return new ResumeAfterTicks(ticksBetweenOperations);
-            }
-        }
-    }
 
     [CoroutineSettingsMethod]
     private Coroutine PlanAddDesignations(
@@ -790,68 +609,17 @@ internal sealed class ManagerJob_Forestry
         int keptDesignationCount,
         Boxed<int> count,
         ForestryWorkData data
-    )
-    {
-        var operationsPerTick = ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(
-            PlanAddDesignations
-        );
-        var ticksBetweenOperations =
+    ) =>
+        PlanAddDesignationsCore(
+            jobLog,
+            ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(PlanAddDesignations),
             ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(
                 PlanAddDesignations
-            );
-
-        if (!ColonyManagerReduxMod.Settings.CanAddMoreDesignations(keptDesignationCount))
-        {
-            jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.CantAddMoreDesignations".Translate(
-                    "ColonyManagerRedux.Forestry.Logs.Trees".Translate(),
-                    Def.label
-                )
-            );
-            yield break;
-        }
-
-        List<Plant> sortedTrees = [];
-        yield return GetTargetsSorted(
-                sortedTrees,
-                IsValidUndesignatedForestryTarget,
-                (p, d) => p.YieldNow() / d
-            )
-            .ResumeWhenOtherCoroutineSucceeds();
-        yield return new ResumeAfterTicks(ticksBetweenOperations);
-
-        if (sortedTrees.Count == 0)
-        {
-            jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.NoValidTargets".Translate(
-                    "ColonyManagerRedux.Forestry.Logs.Trees".Translate(),
-                    Def.label
-                )
-            );
-            yield break;
-        }
-
-        var sortedTreeYields = sortedTrees.Select(t => t.YieldNow()).ToList();
-        var designateCount = Utilities_Plants.ComputeNumberToDesignate(
-            count.Value,
-            sortedTreeYields,
+            ),
             keptDesignationCount,
-            TriggerThreshold.DoesCountMeetTarget,
-            ColonyManagerReduxMod.Settings.CanAddMoreDesignations
+            count,
+            data
         );
-        for (var i = 0; i < designateCount; i++)
-        {
-            var tree = sortedTrees[i];
-            var yield = sortedTreeYields[i];
-            count.Value += yield;
-            data.DesignationsToAdd.Add((tree, yield, count.Value));
-
-            if (i > 0 && i % operationsPerTick == 0)
-            {
-                yield return new ResumeAfterTicks(ticksBetweenOperations);
-            }
-        }
-    }
 
     private Coroutine PlanClearAreas(ManagerLog jobLog, ForestryWorkData data)
     {
@@ -961,14 +729,7 @@ internal sealed class ManagerJob_Forestry
             yield break;
         }
 
-        ExecuteAreaCleanupDesignations(jobLog, data);
-        ExecuteDisallowedDesignations(
-            _designations,
-            data.DisallowedDesignationsToRemove,
-            IsDisallowedDesignation,
-            "ColonyManagerRedux.Forestry.Logs.Trees".Translate(),
-            jobLog
-        );
+        ExecuteDesignationCleanup(jobLog, data);
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         yield return data.Kind == ForestryWorkKind.ReduceDesignations
@@ -981,114 +742,34 @@ internal sealed class ManagerJob_Forestry
         ManagerLog jobLog,
         ForestryWorkData data,
         Boxed<bool> workDone
-    )
-    {
-        var operationsPerTick = ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(
-            ExecuteReduceDesignations
-        );
-        var ticksBetweenOperations =
+    ) =>
+        ExecuteReduceDesignationsCore(
+            jobLog,
+            data,
+            ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(
+                ExecuteReduceDesignations
+            ),
             ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(
                 ExecuteReduceDesignations
-            );
-
-        var i = 0;
-        foreach (var (designation, yieldAmount, countAfter) in data.DesignationsToRemove)
-        {
-            var tree = (Plant)designation.target.Thing;
-            designation.Delete();
-            _ = _designations.Remove(designation);
-
-            // The execute phase is gated behind ~95% of the job's work timer, so the tree
-            // planned for removal during gather may already be gone by the time we get here;
-            // the designation is still cleaned up above, but there's nothing to report.
-            if (!tree.DestroyedOrNull())
-            {
-                jobLog.AddDetail(
-                    "ColonyManagerRedux.Logs.RemoveDesignation".Translate(
-                        DesignationDefOf.HarvestPlant.ActionText(),
-                        "ColonyManagerRedux.Forestry.Logs.Tree".Translate(),
-                        tree.Label,
-                        yieldAmount,
-                        countAfter,
-                        TriggerThreshold.TargetLabel
-                    ),
-                    tree
-                );
-                workDone.Value = true;
-            }
-
-            i++;
-            if (i > 0 && i % operationsPerTick == 0)
-            {
-                yield return new ResumeAfterTicks(ticksBetweenOperations);
-            }
-        }
-
-        if (!workDone.Value)
-        {
-            jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.TargetsAlreadySatisfied".Translate(
-                    "ColonyManagerRedux.Forestry.Logs.Trees".Translate(),
-                    Def.label
-                )
-            );
-        }
-    }
+            ),
+            workDone
+        );
 
     [CoroutineSettingsMethod]
     private Coroutine ExecuteAddDesignations(
         ManagerLog jobLog,
         ForestryWorkData data,
         Boxed<bool> workDone
-    )
-    {
-        var operationsPerTick = ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(
-            ExecuteAddDesignations
-        );
-        var ticksBetweenOperations =
+    ) =>
+        ExecuteAddDesignationsCore(
+            jobLog,
+            data,
+            ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(ExecuteAddDesignations),
             ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(
                 ExecuteAddDesignations
-            );
-
-        var i = 0;
-        foreach (var (tree, yieldAmount, countAfter) in data.DesignationsToAdd)
-        {
-            // The execute phase is gated behind ~95% of the job's work timer, so the target
-            // planned during gather may have been destroyed, despawned, or designated by
-            // someone else by the time we get here; re-validate before designating it.
-            if (
-                !Utilities_Planning.CanStillDesignate(
-                    tree,
-                    Manager.map,
-                    DesignationDefOf.HarvestPlant
-                )
-            )
-            {
-                continue;
-            }
-
-            AddDesignation(new(tree, DesignationDefOf.HarvestPlant));
-            workDone.Value = true;
-
-            jobLog.AddDetail(
-                "ColonyManagerRedux.Logs.AddDesignation".Translate(
-                    DesignationDefOf.HarvestPlant.ActionText(),
-                    "ColonyManagerRedux.Forestry.Logs.Tree".Translate(),
-                    tree.Label,
-                    yieldAmount,
-                    countAfter,
-                    TriggerThreshold.TargetLabel
-                ),
-                tree
-            );
-
-            i++;
-            if (i > 0 && i % operationsPerTick == 0)
-            {
-                yield return new ResumeAfterTicks(ticksBetweenOperations);
-            }
-        }
-    }
+            ),
+            workDone
+        );
 
     [CoroutineSettingsMethod]
     private Coroutine ExecuteClearAreaDesignations(
@@ -1138,7 +819,7 @@ internal sealed class ManagerJob_Forestry
         }
     }
 
-    private bool IsValidUndesignatedForestryTarget(Plant target) =>
+    protected override bool IsValidUndesignatedTarget(Plant target) =>
         target.def.plant != null
         && target.Map == Manager.map
         && AllowedTrees.Contains(target.def)
@@ -1149,13 +830,7 @@ internal sealed class ManagerJob_Forestry
         && Utilities.IsInAllowedArea(LoggingArea, target.Position, InvertLoggingArea)
         && IsReachable(target, PathEndMode.Touch);
 
-    private bool IsValidDesignatedForestryTarget(LocalTargetInfo t) =>
-        t.HasThing && IsValidDesignatedForestryTarget(t.Thing);
-
-    private bool IsValidDesignatedForestryTarget(Thing t) =>
-        t is Plant plant && IsValidDesignatedForestryTarget(plant);
-
-    private bool IsValidDesignatedForestryTarget(Plant target) =>
+    protected override bool IsValidDesignatedTarget(Plant target) =>
         target.def.plant != null
         && target.Map == Manager.map
         && AllowedTrees.Contains(target.def)

@@ -20,6 +20,13 @@ internal static class Utilities_Planning
         ) == null;
 
     /// <summary>
+    /// Whether a designation whose target either has no thing, or whose thing is outside the
+    /// job's allowed area, should be removed.
+    /// </summary>
+    internal static bool ShouldRemoveForAreaCleanup(bool hasThing, bool inAllowedArea) =>
+        !hasThing || !inAllowedArea;
+
+    /// <summary>
     /// Walks <paramref name="candidates"/> in order, taking at most <paramref name="limit"/> of
     /// them (all of them when <paramref name="limit"/> is null), and pairs each with the running
     /// count after applying <paramref name="step"/> to <paramref name="startCount"/> once per

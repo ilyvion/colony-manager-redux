@@ -36,29 +36,6 @@ internal sealed class ManagerJobForestryTests
     public static void ComputeSetAllowIsFalseForEmptyAllowedTrees() =>
         Expect.AreEqual(false, ManagerJob_Forestry.ComputeSetAllow(WoodLog, (Sentinel[])[]));
 
-    [Test]
-    public static void DesignationWithNoThingIsRemovedForAreaCleanup() =>
-        // A designation whose target has already lost its Thing (e.g. it was harvested by
-        // some other means) is always cleaned up, regardless of area.
-        Expect.IsTrue(
-            ManagerJob_Forestry.ShouldRemoveForAreaCleanup(hasThing: false, inAllowedArea: false)
-        );
-
-    [Test]
-    public static void DesignationInAllowedAreaIsNotRemoved() =>
-        Expect.IsFalse(
-            ManagerJob_Forestry.ShouldRemoveForAreaCleanup(hasThing: true, inAllowedArea: true)
-        );
-
-    [Test]
-    public static void DesignationOutsideAllowedAreaIsRemoved() =>
-        // Regression: the logging area may shrink or be reassigned after a tree was
-        // designated, in which case the stale designation must be cleaned up even though its
-        // target thing still exists.
-        Expect.IsTrue(
-            ManagerJob_Forestry.ShouldRemoveForAreaCleanup(hasThing: true, inAllowedArea: false)
-        );
-
     // ---- ShouldPlanClearCut ----
 
     private static bool ClearCut(

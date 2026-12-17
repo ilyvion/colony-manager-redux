@@ -681,7 +681,7 @@ internal sealed class ManagerJobGatheringSceneTests
 
     private static void ExecuteForagingAdd(ManagerJob_Foraging job, Plant plant, ManagerLog log) =>
         ManagerScene.RunToCompletion(
-            job.ExecuteAddDesignations(
+            job.ExecuteAddDesignationsCore(
                 log,
                 new ManagerJob_Foraging.ForagingWorkData { DesignationsToAdd = [(plant, 10, 10)] },
                 100,

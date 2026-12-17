@@ -88,29 +88,6 @@ internal sealed class ManagerJobHuntingTests
     }
 
     [Test]
-    public static void DesignationWithNoThingIsRemovedForAreaCleanup() =>
-        // A designation whose target has already lost its Thing (e.g. the animal died and its
-        // corpse rotted away) is always cleaned up, regardless of area.
-        Expect.IsTrue(
-            ManagerJob_Hunting.ShouldRemoveForAreaCleanup(hasThing: false, inAllowedArea: false)
-        );
-
-    [Test]
-    public static void DesignationInAllowedAreaIsNotRemoved() =>
-        Expect.IsFalse(
-            ManagerJob_Hunting.ShouldRemoveForAreaCleanup(hasThing: true, inAllowedArea: true)
-        );
-
-    [Test]
-    public static void DesignationOutsideAllowedAreaIsRemoved() =>
-        // Regression: the hunting grounds may shrink or be reassigned after an animal was
-        // designated, in which case the stale designation must be cleaned up even though its
-        // target thing still exists.
-        Expect.IsTrue(
-            ManagerJob_Hunting.ShouldRemoveForAreaCleanup(hasThing: true, inAllowedArea: false)
-        );
-
-    [Test]
     public static void AllowedAnimalCorpseIsAlwaysUnforbidden() =>
         // An animal corpse that's already on the allowed list is unforbidden regardless of the
         // "also unforbid disallowed animals"/"including human corpses" settings.

@@ -173,4 +173,28 @@ internal sealed class UtilitiesPlanningTests
         Expect.AreEqual(3, steps.Count);
         Expect.All(steps, s => !s.Accepted);
     }
+
+    // ---- ShouldRemoveForAreaCleanup ----
+
+    [Test]
+    public static void DesignationWithNoThingIsRemovedForAreaCleanup() =>
+        // A designation whose target has already lost its Thing is always cleaned up,
+        // regardless of area.
+        Expect.IsTrue(
+            Utilities_Planning.ShouldRemoveForAreaCleanup(hasThing: false, inAllowedArea: false)
+        );
+
+    [Test]
+    public static void DesignationInAllowedAreaIsNotRemoved() =>
+        Expect.IsFalse(
+            Utilities_Planning.ShouldRemoveForAreaCleanup(hasThing: true, inAllowedArea: true)
+        );
+
+    [Test]
+    public static void DesignationOutsideAllowedAreaIsRemoved() =>
+        // The job's area may shrink or be reassigned after a target was designated, in which
+        // case the stale designation must be cleaned up even though its target still exists.
+        Expect.IsTrue(
+            Utilities_Planning.ShouldRemoveForAreaCleanup(hasThing: true, inAllowedArea: false)
+        );
 }
