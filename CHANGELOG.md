@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-17
+
 ### Added
 
 - A new Trading manager job automatically buys and sells goods with visiting caravans and orbital traders. On its Sell and Buy tabs, add entries for a specific thing or a whole category, each with a 'sell over' or 'buy under' amount, and reorder them to set selling or spending priority. Entries for items with quality or hit points can be limited to a range of each, much like a stockpile, so you can, for example, sell poor, tattered dusters while buying good, new ones. A thing or category can have several entries with different ranges. Conflicting or overlapping entries are flagged. Selling and buying happen in the same trade, so what you sell can help pay for what you buy. Choose between Auto-trade, which trades automatically and tells you what was traded, and Pre-trade, which opens the trade dialog pre-filled for you to review, and set a reserve of silver that auto-buying won't dip below. A colonist with the new trading work type goes to the trader, or to the comms console for orbital traders, to negotiate, and only traders that deal in something your entries cover are approached. The job can be restricted to an area, and never sells forbidden items or installed buildings or spends forbidden silver. The Trading tab tracks silver and the stock of traded items over time, and completed trades are recorded in the manager log.
@@ -855,7 +857,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Various caches used game-specific values that would persist between saves/loads and even different games that led to various odd/hard to understand bugs. These caches have been made to be per-game instance instead.
 - Properly handle areas that are in use being deleted by setting them to null/unrestricted.
 
-[Unreleased]: https://github.com/ilyvion/colony-manager-redux/compare/v0.25.0...HEAD
+[Unreleased]: https://github.com/ilyvion/colony-manager-redux/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/ilyvion/colony-manager-redux/compare/v0.25.0..v0.26.0
 [0.25.0]: https://github.com/ilyvion/colony-manager-redux/compare/v0.24.2..v0.25.0
 [0.24.2]: https://github.com/ilyvion/colony-manager-redux/compare/v0.24.1..v0.24.2
 [0.24.1]: https://github.com/ilyvion/colony-manager-redux/compare/v0.24.0..v0.24.1
