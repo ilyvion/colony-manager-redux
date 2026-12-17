@@ -9,8 +9,9 @@ namespace ColonyManagerRedux.Tests;
 /// <summary>
 /// Shared, disposable scene for in-game manager tests. Everything a test adds through it is
 /// removed again on dispose, since all <c>Playing</c> fixtures share one map. For the scene's
-/// lifetime, every manager's default job settings are freshly made instances, so new jobs don't
-/// take the defaults saved in the mod's config.
+/// lifetime, every manager's settings and default job settings are freshly made instances, and
+/// the global settings jobs read hold a freshly made <see cref="Settings"/>' values, so jobs don't
+/// depend on the settings saved in the mod's config.
 /// </summary>
 internal sealed class ManagerScene : TestScene
 {
@@ -34,10 +35,66 @@ internal sealed class ManagerScene : TestScene
         _logsBefore = [.. Logs()];
 
         var settings = ColonyManagerReduxMod.Settings;
+        var fresh = new Settings();
         Set(
             () => settings._managerDefaultSettings,
             v => settings._managerDefaultSettings = v,
-            [.. Settings.MakeManagerDefaultSettings()]
+            fresh._managerDefaultSettings
+        );
+        Set(
+            () => settings._managerSettings,
+            v => settings._managerSettings = v,
+            fresh._managerSettings
+        );
+        Set(
+            () => settings.DefaultUpdateIntervalTicks,
+            v => settings.DefaultUpdateIntervalTicks = v,
+            fresh.DefaultUpdateIntervalTicks
+        );
+        Set(
+            () => settings.DefaultTargetCount,
+            v => settings.DefaultTargetCount = v,
+            fresh.DefaultTargetCount
+        );
+        Set(
+            () => settings.DefaultCountAllOnMap,
+            v => settings.DefaultCountAllOnMap = v,
+            fresh.DefaultCountAllOnMap
+        );
+        Set(
+            () => settings.DefaultShouldCheckReachable,
+            v => settings.DefaultShouldCheckReachable = v,
+            fresh.DefaultShouldCheckReachable
+        );
+        Set(
+            () => settings.DefaultUsePathBasedDistance,
+            v => settings.DefaultUsePathBasedDistance = v,
+            fresh.DefaultUsePathBasedDistance
+        );
+        Set(
+            () => settings.NewJobsAreImmediatelyOutdated,
+            v => settings.NewJobsAreImmediatelyOutdated = v,
+            fresh.NewJobsAreImmediatelyOutdated
+        );
+        Set(
+            () => settings.NewJobsShouldBeResourceLocked,
+            v => settings.NewJobsShouldBeResourceLocked = v,
+            fresh.NewJobsShouldBeResourceLocked
+        );
+        Set(
+            () => settings.RecordHistoricalData,
+            v => settings.RecordHistoricalData = v,
+            fresh.RecordHistoricalData
+        );
+        Set(
+            () => settings._maxDesignationsPerJob,
+            v => settings._maxDesignationsPerJob = v,
+            fresh._maxDesignationsPerJob
+        );
+        Set(
+            () => settings.CustomUpdateIntervalTickList,
+            v => settings.CustomUpdateIntervalTickList = v,
+            fresh.CustomUpdateIntervalTickList
         );
     }
 

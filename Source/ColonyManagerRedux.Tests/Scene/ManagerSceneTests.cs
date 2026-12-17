@@ -63,4 +63,159 @@ internal sealed class ManagerSceneTests
             "The saved defaults weren't brought back."
         );
     }
+
+    private static ManagerDef TradingDef => DefDatabase<ManagerDef>.GetNamed("CM_TradingManager");
+
+    private static ManagerSettings_Trading LiveTradingSettings =>
+        ColonyManagerReduxMod.Settings.ManagerSettingsFor<ManagerSettings_Trading>(TradingDef)!;
+
+    // Sets every global setting that job code reads to a value a freshly made Settings doesn't
+    // have, and returns the values it set.
+    private static Settings SetGlobalsAwayFromFresh(StateRestorer restorer, Settings fresh)
+    {
+        var live = ColonyManagerReduxMod.Settings;
+        var interval = Utilities.UpdateIntervalOptions.First(i =>
+            i.Ticks != fresh.DefaultUpdateIntervalTicks
+        );
+        restorer.Set(
+            () => live.DefaultUpdateIntervalTicks,
+            v => live.DefaultUpdateIntervalTicks = v,
+            interval.Ticks
+        );
+        restorer.Set(
+            () => live.DefaultTargetCount,
+            v => live.DefaultTargetCount = v,
+            fresh.DefaultTargetCount + 123
+        );
+        restorer.Set(
+            () => live.DefaultCountAllOnMap,
+            v => live.DefaultCountAllOnMap = v,
+            !fresh.DefaultCountAllOnMap
+        );
+        restorer.Set(
+            () => live.DefaultShouldCheckReachable,
+            v => live.DefaultShouldCheckReachable = v,
+            !fresh.DefaultShouldCheckReachable
+        );
+        restorer.Set(
+            () => live.DefaultUsePathBasedDistance,
+            v => live.DefaultUsePathBasedDistance = v,
+            !fresh.DefaultUsePathBasedDistance
+        );
+        restorer.Set(
+            () => live.NewJobsAreImmediatelyOutdated,
+            v => live.NewJobsAreImmediatelyOutdated = v,
+            !fresh.NewJobsAreImmediatelyOutdated
+        );
+        restorer.Set(
+            () => live.NewJobsShouldBeResourceLocked,
+            v => live.NewJobsShouldBeResourceLocked = v,
+            !fresh.NewJobsShouldBeResourceLocked
+        );
+        restorer.Set(
+            () => live.RecordHistoricalData,
+            v => live.RecordHistoricalData = v,
+            !fresh.RecordHistoricalData
+        );
+        restorer.Set(
+            () => live.MaxDesignationsPerJob,
+            v => live.MaxDesignationsPerJob = v,
+            fresh.MaxDesignationsPerJob + 40
+        );
+        restorer.Set(
+            () => live.CustomUpdateIntervalTickList,
+            v => live.CustomUpdateIntervalTickList = v,
+            [.. fresh.CustomUpdateIntervalTickList, 7777]
+        );
+        return live;
+    }
+
+    [Test]
+    public static void SceneJobsTakeFreshGlobalDefaultsRatherThanTheSavedOnes()
+    {
+        var fresh = new Settings();
+        using var restorer = new StateRestorer();
+        _ = SetGlobalsAwayFromFresh(restorer, fresh);
+
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
+
+        Expect.AreEqual(fresh.DefaultTargetCount, job.TriggerThreshold.TargetCount);
+        Expect.AreEqual(fresh.DefaultCountAllOnMap, job.TriggerThreshold.CountAllOnMap);
+        Expect.AreEqual(fresh.DefaultShouldCheckReachable, job.ShouldCheckReachable);
+        Expect.AreEqual(fresh.DefaultUsePathBasedDistance, job.UsePathBasedDistance);
+        Expect.AreEqual(fresh.DefaultUpdateInterval.Ticks, job.UpdateInterval.Ticks);
+
+        var live = ColonyManagerReduxMod.Settings;
+        Expect.AreEqual(fresh.NewJobsAreImmediatelyOutdated, live.NewJobsAreImmediatelyOutdated);
+        Expect.AreEqual(fresh.NewJobsShouldBeResourceLocked, live.NewJobsShouldBeResourceLocked);
+        Expect.AreEqual(fresh.RecordHistoricalData, live.RecordHistoricalData);
+        Expect.AreEqual(fresh.MaxDesignationsPerJob, live.MaxDesignationsPerJob);
+        Expect.IsTrue(
+            fresh.CustomUpdateIntervalTickList.SequenceEqual(live.CustomUpdateIntervalTickList),
+            "The scene still uses the saved custom update intervals."
+        );
+    }
+
+    [Test]
+    public static void DisposingTheSceneBringsBackTheSavedGlobalDefaults()
+    {
+        var fresh = new Settings();
+        using var restorer = new StateRestorer();
+        var live = SetGlobalsAwayFromFresh(restorer, fresh);
+        var updateIntervalTicks = live.DefaultUpdateIntervalTicks;
+        var targetCount = live.DefaultTargetCount;
+        var countAllOnMap = live.DefaultCountAllOnMap;
+        var shouldCheckReachable = live.DefaultShouldCheckReachable;
+        var usePathBasedDistance = live.DefaultUsePathBasedDistance;
+        var newJobsAreImmediatelyOutdated = live.NewJobsAreImmediatelyOutdated;
+        var newJobsShouldBeResourceLocked = live.NewJobsShouldBeResourceLocked;
+        var recordHistoricalData = live.RecordHistoricalData;
+        var maxDesignationsPerJob = live.MaxDesignationsPerJob;
+        var customUpdateIntervalTickList = live.CustomUpdateIntervalTickList;
+
+        using (new ManagerScene()) { }
+
+        Expect.AreEqual(updateIntervalTicks, live.DefaultUpdateIntervalTicks);
+        Expect.AreEqual(targetCount, live.DefaultTargetCount);
+        Expect.AreEqual(countAllOnMap, live.DefaultCountAllOnMap);
+        Expect.AreEqual(shouldCheckReachable, live.DefaultShouldCheckReachable);
+        Expect.AreEqual(usePathBasedDistance, live.DefaultUsePathBasedDistance);
+        Expect.AreEqual(newJobsAreImmediatelyOutdated, live.NewJobsAreImmediatelyOutdated);
+        Expect.AreEqual(newJobsShouldBeResourceLocked, live.NewJobsShouldBeResourceLocked);
+        Expect.AreEqual(recordHistoricalData, live.RecordHistoricalData);
+        Expect.AreEqual(maxDesignationsPerJob, live.MaxDesignationsPerJob);
+        Expect.IsTrue(
+            ReferenceEquals(customUpdateIntervalTickList, live.CustomUpdateIntervalTickList),
+            "The saved custom update intervals weren't brought back."
+        );
+    }
+
+    [Test]
+    public static void SceneJobsUseFreshManagerSettingsRatherThanTheSavedOnes()
+    {
+        var fresh = (ManagerSettings_Trading)ManagerDefMaker.MakeManagerSettings(TradingDef)!;
+        var live = LiveTradingSettings;
+        using var restorer = new StateRestorer();
+        restorer.Set(
+            () => live.RefusedCommsRetryHours,
+            v => live.RefusedCommsRetryHours = v,
+            fresh.RefusedCommsRetryHours + 5
+        );
+
+        using (var scene = new ManagerScene())
+        {
+            var job = scene.AddJob<ManagerJob_Trading>("CM_TradingManager");
+
+            Expect.AreEqual(
+                fresh.RefusedCommsRetryHours,
+                job.ManagerSettings.RefusedCommsRetryHours
+            );
+        }
+
+        Expect.IsTrue(
+            ReferenceEquals(live, LiveTradingSettings),
+            "The saved manager settings weren't brought back."
+        );
+    }
 }

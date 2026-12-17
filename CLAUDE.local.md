@@ -2,6 +2,10 @@
 
 A mod that assigns managerial tasks (hunting, forestry, livestock, production, etc.) to a colonist with the manager work type. Its manager jobs and tabs are Def-based, so third-party mods can add their own; the documentation those mod authors read is the GitHub wiki.
 
+## Pinning new settings in tests
+
+A change that adds a setting must also pin it in the test scenes, so no test runs with whatever the persisted config holds. `ManagerScene`'s constructor gives jobs fresh `ManagerSettings`/`ManagerDefaultSettings` instances and sets each global `Settings` value job code reads to its value on a freshly constructed `Settings`: a new field on a `ManagerSettings`/`ManagerDefaultSettings` subclass is covered by that, but a new global `Settings` value job code reads needs its own `Set` there, plus a case in `ManagerSceneTests`.
+
 ## Keeping the wiki up to date
 
 The wiki is a separate git repo, cloned as the sibling directory `../colony-manager-redux.wiki` (`git@github.com:ilyvion/colony-manager-redux.wiki.git`; clone it there if it's missing). `Adding-a-custom-manager-feature.md` covers `ManagerDef` and its fields, and each base class a custom manager feature subclasses has its own page, named after the class (e.g. `ManagerJob.md`, `ManagerSettings.md`, `ManagerDefaultSettings.md`, `ManagerTab.md`).
