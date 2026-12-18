@@ -13,8 +13,8 @@ namespace ColonyManagerRedux.Managers;
 /// </summary>
 /// <remarks>
 /// The trade is planned and made synchronously in a single toil, once the pawn has finished
-/// negotiating. If there turns out to be nothing to trade, the player is told so, and the trader
-/// counts as dealt with for the rest of their visit.
+/// negotiating. If there turns out to be nothing to trade, or the trade falls through, the player
+/// is told so, and the trader counts as dealt with for the rest of their visit.
 /// </remarks>
 [HotSwappable]
 internal sealed class JobDriver_Trading : JobDriver
@@ -199,9 +199,16 @@ internal sealed class JobDriver_Trading : JobDriver
         }
         else
         {
-            TradeSession.SetupWith(traderPawn, pawn, false);
-            ApplyDesiredQuantities(tradingJob, TradeSession.deal, desired);
-            TryCommitTrade(tradingJob, traderPawn.TraderName, pawn, deliversGoodsLater: false);
+            try
+            {
+                TradeSession.SetupWith(traderPawn, pawn, false);
+                ApplyDesiredQuantities(tradingJob, TradeSession.deal, desired);
+                TryCommitTrade(tradingJob, traderPawn.TraderName, pawn, deliversGoodsLater: false);
+            }
+            finally
+            {
+                TradeSession.Close();
+            }
         }
 
         tradingJob.MarkSuppressed(traderPawn);
@@ -412,19 +419,17 @@ internal sealed class JobDriver_Trading : JobDriver
             return;
         }
 
-        if (
+        TradeFailure? failure =
             deal.CurrencyTradeable is not { } currencyTradeable
             || currencyTradeable.CountPostDealFor(Transactor.Colony) < 0
-            || !deal.DoesTraderHaveEnoughSilver()
-        )
+                ? TradeFailure.ColonyCannotPay
+            : !deal.DoesTraderHaveEnoughSilver() ? TradeFailure.TraderCannotPay
+            : !ExecuteTradeDeal(deal) ? TradeFailure.Refused
+            : null;
+        if (failure is { } reason)
         {
             TradeSession.Close();
-            return;
-        }
-
-        if (!ExecuteTradeDeal(deal))
-        {
-            TradeSession.Close();
+            ReportFailedTrade(tradingJob, traderName, tradingPawn, reason);
             return;
         }
 
@@ -439,6 +444,48 @@ internal sealed class JobDriver_Trading : JobDriver
     }
 
     private static bool ExecuteTradeDeal(TradeDeal deal) => deal.TryExecute(out _);
+
+    /// <summary>Why a planned Auto-trade fell through.</summary>
+    internal enum TradeFailure
+    {
+        ColonyCannotPay,
+        TraderCannotPay,
+
+        /// <summary>
+        /// <see cref="TradeDeal.TryExecute"/> refused the deal, e.g. because the negotiator's
+        /// ideoligion forbids trading organs.
+        /// </summary>
+        Refused,
+    }
+
+    private static void ReportFailedTrade(
+        ManagerJob_Trading tradingJob,
+        string traderName,
+        Pawn tradingPawn,
+        TradeFailure reason
+    )
+    {
+        Messages.Message(
+            LanguageData.Trading.Messages.TradeFailed(
+                reason,
+                tradingPawn.LabelShortCap,
+                traderName
+            ),
+            tradingPawn,
+            MessageTypeDefOf.NeutralEvent,
+            false
+        );
+
+        var log = new ManagerLog(tradingJob)
+        {
+            LogLabel = LanguageData.Trading.Logs.TradeFailedWith(traderName),
+        };
+        log.AddDetail(LanguageData.Trading.Logs.TradeFailed(reason));
+        foreach (var jobLogger in tradingJob.Manager.CompsOfType<IJobLogger>())
+        {
+            jobLogger.AddLog(log);
+        }
+    }
 
     /// <summary>
     /// The translation keys a finished Auto-trade is reported with: <see cref="Completed"/> when

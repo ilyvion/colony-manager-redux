@@ -1062,8 +1062,52 @@ internal sealed class JobDriverTradingSceneTests
         );
     }
 
+    // Commits the set-up deal and expects it to fall through for the reason the keys name, with
+    // the player told so in a message and in the job's log.
+    private static void ExpectCommitToFallThrough(
+        TradeScene scene,
+        string traderName,
+        string messageKey,
+        string logDetailKey
+    )
+    {
+        // Only so many messages are kept, so earlier ones could hide the new one.
+        Messages.Clear();
+        var lettersBefore = Find.LetterStack.LettersListForReading.Count;
+        scene.Job.SendAutoTradeLetter = true;
+        try
+        {
+            JobDriver_Trading.TryCommitTrade(
+                scene.Job,
+                traderName,
+                scene.Negotiator,
+                deliversGoodsLater: false
+            );
+
+            Expect.AreEqual(1, Messages.liveMessages.Count);
+            Expect.AreEqual(
+                messageKey.Translate(scene.Negotiator.LabelShortCap, traderName).ToString(),
+                Messages.liveMessages[^1].text
+            );
+        }
+        finally
+        {
+            Messages.Clear();
+        }
+        Expect.IsFalse(TradeSession.Active);
+        Expect.AreEqual(lettersBefore, Find.LetterStack.LettersListForReading.Count);
+
+        var log = scene.Scene.NewLogs.Single();
+        Expect.IsTrue(log.IsForJob(scene.Job));
+        Expect.AreEqual(
+            "ColonyManagerRedux.Trading.Logs.TradeFailedWith".Translate(traderName).ToString(),
+            log.LogLabel
+        );
+        Expect.AreEqual(logDetailKey.Translate().ToString(), log.Details.Single().Text);
+    }
+
     [Test]
-    public static void ADealTheColonyCannotAffordIsClosedWithoutExecuting()
+    public static void ADealTheColonyCannotAffordFallsThroughWithoutExecuting()
     {
         using var scene = new TradeScene();
         var ship = scene.AddTradeShip((ThingDefOf.Steel, 300), (ThingDefOf.Silver, 500));
@@ -1071,21 +1115,19 @@ internal sealed class JobDriverTradingSceneTests
         TradeableFor(ThingDefOf.Steel).ForceTo(50);
         TradeSession.deal.UpdateCurrencyCount();
 
-        JobDriver_Trading.TryCommitTrade(
-            scene.Job,
+        ExpectCommitToFallThrough(
+            scene,
             ship.TraderName,
-            scene.Negotiator,
-            deliversGoodsLater: false
+            "ColonyManagerRedux.Trading.Messages.TradeFailed.ColonyCannotPay",
+            "ColonyManagerRedux.Trading.Logs.TradeFailed.ColonyCannotPay"
         );
 
-        Expect.IsFalse(TradeSession.Active);
         Expect.AreEqual(300, Held(ship, ThingDefOf.Steel));
         Expect.AreEqual(500, Held(ship, ThingDefOf.Silver));
-        Expect.IsEmpty(scene.Scene.NewLogs);
     }
 
     [Test]
-    public static void ADealTheTraderCannotPayForIsClosedWithoutExecuting()
+    public static void ADealTheTraderCannotPayForFallsThroughWithoutExecuting()
     {
         using var scene = new TradeScene();
         _ = scene.StockColony(ThingDefOf.Steel, 500);
@@ -1094,17 +1136,94 @@ internal sealed class JobDriverTradingSceneTests
         TradeableFor(ThingDefOf.Steel).ForceTo(-500);
         TradeSession.deal.UpdateCurrencyCount();
 
-        JobDriver_Trading.TryCommitTrade(
-            scene.Job,
+        ExpectCommitToFallThrough(
+            scene,
             ship.TraderName,
-            scene.Negotiator,
-            deliversGoodsLater: false
+            "ColonyManagerRedux.Trading.Messages.TradeFailed.TraderCannotPay",
+            "ColonyManagerRedux.Trading.Logs.TradeFailed.TraderCannotPay"
         );
 
-        Expect.IsFalse(TradeSession.Active);
         Expect.AreEqual(500, OnMap(scene, ThingDefOf.Steel));
         Expect.AreEqual(0, Held(ship, ThingDefOf.Steel));
-        Expect.IsEmpty(scene.Scene.NewLogs);
+    }
+
+    // Stands in for vanilla refusing to execute a deal it could afford, as it does when the
+    // negotiator's ideoligion forbids a trade in organs.
+    private sealed class RefusedTradeDeal : IDisposable
+    {
+        private readonly Harmony _harmony = new("ColonyManagerRedux.Tests.RefusedTradeDeal");
+
+        public RefusedTradeDeal()
+        {
+            _ = _harmony.Patch(
+                AccessTools.Method(typeof(TradeDeal), nameof(TradeDeal.TryExecute)),
+                prefix: new HarmonyMethod(typeof(RefusedTradeDeal), nameof(Prefix))
+            );
+        }
+
+        private static bool Prefix(ref bool __result, out bool actuallyTraded)
+        {
+            actuallyTraded = false;
+            __result = false;
+            return false;
+        }
+
+        public void Dispose() => _harmony.UnpatchAll(_harmony.Id);
+    }
+
+    [Test]
+    public static void ADealThatIsRefusedFallsThrough()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        var ship = scene.AddTradeShip((ThingDefOf.Steel, 300));
+        TradeSession.SetupWith(ship, scene.Negotiator, false);
+        TradeableFor(ThingDefOf.Steel).ForceTo(50);
+        TradeSession.deal.UpdateCurrencyCount();
+
+        using (new RefusedTradeDeal())
+        {
+            ExpectCommitToFallThrough(
+                scene,
+                ship.TraderName,
+                "ColonyManagerRedux.Trading.Messages.TradeFailed.Refused",
+                "ColonyManagerRedux.Trading.Logs.TradeFailed.Refused"
+            );
+        }
+
+        Expect.AreEqual(300, Held(ship, ThingDefOf.Steel));
+    }
+
+    [Test]
+    public static void AnAutoTradeWithAVisitingTraderThatFallsThroughIsReportedAndNotApproachedAgain()
+    {
+        using var scene = new TradeScene();
+        _ = scene.StockColony(ThingDefOf.Silver, 2000);
+        var trader = scene.AddCaravanTrader(travelling: false, (ThingDefOf.Steel, 300));
+        _ = scene.WantToBuy(ThingDefOf.Steel, 100);
+        scene.Job.Mode = TradeMode.AutoTrade;
+        Messages.Clear();
+
+        using (new RefusedTradeDeal())
+        {
+            Trade(scene, trader);
+        }
+
+        Expect.AreEqual(
+            "ColonyManagerRedux.Trading.Messages.TradeFailed.Refused"
+                .Translate(scene.Negotiator.LabelShortCap, trader.TraderName)
+                .ToString(),
+            Messages.liveMessages.Single().text
+        );
+        Messages.Clear();
+        Expect.AreEqual(
+            "ColonyManagerRedux.Trading.Logs.TradeFailedWith"
+                .Translate(trader.TraderName)
+                .ToString(),
+            scene.Scene.NewLogs.Single().LogLabel
+        );
+        Expect.IsFalse(TradeSession.Active);
+        Expect.IsTrue(scene.Job.IsSuppressed(trader));
     }
 
     [Test]

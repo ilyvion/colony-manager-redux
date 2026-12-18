@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed a spelling mistake in the tooltip of the Livestock tab's AAAA evacuation setting for the trained area.
 - With Animal Genetics, showing the Livestock tab's gene bias section made the text drawn after it in the tab use the tiny font.
 - A default template set or cleared from the Import/Export tab is now saved straight away. Before, the change was lost on restart unless you opened and closed the mod settings afterwards.
+- When a Trading job's Auto-trade falls through, because the colony or the trader can't pay for it or the game refuses the trade (for example an organ trade the negotiator's ideoligion forbids), you now get a message and a manager log entry saying why. Before, the trader was silently passed over for the rest of their visit.
 
 ## [0.26.1] - 2026-12-17
 

@@ -63,6 +63,13 @@
     <ColonyManagerRedux.Trading.Messages.AutoTradeBought>{0} automatically traded with {1}: bought {2} items for {3}.</ColonyManagerRedux.Trading.Messages.AutoTradeBought>
     <ColonyManagerRedux.Trading.Messages.AutoTradeSoldAndBought>{0} automatically traded with {1}: sold {2} items for {3} and bought {4} items for {5}.</ColonyManagerRedux.Trading.Messages.AutoTradeSoldAndBought>
     <ColonyManagerRedux.Trading.Messages.NothingToTrade>{0} talked to {1}, but there was nothing to trade.</ColonyManagerRedux.Trading.Messages.NothingToTrade>
+    <!-- group: ColonyManagerRedux.Trading.Messages.TradeFailed.{reason: JobDriver_Trading.TradeFailure} -->
+    <!-- params: {0}: pawn, {1}: trader -->
+    <ColonyManagerRedux.Trading.Messages.TradeFailed.ColonyCannotPay>{0} talked to {1}, but the trade fell through: the colony couldn't pay for it.</ColonyManagerRedux.Trading.Messages.TradeFailed.ColonyCannotPay>
+    <!-- params: {0}: pawn, {1}: trader -->
+    <ColonyManagerRedux.Trading.Messages.TradeFailed.TraderCannotPay>{0} talked to {1}, but the trade fell through: {1} couldn't pay for it.</ColonyManagerRedux.Trading.Messages.TradeFailed.TraderCannotPay>
+    <!-- params: {0}: pawn, {1}: trader -->
+    <ColonyManagerRedux.Trading.Messages.TradeFailed.Refused>{0} talked to {1}, but the trade fell through.</ColonyManagerRedux.Trading.Messages.TradeFailed.Refused>
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Label>Auto-trade: {0}</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Label>
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Text>{0} completed an automatic trade with {1}.</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Text>
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Sold>Sold</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Sold>
@@ -90,4 +97,10 @@
     <ColonyManagerRedux.Trading.Logs.AgreedToBuy>Agreed to buy {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.AgreedToBuy>
     <ColonyManagerRedux.Trading.Logs.AgreedTotalEarned>Total amount of silver that will be earned from this trade: {0}</ColonyManagerRedux.Trading.Logs.AgreedTotalEarned>
     <ColonyManagerRedux.Trading.Logs.AgreedTotalSpent>Total amount of silver that will be spent on this trade: {0}</ColonyManagerRedux.Trading.Logs.AgreedTotalSpent>
+    <!-- params: {0}: trader -->
+    <ColonyManagerRedux.Trading.Logs.TradeFailedWith>A trade with {0} fell through</ColonyManagerRedux.Trading.Logs.TradeFailedWith>
+    <!-- group: ColonyManagerRedux.Trading.Logs.TradeFailed.{reason: JobDriver_Trading.TradeFailure} -->
+    <ColonyManagerRedux.Trading.Logs.TradeFailed.ColonyCannotPay>The colony couldn't pay for the trade</ColonyManagerRedux.Trading.Logs.TradeFailed.ColonyCannotPay>
+    <ColonyManagerRedux.Trading.Logs.TradeFailed.TraderCannotPay>The trader couldn't pay for the trade</ColonyManagerRedux.Trading.Logs.TradeFailed.TraderCannotPay>
+    <ColonyManagerRedux.Trading.Logs.TradeFailed.Refused>The trade was refused when it was about to be made</ColonyManagerRedux.Trading.Logs.TradeFailed.Refused>
 </LanguageData>
