@@ -7,7 +7,7 @@ namespace ColonyManagerRedux.Tests;
 
 /// <summary>
 /// Scribing of <see cref="ManagerJob"/> in the same-game mode (normal saves) and the template
-/// mode (import/export), and the update-interval reconciliation on load.
+/// mode (import/export), and the restoring of the update interval on load.
 /// </summary>
 [TestFixture(TestType.Playing)]
 internal sealed class ManagerJobScribeTests
@@ -98,11 +98,27 @@ internal sealed class ManagerJobScribeTests
     }
 
     [Test]
-    public static void UnknownSavedIntervalFallsBackToTheDefault()
+    public static void UnknownSavedIntervalIsKeptAsACustomInterval()
     {
         using var scene = new ManagerScene();
         var job = MakeJob(scene);
         job.UpdateInterval = new UpdateInterval(12345, "Not an option");
+
+        var loaded = ScribeRoundTrip.RoundTripJobs(scene.Manager, [job]);
+
+        Expect.AreEqual(12345, loaded[0].UpdateInterval.Ticks);
+        Expect.AreEqual(
+            LanguageData.UpdateInterval.Custom(12345.ToStringTicksToPeriodVerboseFull()).ToString(),
+            loaded[0].UpdateInterval.Label
+        );
+    }
+
+    [Test]
+    public static void ZeroSavedIntervalFallsBackToTheDefault()
+    {
+        using var scene = new ManagerScene();
+        var job = MakeJob(scene);
+        job.UpdateInterval = new UpdateInterval(0, "Zero");
 
         var loaded = ScribeRoundTrip.RoundTripJobs(scene.Manager, [job]);
 
@@ -113,7 +129,7 @@ internal sealed class ManagerJobScribeTests
     }
 
     [Test]
-    public static void CustomIntervalRemovedFromSettingsFallsBackToTheDefault()
+    public static void CustomIntervalRemovedFromSettingsIsKeptByJobsUsingIt()
     {
         using var scene = new ManagerScene();
         var settings = ColonyManagerReduxMod.Settings;
@@ -144,10 +160,7 @@ internal sealed class ManagerJobScribeTests
                 xml,
                 new ScribeRoundTrip.ManagerHarness(scene.Manager, withoutCustom)
             );
-            Expect.AreEqual(
-                settings.DefaultUpdateInterval.Ticks,
-                withoutCustom.Jobs[0].UpdateInterval.Ticks
-            );
+            Expect.AreEqual(customTicks, withoutCustom.Jobs[0].UpdateInterval.Ticks);
         }
         finally
         {

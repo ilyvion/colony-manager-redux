@@ -71,6 +71,21 @@ internal sealed class SettingsExposeDataTests
     }
 
     [Test]
+    public static void LoadDropsZeroDuplicateAndBuiltInCustomUpdateIntervals()
+    {
+        var settings = LoadFrom(
+            Document(
+                "<customUpdateIntervalTickList>"
+                    + "<li>1800</li><li>0</li><li>600</li><li>1800</li>"
+                    + $"<li>{GenDate.TicksPerDay}</li><li>-5</li>"
+                    + "</customUpdateIntervalTickList>"
+            )
+        );
+
+        Expect.That(() => settings.CustomUpdateIntervalTickList.SequenceEqual([600, 1800]));
+    }
+
+    [Test]
     public static void ChangedValuesRoundTrip()
     {
         var saved = new Settings

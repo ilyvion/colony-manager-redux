@@ -156,6 +156,82 @@ internal sealed class SettingsTests
         Expect.AreEqual(60, Settings.AdjustCustomIntervalTicks(100, -40));
 
     [Test]
+    public static void TryAddCustomUpdateIntervalRefusesZero()
+    {
+        var settings = new Settings();
+
+        Expect.AreEqual(
+            Settings.AddCustomUpdateIntervalResult.NotPositive,
+            settings.TryAddCustomUpdateInterval(0)
+        );
+        Expect.IsEmpty(settings.CustomUpdateIntervalTickList);
+    }
+
+    [Test]
+    public static void TryAddCustomUpdateIntervalRefusesABuiltInInterval()
+    {
+        var settings = new Settings();
+
+        Expect.AreEqual(
+            Settings.AddCustomUpdateIntervalResult.AlreadyExists,
+            settings.TryAddCustomUpdateInterval(GenDate.TicksPerDay)
+        );
+        Expect.IsEmpty(settings.CustomUpdateIntervalTickList);
+    }
+
+    [Test]
+    public static void TryAddCustomUpdateIntervalRefusesAnExistingCustomInterval()
+    {
+        var settings = new Settings { CustomUpdateIntervalTickList = [7777] };
+
+        Expect.AreEqual(
+            Settings.AddCustomUpdateIntervalResult.AlreadyExists,
+            settings.TryAddCustomUpdateInterval(7777)
+        );
+        Expect.That(() => settings.CustomUpdateIntervalTickList.SequenceEqual([7777]));
+    }
+
+    [Test]
+    public static void TryAddCustomUpdateIntervalAddsANewIntervalInOrder()
+    {
+        var settings = new Settings { CustomUpdateIntervalTickList = [7777] };
+
+        Expect.AreEqual(
+            Settings.AddCustomUpdateIntervalResult.Added,
+            settings.TryAddCustomUpdateInterval(600)
+        );
+        Expect.That(() => settings.CustomUpdateIntervalTickList.SequenceEqual([600, 7777]));
+    }
+
+    [Test]
+    public static void NormalizeCustomUpdateIntervalsDropsInvalidAndDuplicateValues() =>
+        Expect.That(() =>
+            Settings
+                .NormalizeCustomUpdateIntervals([1800, 0, 600, 1800, GenDate.TicksPerYear, -1])
+                .SequenceEqual([600, 1800])
+        );
+
+    [Test]
+    public static void BuiltInTicksMatchTheBuiltInUpdateIntervalOptions()
+    {
+        var settings = ColonyManagerReduxMod.Settings;
+        var previous = settings.CustomUpdateIntervalTickList;
+        try
+        {
+            settings.CustomUpdateIntervalTickList = [];
+            Expect.That(() =>
+                Utilities
+                    .UpdateIntervalOptions.Select(i => i.Ticks)
+                    .SequenceEqual(UpdateInterval.BuiltInTicks)
+            );
+        }
+        finally
+        {
+            settings.CustomUpdateIntervalTickList = previous;
+        }
+    }
+
+    [Test]
     public static void AdjustCustomIntervalTicksIncrementsNormally() =>
         Expect.AreEqual(140, Settings.AdjustCustomIntervalTicks(100, 40));
 

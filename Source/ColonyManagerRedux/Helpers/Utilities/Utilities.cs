@@ -62,12 +62,7 @@ public static class Utilities
                 var value = _defaultUpdateIntervalOptions.ToList();
                 value.AddRange(
                     ColonyManagerReduxMod.Settings.CustomUpdateIntervalTickList.Select(
-                        ticks => new UpdateInterval(
-                            ticks,
-                            LanguageData.UpdateInterval.Custom(
-                                ticks.ToStringTicksToPeriodVerboseFull()
-                            )
-                        )
+                        CustomUpdateInterval
                     )
                 );
                 value.SortBy(i => i.Ticks);
@@ -75,6 +70,19 @@ public static class Utilities
             }
         }
     }
+
+    private static UpdateInterval CustomUpdateInterval(int ticks) =>
+        new(ticks, LanguageData.UpdateInterval.Custom(ticks.ToStringTicksToPeriodVerboseFull()));
+
+    /// <summary>
+    /// Gets the update interval option with the given tick count, or a custom interval with that
+    /// tick count if no option has it. Returns null for a tick count of zero or less.
+    /// </summary>
+    internal static UpdateInterval? UpdateIntervalFromTicks(int ticks) =>
+        ticks <= 0
+            ? null
+            : UpdateIntervalOptions.FirstOrDefault(ui => ui.Ticks == ticks)
+                ?? CustomUpdateInterval(ticks);
 
     /// <summary>
     /// Counts the number of products on the map that match the specified filter, optionally within a specific stockpile or across the entire map.

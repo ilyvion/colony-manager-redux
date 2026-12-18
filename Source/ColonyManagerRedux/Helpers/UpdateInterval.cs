@@ -23,6 +23,21 @@ public class UpdateInterval(int ticks, string label)
     public int Ticks { get; } = ticks;
 
     /// <summary>
+    /// The tick counts of the built-in update interval options, without labels so settings
+    /// loading can use them before translations are available.
+    /// </summary>
+    internal static readonly IReadOnlyList<int> BuiltInTicks =
+    [
+        GenDate.TicksPerHour,
+        GenDate.TicksPerHour * 2,
+        GenDate.TicksPerHour * 4,
+        GenDate.TicksPerHour * 8,
+        GenDate.TicksPerDay,
+        GenDate.TicksPerTwelfth,
+        GenDate.TicksPerYear,
+    ];
+
+    /// <summary>
     /// Gets a daily update interval instance.
     /// </summary>
     public static UpdateInterval Daily

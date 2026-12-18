@@ -1018,9 +1018,25 @@ public class Settings : ModSettings
         rowPos.x += Margin;
         if (RowButton(addButtonLabel, ref rowPos))
         {
-            _customUpdateIntervalTickList.Add(_addCustomUpdateIntervalTicks);
-            _customUpdateIntervalTickList.Sort();
-            _addCustomUpdateIntervalTicks = DefaultCustomUpdateIntervalTicks;
+            var rejection = TryAddCustomUpdateInterval(_addCustomUpdateIntervalTicks) switch
+            {
+                AddCustomUpdateIntervalResult.NotPositive => LanguageData
+                    .ManagerSettings
+                    .CustomUpdateIntervalNotPositive,
+                AddCustomUpdateIntervalResult.AlreadyExists =>
+                    LanguageData.ManagerSettings.CustomUpdateIntervalAlreadyExists(
+                        _addCustomUpdateIntervalTicks.ToStringTicksToPeriodVerboseFull()
+                    ),
+                AddCustomUpdateIntervalResult.Added or _ => (TaggedString?)null,
+            };
+            if (rejection is { } message)
+            {
+                Messages.Message(message, MessageTypeDefOf.RejectInput, false);
+            }
+            else
+            {
+                _addCustomUpdateIntervalTicks = DefaultCustomUpdateIntervalTicks;
+            }
         }
         pos.y += ListEntryHeight + Margin;
 
@@ -1208,6 +1224,48 @@ public class Settings : ModSettings
     /// </summary>
     internal static int AdjustCustomIntervalTicks(int current, int delta) =>
         Mathf.Max(0, current + delta);
+
+    internal enum AddCustomUpdateIntervalResult
+    {
+        Added,
+        NotPositive,
+        AlreadyExists,
+    }
+
+    /// <summary>
+    /// Adds a custom update interval unless it is zero or less, or a built-in or existing custom
+    /// interval already has that tick count.
+    /// </summary>
+    internal AddCustomUpdateIntervalResult TryAddCustomUpdateInterval(int ticks)
+    {
+        if (ticks <= 0)
+        {
+            return AddCustomUpdateIntervalResult.NotPositive;
+        }
+        if (
+            UpdateInterval.BuiltInTicks.Contains(ticks)
+            || _customUpdateIntervalTickList.Contains(ticks)
+        )
+        {
+            return AddCustomUpdateIntervalResult.AlreadyExists;
+        }
+
+        _customUpdateIntervalTickList.Add(ticks);
+        _customUpdateIntervalTickList.Sort();
+        return AddCustomUpdateIntervalResult.Added;
+    }
+
+    /// <summary>
+    /// Returns the given custom update intervals sorted, without values of zero or less,
+    /// duplicates, or values a built-in interval has.
+    /// </summary>
+    internal static List<int> NormalizeCustomUpdateIntervals(IEnumerable<int> ticks) =>
+        [
+            .. ticks
+                .Where(t => t > 0 && !UpdateInterval.BuiltInTicks.Contains(t))
+                .Distinct()
+                .OrderBy(t => t),
+        ];
 
     private float DrawDisableManagers(Vector2 pos, float width)
     {
@@ -1657,7 +1715,9 @@ public class Settings : ModSettings
             _managerDefaultSettings ??= [.. MakeManagerDefaultSettings()];
 
             _disabledManagers ??= [];
-            _customUpdateIntervalTickList ??= [];
+            _customUpdateIntervalTickList = NormalizeCustomUpdateIntervals(
+                _customUpdateIntervalTickList ?? []
+            );
 
             _coroutineOperationsPerTick ??= [];
             _coroutineTicksBetweenOperations ??= [];

@@ -589,9 +589,8 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
             _updateInterval =
-                Utilities.UpdateIntervalOptions.FirstOrDefault(ui =>
-                    ui.Ticks == _updateIntervalScribe
-                ) ?? ColonyManagerReduxMod.Settings.DefaultUpdateInterval;
+                Utilities.UpdateIntervalFromTicks(_updateIntervalScribe)
+                ?? ColonyManagerReduxMod.Settings.DefaultUpdateInterval;
         }
 
         if (Scribe.mode == LoadSaveMode.LoadingVars)
