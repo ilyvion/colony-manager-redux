@@ -262,6 +262,88 @@ internal sealed class AAAAManagerJobCompSceneTests
         Expect.ReferencesAreEqual(home, array[0]);
     }
 
+    // Borrows the Logs manager's def, which has no job comps.
+    private sealed class TestAreaCollectionJob : ManagerJob
+    {
+        public ICollection<Area?> TestAreas = [];
+
+        public TestAreaCollectionJob(Manager manager)
+            : base(manager)
+        {
+            _def = DefDatabase<ManagerDef>.GetNamed("CM_LogsManager");
+        }
+
+        public override IEnumerable<string> Targets => [];
+
+        public override WorkTypeDef? WorkTypeDef => null;
+
+        public override void CleanUp(ManagerLog? jobLog = null) { }
+    }
+
+    // Danger mode swaps homeA for safeA; the restore then fails after re-adding homeA.
+    private static (
+        AAAAManagerJobCompField field,
+        TestAreaCollectionJob job,
+        List<Area?> backing,
+        Area homeA,
+        Area homeB,
+        Area safeA,
+        string errors
+    ) FailRestorePartway(ManagerScene scene, string labelPrefix)
+    {
+        var job = scene.AddJob<TestAreaCollectionJob>();
+        var homeA = scene.AddArea(labelPrefix + "A");
+        var homeB = scene.AddArea(labelPrefix + "B");
+        var safeA = AddSafeArea(scene, labelPrefix + "A");
+        job.TestAreas.Add(homeA);
+        job.TestAreas.Add(homeB);
+        var field = Field(job, nameof(TestAreaCollectionJob.TestAreas));
+
+        field.AllowedAreaChangeDangerMode();
+        var backing = job.TestAreas.ToList();
+        job.TestAreas = new FlakyCollection<Area?>(backing, failAfter: 1, failOnce: true);
+
+        var errors = CaptureErrors(field.AllowedAreaChangeNormalMode);
+        return (field, job, backing, homeA, homeB, safeA, errors);
+    }
+
+    [Test]
+    [ErrorsAllowed("Error while restoring job area")]
+    public static void FailedCollectionRestoreRollsBackToTheSafeAreas()
+    {
+        using var scene = new ManagerScene();
+        var (_, _, backing, homeA, homeB, safeA, errors) = FailRestorePartway(
+            scene,
+            "CMRTest-FailedRestore"
+        );
+
+        Expect.AreEqual(2, backing.Count);
+        Expect.IsTrue(backing.Contains(safeA));
+        Expect.IsTrue(backing.Contains(homeB));
+        Expect.IsFalse(backing.Contains(homeA));
+        Expect.IsTrue(errors.Contains("Error while restoring job area", StringComparison.Ordinal));
+        Expect.IsFalse(errors.Contains("changing job area", StringComparison.Ordinal));
+    }
+
+    [Test]
+    [ErrorsAllowed("Error while restoring job area")]
+    public static void FailedCollectionRestoreKeepsTheSnapshotForTheNextNormalMode()
+    {
+        using var scene = new ManagerScene();
+        var (field, job, backing, homeA, homeB, safeA, _) = FailRestorePartway(
+            scene,
+            "CMRTest-RetryRestore"
+        );
+
+        job.TestAreas = backing;
+        field.AllowedAreaChangeNormalMode();
+
+        Expect.AreEqual(2, job.TestAreas.Count);
+        Expect.IsTrue(job.TestAreas.Contains(homeA));
+        Expect.IsTrue(job.TestAreas.Contains(homeB));
+        Expect.IsFalse(job.TestAreas.Contains(safeA));
+    }
+
     // Misconfigured fields
 
     private static string CaptureErrors(Action action) =>

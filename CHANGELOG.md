@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The 'Copy to clipboard' button above a job's error details, and the message shown after clicking it, couldn't be translated.
 - In the Overview and Logs tabs, the tooltip of a disabled manager's icon had no space between the manager's name and the reason it is disabled.
 - Fixed spelling mistakes in the descriptions of the manager desks and the AI manager.
+- With Allowed Area Automatic Adapter (AAAA), if an error interrupted putting a job's areas back after danger mode, the job could be left with only some of its areas. It now stays on its safe areas and tries again the next time danger mode ends.
 
 ## [0.26.1] - 2026-12-17
 

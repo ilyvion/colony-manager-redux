@@ -9,38 +9,6 @@ namespace ColonyManagerRedux.AAAA.Tests;
 [TestFixture(TestType.MainMenu)]
 internal sealed class AAAAManagerJobCompTests
 {
-    /// <summary>
-    /// An <see cref="ICollection{T}"/> that throws part way through <see cref="Add"/> once it has
-    /// accepted <paramref name="failAfter"/> items, to simulate the kind of mid-swap failure
-    /// <see cref="AAAAManagerJobCompField.TrySwapCollectionContents{T}"/> needs to recover from.
-    /// </summary>
-    private sealed class FlakyCollection<T>(List<T> items, int failAfter) : ICollection<T>
-    {
-        public int Count => items.Count;
-        public bool IsReadOnly => false;
-
-        public void Add(T item)
-        {
-            if (items.Count >= failAfter)
-            {
-                throw new InvalidOperationException("Simulated failure");
-            }
-            items.Add(item);
-        }
-
-        public void Clear() => items.Clear();
-
-        public bool Contains(T item) => items.Contains(item);
-
-        public void CopyTo(T[] array, int arrayIndex) => items.CopyTo(array, arrayIndex);
-
-        public bool Remove(T item) => items.Remove(item);
-
-        public IEnumerator<T> GetEnumerator() => items.GetEnumerator();
-
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-    }
-
     [Test]
     public static void SuccessfulSwapReplacesContentsAndReportsNoFailures()
     {
@@ -49,13 +17,14 @@ internal sealed class AAAAManagerJobCompTests
         var swapFailed = false;
         var restoreFailed = false;
 
-        AAAAManagerJobCompField.TrySwapCollectionContents(
+        var swapped = AAAAManagerJobCompField.TrySwapCollectionContents(
             collection,
             ["new1", "new2", "new3"],
             _ => swapFailed = true,
             _ => restoreFailed = true
         );
 
+        Expect.IsTrue(swapped);
         Expect.IsFalse(swapFailed);
         Expect.IsFalse(restoreFailed);
         Expect.AreEqual(3, collection.Count);
@@ -73,13 +42,14 @@ internal sealed class AAAAManagerJobCompTests
         var swapFailed = false;
         var restoreFailed = false;
 
-        AAAAManagerJobCompField.TrySwapCollectionContents(
+        var swapped = AAAAManagerJobCompField.TrySwapCollectionContents(
             collection,
             ["new1", "new2", "new3"],
             _ => swapFailed = true,
             _ => restoreFailed = true
         );
 
+        Expect.IsFalse(swapped);
         Expect.IsTrue(swapFailed);
         Expect.IsFalse(restoreFailed);
         Expect.AreEqual(2, backing.Count);
@@ -96,13 +66,14 @@ internal sealed class AAAAManagerJobCompTests
         var swapFailed = false;
         var restoreFailed = false;
 
-        AAAAManagerJobCompField.TrySwapCollectionContents(
+        var swapped = AAAAManagerJobCompField.TrySwapCollectionContents(
             collection,
             ["new1"],
             _ => swapFailed = true,
             _ => restoreFailed = true
         );
 
+        Expect.IsFalse(swapped);
         Expect.IsTrue(swapFailed);
         Expect.IsTrue(restoreFailed);
     }

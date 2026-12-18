@@ -221,7 +221,7 @@ internal sealed class AAAAManagerJobCompField(
             }
             else
             {
-                TrySwapCollectionContents(
+                _ = TrySwapCollectionContents(
                     jobAreaCollection,
                     safeAreas,
                     ex =>
@@ -281,23 +281,24 @@ internal sealed class AAAAManagerJobCompField(
             }
             else
             {
-                try
+                var restored = TrySwapCollectionContents(
+                    jobAreaCollection,
+                    [.. _previousAreas.Where(area => area != null)],
+                    ex =>
+                        ColonyManagerReduxMod.Instance.LogException(
+                            $"[AAAAManagerJobComp] Error while restoring job area for '{parent.Def.defName}' using field {jobAreaField.Name}",
+                            ex
+                        ),
+                    revertEx =>
+                        ColonyManagerReduxMod.Instance.LogException(
+                            $"[AAAAManagerJobComp] Error while reverting job area for '{parent.Def.defName}' using field {jobAreaField.Name} to its safe areas after a failed restore",
+                            revertEx
+                        )
+                );
+                // A kept snapshot lets the next normal-mode event retry the restore.
+                if (!restored)
                 {
-                    jobAreaCollection.Clear();
-                    foreach (var previousArea in _previousAreas)
-                    {
-                        if (previousArea != null)
-                        {
-                            jobAreaCollection.Add(previousArea);
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    ColonyManagerReduxMod.Instance.LogException(
-                        $"[AAAAManagerJobComp] Error while changing job area for '{parent.Def.defName}' using field {jobAreaField.Name}",
-                        ex
-                    );
+                    return;
                 }
             }
             _previousAreas.Clear();
@@ -412,7 +413,8 @@ internal sealed class AAAAManagerJobCompField(
     /// swap could leave a job with a corrupted, partially-swapped allowed-areas collection) is
     /// unit-testable without live RimWorld <see cref="Area"/> collections.
     /// </summary>
-    internal static void TrySwapCollectionContents<T>(
+    /// <returns>Whether the swap succeeded.</returns>
+    internal static bool TrySwapCollectionContents<T>(
         ICollection<T> collection,
         IReadOnlyList<T> newContents,
         Action<Exception> onSwapFailed,
@@ -427,6 +429,7 @@ internal sealed class AAAAManagerJobCompField(
             {
                 collection.Add(item);
             }
+            return true;
         }
         catch (Exception ex)
         {
@@ -444,6 +447,7 @@ internal sealed class AAAAManagerJobCompField(
             {
                 onRestoreFailed(restoreEx);
             }
+            return false;
         }
     }
 
