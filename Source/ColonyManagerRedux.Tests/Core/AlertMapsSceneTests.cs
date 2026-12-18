@@ -18,6 +18,42 @@ internal sealed class AlertMapsSceneTests
     private static void ShowAlert(ManagerScene scene, Func<bool> get, Action<bool> set) =>
         scene.Set(get, set, true);
 
+    /// <summary>
+    /// Shows the jobs not updating alert for jobs one day overdue, and the no manager alert when
+    /// <paramref name="showNoManagerAlert"/> is set.
+    /// </summary>
+    private static void SetUpJobsNotUpdatingAlert(ManagerScene scene, bool showNoManagerAlert)
+    {
+        var settings = ColonyManagerReduxMod.Settings;
+        ShowAlert(
+            scene,
+            () => settings.ShowJobsNotUpdatingAlert,
+            v => settings.ShowJobsNotUpdatingAlert = v
+        );
+        scene.Set(
+            () => settings.DaysBeforeShowingAlert,
+            v => settings.DaysBeforeShowingAlert = v,
+            1f
+        );
+        scene.Set(
+            () => settings.ShowNoManagerAlert,
+            v => settings.ShowNoManagerAlert = v,
+            showNoManagerAlert
+        );
+    }
+
+    /// <summary>A job on another home map that is three days past its update.</summary>
+    private static TestManagerJobA AddOverdueJob(ManagerScene scene)
+    {
+        var job = scene.AddJob<TestManagerJobA>();
+        var tick =
+            Find.TickManager.TicksGame - job.UpdateInterval.Ticks - (GenDate.TicksPerDay * 3);
+        job._lastActionTick = tick;
+        job._jobCreatedTick = tick;
+        Expect.IsTrue(job.ShouldDoNow, "The backdated job is due");
+        return job;
+    }
+
     [Test]
     public static void NoManagerReportsAnotherHomeMap()
     {
@@ -45,6 +81,54 @@ internal sealed class AlertMapsSceneTests
         _ = otherScene.AddJob<TestManagerJobA>();
 
         Expect.IsFalse(new Alert_NoManager().GetReport().active);
+    }
+
+    [Test]
+    public static void JobsNotUpdatingReportsAnOverdueJobOnAnotherHomeMap()
+    {
+        using var scene = new ManagerScene();
+        SetUpJobsNotUpdatingAlert(scene, showNoManagerAlert: true);
+        using var otherScene = new ManagerScene(scene.AddExtraMap(SettlementName));
+        _ = otherScene.SpawnBuilding(
+            DefDatabase<ThingDef>.GetNamed("CM_AIManager"),
+            otherScene.Map.Center
+        );
+        _ = AddOverdueJob(otherScene);
+
+        var alert = new Alert_JobsNotUpdating();
+
+        Expect.IsTrue(alert.GetReport().active);
+        Expect.IsTrue(
+            alert.GetExplanation().RawText.Contains(SettlementName, StringComparison.Ordinal)
+        );
+    }
+
+    [Test]
+    public static void JobsNotUpdatingSkipsAMapWithoutAManagerWhileTheNoManagerAlertIsOn()
+    {
+        using var scene = new ManagerScene();
+        SetUpJobsNotUpdatingAlert(scene, showNoManagerAlert: true);
+        using var otherScene = new ManagerScene(scene.AddExtraMap(SettlementName));
+        _ = AddOverdueJob(otherScene);
+        Expect.IsTrue(new Alert_NoManager().GetReport().active, "The no manager alert is shown");
+
+        Expect.IsFalse(new Alert_JobsNotUpdating().GetReport().active);
+    }
+
+    [Test]
+    public static void JobsNotUpdatingReportsAMapWithoutAManagerWhileTheNoManagerAlertIsOff()
+    {
+        using var scene = new ManagerScene();
+        SetUpJobsNotUpdatingAlert(scene, showNoManagerAlert: false);
+        using var otherScene = new ManagerScene(scene.AddExtraMap(SettlementName));
+        _ = AddOverdueJob(otherScene);
+
+        var alert = new Alert_JobsNotUpdating();
+
+        Expect.IsTrue(alert.GetReport().active);
+        Expect.IsTrue(
+            alert.GetExplanation().RawText.Contains(SettlementName, StringComparison.Ordinal)
+        );
     }
 
     [Test]
