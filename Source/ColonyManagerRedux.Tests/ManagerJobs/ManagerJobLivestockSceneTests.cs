@@ -180,6 +180,40 @@ internal sealed class ManagerJobLivestockSceneTests
                 )
         );
 
+    // CullingStrategyAction
+
+    [Test]
+    public static void CullingStrategyActionIsTheSameInstanceOnEveryRead()
+    {
+        using var scene = new ManagerScene();
+        var job = NewJob(scene);
+
+        Expect.ReferencesAreEqual(job.CullingStrategyAction, job.CullingStrategyAction);
+    }
+
+    [Test]
+    public static void CullingStrategyActionFollowsAStrategyChange()
+    {
+        using var scene = new ManagerScene();
+        var job = NewJob(scene);
+        var butcher = (DesignationCullingAction)job.CullingStrategyAction;
+        Expect.AreEqual(DesignationDefOf.Slaughter, butcher.DesignationDef);
+
+        job.CullingStrategy = LivestockCullingStrategy.Release;
+        var release = (DesignationCullingAction)job.CullingStrategyAction;
+        Expect.AreEqual(DesignationDefOf.ReleaseAnimalToWild, release.DesignationDef);
+
+        job.CullingStrategy = LivestockCullingStrategy.Sterilize;
+        Expect.IsTrue(job.CullingStrategyAction is SterilizeCullingAction);
+
+        job.CullingStrategy = LivestockCullingStrategy.None;
+        Expect.IsTrue(job.CullingStrategyAction is NoneCullingAction);
+
+        job.CullingStrategy = LivestockCullingStrategy.Butcher;
+        var butcherAgain = (DesignationCullingAction)job.CullingStrategyAction;
+        Expect.AreEqual(DesignationDefOf.Slaughter, butcherAgain.DesignationDef);
+    }
+
     // DesignationCullingAction
 
     [Test]
@@ -454,6 +488,7 @@ internal sealed class ManagerJobLivestockSceneTests
         var loaded = LoadWithButcherExcess(scene, "false");
 
         Expect.AreEqual(LivestockCullingStrategy.None, loaded.CullingStrategy);
+        Expect.IsTrue(loaded.CullingStrategyAction is NoneCullingAction);
     }
 
     [Test]

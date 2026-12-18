@@ -218,21 +218,35 @@ internal sealed partial class ManagerJob_Livestock
     }
     public bool CullExcess => CullingStrategy != LivestockCullingStrategy.None;
 
-    public CullingAction CullingStrategyAction =>
-        _cullingStrategy switch
+    // Rebuilt on read whenever _cullingStrategy no longer matches the strategy it was built for,
+    // since the field is also assigned directly (defaults, loading).
+    private LivestockCullingStrategy _cullingStrategyActionStrategy;
+
+    public CullingAction CullingStrategyAction
+    {
+        get
         {
-            LivestockCullingStrategy.None => new NoneCullingAction(this),
-            LivestockCullingStrategy.Butcher => new DesignationCullingAction(
-                this,
-                DesignationDefOf.Slaughter
-            ),
-            LivestockCullingStrategy.Release => new DesignationCullingAction(
-                this,
-                DesignationDefOf.ReleaseAnimalToWild
-            ),
-            LivestockCullingStrategy.Sterilize => new SterilizeCullingAction(this),
-            _ => throw new NotImplementedException($"{_cullingStrategy} not handled"),
-        };
+            if (field == null || _cullingStrategyActionStrategy != _cullingStrategy)
+            {
+                field = _cullingStrategy switch
+                {
+                    LivestockCullingStrategy.None => new NoneCullingAction(this),
+                    LivestockCullingStrategy.Butcher => new DesignationCullingAction(
+                        this,
+                        DesignationDefOf.Slaughter
+                    ),
+                    LivestockCullingStrategy.Release => new DesignationCullingAction(
+                        this,
+                        DesignationDefOf.ReleaseAnimalToWild
+                    ),
+                    LivestockCullingStrategy.Sterilize => new SterilizeCullingAction(this),
+                    _ => throw new NotImplementedException($"{_cullingStrategy} not handled"),
+                };
+                _cullingStrategyActionStrategy = _cullingStrategy;
+            }
+            return field;
+        }
+    }
 
     private readonly CachedValue<string> _cachedLabel;
     private List<Designation> _designations;
