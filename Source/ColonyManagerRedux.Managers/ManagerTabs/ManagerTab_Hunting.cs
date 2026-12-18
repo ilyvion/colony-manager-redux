@@ -153,7 +153,11 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
 
         if (ModsConfig.IdeologyActive)
         {
-            GetVenerationCoverage(animalDef, out var atLeastOneVenerated, out var allVenerated);
+            _venerationCoverage.GetCoverage(
+                animalDef.race,
+                out var atLeastOneVenerated,
+                out var allVenerated
+            );
 
             if (atLeastOneVenerated)
             {
@@ -174,34 +178,8 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
         }
     }
 
-    private readonly List<Ideo> _colonistIdeos = [];
-    private bool _anyColonistWithoutIdeo;
-    private int _colonistIdeosFrame = -1;
-
-    private void GetVenerationCoverage(
-        PawnKindDef animalDef,
-        out bool atLeastOneVenerated,
-        out bool allVenerated
-    )
-    {
-        if (_colonistIdeosFrame != Time.frameCount)
-        {
-            _colonistIdeosFrame = Time.frameCount;
-            _anyColonistWithoutIdeo = Utilities_Hunting.CollectDistinctIdeos(
-                Manager.map.mapPawns.FreeColonistsSpawned.Select(p => p.Ideo),
-                _colonistIdeos
-            );
-        }
-
-        Utilities_Hunting.GetVenerationCoverage(
-            _colonistIdeos,
-            _anyColonistWithoutIdeo,
-            animalDef.race,
-            static (ideo, race) => ideo.IsVeneratedAnimal(race),
-            out atLeastOneVenerated,
-            out allVenerated
-        );
-    }
+    private readonly VenerationCoverageCache _venerationCoverage =
+        VenerationCoverageCache.ForFreeColonistsOf(manager.map);
 
     private bool IsVenerated(PawnKindDef animalDef)
     {
@@ -210,7 +188,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             return false;
         }
 
-        GetVenerationCoverage(animalDef, out var atLeastOneVenerated, out _);
+        _venerationCoverage.GetCoverage(animalDef.race, out var atLeastOneVenerated, out _);
         return atLeastOneVenerated;
     }
 

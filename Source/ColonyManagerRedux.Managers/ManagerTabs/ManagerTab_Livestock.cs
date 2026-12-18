@@ -18,6 +18,9 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
     internal const int EntriesPerRow = 3;
     private readonly List<PawnKindDef> _availablePawnKinds = [];
 
+    private readonly VenerationCoverageCache _venerationCoverage =
+        VenerationCoverageCache.ForFreeColonistsOf(manager.map);
+
     private string[] _newCounts = ["", "", "", ""];
     private string _trainingLimitBuffer = "";
 
@@ -788,15 +791,11 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
 
             if (ModsConfig.IdeologyActive)
             {
-                var atLeastOneVenerated = false;
-                var allVenerated = true;
-                foreach (var item in Manager.map.mapPawns.FreeColonistsSpawned)
-                {
-                    var isVenerated =
-                        item.Ideo != null && item.Ideo.IsVeneratedAnimal(animalDef.race);
-                    atLeastOneVenerated |= isVenerated;
-                    allVenerated &= isVenerated;
-                }
+                _venerationCoverage.GetCoverage(
+                    animalDef.race,
+                    out var atLeastOneVenerated,
+                    out var allVenerated
+                );
 
                 if (atLeastOneVenerated)
                 {

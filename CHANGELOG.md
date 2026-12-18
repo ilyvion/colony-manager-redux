@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Jobs whose target count is limited to one stockpile count it faster, especially on maps with many items.
 - For mod authors: Trigger_Threshold.StockpileRef is obsolete and will be removed in a future version. Set Trigger_Threshold.Stockpile instead, which also updates the trigger's count.
 - The Hunting tab's animal list draws faster, especially on maps with many animals or colonists.
+- The Livestock tab's animal list draws faster with Ideology active, especially with many colonists.
 
 ### Fixed
 
