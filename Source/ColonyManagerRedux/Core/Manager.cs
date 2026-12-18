@@ -2,6 +2,7 @@
 // Copyright Karel Kroeze, 2018-2020
 // Copyright (c) 2024–2026 Alexander Krivács Schrøder
 
+using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 
 namespace ColonyManagerRedux;
@@ -14,11 +15,35 @@ namespace ColonyManagerRedux;
 public class Manager : MapComponent, ILoadReferenceable
 {
     private readonly List<ManagerTab> _tabs;
+    private readonly ReadOnlyCollection<ManagerTab> _readOnlyTabs;
+
+    // Built on first lookup; reset whenever an entry of _tabs is replaced.
+    private Dictionary<Type, ManagerTab>? _tabsByType;
 
     /// <summary>
     /// Gets the list of manager tabs associated with this manager instance.
     /// </summary>
-    public IReadOnlyList<ManagerTab> Tabs => _tabs.AsReadOnly();
+    public IReadOnlyList<ManagerTab> Tabs => _readOnlyTabs;
+
+    /// <summary>
+    /// Gets the first tab in <see cref="Tabs"/> whose type is exactly <paramref name="tabClass"/>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">No tab has that type.</exception>
+    internal ManagerTab TabFor(Type tabClass)
+    {
+        if (_tabsByType == null)
+        {
+            _tabsByType = [];
+            foreach (var tab in _tabs)
+            {
+                _ = _tabsByType.TryAdd(tab.GetType(), tab);
+            }
+        }
+        return _tabsByType.TryGetValue(tabClass, out var found)
+            ? found
+            : throw new InvalidOperationException($"This manager has no tab of type {tabClass}");
+    }
+
     internal int id = -1;
 
     private bool _wasLoaded;
@@ -96,6 +121,7 @@ public class Manager : MapComponent, ILoadReferenceable
                 .Select(m => ManagerDefMaker.MakeManagerTab(m, this))
                 .OfType<ManagerTab>(),
         ];
+        _readOnlyTabs = _tabs.AsReadOnly();
 
         _comps = [];
         var managerComps = DefDatabase<ManagerDef>.AllDefs.SelectMany(m => m.managerComps);
@@ -194,6 +220,7 @@ public class Manager : MapComponent, ILoadReferenceable
                     var newTab = (ManagerTab)exposableTab;
                     newTab.Def = oldTab.t.Def;
                     _tabs[oldTab.i] = newTab;
+                    _tabsByType = null;
                 }
             }
 

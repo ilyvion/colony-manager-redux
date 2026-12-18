@@ -385,7 +385,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     /// <summary>
     /// Gets the <see cref="ManagerTab"/> associated with this manager job.
     /// </summary>
-    public ManagerTab Tab => Manager.Tabs.First(tab => tab.GetType() == _def.managerTabClass);
+    public ManagerTab Tab => Manager.TabFor(_def.managerTabClass);
 
     /// <summary>
     /// Gets an enumerable collection of target identifiers associated with this manager job.

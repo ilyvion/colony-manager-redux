@@ -3,6 +3,7 @@
 // Copyright (c) 2024–2026 Alexander Krivács Schrøder
 
 using System.Buffers;
+using System.Collections.ObjectModel;
 using System.Text;
 using ilyvion.Laboratory.Extensions;
 using LudeonTK;
@@ -45,7 +46,23 @@ public class JobTracker(Manager manager) : IExposable
     /// Gets a read-only collection of all manager jobs associated with this tracker, in priority
     /// order (see <see cref="CleanPriorities"/> for the invariant that keeps it that way).
     /// </summary>
-    public IEnumerable<ManagerJob> Jobs => JobList.AsReadOnly();
+    public IEnumerable<ManagerJob> Jobs
+    {
+        get
+        {
+            var list = JobList;
+            if (!ReferenceEquals(_readOnlyJobsSource, list))
+            {
+                _readOnlyJobsSource = list;
+                _readOnlyJobs = list.AsReadOnly();
+            }
+            return _readOnlyJobs!;
+        }
+    }
+
+    // The list _readOnlyJobs wraps; jobs is replaced on load, which makes it stale.
+    private List<ManagerJob>? _readOnlyJobsSource;
+    private ReadOnlyCollection<ManagerJob>? _readOnlyJobs;
 
     // Jobs is always kept physically sorted by Priority (see CleanPriorities), so this can filter
     // without a separate OrderBy.
