@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On RimWorld 1.6 and 1.7, the error details of a job that stopped because of an error (shown in its tab and in the job list tooltips) caused another error instead of showing what went wrong.
 - The 'Copy to clipboard' button above a job's error details, and the message shown after clicking it, couldn't be translated.
 - In the Overview and Logs tabs, the tooltip of a disabled manager's icon had no space between the manager's name and the reason it is disabled.
+- Fixed spelling mistakes in the descriptions of the manager desks and the AI manager.
 
 ## [0.26.1] - 2026-12-17
 
