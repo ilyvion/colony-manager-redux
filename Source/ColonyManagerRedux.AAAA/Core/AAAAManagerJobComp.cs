@@ -335,10 +335,7 @@ internal sealed class AAAAManagerJobCompField(
             return null;
         }
 
-        if (
-            field.FieldType == typeof(Area)
-            || typeof(ICollection<Area>).IsAssignableFrom(field.FieldType)
-        )
+        if (AAAAManagerJobCompFieldProperties.IsSupportedJobAreaFieldType(field.FieldType))
         {
             return field;
         }
@@ -391,7 +388,7 @@ internal sealed class AAAAManagerJobCompField(
             return null;
         }
 
-        if (field.FieldType == typeof(bool))
+        if (AAAAManagerJobCompFieldProperties.IsSupportedJobBooleanFieldType(field.FieldType))
         {
             return field;
         }

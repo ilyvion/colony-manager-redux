@@ -21,7 +21,7 @@ internal sealed class CompProperties_AAAAManagerJob : ManagerJobCompProperties
 
         foreach (var field in fields)
         {
-            foreach (var error in field.ConfigErrors())
+            foreach (var error in field.ConfigErrors(parentDef.managerJobClass))
             {
                 yield return error;
             }
@@ -39,16 +39,16 @@ internal sealed class CompProperties_AAAAManagerJob : ManagerJobCompProperties
             yield return $"Duplicate jobAreaFieldName found: '{duplicate}'.";
         }
 
-        // Check if any of the fields have the same scribeLabel
-        var duplicateScribeLabels = fields
+        // Check if any of the fields have the same scribeLabelPrefix
+        var duplicateScribeLabelPrefixes = fields
             .GroupBy(f => f.scribeLabelPrefix)
             .Where(group => group.Count() > 1)
             .Select(group => group.Key)
             .ToList();
 
-        foreach (var duplicate in duplicateScribeLabels)
+        foreach (var duplicate in duplicateScribeLabelPrefixes)
         {
-            yield return $"Duplicate scribeLabel found: '{duplicate}'.";
+            yield return $"Duplicate {nameof(AAAAManagerJobCompFieldProperties.scribeLabelPrefix)} found: '{duplicate}'.";
         }
     }
 }
@@ -81,26 +81,97 @@ internal sealed class AAAAManagerJobCompFieldProperties
 
     public bool defaultValue;
 
-    public IEnumerable<string> ConfigErrors()
+    internal static bool IsSupportedJobAreaFieldType(Type fieldType) =>
+        fieldType == typeof(Area) || typeof(ICollection<Area>).IsAssignableFrom(fieldType);
+
+    internal static bool IsSupportedJobBooleanFieldType(Type fieldType) =>
+        fieldType == typeof(bool);
+
+    /// <param name="jobClass">The parent def's job class to resolve the named fields against;
+    /// the names go unchecked when it is null.</param>
+    public IEnumerable<string> ConfigErrors(Type? jobClass)
     {
         if (string.IsNullOrEmpty(sectionColumn))
         {
-            yield return "sectionColumn is not set.";
+            yield return $"{nameof(sectionColumn)} is not set.";
         }
 
         if (string.IsNullOrEmpty(section))
         {
-            yield return "section is not set.";
+            yield return $"{nameof(section)} is not set.";
         }
 
         if (string.IsNullOrEmpty(jobAreaFieldName))
         {
-            yield return "jobAreaFieldName is not set.";
+            yield return $"{nameof(jobAreaFieldName)} is not set.";
+        }
+        else if (
+            JobFieldError(
+                jobClass,
+                nameof(jobAreaFieldName),
+                jobAreaFieldName,
+                IsSupportedJobAreaFieldType,
+                "Area or ICollection<Area>"
+            )
+            is string error
+        )
+        {
+            yield return error;
         }
 
         if (string.IsNullOrEmpty(scribeLabelPrefix))
         {
-            yield return "scribeLabel is not set.";
+            yield return $"{nameof(scribeLabelPrefix)} is not set.";
         }
+
+        if (
+            !string.IsNullOrEmpty(hideIfFieldWithNameIsFalse)
+            && JobFieldError(
+                jobClass,
+                nameof(hideIfFieldWithNameIsFalse),
+                hideIfFieldWithNameIsFalse,
+                IsSupportedJobBooleanFieldType,
+                "bool"
+            )
+                is string falseError
+        )
+        {
+            yield return falseError;
+        }
+
+        if (
+            !string.IsNullOrEmpty(hideIfFieldWithNameIsTrue)
+            && JobFieldError(
+                jobClass,
+                nameof(hideIfFieldWithNameIsTrue),
+                hideIfFieldWithNameIsTrue,
+                IsSupportedJobBooleanFieldType,
+                "bool"
+            )
+                is string trueError
+        )
+        {
+            yield return trueError;
+        }
+    }
+
+    private static string? JobFieldError(
+        Type? jobClass,
+        string propertyName,
+        string fieldName,
+        Func<Type, bool> isSupportedType,
+        string supportedTypes
+    )
+    {
+        if (jobClass == null)
+        {
+            return null;
+        }
+
+        var field = AccessTools.Field(jobClass, fieldName);
+        return field == null ? $"{propertyName} '{fieldName}' is not a field on {jobClass}."
+            : isSupportedType(field.FieldType) ? null
+            : $"{propertyName} '{fieldName}' on {jobClass} is of type {field.FieldType.Name}, "
+                + $"but it must be {supportedTypes}.";
     }
 }
