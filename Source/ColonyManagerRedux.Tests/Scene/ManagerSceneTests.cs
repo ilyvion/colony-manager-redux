@@ -127,6 +127,21 @@ internal sealed class ManagerSceneTests
             v => live.CustomUpdateIntervalTickList = v,
             [.. fresh.CustomUpdateIntervalTickList, 7777]
         );
+        restorer.Set(
+            () => live.OperationsPerTick,
+            v => live.OperationsPerTick = v,
+            fresh.OperationsPerTick + 3
+        );
+        restorer.Set(
+            () => live.TicksBetweenOperations,
+            v => live.TicksBetweenOperations = v,
+            fresh.TicksBetweenOperations + 4
+        );
+        restorer.Set(
+            () => live.ShowAdvancedPerformanceSettings,
+            v => live.ShowAdvancedPerformanceSettings = v,
+            !fresh.ShowAdvancedPerformanceSettings
+        );
         return live;
     }
 
@@ -155,6 +170,12 @@ internal sealed class ManagerSceneTests
             fresh.CustomUpdateIntervalTickList.SequenceEqual(live.CustomUpdateIntervalTickList),
             "The scene still uses the saved custom update intervals."
         );
+        Expect.AreEqual(fresh.OperationsPerTick, live.OperationsPerTick);
+        Expect.AreEqual(fresh.TicksBetweenOperations, live.TicksBetweenOperations);
+        Expect.AreEqual(
+            fresh.ShowAdvancedPerformanceSettings,
+            live.ShowAdvancedPerformanceSettings
+        );
     }
 
     [Test]
@@ -173,6 +194,9 @@ internal sealed class ManagerSceneTests
         var recordHistoricalData = live.RecordHistoricalData;
         var maxDesignationsPerJob = live.MaxDesignationsPerJob;
         var customUpdateIntervalTickList = live.CustomUpdateIntervalTickList;
+        var operationsPerTick = live.OperationsPerTick;
+        var ticksBetweenOperations = live.TicksBetweenOperations;
+        var showAdvancedPerformanceSettings = live.ShowAdvancedPerformanceSettings;
 
         using (new ManagerScene()) { }
 
@@ -189,6 +213,9 @@ internal sealed class ManagerSceneTests
             ReferenceEquals(customUpdateIntervalTickList, live.CustomUpdateIntervalTickList),
             "The saved custom update intervals weren't brought back."
         );
+        Expect.AreEqual(operationsPerTick, live.OperationsPerTick);
+        Expect.AreEqual(ticksBetweenOperations, live.TicksBetweenOperations);
+        Expect.AreEqual(showAdvancedPerformanceSettings, live.ShowAdvancedPerformanceSettings);
     }
 
     [Test]

@@ -96,6 +96,22 @@ internal sealed class ManagerScene : TestScene
             v => settings.CustomUpdateIntervalTickList = v,
             fresh.CustomUpdateIntervalTickList
         );
+        Set(
+            () => settings.OperationsPerTick,
+            v => settings.OperationsPerTick = v,
+            fresh.OperationsPerTick
+        );
+        Set(
+            () => settings.TicksBetweenOperations,
+            v => settings.TicksBetweenOperations = v,
+            fresh.TicksBetweenOperations
+        );
+        // With advanced performance settings off, the per-coroutine overrides are ignored.
+        Set(
+            () => settings.ShowAdvancedPerformanceSettings,
+            v => settings.ShowAdvancedPerformanceSettings = v,
+            fresh.ShowAdvancedPerformanceSettings
+        );
 
         PathData.MarkStale(Map);
     }
