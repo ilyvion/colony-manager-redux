@@ -8,7 +8,7 @@
     <ColonyManagerRedux.Alerts.NoTableLabel>Need manager workspace or AI manager</ColonyManagerRedux.Alerts.NoTableLabel>
     <ColonyManagerRedux.Alerts.NoTable>Manager jobs exist, but no manager workspace or AI manager has been constructed.</ColonyManagerRedux.Alerts.NoTable>
     <ColonyManagerRedux.Alerts.NoTable.ClickToBuild>(Click to build {0})</ColonyManagerRedux.Alerts.NoTable.ClickToBuild>
-    <ColonyManagerRedux.Alerts.NoTable.NoTableResearched>(None have not been researched yet. Click to open research.)</ColonyManagerRedux.Alerts.NoTable.NoTableResearched>
+    <ColonyManagerRedux.Alerts.NoTable.NoTableResearched>(None have been researched yet. Click to open research.)</ColonyManagerRedux.Alerts.NoTable.NoTableResearched>
     <ColonyManagerRedux.Alerts.NoManagerLabel>Need manager</ColonyManagerRedux.Alerts.NoManagerLabel>
     <ColonyManagerRedux.Alerts.NoManager>Manager jobs exist, but no pawn has the managing job enabled, nor has an AI manager been constructed.{0}\n\n(Click to open work window)</ColonyManagerRedux.Alerts.NoManager>
     <ColonyManagerRedux.Alerts.ManagerDeskAndAIManagerLabel>Manager workspace is superfluous</ColonyManagerRedux.Alerts.ManagerDeskAndAIManagerLabel>
