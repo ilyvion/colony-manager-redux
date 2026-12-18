@@ -275,6 +275,17 @@ internal sealed class ManagerScene : TestScene
         Set(() => fogGrid.IsSet(index), v => fogGrid.Set(index, v), true);
     }
 
+    /// <summary>Moves the game clock forward until dispose, without running the ticks in between.</summary>
+    public void SkipTicks(int ticks)
+    {
+        var tickManager = Find.TickManager;
+        Set(
+            () => tickManager.TicksGame,
+            tickManager.DebugSetTicksGame,
+            tickManager.TicksGame + ticks
+        );
+    }
+
     /// <summary>A block of cells near the map centre, for placing things away from map edges.</summary>
     public IEnumerable<IntVec3> Cells(int width, int height, int offsetX = 0, int offsetZ = 0)
     {

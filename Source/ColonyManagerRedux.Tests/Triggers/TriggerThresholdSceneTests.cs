@@ -200,6 +200,146 @@ internal sealed class TriggerThresholdSceneTests
         Expect.AreEqual(42, trigger.GetCurrentCount());
     }
 
+    // Display counts
+
+    // One past the count cache's interval.
+    private const int CountCacheExpiryTicks = 251;
+
+    private static Func<int> CountSynchronously(Trigger_Threshold trigger, int count)
+    {
+        var calls = 0;
+        trigger.TryCountCurrentItems = (out counted, out thrown) =>
+        {
+            calls++;
+            counted = count;
+            thrown = null;
+            return true;
+        };
+        return () => calls;
+    }
+
+    [Test]
+    public static void ExpiredDisplayCountIsNotRecountedSynchronously()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out _);
+        var synchronousCounts = CountSynchronously(trigger, 42);
+        Expect.AreEqual(42, trigger.GetCurrentCountForDisplay());
+        Expect.AreEqual(1, synchronousCounts());
+
+        scene.SkipTicks(CountCacheExpiryTicks);
+
+        Expect.AreEqual(42, trigger.GetCurrentCountForDisplay());
+        Expect.AreEqual(1, synchronousCounts());
+    }
+
+    private static void CountByCoroutine(Trigger_Threshold trigger, int count) =>
+        trigger.CountCurrentItemsCoroutine = boxed => CountCoroutine(boxed, count);
+
+    private static Coroutine CountCoroutine(Boxed<int> boxed, int count)
+    {
+        yield return ResumeImmediately.Singleton;
+        boxed.Value = count;
+    }
+
+    private static Coroutine FailingCountCoroutine(Boxed<int> boxed)
+    {
+        yield return ResumeImmediately.Singleton;
+        throw new InvalidOperationException("Count failed on purpose");
+    }
+
+    // Reads the display count from inside a coroutine, so a refresh it starts runs as part of
+    // the immediate run, and returns the exceptions the run threw.
+    private static List<Exception>? ReadDisplayCountRunningItsRefresh(Trigger_Threshold trigger)
+    {
+        static Coroutine Read(Trigger_Threshold trigger)
+        {
+            _ = trigger.GetCurrentCountForDisplay();
+            yield break;
+        }
+        return ManagerScene.RunToCompletionAllowingExceptions(Read(trigger));
+    }
+
+    [Test]
+    public static void ExpiredDisplayCountIsRefreshedByACoroutine()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out _);
+        var synchronousCounts = CountSynchronously(trigger, 42);
+        CountByCoroutine(trigger, 50);
+        Expect.AreEqual(42, trigger.GetCurrentCountForDisplay());
+        scene.SkipTicks(CountCacheExpiryTicks);
+
+        Expect.IsNull(ReadDisplayCountRunningItsRefresh(trigger));
+
+        Expect.AreEqual(50, trigger.GetCurrentCountForDisplay());
+        Expect.AreEqual(50, trigger.GetCurrentCount());
+        Expect.AreEqual(1, synchronousCounts());
+    }
+
+    [Test]
+    [ErrorsAllowed(CountFailedLog)]
+    public static void FailedCountRefreshKeepsTheLastCountAndIsMarked()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out _);
+        _ = CountSynchronously(trigger, 42);
+        trigger.CountCurrentItemsCoroutine = FailingCountCoroutine;
+        Expect.AreEqual(42, trigger.GetCurrentCountForDisplay());
+        scene.SkipTicks(CountCacheExpiryTicks);
+
+        var errors = ManagerScene.CaptureErrors(() =>
+            _ = ReadDisplayCountRunningItsRefresh(trigger)
+        );
+
+        Expect.AreEqual(1, CountFailedErrors(errors));
+        Expect.IsTrue(trigger.CountFailed);
+        Expect.AreEqual(42, trigger.GetCurrentCountForDisplay());
+        _ = Expect.Throws<AggregateException>(() => _ = trigger.GetCurrentCount());
+    }
+
+    // A refresh still running when the settings change must not overwrite the recount made for
+    // the new settings.
+    [Test]
+    public static void CountRefreshStartedBeforeASettingsChangeIsDiscarded()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out _);
+        _ = CountSynchronously(trigger, 42);
+        Expect.AreEqual(42, trigger.GetCurrentCountForDisplay());
+        scene.SkipTicks(CountCacheExpiryTicks);
+        trigger.CountCurrentItemsCoroutine = boxed => CountThenChangeSettings(trigger, boxed);
+
+        Expect.IsNull(ReadDisplayCountRunningItsRefresh(trigger));
+
+        Expect.AreEqual(60, trigger.GetCurrentCountForDisplay());
+        Expect.AreEqual(60, trigger.GetCurrentCount());
+    }
+
+    private static Coroutine CountThenChangeSettings(Trigger_Threshold trigger, Boxed<int> boxed)
+    {
+        yield return ResumeImmediately.Singleton;
+        boxed.Value = 50;
+        _ = CountSynchronously(trigger, 60);
+        trigger.CountAllOnMap = !trigger.CountAllOnMap;
+        Expect.AreEqual(60, trigger.GetCurrentCountForDisplay());
+    }
+
+    [Test]
+    public static void DisplayCountIsRecountedSynchronouslyAfterASettingsChange()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out _);
+        _ = CountSynchronously(trigger, 42);
+        Expect.AreEqual(42, trigger.GetCurrentCountForDisplay());
+        var synchronousCounts = CountSynchronously(trigger, 50);
+
+        trigger.CountAllOnMap = !trigger.CountAllOnMap;
+
+        Expect.AreEqual(50, trigger.GetCurrentCountForDisplay());
+        Expect.AreEqual(1, synchronousCounts());
+    }
+
     // Failed counts
 
     private const string CountFailedLog = "Counting the threshold items of job";

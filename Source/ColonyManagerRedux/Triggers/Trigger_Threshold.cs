@@ -128,7 +128,7 @@ public sealed class Trigger_Threshold : Trigger
                 nameof(supportedOps)
             );
         }
-        _cachedCurrentCount.Invalidate();
+        InvalidateCount();
         _supportedOps = supportedOps;
         _supportedOpsSet = [.. supportedOps];
 
@@ -175,7 +175,7 @@ public sealed class Trigger_Threshold : Trigger
             if (countAllOnMap != value)
             {
                 countAllOnMap = value;
-                _cachedCurrentCount.Invalidate();
+                InvalidateCount();
             }
         }
     }
@@ -278,6 +278,15 @@ public sealed class Trigger_Threshold : Trigger
     public ThingFilter ThresholdFilter => thresholdFilter;
     private readonly CachedValue<int> _cachedCurrentCount = new(0, updated: false);
 
+    // Schedules the display's refreshes of an expired count; its own value is unused, since a
+    // refresh stores its count in _cachedCurrentCount.
+    private readonly MultiTickCachedValue<int> _countRefresh;
+
+    // Bumped by every settings change that affects the count; _countedGeneration is the
+    // generation of the latest stored count.
+    private int _countGeneration;
+    private int _countedGeneration = -1;
+
     private string? _stockpile_scribe;
 
     /// <summary>
@@ -339,11 +348,19 @@ public sealed class Trigger_Threshold : Trigger
         targetCount = settings.DefaultTargetCount;
 
         TryCountCurrentItems = TryCountCurrentItemsOnMap;
+        CountCurrentItemsCoroutine = GetCurrentCountCoroutine;
+        _countRefresh = new(0, RefreshCountCoroutine);
+    }
+
+    private void InvalidateCount()
+    {
+        _cachedCurrentCount.Invalidate();
+        _countGeneration++;
     }
 
     private void ThresholdFilter_SettingsChanged()
     {
-        _cachedCurrentCount.Invalidate();
+        InvalidateCount();
         SettingsChanged?.Invoke();
     }
 
@@ -379,7 +396,7 @@ public sealed class Trigger_Threshold : Trigger
     /// <exception cref="AggregateException">Thrown if the latest count failed.</exception>
     public int GetCurrentCount(bool cached = true)
     {
-        var count = GetCurrentCountForDisplay(cached);
+        var count = GetCurrentCountSynchronously(cached);
         _countFailure?.Throw();
         return count;
     }
@@ -387,22 +404,51 @@ public sealed class Trigger_Threshold : Trigger
     /// <summary>
     /// Gets the current count of items matching the threshold filter without throwing. If the
     /// latest count failed, returns the last successful count and sets <see cref="CountFailed"/>.
+    /// An expired count is refreshed by a coroutine, and the previous count is returned until
+    /// it has finished; the first count, and the first one after a settings change, are counted
+    /// right away.
     /// </summary>
-    /// <param name="cached">Whether to use the cached value if available.</param>
+    /// <param name="cached">
+    /// Whether to use the cached value if available. If not, the count is counted right away.
+    /// </param>
     /// <returns>The current count, or the last successful one if counting failed.</returns>
-    public int GetCurrentCountForDisplay(bool cached = true) =>
-        cached && _cachedCurrentCount.TryGetValue(out var value)
-            ? value
-            : _cachedCurrentCount.Update(CountOrKeepLastSuccessful());
-
-    private int CountOrKeepLastSuccessful()
+    public int GetCurrentCountForDisplay(bool cached = true)
     {
-        if (TryCountCurrentItems(out var count, out var failure) || failure is null)
+        if (!cached || _countedGeneration != _countGeneration)
         {
-            _countFailure = null;
-            return _lastSuccessfulCount = count;
+            return GetCurrentCountSynchronously(cached: false);
+        }
+        if (_cachedCurrentCount.TryGetValue(out var value))
+        {
+            return value;
+        }
+        _ = _countRefresh.DoUpdateIfNeeded();
+        return _lastSuccessfulCount;
+    }
+
+    private int GetCurrentCountSynchronously(bool cached)
+    {
+        if (cached && _cachedCurrentCount.TryGetValue(out var value))
+        {
+            return value;
         }
 
+        var generation = _countGeneration;
+        return TryCountCurrentItems(out var count, out var failure) || failure is null
+            ? StoreCount(count, generation)
+            : StoreCountFailure(failure, generation);
+    }
+
+    private int StoreCount(int count, int generation)
+    {
+        _countFailure = null;
+        _lastSuccessfulCount = count;
+        _countedGeneration = generation;
+        return _cachedCurrentCount.Update(count);
+    }
+
+    private int StoreCountFailure(AggregateException failure, int generation)
+    {
         // Only the first failure in a row is logged, since a failing count is retried every
         // time the cache expires.
         if (_countFailure == null)
@@ -414,7 +460,34 @@ public sealed class Trigger_Threshold : Trigger
             );
         }
         _countFailure = ExceptionDispatchInfo.Capture(failure);
-        return _lastSuccessfulCount;
+        _countedGeneration = generation;
+        return _cachedCurrentCount.Update(_lastSuccessfulCount);
+    }
+
+    /// <summary>Counts the items matching the threshold filter; replaceable by tests.</summary>
+    internal Func<Boxed<int>, Coroutine> CountCurrentItemsCoroutine { get; set; }
+
+    private Coroutine RefreshCountCoroutine(AnyBoxed<int> result)
+    {
+        var generation = _countGeneration;
+        Boxed<int> count = new(0);
+        var countHandle = MultiTickCoroutineManager.StartCoroutine(
+            CountCurrentItemsCoroutine(count),
+            debugHandle: $"{nameof(Trigger_Threshold)}.{nameof(CountCurrentItemsCoroutine)}"
+        );
+        yield return countHandle.ResumeWhenOtherCoroutineIsCompleted();
+
+        // A count started before a settings change, or cancelled, counts nothing current.
+        if (generation != _countGeneration || countHandle.IsCancelled)
+        {
+            yield break;
+        }
+        result.Value = countHandle.Exception is { } exception
+            ? StoreCountFailure(
+                new AggregateException("Counting the threshold items failed", exception),
+                generation
+            )
+            : StoreCount(count.Value, generation);
     }
 
     /// <summary>
@@ -719,7 +792,7 @@ public sealed class Trigger_Threshold : Trigger
         );
         if (currentCountAllOnMap != countAllOnMap)
         {
-            _cachedCurrentCount.Invalidate();
+            InvalidateCount();
         }
         targetCount = (int)
             Widgets.HorizontalSlider(thresholdRect, targetCount, 0, maxUpperThreshold);

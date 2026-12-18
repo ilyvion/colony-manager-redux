@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Deleting a job whose clean-up of its designations causes an error (for example a job from another mod) now still deletes it; the error is logged. Before, the job stayed in the list.
 - Deleting an area while a job (for example one from another mod) causes an error reacting to it no longer stops the other jobs from letting go of that area, and no longer interrupts the game's own handling of the deletion; the error is logged.
 - A job from another mod whose history graph is missing a value no longer fills the log with the same warning on every history update; the warning is logged once per job type, value and graph line.
+- The manager tabs no longer stutter every few seconds while showing many jobs with a target count; the shown counts are now updated in the background. A count still updates right away when you change what a job counts.
 
 ## [0.26.1] - 2026-12-17
 
