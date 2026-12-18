@@ -1595,34 +1595,8 @@ public class Settings : ModSettings
             roundTo: 1f
         );
 
-    private static UpdateInterval TicksToInterval(int ticks)
-    {
-        var matchedTicks = FindMatchingTicks(
-            Utilities.UpdateIntervalOptions.Select(i => i.Ticks),
-            ticks
-        );
-        return matchedTicks == null
-            ? UpdateInterval.Daily
-            : Utilities.UpdateIntervalOptions.First(i => i.Ticks == matchedTicks.Value);
-    }
-
-    /// <summary>
-    /// Pure linear search behind <see cref="TicksToInterval"/>, decoupled from live, translated
-    /// <see cref="UpdateInterval"/> objects. Returns the first matching tick count, or null if
-    /// none of <paramref name="optionTicks"/> equal <paramref name="ticks"/>.
-    /// </summary>
-    internal static int? FindMatchingTicks(IEnumerable<int> optionTicks, int ticks)
-    {
-        foreach (var optionTick in optionTicks)
-        {
-            if (optionTick == ticks)
-            {
-                return optionTick;
-            }
-        }
-
-        return null;
-    }
+    private static UpdateInterval TicksToInterval(int ticks) =>
+        Utilities.UpdateIntervalFromTicks(ticks) ?? UpdateInterval.Daily;
 
     /// <inheritdoc/>
     public override void ExposeData()

@@ -132,22 +132,6 @@ internal sealed class SettingsTests
     }
 
     [Test]
-    public static void FindMatchingTicksReturnsExactMatch() =>
-        Expect.AreEqual(200, Settings.FindMatchingTicks([100, 200, 300], 200)!.Value);
-
-    [Test]
-    public static void FindMatchingTicksFallsBackToNullWhenNoMatch() =>
-        Expect.IsTrue(Settings.FindMatchingTicks([100, 200, 300], 250) == null);
-
-    [Test]
-    public static void FindMatchingTicksFallsBackToNullOnEmptyList() =>
-        Expect.IsTrue(Settings.FindMatchingTicks([], 100) == null);
-
-    [Test]
-    public static void FindMatchingTicksReturnsFirstOfDuplicateMatches() =>
-        Expect.AreEqual(100, Settings.FindMatchingTicks([100, 100, 200], 100)!.Value);
-
-    [Test]
     public static void AdjustCustomIntervalTicksClampsAtZeroOnDecrement() =>
         Expect.AreEqual(0, Settings.AdjustCustomIntervalTicks(100, -1000));
 
@@ -228,6 +212,33 @@ internal sealed class SettingsTests
         finally
         {
             settings.CustomUpdateIntervalTickList = previous;
+        }
+    }
+
+    [Test]
+    public static void DefaultUpdateIntervalKeepsADeletedCustomInterval()
+    {
+        const int CustomTicks = 7777;
+        var live = ColonyManagerReduxMod.Settings;
+        var previous = live.CustomUpdateIntervalTickList;
+        try
+        {
+            live.CustomUpdateIntervalTickList = [CustomTicks];
+            var settings = new Settings
+            {
+                DefaultUpdateInterval = Utilities.UpdateIntervalOptions.First(i =>
+                    i.Ticks == CustomTicks
+                ),
+            };
+
+            live.CustomUpdateIntervalTickList = [];
+
+            Expect.AreEqual(CustomTicks, settings.DefaultUpdateInterval.Ticks);
+            Expect.AreEqual(CustomTicks, settings.DefaultUpdateIntervalTicks);
+        }
+        finally
+        {
+            live.CustomUpdateIntervalTickList = previous;
         }
     }
 

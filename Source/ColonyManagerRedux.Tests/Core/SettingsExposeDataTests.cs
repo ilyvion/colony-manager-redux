@@ -166,13 +166,21 @@ internal sealed class SettingsExposeDataTests
     }
 
     [Test]
-    public static void DefaultUpdateIntervalWithoutAMatchingOptionFallsBackToDaily()
+    public static void DefaultUpdateIntervalWithoutAMatchingOptionIsKept()
     {
         var unmatched = Utilities.UpdateIntervalOptions.Max(i => i.Ticks) + 1;
 
         var settings = LoadFrom(
             Document($"<defaultUpdateInterval>{unmatched}</defaultUpdateInterval>")
         );
+
+        Expect.AreEqual(unmatched, settings.DefaultUpdateInterval.Ticks);
+    }
+
+    [Test]
+    public static void NonPositiveDefaultUpdateIntervalFallsBackToDaily()
+    {
+        var settings = LoadFrom(Document("<defaultUpdateInterval>0</defaultUpdateInterval>"));
 
         Expect.AreEqual(UpdateInterval.Daily.Ticks, settings.DefaultUpdateInterval.Ticks);
     }
