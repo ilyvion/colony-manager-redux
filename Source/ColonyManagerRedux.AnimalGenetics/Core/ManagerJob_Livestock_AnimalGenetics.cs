@@ -4,6 +4,7 @@
 // Copyright (c) 2024–2026 Alexander Krivács Schrøder
 
 using ColonyManagerRedux.Managers;
+using ilyvion.Laboratory.UI;
 
 namespace ColonyManagerRedux.AnimalGenetics.Core;
 
@@ -133,7 +134,7 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
         var listingStandard = new Listing_Standard();
         listingStandard.Begin(rect);
 
-        Text.Font = GameFont.Tiny;
+        using var _ = GUIScope.Font(GameFont.Tiny);
 
         foreach (var gene in AffectedStats)
         {
