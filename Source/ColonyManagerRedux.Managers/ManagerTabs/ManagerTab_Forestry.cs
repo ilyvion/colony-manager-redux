@@ -264,19 +264,15 @@ internal sealed class ManagerTab_Forestry(Manager manager)
             width,
             LanguageData.SyncFilterAndAllowed,
             LanguageData.Forestry.SyncFilterAndAllowed.Tip,
-            ref SelectedForestryJob.SyncFilterAndAllowed
+            ref job.SyncFilterAndAllowed
         );
-        Utilities.DrawReachabilityToggle(
-            ref pos,
-            width,
-            ref SelectedForestryJob.ShouldCheckReachable
-        );
+        Utilities.DrawReachabilityToggle(ref pos, width, ref job.ShouldCheckReachable);
         Utilities.DrawToggle(
             ref pos,
             width,
             LanguageData.Threshold.PathBasedDistance.Self,
             LanguageData.Threshold.PathBasedDistance.Tip,
-            ref SelectedForestryJob.UsePathBasedDistance,
+            ref job.UsePathBasedDistance,
             true
         );
 

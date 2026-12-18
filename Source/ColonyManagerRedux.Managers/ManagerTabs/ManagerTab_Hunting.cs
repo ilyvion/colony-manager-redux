@@ -385,19 +385,15 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             )
         );
 
-    public float DrawHuntingGrounds(ManagerJob_Hunting job, Vector2 pos, float width)
-    {
-        var start = pos;
-        AreaAllowedGUI.DoAllowedAreaSelectors(ref pos, width, ref job.HuntingGrounds, 5, Manager);
-        Utilities.DrawToggle(
+    public float DrawHuntingGrounds(ManagerJob_Hunting job, Vector2 pos, float width) =>
+        AreaAllowedGUI.DoAllowedAreaSelectorsWithInvert(
             ref pos,
             width,
-            LanguageData.InvertArea.Self,
-            LanguageData.InvertArea.Tip,
-            ref job.InvertHuntingGrounds
+            ref job.HuntingGrounds,
+            ref job.InvertHuntingGrounds,
+            5,
+            Manager
         );
-        return pos.y - start.y;
-    }
 
     public float DrawTargetResource(ManagerJob_Hunting job, Vector2 pos, float width)
     {
@@ -469,7 +465,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             LanguageData.Hunting.SyncFilterAndAllowed.Tip,
             ref job.SyncFilterAndAllowed
         );
-
+        Utilities.DrawReachabilityToggle(ref pos, width, ref job.ShouldCheckReachable);
         Utilities.DrawToggle(
             ref pos,
             width,
@@ -478,7 +474,6 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             ref job.UsePathBasedDistance,
             true
         );
-        Utilities.DrawReachabilityToggle(ref pos, width, ref job.ShouldCheckReachable);
 
         if (job.TargetResource == HuntingTargetResource.Meat)
         {
