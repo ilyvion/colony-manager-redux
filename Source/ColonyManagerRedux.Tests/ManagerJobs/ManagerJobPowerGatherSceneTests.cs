@@ -278,6 +278,50 @@ internal sealed class ManagerJobPowerGatherSceneTests
         Expect.AreEqual(0, target.Value);
     }
 
+    [Test]
+    public static void CompRefreshSortsEachBuildingsCompIntoTheListOfItsOwnDef()
+    {
+        using var scene = new ManagerScene();
+        SetSettings(scene, true, 1);
+        var job = AddPowerJob(scene);
+        var lamp1 = Powered(scene, Lamp, 0);
+        var solar = Powered(scene, Solar, 1, output: 100f);
+        var lamp2 = Powered(scene, Lamp, 2);
+        var battery1 = Powered(scene, Battery, 3);
+        var battery2 = Powered(scene, Battery, 4);
+        ManagerScene.RunToCompletion(job.RefreshBuildingLists());
+
+        ManagerScene.RunToCompletion(job.RefreshCompLists());
+
+        var lampIndex = ManagerJob_Power.TraderDefs.IndexOf(Lamp);
+        var solarIndex = ManagerJob_Power.TraderDefs.IndexOf(Solar);
+        var batteryIndex = ManagerJob_Power.BatteryDefs.IndexOf(Battery);
+        Expect.AreEqual(ManagerJob_Power.TraderDefs.Count, job._traders.Count);
+        Expect.AreEqual(ManagerJob_Power.BatteryDefs.Count, job._batteries.Count);
+        Expect.IsTrue(
+            job._traders[lampIndex]
+                .SequenceEqual([
+                    lamp1.GetComp<CompPowerTrader>(),
+                    lamp2.GetComp<CompPowerTrader>(),
+                ]),
+            "The lamp list does not hold exactly both lamps' comps, in order."
+        );
+        Expect.IsTrue(
+            job._traders[solarIndex].SequenceEqual([solar.GetComp<CompPowerTrader>()]),
+            "The solar list does not hold exactly the solar generator's comp."
+        );
+        Expect.IsTrue(
+            job._batteries[batteryIndex]
+                .SequenceEqual([
+                    battery1.GetComp<CompPowerBattery>(),
+                    battery2.GetComp<CompPowerBattery>(),
+                ]),
+            "The battery list does not hold exactly both batteries' comps, in order."
+        );
+        Expect.AreEqual(3, job._traders.Sum(list => list.Count));
+        Expect.AreEqual(2, job._batteries.Sum(list => list.Count));
+    }
+
     // Refresh guards
 
     [Test]

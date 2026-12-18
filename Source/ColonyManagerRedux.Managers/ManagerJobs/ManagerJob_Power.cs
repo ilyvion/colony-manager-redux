@@ -442,16 +442,11 @@ internal sealed class ManagerJob_Power
         _refreshCompListTraderBuildings.Clear();
         _refreshCompListTraderBuildings.AddRange(_traderBuildings);
 
+        var traderBuildingsByDef = _refreshCompListTraderBuildings.ToLookup(b => b.def);
         _refreshCompListTraders.Clear();
         _refreshCompListTraders.AddRange(
             TraderDefs.Select(
-                (def, i) =>
-                    (
-                        _refreshCompListTraderBuildings
-                            .Where(b => b.def == def)
-                            .Select(b => b.GetComp<CompPowerTrader>()),
-                        i
-                    )
+                (def, i) => (traderBuildingsByDef[def].Select(b => b.GetComp<CompPowerTrader>()), i)
             )
         );
         foreach (var (traders, i) in _refreshCompListTraders)
@@ -475,15 +470,11 @@ internal sealed class ManagerJob_Power
         _refreshCompListBatteryBuildings.Clear();
         _refreshCompListBatteryBuildings.AddRange(_batteryBuildings);
 
+        var batteryBuildingsByDef = _refreshCompListBatteryBuildings.ToLookup(b => b.def);
         foreach (
             var (batteries, i) in BatteryDefs.Select(
                 (def, i) =>
-                    (
-                        _refreshCompListBatteryBuildings
-                            .Where(b => b.def == def)
-                            .Select(b => b.GetComp<CompPowerBattery>()),
-                        i
-                    )
+                    (batteryBuildingsByDef[def].Select(b => b.GetComp<CompPowerBattery>()), i)
             )
         )
         {
