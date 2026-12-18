@@ -627,13 +627,9 @@ public class JobTracker(Manager manager) : IExposable
         where T : ManagerJob
     {
         // get list of priorities for this type.
-        // Use ArrayPool<T> and stackalloc to reduce GC pressure
         var jobsOfTypeCount = Jobs.OfType<T>().Count();
         using var jobsOfType = ArrayPool<ManagerJob>.Shared.RentWithSelfReturn(jobsOfTypeCount);
-        var priorities =
-            jobsOfTypeCount < Constants.MaxStackallocSize
-                ? stackalloc int[jobsOfTypeCount]
-                : new int[jobsOfTypeCount];
+        var priorities = new int[jobsOfTypeCount];
         var movedIndex = -1;
         // Jobs is always kept physically sorted by Priority (see CleanPriorities), so OfType
         // alone already yields this type's jobs in priority order.
@@ -647,11 +643,7 @@ public class JobTracker(Manager manager) : IExposable
             }
         }
 
-        var newPriorities = ComputeReprioritizedPriorities(
-            priorities.ToArray(),
-            movedIndex,
-            newPriority
-        );
+        var newPriorities = ComputeReprioritizedPriorities(priorities, movedIndex, newPriority);
 
         // fill in priorities, making sure we don't affect other types.
         for (var i = 0; i < jobsOfTypeCount; i++)
