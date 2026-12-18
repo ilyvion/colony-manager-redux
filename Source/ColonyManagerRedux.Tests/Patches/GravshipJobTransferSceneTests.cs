@@ -140,6 +140,7 @@ internal sealed class GravshipJobTransferSceneTests
     // GRAV-1
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void OnlyTransferableJobsAreExported()
     {
         using var scene = new ManagerScene();
@@ -153,6 +154,7 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void PowerJobIsExportedDuringTakeoff()
     {
         using var scene = new ManagerScene();
@@ -165,6 +167,7 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void TradingJobFindsItsStockAreaByNameOnTheLandingMap()
     {
         using var scene = new ManagerScene();
@@ -184,6 +187,7 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void TradingJobWithoutAStockAreaLandsWithoutOne()
     {
         using var scene = new ManagerScene();
@@ -196,6 +200,7 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void LivestockJobsExportedTogetherEachKeepTheirOwnRestrictionAreas()
     {
         using var scene = new ManagerScene();
@@ -232,6 +237,7 @@ internal sealed class GravshipJobTransferSceneTests
     // An exported reference to a trader can't be resolved on landing, and the warning that logs
     // fails the test.
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void TradingJobLeavesItsSuppressedTradersBehind()
     {
         using var scene = new TradeScene();
@@ -265,6 +271,7 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     [ErrorsAllowed(PreExportError)]
     public static void ThrowingPreExportIsLoggedAndTheJobIsStillWritten()
     {
@@ -344,6 +351,7 @@ internal sealed class GravshipJobTransferSceneTests
     // GRAV-2
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void ExportedJobsLoadBackWithTheirManager()
     {
         using var scene = new ManagerScene();
@@ -358,6 +366,7 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void ExportingNoJobsLoadsBackAnEmptyList()
     {
         using var scene = new ManagerScene();
@@ -369,6 +378,7 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void LoadingClearsTheTransferDataAndRestoresScribeState()
     {
         using var scene = new ManagerScene();
@@ -385,6 +395,7 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     [ErrorsAllowed(LoadError, "XmlException", "root level", "Exception")]
     public static void LoadingGarbageImportsNothingAndCleansUp()
     {
@@ -404,6 +415,7 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void LoadingRestoresThePreviousSameMapDataFlag()
     {
         using var scene = new ManagerScene();
@@ -425,6 +437,7 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     [ErrorsAllowed(LoadError, "XmlException", "root level", "Exception")]
     public static void FailedLoadLogsUnderLandingEnded()
     {
@@ -689,6 +702,7 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void ImportedPowerJobIsNotMarkedAutoCreated()
     {
         using var scene = new ManagerScene();
@@ -791,6 +805,7 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void ReturningToTheSameMapDoesNotDuplicateTradeEntries()
     {
         using var scene = new ManagerScene();
@@ -918,9 +933,11 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void NullTransferDataStaysNull() => Expect.IsNull(RoundTripComp(null));
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void SmallTransferDataRoundTrips()
     {
         byte[] data = [0, 1, 2, 3, 255, 128];
@@ -932,6 +949,7 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void LargeTransferDataRoundTripsWithoutAliasing()
     {
         var data = new byte[100 * 1024];

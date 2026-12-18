@@ -10,6 +10,7 @@ namespace ColonyManagerRedux.Tests;
 /// Odyssey's grav engine.
 /// </summary>
 [TestFixture(TestType.MainMenu)]
+[LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
 internal sealed class GravEngineManagerDatabasePatchTests
 {
     [Test]

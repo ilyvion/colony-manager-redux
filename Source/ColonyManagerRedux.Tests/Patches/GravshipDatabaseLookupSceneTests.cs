@@ -11,6 +11,7 @@ namespace ColonyManagerRedux.Tests;
 /// gravship's things.
 /// </summary>
 [TestFixture(TestType.Playing)]
+[LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
 internal sealed class GravshipDatabaseLookupSceneTests
 {
     private static ThingDef DatabaseDef => DefDatabase<ThingDef>.GetNamed("CM_ManagerDatabase");
