@@ -59,12 +59,14 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
         }
 
         // draw zone selector
+        var stockpile = _trigger.Stockpile;
         _ = StockpileGUI.DoStockpileSelectors(
             zoneRect.position,
             zoneRect.width,
-            ref _trigger.StockpileRef,
+            ref stockpile,
             _trigger.Job.Manager
         );
+        _trigger.Stockpile = stockpile;
 
         // draw operator button
         if (Widgets.ButtonText(buttonRect, _trigger.OpString))

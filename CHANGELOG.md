@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Managing now trains a manager's Intellectual skill at the game's standard learning rate, slightly slower than before.
 - For mod authors: in the AAAA integration's job comp, a jobAreaFieldName, hideIfFieldWithNameIsFalse or hideIfFieldWithNameIsTrue that isn't a field on the ManagerDef's job class, or whose field has the wrong type, is now reported as a config error at startup instead of causing errors in game. The config errors for a missing or duplicate scribeLabelPrefix now name that field correctly.
 - Jobs whose target count is limited to one stockpile count it faster, especially on maps with many items.
+- For mod authors: Trigger_Threshold.StockpileRef is obsolete and will be removed in a future version. Set Trigger_Threshold.Stockpile instead, which also updates the trigger's count.
 
 ### Fixed
 
@@ -33,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Deleting an area while a job (for example one from another mod) causes an error reacting to it no longer stops the other jobs from letting go of that area, and no longer interrupts the game's own handling of the deletion; the error is logged.
 - A job from another mod whose history graph is missing a value no longer fills the log with the same warning on every history update; the warning is logged once per job type, value and graph line.
 - The manager tabs no longer stutter every few seconds while showing many jobs with a target count; the shown counts are now updated in the background. A count still updates right away when you change what a job counts.
+- Choosing a different stockpile for a job's target count now updates its count, and whether the job works, right away, even while the game is paused. Before, the job kept using the old stockpile's count for a few seconds.
 
 ## [0.26.1] - 2026-12-17
 

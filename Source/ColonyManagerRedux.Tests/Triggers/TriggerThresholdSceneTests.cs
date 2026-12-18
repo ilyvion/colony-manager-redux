@@ -139,15 +139,47 @@ internal sealed class TriggerThresholdSceneTests
         var outside = scene.Cells(2, 1, offsetZ: 5).First();
         _ = scene.SpawnThing(revolver, scene.Cells(1, 1).First());
         var trigger = AddSteelTrigger(scene, stockpile, out _);
+        trigger.Stockpile = null;
         trigger.ThresholdFilter.SetAllow(revolver, true);
         Expect.AreEqual(1, trigger.GetCurrentCount());
         _ = scene.SpawnThing(revolver, outside);
-        trigger.Stockpile = null;
         Expect.AreEqual(1, trigger.GetCurrentCount());
 
         trigger.CountAllOnMap = true;
 
         Expect.IsTrue(trigger.GetCurrentCount() >= 2);
+    }
+
+    [Test]
+    public static void ChangingTheStockpileInvalidatesTheCachedCount()
+    {
+        using var scene = new ManagerScene();
+        var first = scene.AddStockpile(scene.Cells(1, 1));
+        var second = scene.AddStockpile(scene.Cells(1, 1, offsetX: 3));
+        _ = scene.SpawnThing(ThingDefOf.Steel, first.Cells.First(), 60);
+        _ = scene.SpawnThing(ThingDefOf.Steel, second.Cells.First(), 25);
+        var trigger = AddSteelTrigger(scene, first, out _);
+        Expect.AreEqual(60, trigger.GetCurrentCount());
+
+        trigger.Stockpile = second;
+
+        Expect.AreEqual(25, trigger.GetCurrentCount());
+    }
+
+    [Test]
+    public static void SettingTheSameStockpileKeepsTheCachedCount()
+    {
+        using var scene = new ManagerScene();
+        var stockpile = scene.AddStockpile(scene.Cells(2, 1));
+        var cells = stockpile.Cells.ToList();
+        _ = scene.SpawnThing(ThingDefOf.Steel, cells[0], 60);
+        var trigger = AddSteelTrigger(scene, stockpile, out _);
+        Expect.AreEqual(60, trigger.GetCurrentCount());
+        _ = scene.SpawnThing(ThingDefOf.Steel, cells[1], 10);
+
+        trigger.Stockpile = stockpile;
+
+        Expect.AreEqual(60, trigger.GetCurrentCount());
     }
 
     [Test]

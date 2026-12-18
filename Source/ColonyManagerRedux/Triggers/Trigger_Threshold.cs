@@ -219,12 +219,24 @@ public sealed class Trigger_Threshold : Trigger
     public Zone_Stockpile? Stockpile
     {
         get => stockpile;
-        set => stockpile = value;
+        set
+        {
+            if (stockpile != value)
+            {
+                stockpile = value;
+                InvalidateCount();
+            }
+        }
     }
 
     /// <summary>
-    /// Gets a reference to the stockpile associated with this trigger.
+    /// Gets a reference to the stockpile associated with this trigger. Writing through it
+    /// doesn't refresh the cached count; set <see cref="Stockpile"/> to change the stockpile.
     /// </summary>
+    [Obsolete(
+        "Set Stockpile instead, which also refreshes the cached count; "
+            + "this property will be removed in a future version."
+    )]
     public ref Zone_Stockpile? StockpileRef => ref stockpile;
 
     private int targetCount;
