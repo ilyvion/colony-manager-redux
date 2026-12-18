@@ -55,8 +55,9 @@ public static class Constants
     public const int DefaultMaxUpperThreshold = 3000;
 
     /// <summary>
-    /// The maximum size for stackalloc operations.
+    /// (Obsolete) The maximum size for stackalloc operations. No longer used.
     /// </summary>
+    [Obsolete("This constant is no longer used and will be removed in a future version.", true)]
     public const int MaxStackallocSize = 256;
 
     /// <summary>
