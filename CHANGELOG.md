@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The mod settings' custom update intervals no longer accept an interval of zero, or one that is already on the list of update intervals; a message says why. Entries like that already in your settings are removed. Jobs that use a custom update interval now keep it after you delete that interval from the settings, rather than switching to the default interval the next time the game is loaded.
 - Deleting a job whose clean-up of its designations causes an error (for example a job from another mod) now still deletes it; the error is logged. Before, the job stayed in the list.
 - Deleting an area while a job (for example one from another mod) causes an error reacting to it no longer stops the other jobs from letting go of that area, and no longer interrupts the game's own handling of the deletion; the error is logged.
+- A job from another mod whose history graph is missing a value no longer fills the log with the same warning on every history update; the warning is logged once per job type, value and graph line.
 
 ## [0.26.1] - 2026-12-17
 

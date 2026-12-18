@@ -310,11 +310,11 @@ public abstract class HistoryWorker
         }
         catch (NotImplementedException)
         {
-            ColonyManagerReduxMod.Instance.LogWarning(
-                $"Neither "
-                    + $"{nameof(GetCountForHistoryChapter)} nor "
-                    + $"{nameof(GetCountForHistoryChapterCoroutine)} have been overridden, so we're "
-                    + $"returning a count of 0 for {chapterDef.defName} in {GetType().FullName}."
+            WarnUnimplementedOnce(
+                nameof(GetCountForHistoryChapter),
+                nameof(GetCountForHistoryChapterCoroutine),
+                "count",
+                chapterDef
             );
             count.Value = 0;
         }
@@ -347,11 +347,11 @@ public abstract class HistoryWorker
         }
         catch (NotImplementedException)
         {
-            ColonyManagerReduxMod.Instance.LogWarning(
-                $"Neither "
-                    + $"{nameof(GetTargetForHistoryChapter)} nor "
-                    + $"{nameof(GetTargetForHistoryChapterCoroutine)} have been overridden, so we're "
-                    + $"returning a target count of 0 for {chapterDef.defName} in {GetType().FullName}."
+            WarnUnimplementedOnce(
+                nameof(GetTargetForHistoryChapter),
+                nameof(GetTargetForHistoryChapterCoroutine),
+                "target count",
+                chapterDef
             );
             target.Value = 0;
         }
@@ -384,10 +384,11 @@ public abstract class HistoryWorker
         }
         catch (NotImplementedException)
         {
-            ColonyManagerReduxMod.Instance.LogWarning(
-                $"Neither {nameof(GetMaxForHistoryChapter)} "
-                    + $"nor {nameof(GetMaxForHistoryChapterCoroutine)} have been overridden, so we're "
-                    + $"returning a max count of 0 for {chapterDef.defName} in {GetType().FullName}."
+            WarnUnimplementedOnce(
+                nameof(GetMaxForHistoryChapter),
+                nameof(GetMaxForHistoryChapterCoroutine),
+                "max count",
+                chapterDef
             );
             max.Value = 0;
         }
@@ -409,6 +410,26 @@ public abstract class HistoryWorker
     /// <param name="tick">The game tick for which to perform the update.</param>
     /// <returns>A coroutine that performs the history update, or null if not implemented.</returns>
     public virtual Coroutine? HistoryUpdateCoroutine(ManagerJob managerJob, int tick) => null;
+
+    private static readonly HashSet<(Type, string, string)> _warnedUnimplemented = [];
+
+    private protected void WarnUnimplementedOnce(
+        string obsoleteMethod,
+        string coroutineMethod,
+        string valueName,
+        ManagerJobHistoryChapterDef chapterDef
+    )
+    {
+        if (!_warnedUnimplemented.Add((GetType(), coroutineMethod, chapterDef.defName)))
+        {
+            return;
+        }
+
+        ColonyManagerReduxMod.Instance.LogWarning(
+            $"Neither {obsoleteMethod} nor {coroutineMethod} have been overridden, so we're "
+                + $"returning a {valueName} of 0 for {chapterDef.defName} in {GetType().FullName}."
+        );
+    }
 }
 
 /// <summary>
@@ -475,11 +496,11 @@ public abstract class HistoryWorker<T> : HistoryWorker
         }
         catch (NotImplementedException)
         {
-            ColonyManagerReduxMod.Instance.LogWarning(
-                $"Neither "
-                    + $"{nameof(GetCountForHistoryChapter)} nor "
-                    + $"{nameof(GetCountForHistoryChapterCoroutine)} have been overridden, so we're "
-                    + $"returning a count of 0 for {chapterDef.defName} in {GetType().FullName}."
+            WarnUnimplementedOnce(
+                nameof(GetCountForHistoryChapter),
+                nameof(GetCountForHistoryChapterCoroutine),
+                "count",
+                chapterDef
             );
             count.Value = 0;
         }
@@ -512,11 +533,11 @@ public abstract class HistoryWorker<T> : HistoryWorker
         }
         catch (NotImplementedException)
         {
-            ColonyManagerReduxMod.Instance.LogWarning(
-                $"Neither "
-                    + $"{nameof(GetTargetForHistoryChapter)} nor "
-                    + $"{nameof(GetTargetForHistoryChapterCoroutine)} have been overridden, so we're "
-                    + $"returning a target count of 0 for {chapterDef.defName} in {GetType().FullName}."
+            WarnUnimplementedOnce(
+                nameof(GetTargetForHistoryChapter),
+                nameof(GetTargetForHistoryChapterCoroutine),
+                "target count",
+                chapterDef
             );
             target.Value = 0;
         }
@@ -549,10 +570,11 @@ public abstract class HistoryWorker<T> : HistoryWorker
         }
         catch (NotImplementedException)
         {
-            ColonyManagerReduxMod.Instance.LogWarning(
-                $"Neither {nameof(GetMaxForHistoryChapter)} "
-                    + $"nor {nameof(GetMaxForHistoryChapterCoroutine)} have been overridden, so we're "
-                    + $"returning a max count of 0 for {chapterDef.defName} in {GetType().FullName}."
+            WarnUnimplementedOnce(
+                nameof(GetMaxForHistoryChapter),
+                nameof(GetMaxForHistoryChapterCoroutine),
+                "max count",
+                chapterDef
             );
             max.Value = 0;
         }
