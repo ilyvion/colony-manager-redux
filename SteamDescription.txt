@@ -49,7 +49,7 @@ Parts of this mod were created by, or derived from works created by;
 
 [list]
 [*]Smashicons: top hat icon used in mod preview and mod icon graphics ([url=https://www.flaticon.com/authors/smashicons]BY-NC[/url])
-[\*][url=https://steamcommunity.com/id/jeonggihun]jeonggihun[/url]: new textures for the work benches and AI manager based on the [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2603340242][JGH] Colony Manager retexture[/url] mod. Used with permission; license unknown.
+[*][url=https://steamcommunity.com/id/jeonggihun]jeonggihun[/url]: new textures for the work benches and AI manager based on the [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2603340242][JGH] Colony Manager retexture[/url] mod. Used with permission; license unknown.
 [/list]
 
 [h1]Source code[/h1]

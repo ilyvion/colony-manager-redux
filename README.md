@@ -56,7 +56,7 @@ It most likely means that you've updated this mod but not ilyvion's Laboratory. 
 
 -   [Chinese](https://steamcommunity.com/sharedfiles/filedetails/?id=3371946696) by [Akiu](https://steamcommunity.com/profiles/76561198986560305)
 
-Want your translation in this list? Release a translation mod (i.e. a mod with only a Languages folder, [i]not a copy of this entire mod + the translation[/i]) for this mod, and notify me of its existence, and I'll add it to the list.
+Want your translation in this list? Release a translation mod (i.e. a mod with only a Languages folder, _not a copy of this entire mod + the translation_) for this mod, and notify me of its existence, and I'll add it to the list.
 
 Translations from the original Colony Manager are no longer included, since too much has changed for them to stay accurate.
 
