@@ -54,7 +54,58 @@ internal sealed class WorkGiverTradingSceneTests
         _ = scene.AddTradeShip((ThingDefOf.WoodLog, 200));
         _ = scene.WantToBuy(ThingDefOf.Steel, 100);
 
-        Expect.IsTrue(GivesWork(scene, scene.Console));
+        var givesWork = GivesWork(scene, scene.Console);
+        Expect.IsTrue(givesWork, givesWork ? "" : WhyTheConsoleGivesNoWork(scene));
+    }
+
+    // Each condition WorkGiver_Trading.HasJobOnThing checks for a comms console, and each passing
+    // ship's part in ShouldCallAnyShip.
+    private static string WhyTheConsoleGivesNoWork(TradeScene scene)
+    {
+        var pawn = scene.Negotiator;
+        var console = scene.Console;
+        if (WorkGiver_Trading.ActiveJob(scene.Map) is not { } job)
+        {
+            return "The map has no trading job that isn't suspended.";
+        }
+
+        var lines = new List<string>
+        {
+            $"Job: buy entries={job.BuyEntries.Count}, excludes impaired pawns={job.ExcludeImpairedPawns}",
+            $"Negotiator {pawn}: impaired={ManagerJob_Trading.IsTradingAbilityImpaired(pawn)}, "
+                + $"dead={pawn.Dead}, downed={pawn.Downed}, burning={pawn.IsBurning()}, "
+                + $"can reach console={pawn.CanReach(console, PathEndMode.InteractionCell, Danger.Some)}, "
+                + $"can reserve console={pawn.CanReserve(console)}, "
+                + $"console reserved by={pawn.Map.reservationManager.FirstRespectedReserver(console, pawn)?.ToString() ?? "nobody"}",
+            $"Console: can use comms now={console.CanUseCommsNow}, burning={console.IsBurning()}",
+        };
+        var ships = scene.Map.passingShipManager.passingShips;
+        if (ships.Count == 0)
+        {
+            lines.Add("No ships are passing.");
+        }
+        foreach (var ship in ships)
+        {
+            if (ship is not TradeShip tradeShip)
+            {
+                lines.Add(
+                    $"Passing ship {ship.GetType().Name} '{ship.FullTitle}' isn't a trade ship"
+                );
+                continue;
+            }
+            var canTradeWith = pawn.CanTradeWith(tradeShip.Faction, tradeShip.TraderKind);
+            lines.Add(
+                $"Trade ship '{tradeShip.FullTitle}' ({tradeShip.TraderKind.defName}): "
+                    + $"can trade now={tradeShip.CanTradeNow}, "
+                    + $"suppressed={job.IsSuppressed(tradeShip)}, "
+                    + $"refusing comms={job.IsRefusingComms(tradeShip)}, "
+                    + $"integration will trade={OrbitalTradeIntegration.Current.WillTrade(tradeShip)}, "
+                    + $"currency={tradeShip.TradeCurrency}, "
+                    + $"negotiator may trade with it={canTradeWith.Accepted} ('{canTradeWith.Reason}'), "
+                    + $"deals in wanted goods={job.DealsInWantedGoods(tradeShip.TraderKind)}"
+            );
+        }
+        return string.Join("\n", lines);
     }
 
     [Test]
