@@ -128,6 +128,68 @@ internal sealed class AreaRemovalTests
         Expect.IsNull(job.RestrictArea[2]);
     }
 
+    private sealed class CountingComp : ManagerJobComp
+    {
+        public int Notified;
+
+        protected internal override void Notify_AreaRemoved(Area area) => Notified++;
+    }
+
+    private sealed class ThrowingComp : ManagerJobComp
+    {
+        protected internal override void Notify_AreaRemoved(Area area) =>
+            throw new InvalidOperationException("Comp Notify_AreaRemoved failed on purpose");
+    }
+
+    private static T AddJobWithComps<T>(ManagerScene scene, params Type[] compClasses)
+        where T : TestManagerJob
+    {
+        var def = new ManagerDef
+        {
+            defName = "CMRTest_" + Guid.NewGuid().ToString("N"),
+            managerJobClass = typeof(T),
+            jobComps = [.. compClasses.Select(c => new ManagerJobCompProperties { compClass = c })],
+        };
+        return scene.Register(scene.Manager.NewJob<T>(def));
+    }
+
+    [Test]
+    [ErrorsAllowed("Notify_AreaRemoved")]
+    public static void ThrowingJobDoesNotStopLaterJobsOrItsOwnComps()
+    {
+        using var scene = new ManagerScene();
+        var doomed = scene.AddArea("Doomed", scene.Cells(2, 2));
+        var thrower = AddJobWithComps<TestManagerJobA>(scene, typeof(CountingComp));
+        thrower.ThrowOnAreaRemoved = true;
+        var healthy = scene.AddJob<TestManagerJobB>();
+
+        doomed.Delete();
+
+        Expect.AreEqual(1, thrower.AreaRemovedCount, "throwing job");
+        Expect.AreEqual(1, thrower.CompOfType<CountingComp>()!.Notified, "throwing job's comp");
+        Expect.AreEqual(1, healthy.AreaRemovedCount, "job after the throwing one");
+        Expect.IsFalse(scene.Map.areaManager.AllAreas.Contains(doomed), "area removed");
+    }
+
+    [Test]
+    [ErrorsAllowed("Notify_AreaRemoved")]
+    public static void ThrowingCompDoesNotStopLaterCompsOrJobs()
+    {
+        using var scene = new ManagerScene();
+        var doomed = scene.AddArea("Doomed", scene.Cells(2, 2));
+        var job = AddJobWithComps<TestManagerJobA>(
+            scene,
+            typeof(ThrowingComp),
+            typeof(CountingComp)
+        );
+        var later = scene.AddJob<TestManagerJobB>();
+
+        doomed.Delete();
+
+        Expect.AreEqual(1, job.CompOfType<CountingComp>()!.Notified, "comp after the throwing one");
+        Expect.AreEqual(1, later.AreaRemovedCount, "job after the throwing comp's job");
+    }
+
     [Test]
     public static void JobsWithNoReferenceAreUntouched()
     {

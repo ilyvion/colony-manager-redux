@@ -64,6 +64,17 @@ internal abstract class TestManagerJob : ManagerJob
     public int TargetsEnumerations;
     public bool ThrowOnTick { get; set; }
     public int TickCount;
+    public bool ThrowOnAreaRemoved { get; set; }
+    public int AreaRemovedCount;
+
+    protected internal override void Notify_AreaRemoved(Area area)
+    {
+        AreaRemovedCount++;
+        if (ThrowOnAreaRemoved)
+        {
+            throw new InvalidOperationException("Notify_AreaRemoved failed on purpose");
+        }
+    }
 
     public void SetTrigger(Trigger? trigger) => Trigger = trigger;
 

@@ -1257,11 +1257,31 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
 
     internal void Notify_AreaRemovedInt(Area area)
     {
-        Notify_AreaRemoved(area);
+        try
+        {
+            Notify_AreaRemoved(area);
+        }
+        catch (Exception err)
+        {
+            ColonyManagerReduxMod.Instance.LogException(
+                $"ManagerJob caused exception during {nameof(Notify_AreaRemoved)}",
+                err
+            );
+        }
 
         foreach (var comp in _comps)
         {
-            comp.Notify_AreaRemoved(area);
+            try
+            {
+                comp.Notify_AreaRemoved(area);
+            }
+            catch (Exception err)
+            {
+                ColonyManagerReduxMod.Instance.LogException(
+                    $"ManagerJobComp caused exception during {nameof(ManagerJobComp.Notify_AreaRemoved)}",
+                    err
+                );
+            }
         }
     }
 }

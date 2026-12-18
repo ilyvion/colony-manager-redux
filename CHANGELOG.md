@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a Trading job's Auto-trade falls through, because the colony or the trader can't pay for it or the game refuses the trade (for example an organ trade the negotiator's ideoligion forbids), you now get a message and a manager log entry saying why. Before, the trader was silently passed over for the rest of their visit.
 - The mod settings' custom update intervals no longer accept an interval of zero, or one that is already on the list of update intervals; a message says why. Entries like that already in your settings are removed. Jobs that use a custom update interval now keep it after you delete that interval from the settings, rather than switching to the default interval the next time the game is loaded.
 - Deleting a job whose clean-up of its designations causes an error (for example a job from another mod) now still deletes it; the error is logged. Before, the job stayed in the list.
+- Deleting an area while a job (for example one from another mod) causes an error reacting to it no longer stops the other jobs from letting go of that area, and no longer interrupts the game's own handling of the deletion; the error is logged.
 
 ## [0.26.1] - 2026-12-17
 
