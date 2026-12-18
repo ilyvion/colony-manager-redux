@@ -44,31 +44,50 @@ public static class Utilities
         new UpdateInterval(GenDate.TicksPerYear, LanguageData.UpdateInterval.Yearly),
     ];
 
+    private static IReadOnlyList<UpdateInterval>? _cachedUpdateIntervalOptions;
+
+    // The custom interval ticks _cachedUpdateIntervalOptions was built from. The settings list is
+    // changed in place, so the cache is checked against its contents rather than its identity.
+    private static int[] _cachedCustomUpdateIntervalTicks = [];
+
     /// <summary>
-    /// Gets a list of available update interval options, including custom intervals if defined in the settings.
+    /// Gets a read-only list of available update interval options, including custom intervals if
+    /// defined in the settings.
     /// </summary>
     public static IEnumerable<UpdateInterval> UpdateIntervalOptions
     {
         get
         {
-            if (ColonyManagerReduxMod.Settings.CustomUpdateIntervalTickList.Empty())
+            var customTicks = ColonyManagerReduxMod.Settings.CustomUpdateIntervalTickList;
+            if (
+                _cachedUpdateIntervalOptions == null
+                || !HasSameTicks(customTicks, _cachedCustomUpdateIntervalTicks)
+            )
             {
-                // if there are no custom update intervals, return the default ones.
-                return _defaultUpdateIntervalOptions.AsReadOnly();
-            }
-            else
-            {
-                // if there are custom update intervals, add them to the list.
                 var value = _defaultUpdateIntervalOptions.ToList();
-                value.AddRange(
-                    ColonyManagerReduxMod.Settings.CustomUpdateIntervalTickList.Select(
-                        CustomUpdateInterval
-                    )
-                );
+                value.AddRange(customTicks.Select(CustomUpdateInterval));
                 value.SortBy(i => i.Ticks);
-                return value;
+                _cachedUpdateIntervalOptions = value.AsReadOnly();
+                _cachedCustomUpdateIntervalTicks = [.. customTicks];
+            }
+            return _cachedUpdateIntervalOptions;
+        }
+    }
+
+    private static bool HasSameTicks(List<int> ticks, int[] cachedTicks)
+    {
+        if (ticks.Count != cachedTicks.Length)
+        {
+            return false;
+        }
+        for (var i = 0; i < cachedTicks.Length; i++)
+        {
+            if (ticks[i] != cachedTicks[i])
+            {
+                return false;
             }
         }
+        return true;
     }
 
     private static UpdateInterval CustomUpdateInterval(int ticks) =>
