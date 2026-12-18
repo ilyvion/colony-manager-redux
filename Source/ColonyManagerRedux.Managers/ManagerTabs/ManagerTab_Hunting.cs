@@ -121,10 +121,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             allowedAnimals.Contains,
             (animalDef, allow) => SelectedHuntingJob.SetAnimalAllowed(animalDef, allow),
             animalDef => animalDef.LabelCap,
-            animalDef => new TipSignal(
-                GetAnimalKindTooltip(animalDef, SelectedHuntingJob.TargetResource),
-                animalDef.GetHashCode()
-            ),
+            animalDef => GetAnimalKindTipSignal(animalDef, SelectedHuntingJob.TargetResource),
             (rect, animalDef) => Widgets.InfoCardButton(rect, animalDef.race),
             DrawAnimalListExtraIcons,
             _animalSearch
@@ -177,20 +174,33 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
         }
     }
 
+    private readonly List<Ideo> _colonistIdeos = [];
+    private bool _anyColonistWithoutIdeo;
+    private int _colonistIdeosFrame = -1;
+
     private void GetVenerationCoverage(
         PawnKindDef animalDef,
         out bool atLeastOneVenerated,
         out bool allVenerated
     )
     {
-        atLeastOneVenerated = false;
-        allVenerated = true;
-        foreach (var item in Manager.map.mapPawns.FreeColonistsSpawned)
+        if (_colonistIdeosFrame != Time.frameCount)
         {
-            var isVenerated = item.Ideo != null && item.Ideo.IsVeneratedAnimal(animalDef.race);
-            atLeastOneVenerated |= isVenerated;
-            allVenerated &= isVenerated;
+            _colonistIdeosFrame = Time.frameCount;
+            _anyColonistWithoutIdeo = Utilities_Hunting.CollectDistinctIdeos(
+                Manager.map.mapPawns.FreeColonistsSpawned.Select(p => p.Ideo),
+                _colonistIdeos
+            );
         }
+
+        Utilities_Hunting.GetVenerationCoverage(
+            _colonistIdeos,
+            _anyColonistWithoutIdeo,
+            animalDef.race,
+            static (ideo, race) => ideo.IsVeneratedAnimal(race),
+            out atLeastOneVenerated,
+            out allVenerated
+        );
     }
 
     private bool IsVenerated(PawnKindDef animalDef)
@@ -203,6 +213,19 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
         GetVenerationCoverage(animalDef, out var atLeastOneVenerated, out _);
         return atLeastOneVenerated;
     }
+
+    /// <summary>
+    /// A tooltip for an animal list row that builds <see cref="GetAnimalKindTooltip"/> only when
+    /// shown, with an id that differs per target resource.
+    /// </summary>
+    internal static TipSignal GetAnimalKindTipSignal(
+        PawnKindDef kind,
+        HuntingTargetResource targetResource
+    ) =>
+        new(
+            () => GetAnimalKindTooltip(kind, targetResource),
+            Gen.HashCombineInt(kind.GetHashCode(), (int)targetResource)
+        );
 
     private static readonly List<string> _tmpAnimalKindTooltipYields = [];
 

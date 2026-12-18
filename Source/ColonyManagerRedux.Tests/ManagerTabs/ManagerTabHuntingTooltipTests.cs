@@ -70,4 +70,42 @@ internal sealed class ManagerTabHuntingTooltipTests
 
         Expect.IsTrue(tooltip.Contains("horn (grown, cow)", StringComparison.Ordinal), tooltip);
     }
+
+    [Test]
+    public static void TipSignalBuildsTheTooltipOnlyWhenAsked()
+    {
+        var kind = KindWithButcherPart(allowMale: true, allowFemale: false, "bull", "cow");
+
+        var signal = ManagerTab_Hunting.GetAnimalKindTipSignal(
+            kind,
+            ManagerJob_Hunting.HuntingTargetResource.Meat
+        );
+
+        Expect.IsTrue(signal.text.NullOrEmpty(), signal.text);
+        Expect.IsNotNull(signal.textGetter);
+        Expect.AreEqual(
+            ManagerTab_Hunting.GetAnimalKindTooltip(
+                kind,
+                ManagerJob_Hunting.HuntingTargetResource.Meat
+            ),
+            signal.textGetter?.Invoke()
+        );
+    }
+
+    [Test]
+    public static void TipSignalIdDiffersPerTargetResource()
+    {
+        var kind = KindWithButcherPart(allowMale: true, allowFemale: false, "bull", "cow");
+
+        var meat = ManagerTab_Hunting.GetAnimalKindTipSignal(
+            kind,
+            ManagerJob_Hunting.HuntingTargetResource.Meat
+        );
+        var leather = ManagerTab_Hunting.GetAnimalKindTipSignal(
+            kind,
+            ManagerJob_Hunting.HuntingTargetResource.Leather
+        );
+
+        Expect.AreNotEqual(meat.uniqueId, leather.uniqueId);
+    }
 }

@@ -129,4 +129,53 @@ internal static class Utilities_Hunting
         !allowed ? Color.gray
         : allVenerated ? Color.red
         : Resources.Orange;
+
+    /// <summary>
+    /// Clears <paramref name="distinctIdeos"/> and fills it with the distinct non-null ideos in
+    /// <paramref name="colonistIdeos"/>; returns whether any of them is <see langword="null"/>.
+    /// </summary>
+    internal static bool CollectDistinctIdeos(
+        IEnumerable<Ideo?> colonistIdeos,
+        List<Ideo> distinctIdeos
+    )
+    {
+        distinctIdeos.Clear();
+        var anyWithoutIdeo = false;
+        foreach (var ideo in colonistIdeos)
+        {
+            if (ideo == null)
+            {
+                anyWithoutIdeo = true;
+            }
+            else if (!distinctIdeos.Contains(ideo))
+            {
+                distinctIdeos.Add(ideo);
+            }
+        }
+        return anyWithoutIdeo;
+    }
+
+    /// <summary>
+    /// Works out whether at least one and whether every colonist venerates
+    /// <paramref name="race"/>, from the colonists' distinct ideos as collected by
+    /// <see cref="CollectDistinctIdeos"/>.
+    /// </summary>
+    internal static void GetVenerationCoverage(
+        List<Ideo> colonistIdeos,
+        bool anyColonistWithoutIdeo,
+        ThingDef race,
+        Func<Ideo, ThingDef, bool> venerates,
+        out bool atLeastOneVenerated,
+        out bool allVenerated
+    )
+    {
+        atLeastOneVenerated = false;
+        allVenerated = !anyColonistWithoutIdeo;
+        foreach (var ideo in colonistIdeos)
+        {
+            var isVenerated = venerates(ideo, race);
+            atLeastOneVenerated |= isVenerated;
+            allVenerated &= isVenerated;
+        }
+    }
 }

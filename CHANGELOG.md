@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For mod authors: in the AAAA integration's job comp, a jobAreaFieldName, hideIfFieldWithNameIsFalse or hideIfFieldWithNameIsTrue that isn't a field on the ManagerDef's job class, or whose field has the wrong type, is now reported as a config error at startup instead of causing errors in game. The config errors for a missing or duplicate scribeLabelPrefix now name that field correctly.
 - Jobs whose target count is limited to one stockpile count it faster, especially on maps with many items.
 - For mod authors: Trigger_Threshold.StockpileRef is obsolete and will be removed in a future version. Set Trigger_Threshold.Stockpile instead, which also updates the trigger's count.
+- The Hunting tab's animal list draws faster, especially on maps with many animals or colonists.
 
 ### Fixed
 
