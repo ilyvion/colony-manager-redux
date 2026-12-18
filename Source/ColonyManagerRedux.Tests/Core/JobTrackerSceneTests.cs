@@ -188,6 +188,33 @@ internal sealed class JobTrackerSceneTests
     }
 
     [Test]
+    [ErrorsAllowed("CleanUp")]
+    [WarningsAllowed("CleanUp")]
+    public static void JobDeleteStillRemovesJobWhenCleanUpThrows()
+    {
+        using var scene = new ManagerScene();
+        var a1 = scene.AddJob<TestManagerJobA>();
+        a1.ThrowOnCleanUp = true;
+
+        Expect.DoesNotThrow(() => a1.Delete(), "Deleting a job whose CleanUp throws");
+
+        Expect.AreEqual(1, a1.CleanUpCount);
+        Expect.IsFalse(scene.Manager.JobTracker.HasJob(a1));
+    }
+
+    [Test]
+    public static void JobDeleteWithoutCleanupSkipsCleanUp()
+    {
+        using var scene = new ManagerScene();
+        var a1 = scene.AddJob<TestManagerJobA>();
+
+        a1.Delete(cleanup: false);
+
+        Expect.AreEqual(0, a1.CleanUpCount);
+        Expect.IsFalse(scene.Manager.JobTracker.HasJob(a1));
+    }
+
+    [Test]
     public static void DeleteNullThrows()
     {
         using var scene = new ManagerScene();

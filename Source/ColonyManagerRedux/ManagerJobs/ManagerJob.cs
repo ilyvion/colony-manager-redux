@@ -850,15 +850,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     /// Deletes this manager job, optionally performing cleanup before removal.
     /// </summary>
     /// <param name="cleanup">If true, performs cleanup before deleting the job.</param>
-    public virtual void Delete(bool cleanup = true)
-    {
-        if (cleanup)
-        {
-            CleanUp();
-        }
-
-        Manager.JobTracker.Delete(this, false);
-    }
+    public virtual void Delete(bool cleanup = true) => Manager.JobTracker.Delete(this, cleanup);
 
     /// <summary>
     /// Calculates the distance between the specified target and source position, optionally using path-based distance.
