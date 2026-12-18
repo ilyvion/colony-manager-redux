@@ -1,0 +1,17 @@
+<TestPlan>
+    <name>NiceBillTab</name>
+    <jobs>
+        <li>
+            <name>Nice Bill Tab integration</name>
+            <commandLineArgs>--test --filter "class == NiceBillTabPatchesTests"</commandLineArgs>
+            <loadWithMods>
+                <li>brrainz.harmony</li>
+                <li>ludeon.rimworld</li>
+                <li>ilyvion.laboratory</li>
+                <li>andromeda.nicebilltab</li>
+                <li>ilyvion.colonymanagerredux</li>
+            </loadWithMods>
+            <timeOut>600</timeOut>
+        </li>
+    </jobs>
+</TestPlan>

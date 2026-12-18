@@ -46,6 +46,21 @@ internal sealed class NiceBillTabPatchesTests
     }
 
     [Test]
+    public static void DrawBillQueueOffersPasteSettingsThroughTheManagedBillCheck()
+    {
+        var instructions = CurrentInstructions(nameof(TabBillsDrawer.DrawBillQueue));
+
+        Expect.IsTrue(
+            instructions.Any(i => i.Calls(NiceBillTab_TabBillsDrawer_DrawBillQueue.OurCanPasteInto))
+        );
+        Expect.IsFalse(
+            instructions.Any(i =>
+                i.Calls(NiceBillTab_TabBillsDrawer_DrawBillQueue.CanPasteIntoMethod)
+            )
+        );
+    }
+
+    [Test]
     public static void DrawIngredientsReadsTheSelectedBillThroughTheManagedBillCheck()
     {
         var instructions = CurrentInstructions(nameof(TabBillsDrawer.DrawIngredients));
@@ -91,13 +106,13 @@ internal sealed class NiceBillTabPatchesTests
     }
 
     [Test]
-    public static void RemoveBillSettingsOptionsKeepsOptionsThatLeaveTheBillAlone()
+    public static void RemoveCopyOptionKeepsOptionsThatLeaveTheBillAlone()
     {
         var copy = new FloatMenuOption("CopyBillTip".Translate(), () => { });
         var pasteHere = new FloatMenuOption("PasteBillHere".Translate(), () => { });
         var options = new List<FloatMenuOption> { copy, pasteHere };
 
-        NiceBillTab_TabBillsDrawer_DrawBillQueue.RemoveBillSettingsOptions(options);
+        NiceBillTab_TabBillsDrawer_DrawBillQueue.RemoveCopyOption(options);
 
         Expect.AreEqual(1, options.Count);
         Expect.ReferencesAreEqual(pasteHere, options.Single());

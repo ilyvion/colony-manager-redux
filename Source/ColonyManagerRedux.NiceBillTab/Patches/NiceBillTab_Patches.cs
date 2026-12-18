@@ -41,6 +41,12 @@ internal static class NiceBillTab_TabBillsDrawer_DrawBillQueue
         (Func<List<FloatMenuOption>, bool>)GenCollection.Any
     ).Method;
 
+    internal static readonly MethodInfo CanPasteIntoMethod = AccessTools.Method(
+        typeof(BetterWorkbenchesIntegration),
+        nameof(BetterWorkbenchesIntegration.CanPasteInto),
+        [typeof(Bill_Production)]
+    );
+
     internal static readonly MethodInfo OurDrawBillPreview = AccessTools.Method(
         typeof(NiceBillTab_TabBillsDrawer_DrawBillQueue),
         nameof(DrawBillPreview)
@@ -49,6 +55,11 @@ internal static class NiceBillTab_TabBillsDrawer_DrawBillQueue
     internal static readonly MethodInfo OurAny = AccessTools.Method(
         typeof(NiceBillTab_TabBillsDrawer_DrawBillQueue),
         nameof(AnyBillMenuOption)
+    );
+
+    internal static readonly MethodInfo OurCanPasteInto = AccessTools.Method(
+        typeof(NiceBillTab_TabBillsDrawer_DrawBillQueue),
+        nameof(CanPasteIntoUnlessManaged)
     );
 
     private static float DrawBillPreview(
@@ -89,19 +100,24 @@ internal static class NiceBillTab_TabBillsDrawer_DrawBillQueue
     {
         if (ManagerJob_Production.FindManagingJob(ITab_Bills_FillTab_Patch.HoveredBill) != null)
         {
-            RemoveBillSettingsOptions(options);
+            RemoveCopyOption(options);
         }
         return options.Any();
     }
 
-    internal static void RemoveBillSettingsOptions(List<FloatMenuOption> options)
+    internal static void RemoveCopyOption(List<FloatMenuOption> options)
     {
         string copy = "CopyBillTip".Translate();
-        string? pasteSettings = "IW.PasteBillSettings".CanTranslate()
-            ? "IW.PasteBillSettings".Translate()
-            : null;
-        _ = options.RemoveAll(o => o.Label == copy || o.Label == pasteSettings);
+        _ = options.RemoveAll(o => o.Label == copy);
     }
+
+    /// <summary>
+    /// Nice Bill Tab only offers Better Workbench Management's "paste settings" option for a bill
+    /// this returns true for.
+    /// </summary>
+    private static bool CanPasteIntoUnlessManaged(Bill_Production bill) =>
+        ManagerJob_Production.FindManagingJob(bill) == null
+        && BetterWorkbenchesIntegration.CanPasteInto(bill);
 
     private static IEnumerable<CodeInstruction> Transpiler(
         IEnumerable<CodeInstruction> instructions
@@ -109,12 +125,18 @@ internal static class NiceBillTab_TabBillsDrawer_DrawBillQueue
     {
         var foundDrawBillPreview = false;
         var foundAny = false;
+        var foundCanPasteInto = false;
         foreach (var instruction in instructions)
         {
             if (instruction.Calls(DrawBillPreviewMethod))
             {
                 instruction.operand = OurDrawBillPreview;
                 foundDrawBillPreview = true;
+            }
+            else if (instruction.Calls(CanPasteIntoMethod))
+            {
+                instruction.operand = OurCanPasteInto;
+                foundCanPasteInto = true;
             }
             else if (instruction.Calls(AnyMethod))
             {
@@ -136,6 +158,13 @@ internal static class NiceBillTab_TabBillsDrawer_DrawBillQueue
             NiceBillTab_Patches.LogMissingTarget(
                 nameof(TabBillsDrawer.DrawBillQueue),
                 "Enumerable.Any<FloatMenuOption> call"
+            );
+        }
+        if (!foundCanPasteInto)
+        {
+            NiceBillTab_Patches.LogMissingTarget(
+                nameof(TabBillsDrawer.DrawBillQueue),
+                "BetterWorkbenchesIntegration.CanPasteInto(Bill_Production) call"
             );
         }
     }
