@@ -318,6 +318,19 @@ internal sealed class ManagerJobProductionTests
     public static void ExpectedYieldFromBillsWithNoBillsIsZero() =>
         Expect.AreEqual(0, ExpectedYieldFromBills([], yieldPerIteration: 4));
 
+    // A recipe's fixedIngredientFilter is never null: one without a <fixedIngredientFilter> tag
+    // has an empty, allow-nothing filter, so a test recipe with a multi-def slot lists that
+    // slot's defs here, as a real recipe does.
+    private static ThingFilter FilterAllowing(params ThingDef[] defs)
+    {
+        var filter = new ThingFilter();
+        foreach (var def in defs)
+        {
+            filter.SetAllow(def, true);
+        }
+        return filter;
+    }
+
     [Test]
     public static void ConfigureIngredientFilterAllowsEachIngredientOptionNotTheProduct()
     {
@@ -329,12 +342,6 @@ internal sealed class ManagerJobProductionTests
         {
             ingredients = [new IngredientCount { filter = ingredientFilter }],
             products = [new ThingDefCountClass(duster, 1)],
-            // A real, XML-loaded RecipeDef without a <fixedIngredientFilter> tag never runs the
-            // field initializer new RecipeDef() does here (defs are instantiated by the XML
-            // loader without running constructors), so it stays null. Match that explicitly,
-            // since a non-null-but-empty ThingFilter (what new RecipeDef() actually leaves it as)
-            // would disallow everything instead of imposing no extra restriction.
-            fixedIngredientFilter = null,
         };
         var filter = new ThingFilter();
 
@@ -350,11 +357,7 @@ internal sealed class ManagerJobProductionTests
         var wood = new ThingDef { defName = "CMR_TestFixedWood" };
         var fixedFilter = new ThingFilter();
         fixedFilter.SetAllow(wood, true);
-        var recipe = new RecipeDef
-        {
-            ingredients = [new IngredientCount { filter = fixedFilter }],
-            fixedIngredientFilter = null,
-        };
+        var recipe = new RecipeDef { ingredients = [new IngredientCount { filter = fixedFilter }] };
         var filter = new ThingFilter();
 
         ConfigureIngredientFilter(recipe, filter);
@@ -378,7 +381,6 @@ internal sealed class ManagerJobProductionTests
                 new IngredientCount { filter = cottonFilter },
                 new IngredientCount { filter = leatherFilter },
             ],
-            fixedIngredientFilter = null,
         };
         var filter = new ThingFilter();
 
@@ -405,7 +407,7 @@ internal sealed class ManagerJobProductionTests
                 new IngredientCount { filter = slot1Filter },
                 new IngredientCount { filter = slot2Filter },
             ],
-            fixedIngredientFilter = null,
+            fixedIngredientFilter = FilterAllowing(cotton, leather),
         };
 
         var options = AllRecipeIngredientOptions(recipe).ToList();
@@ -451,6 +453,26 @@ internal sealed class ManagerJobProductionTests
     // real, always-required ThingDef each. A slot whose own filter allows exactly one def
     // (IngredientCount.IsFixedIngredient) must bypass fixedIngredientFilter entirely, exactly as
     // vanilla's own ingredient-matching logic does.
+    // Only another mod can leave fixedIngredientFilter null; that must not throw from the
+    // Production tab, and imposes no restriction.
+    [Test]
+    public static void AllRecipeIngredientOptionsTreatsNullFixedIngredientFilterAsNoRestriction()
+    {
+        var cotton = new ThingDef { defName = "CMR_TestNullFilterCotton" };
+        var leather = new ThingDef { defName = "CMR_TestNullFilterLeather" };
+        var recipe = new RecipeDef
+        {
+            ingredients = [new IngredientCount { filter = FilterAllowing(cotton, leather) }],
+            fixedIngredientFilter = null,
+        };
+
+        var options = AllRecipeIngredientOptions(recipe).ToList();
+
+        Expect.AreEqual(2, options.Count);
+        Expect.IsTrue(options.Contains(cotton));
+        Expect.IsTrue(options.Contains(leather));
+    }
+
     [Test]
     public static void AllRecipeIngredientOptionsIncludesFixedIngredientsEvenWithEmptyFixedIngredientFilter()
     {
@@ -498,7 +520,7 @@ internal sealed class ManagerJobProductionTests
                 new IngredientCount { filter = steelFilter },
                 new IngredientCount { filter = meatFilter },
             ],
-            fixedIngredientFilter = null,
+            fixedIngredientFilter = FilterAllowing(bearMeat, muffaloMeat),
         };
 
         var options = OptionalRecipeIngredientOptions(recipe).ToList();
@@ -675,11 +697,7 @@ internal sealed class ManagerJobProductionTests
         steelSlot2.SetBaseCount(5);
         var woodSlot = new IngredientCount { filter = woodFilter };
         woodSlot.SetBaseCount(20);
-        var recipe = new RecipeDef
-        {
-            ingredients = [steelSlot1, steelSlot2, woodSlot],
-            fixedIngredientFilter = null,
-        };
+        var recipe = new RecipeDef { ingredients = [steelSlot1, steelSlot2, woodSlot] };
         SetIngredientValueGetterClass(recipe, typeof(IngredientValueGetter_Volume));
 
         // Neither def is IsStuff, so IngredientValueGetter_Volume.ValuePerUnitOf is 1 for both -
@@ -697,7 +715,7 @@ internal sealed class ManagerJobProductionTests
         woodFilter.SetAllow(wood, true);
         var woodSlot = new IngredientCount { filter = woodFilter };
         woodSlot.SetBaseCount(20);
-        var recipe = new RecipeDef { ingredients = [woodSlot], fixedIngredientFilter = null };
+        var recipe = new RecipeDef { ingredients = [woodSlot] };
         SetIngredientValueGetterClass(recipe, typeof(IngredientValueGetter_Volume));
 
         Expect.AreEqual(0, IngredientCountPerIteration(recipe, [steel]));
@@ -717,7 +735,7 @@ internal sealed class ManagerJobProductionTests
         rawFoodFilter.SetAllow(meat, true);
         var rawFoodSlot = new IngredientCount { filter = rawFoodFilter };
         rawFoodSlot.SetBaseCount(0.5f);
-        var recipe = new RecipeDef { ingredients = [rawFoodSlot], fixedIngredientFilter = null };
+        var recipe = new RecipeDef { ingredients = [rawFoodSlot] };
         SetIngredientValueGetterClass(recipe, typeof(IngredientValueGetter_Nutrition));
 
         // 0.5 nutrition needed / 0.05 nutrition per meat = 10 meat.
@@ -739,7 +757,7 @@ internal sealed class ManagerJobProductionTests
         rawFoodFilter.SetAllow(sparseMeat, true);
         var rawFoodSlot = new IngredientCount { filter = rawFoodFilter };
         rawFoodSlot.SetBaseCount(0.5f);
-        var recipe = new RecipeDef { ingredients = [rawFoodSlot], fixedIngredientFilter = null };
+        var recipe = new RecipeDef { ingredients = [rawFoodSlot] };
         SetIngredientValueGetterClass(recipe, typeof(IngredientValueGetter_Nutrition));
 
         // 0.5 / 0.1 = 5 for denseMeat, 0.5 / 0.05 = 10 for sparseMeat - take the worst case (10),
@@ -755,7 +773,7 @@ internal sealed class ManagerJobProductionTests
         steelFilter.SetAllow(steel, true);
         var steelSlot = new IngredientCount { filter = steelFilter };
         steelSlot.SetBaseCount(10);
-        var recipe = new RecipeDef { ingredients = [steelSlot], fixedIngredientFilter = null };
+        var recipe = new RecipeDef { ingredients = [steelSlot] };
         SetIngredientValueGetterClass(recipe, typeof(IngredientValueGetter_Volume));
 
         Expect.AreEqual(
@@ -773,7 +791,7 @@ internal sealed class ManagerJobProductionTests
         woodFilter.SetAllow(wood, true);
         var woodSlot = new IngredientCount { filter = woodFilter };
         woodSlot.SetBaseCount(10);
-        var recipe = new RecipeDef { ingredients = [woodSlot], fixedIngredientFilter = null };
+        var recipe = new RecipeDef { ingredients = [woodSlot] };
         SetIngredientValueGetterClass(recipe, typeof(IngredientValueGetter_Volume));
 
         Expect.AreEqual(
@@ -790,7 +808,7 @@ internal sealed class ManagerJobProductionTests
         steelFilter.SetAllow(steel, true);
         var steelSlot = new IngredientCount { filter = steelFilter };
         steelSlot.SetBaseCount(10);
-        var recipe = new RecipeDef { ingredients = [steelSlot], fixedIngredientFilter = null };
+        var recipe = new RecipeDef { ingredients = [steelSlot] };
         SetIngredientValueGetterClass(recipe, typeof(IngredientValueGetter_Volume));
 
         // 600 in stock, 500 reserved -> 100 usable / 10 per iteration = 10 iterations.
@@ -805,7 +823,7 @@ internal sealed class ManagerJobProductionTests
         steelFilter.SetAllow(steel, true);
         var steelSlot = new IngredientCount { filter = steelFilter };
         steelSlot.SetBaseCount(10);
-        var recipe = new RecipeDef { ingredients = [steelSlot], fixedIngredientFilter = null };
+        var recipe = new RecipeDef { ingredients = [steelSlot] };
         SetIngredientValueGetterClass(recipe, typeof(IngredientValueGetter_Volume));
 
         Expect.AreEqual(0, MaxIterationsWithinReserve(recipe, steel, 500, reservedAmount: 500));
@@ -825,7 +843,6 @@ internal sealed class ManagerJobProductionTests
         {
             ingredients = [steelSlot],
             products = [new ThingDefCountClass(component, 1)],
-            fixedIngredientFilter = null,
         };
         SetIngredientValueGetterClass(recipe, typeof(IngredientValueGetter_Volume));
 
@@ -1095,7 +1112,7 @@ internal sealed class ManagerJobProductionTests
         var recipe = new RecipeDef
         {
             ingredients = [Slot(copper), Slot(tin, wood)],
-            fixedIngredientFilter = null,
+            fixedIngredientFilter = FilterAllowing(tin, wood),
         };
         var thresholdFilter = new ThingFilter();
         thresholdFilter.SetAllow(copper, true);

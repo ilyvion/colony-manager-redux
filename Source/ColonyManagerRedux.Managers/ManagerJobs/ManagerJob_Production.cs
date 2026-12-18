@@ -807,6 +807,11 @@ internal sealed class ManagerJob_Production
     /// ingredient leaves it as its default, allow-nothing <see cref="ThingFilter"/>, so consulting
     /// it for a fixed ingredient would wrongly exclude that ingredient entirely.
     /// </para>
+    /// <para>
+    /// Vanilla never leaves <see cref="RecipeDef.fixedIngredientFilter"/> null, but another mod
+    /// can (in code, or with <c>IsNull="true"</c> in XML); a null filter imposes no restriction,
+    /// as in vanilla's own null-tolerant <c>Bill.ExposeData</c>.
+    /// </para>
     /// </summary>
     internal static IEnumerable<ThingDef> AllRecipeIngredientOptions(RecipeDef recipe) =>
         recipe
@@ -814,8 +819,7 @@ internal sealed class ManagerJob_Production
                 ingredient.IsFixedIngredient
                     ? ingredient.filter.AllowedThingDefs
                     : ingredient.filter.AllowedThingDefs.Where(thingDef =>
-                        recipe.fixedIngredientFilter == null
-                        || recipe.fixedIngredientFilter.Allows(thingDef)
+                        recipe.fixedIngredientFilter?.Allows(thingDef) ?? true
                     )
             )
             .Distinct();
