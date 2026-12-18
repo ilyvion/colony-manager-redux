@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Managing now trains a manager's Intellectual skill at the game's standard learning rate, slightly slower than before.
 - For mod authors: in the AAAA integration's job comp, a jobAreaFieldName, hideIfFieldWithNameIsFalse or hideIfFieldWithNameIsTrue that isn't a field on the ManagerDef's job class, or whose field has the wrong type, is now reported as a config error at startup instead of causing errors in game. The config errors for a missing or duplicate scribeLabelPrefix now name that field correctly.
+- Jobs whose target count is limited to one stockpile count it faster, especially on maps with many items.
 
 ### Fixed
 

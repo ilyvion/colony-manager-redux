@@ -274,6 +274,46 @@ public static class Utilities
             );
 
         var loopingIndex = 0;
+
+        // Things are counted from a snapshot, since the map's own lists can change while the
+        // coroutine is paused.
+        List<Thing> thingList = [];
+
+        // a stockpile already knows which cells it covers, so gather the allowed things in
+        // them in one pass instead of scanning every thing of each def on the map.
+        if (stockpile != null)
+        {
+            var areaSlotGroup = stockpile.slotGroup;
+            foreach (var cell in areaSlotGroup.CellsList)
+            {
+                if (cell.GetSlotGroup(map) != areaSlotGroup)
+                {
+                    continue;
+                }
+                foreach (var t in map.thingGrid.ThingsListAtFast(cell))
+                {
+                    if (filter.Allows(t.def))
+                    {
+                        thingList.Add(t);
+                    }
+                }
+            }
+
+            foreach (var t in thingList)
+            {
+                if (++loopingIndex > 0 && loopingIndex % operationsPerTick == 0)
+                {
+                    yield return new ResumeAfterTicks(ticksBetweenOperations);
+                }
+
+                if (ShouldCountThingOnMap(t, false))
+                {
+                    count.Value += t.stackCount;
+                }
+            }
+            yield break;
+        }
+
         foreach (var thingDef in filter.AllowedThingDefs)
         {
             // Shouldn't happen, but got a report where it did.
@@ -283,12 +323,12 @@ public static class Utilities
                 continue;
             }
 
-            // if it counts as a resource and we're not limited to a single stockpile,
-            // use the ingame counter for what's already in storage (e.g. only steel in
-            // stockpiles.) When countAllOnMap is set, this only accounts for the stored
-            // portion - matching things elsewhere on the map are added below, so that
-            // enabling countAllOnMap can only ever add to this count, never replace it.
-            var usedResourceCounter = thingDef.CountAsResource && stockpile == null;
+            // if it counts as a resource, use the ingame counter for what's already in
+            // storage (e.g. only steel in stockpiles.) When countAllOnMap is set, this only
+            // accounts for the stored portion - matching things elsewhere on the map are
+            // added below, so that enabling countAllOnMap can only ever add to this count,
+            // never replace it.
+            var usedResourceCounter = thingDef.CountAsResource;
             if (usedResourceCounter)
             {
                 // we don't need to bother with quality / hitpoints as these are
@@ -305,17 +345,11 @@ public static class Utilities
                 }
             }
 
-            // otherwise, go look for stuff that matches our filters - either everything
-            // (for non-resource things, or the map-wide portion on top of the resource
-            // counter above), or just what's in the given stockpile.
-            List<Thing> thingList = [.. map.listerThings.ThingsOfDef(thingDef)];
-
-            // if filtered by stockpile, filter the thinglist accordingly.
-            if (stockpile != null)
-            {
-                var areaSlotGroup = stockpile.slotGroup;
-                thingList.RemoveWhere(t => t.Position.GetSlotGroup(map) != areaSlotGroup);
-            }
+            // otherwise, go look for stuff that matches our filters - everything for
+            // non-resource things, or the map-wide portion on top of the resource counter
+            // above.
+            thingList.Clear();
+            thingList.AddRange(map.listerThings.ThingsOfDef(thingDef));
 
             foreach (var t in thingList)
             {
@@ -324,44 +358,39 @@ public static class Utilities
                     yield return new ResumeAfterTicks(ticksBetweenOperations);
                 }
 
-                if (t.IsForbidden(Faction.OfPlayer) || t.Position.Fogged(map))
+                if (ShouldCountThingOnMap(t, usedResourceCounter))
                 {
-                    continue;
+                    count.Value += t.stackCount;
                 }
-
-                if (
-                    ShouldSkipDueToStorageState(
-                        usedResourceCounter,
-                        countAllOnMap,
-                        t.IsInAnyStorage()
-                    )
-                )
-                {
-                    continue;
-                }
-
-                var hasQuality = t.TryGetQuality(out var quality);
-                var hitPointsPercent = (float)t.HitPoints / t.MaxHitPoints;
-                if (
-                    !ShouldCountThing(
-                        hasQuality,
-                        quality,
-                        thingDef.useHitPoints,
-                        hitPointsPercent,
-                        filter
-                    )
-                )
-                {
-                    continue;
-                }
-
-                count.Value += t.stackCount;
             }
 
             if (++loopingIndex > 0 && loopingIndex % operationsPerTick == 0)
             {
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
             }
+        }
+
+        bool ShouldCountThingOnMap(Thing t, bool usedResourceCounter)
+        {
+            if (t.IsForbidden(Faction.OfPlayer) || t.Position.Fogged(map))
+            {
+                return false;
+            }
+
+            if (ShouldSkipDueToStorageState(usedResourceCounter, countAllOnMap, t.IsInAnyStorage()))
+            {
+                return false;
+            }
+
+            var hasQuality = t.TryGetQuality(out var quality);
+            var hitPointsPercent = (float)t.HitPoints / t.MaxHitPoints;
+            return ShouldCountThing(
+                hasQuality,
+                quality,
+                t.def.useHitPoints,
+                hitPointsPercent,
+                filter
+            );
         }
     }
 

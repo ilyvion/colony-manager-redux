@@ -278,6 +278,58 @@ internal sealed class UtilitiesCountProductsSceneTests
     }
 
     [Test]
+    public static void StockpileCountsEveryAllowedDefInItAndNoOthers()
+    {
+        using var scene = new ManagerScene();
+        var zone = scene.AddStockpile(StockCells(scene));
+        var cells = StockCells(scene).ToList();
+        _ = scene.SpawnThing(ThingDefOf.Steel, cells[0], 40);
+        _ = scene.SpawnThing(ThingDefOf.MeleeWeapon_Knife, cells[1]);
+        _ = scene.SpawnThing(ThingDefOf.WoodLog, cells[2], 50);
+        _ = scene.SpawnThing(ThingDefOf.Steel, OutsideCell(scene), 30);
+
+        var filter = FilterFor(ThingDefOf.Steel);
+        filter.SetAllow(ThingDefOf.MeleeWeapon_Knife, true);
+
+        Expect.AreEqual(41, scene.Map.CountProducts(filter, zone));
+        Expect.AreEqual(41, scene.Map.CountProducts(filter, zone, countAllOnMap: true));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public static void ThingsChangingWhileTheCountIsPausedDoNotBreakIt(bool inStockpile)
+    {
+        using var scene = new ManagerScene();
+        var settings = ColonyManagerReduxMod.Settings;
+        scene.Set(
+            () => settings.ShowAdvancedPerformanceSettings,
+            v => settings.ShowAdvancedPerformanceSettings = v,
+            false
+        );
+        scene.Set(() => settings.OperationsPerTick, v => settings.OperationsPerTick = v, 1);
+        var zone = scene.AddStockpile(StockCells(scene));
+        var knives = StockCells(scene)
+            .Select(c => scene.SpawnThing(ThingDefOf.MeleeWeapon_Knife, c))
+            .ToList();
+
+        using var counting = scene
+            .Map.CountProductsCoroutine(
+                FilterFor(ThingDefOf.MeleeWeapon_Knife),
+                new Boxed<int>(),
+                inStockpile ? zone : null
+            )
+            .GetEnumerator();
+        Expect.IsTrue(counting.MoveNext());
+        foreach (var knife in knives.Skip(1))
+        {
+            knife.Destroy();
+        }
+        _ = scene.SpawnThing(ThingDefOf.MeleeWeapon_Knife, StockCells(scene).Last());
+
+        while (counting.MoveNext()) { }
+    }
+
+    [Test]
     public static void NullArgumentsThrowWhenTheCoroutineStarts()
     {
         using var scene = new ManagerScene();
