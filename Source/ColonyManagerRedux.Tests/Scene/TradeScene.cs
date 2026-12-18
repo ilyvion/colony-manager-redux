@@ -102,7 +102,9 @@ internal sealed class TradeScene : IDisposable
         return pawn!;
     }
 
-    private const float MinMovingLevel = 0.5f;
+    // The woozy stage scales Moving by its consciousness cap (0.7), then takes 0.2 off before the
+    // pawn's own capacity factors apply, lowering Moving by up to about 0.5; below 0.15 downs.
+    private const float MinMovingLevel = 0.9f;
 
     private int _nextStockCell;
 
@@ -369,22 +371,27 @@ internal sealed class TradeScene : IDisposable
     /// </summary>
     public static void Impair(Pawn pawn)
     {
-        var hediff = pawn.health.AddHediff(HediffDefOf.Anesthetic);
-        for (var severity = 0.05f; severity <= 1f; severity += 0.05f)
+        // The dose is set before the hediff is added: added at its initial severity, the
+        // anesthetic downs the pawn first.
+        var hediff = HediffMaker.MakeHediff(HediffDefOf.Anesthetic, pawn);
+        hediff.Severity = WoozyAnesthetic;
+        pawn.health.AddHediff(hediff);
+
+        var consciousness = pawn.health.capacities.GetLevel(PawnCapacityDefOf.Consciousness);
+        if (!ManagerJob_Trading.IsBelowImpairedThreshold(consciousness) || pawn.Downed)
         {
-            hediff.Severity = severity;
-            pawn.health.capacities.Notify_CapacityLevelsDirty();
-            var level = pawn.health.capacities.GetLevel(PawnCapacityDefOf.Consciousness);
-            if (
-                level is > 0.4f and < ManagerJob_Trading.ImpairedConsciousnessThreshold - 0.01f
-                && !pawn.Downed
-            )
-            {
-                return;
-            }
+            var moving = pawn.health.capacities.GetLevel(PawnCapacityDefOf.Moving);
+            var pain = pawn.health.hediffSet.PainTotal;
+            Test.Fail(
+                FormattableString.Invariant(
+                    $"The anesthetic did not impair {pawn} without downing them: consciousness {consciousness:0.000}, moving {moving:0.000}, pain {pain:0.000}, downed {pawn.Downed}."
+                )
+            );
         }
-        Test.Fail("Could not find an anesthetic dose that impairs without downing the pawn.");
     }
+
+    // In the anesthetic's 'woozy' stage (0.6 to 0.8), which caps consciousness at 0.7.
+    private const float WoozyAnesthetic = 0.7f;
 
     public void Dispose()
     {
