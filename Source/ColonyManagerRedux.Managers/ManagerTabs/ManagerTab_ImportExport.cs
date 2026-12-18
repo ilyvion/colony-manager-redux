@@ -304,6 +304,7 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
             )
             {
                 ColonyManagerReduxMod.Settings.DefaultTemplateName = templateName;
+                ColonyManagerReduxMod.Settings.Write();
             }
             TooltipHandler.TipRegionByKey(
                 defaultRect,
@@ -329,6 +330,7 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
                         if (isDefaultTemplate)
                         {
                             ColonyManagerReduxMod.Settings.DefaultTemplateName = null;
+                            ColonyManagerReduxMod.Settings.Write();
                         }
                         file.FileInfo.Delete();
                         Refresh();
