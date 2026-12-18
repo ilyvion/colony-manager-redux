@@ -425,16 +425,7 @@ internal sealed partial class ManagerJob_Livestock
         (TriggerPawnKind.pawnKind?.GetLabelPlural().CapitalizeFirst())
         ?? TriggerPawnKind.ExpectedPawnKindName;
 
-    public override IEnumerable<string> Targets =>
-        Utilities_Livestock.AgeSexArray.Select(ageSex =>
-            $"ColonyManagerRedux.Thresholds.{ageSex}Count"
-                .Translate(
-                    TriggerPawnKind.pawnKind?.GetTame(Manager, ageSex, includeGuests: false).Count()
-                        ?? 0,
-                    TriggerPawnKind.CountTargets[(int)ageSex]
-                )
-                .Resolve()
-        );
+    public override IEnumerable<string> Targets => [];
 
     public override WorkTypeDef WorkTypeDef => WorkTypeDefOf.Handling;
 

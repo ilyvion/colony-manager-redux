@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The manager tabs no longer stutter every few seconds while showing many jobs with a target count; the shown counts are now updated in the background. A count still updates right away when you change what a job counts.
 - Choosing a different stockpile for a job's target count now updates its count, and whether the job works, right away, even while the game is paused. Before, the job kept using the old stockpile's count for a few seconds.
 - If the mod settings' default update interval is a custom interval, deleting that custom interval no longer switches the default to daily behind your back: the settings keep showing and using the deleted interval until you choose another.
+- The Overview tab's search now matches the text shown under each job's name (such as a Production job's mode, a Power job's building counts or a Trading job's status). Before, it matched a hidden list instead, so for example searching for 'none' found every Power and Trading job, and searching for 'Thresholds' or 'Count' found every Livestock job.
 
 ## [0.26.1] - 2026-12-17
 

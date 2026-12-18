@@ -139,16 +139,18 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
         GUI.EndGroup();
     }
 
-    private List<ManagerJob> GetFilteredJobs()
+    /// <summary>
+    /// The texts of <paramref name="job"/> that the Overview's search matches against.
+    /// </summary>
+    internal static IEnumerable<string> SearchableTexts(ManagerJob job)
     {
-        static IEnumerable<string> SearchableTexts(ManagerJob job)
-        {
-            yield return job.Label;
-            yield return job.TargetsLabel;
-            yield return job.Tab.Label;
-        }
+        yield return job.Label;
+        yield return job.Tab.GetSubLabel(job);
+        yield return job.Tab.Label;
+    }
 
-        return FilterJobs(
+    private List<ManagerJob> GetFilteredJobs() =>
+        FilterJobs(
             Manager.JobTracker.JobsOfType<ManagerJob>(),
             _hiddenJobTypes,
             job => job.Def,
@@ -156,7 +158,6 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
             _quickSearchWidget.filter.Matches,
             SearchableTexts
         );
-    }
 
     /// <summary>
     /// Drops jobs whose def is hidden, then, when a search is active, keeps those for which any
