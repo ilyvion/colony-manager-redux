@@ -1,0 +1,17 @@
+<TestPlan>
+    <name>EndlessGrowth</name>
+    <jobs>
+        <li>
+            <name>Endless Growth integration</name>
+            <commandLineArgs>--test --filter "class == EndlessGrowthPatchesTests || class == EndlessGrowthProductionSceneTests || class == HarmonyPatchClassTests"</commandLineArgs>
+            <loadWithMods>
+                <li>brrainz.harmony</li>
+                <li>ludeon.rimworld</li>
+                <li>ilyvion.laboratory</li>
+                <li>slimesenpai.endlessgrowth</li>
+                <li>ilyvion.colonymanagerredux</li>
+            </loadWithMods>
+            <timeOut>600</timeOut>
+        </li>
+    </jobs>
+</TestPlan>

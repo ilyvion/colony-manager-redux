@@ -4,4 +4,5 @@
 [assembly: InternalsVisibleTo("ColonyManagerRedux.Tests")]
 [assembly: InternalsVisibleTo("ColonyManagerRedux.AAAA.Tests")]
 [assembly: InternalsVisibleTo("ColonyManagerRedux.AnimalGenetics.Tests")]
+[assembly: InternalsVisibleTo("ColonyManagerRedux.EndlessGrowth.Tests")]
 [assembly: InternalsVisibleTo("ColonyManagerRedux.RealisticOrbitalTrade.Tests")]
