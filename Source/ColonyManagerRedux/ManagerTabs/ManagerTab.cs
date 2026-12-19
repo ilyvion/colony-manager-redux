@@ -1011,12 +1011,33 @@ public abstract class ManagerTab(Manager manager)
     // measured yet are never culled, so their real height gets established on first draw.
     private readonly Dictionary<int, float> _jobRowHeights = [];
 
+    private readonly QuickSearchWidget _jobSearch = new();
+
     /// <summary>
-    /// Draws the job list UI for the manager tab.
+    /// Returns the jobs whose main label or sub-label matches <paramref name="filter"/>, or all
+    /// of them when the filter is inactive.
+    /// </summary>
+    internal static IEnumerable<ManagerJob> FilterJobsBySearch(
+        IEnumerable<ManagerJob> jobs,
+        QuickSearchFilter filter
+    ) =>
+        filter.Active
+            ? jobs.Where(job =>
+                filter.Matches(job.Tab.GetMainLabel(job))
+                || filter.Matches(job.Tab.GetSubLabel(job))
+            )
+            : jobs;
+
+    /// <summary>
+    /// Draws the job list UI for the manager tab, with a search field above it.
     /// </summary>
     /// <param name="rect">The rectangle area in which to draw the job list.</param>
     protected virtual void DoJobList(Rect rect)
     {
+        var searchRect = new Rect(rect.x, rect.y, rect.width, QuickSearchWidget.WidgetHeight);
+        _jobSearch.OnGUI(searchRect);
+        rect.yMin = searchRect.yMax + Margin;
+
         Widgets.DrawMenuSection(rect);
 
         using var scrollView = GUIScope.ScrollView(rect, _jobListScrollViewStatus);
@@ -1025,7 +1046,7 @@ public abstract class ManagerTab(Manager manager)
         var cur = Vector2.zero;
         var i = 0;
 
-        foreach (var job in ManagerJobs)
+        foreach (var job in FilterJobsBySearch(ManagerJobs, _jobSearch.filter))
         {
             var row = CullingScrollList.DrawRow(
                 scrollView,
@@ -1075,6 +1096,7 @@ public abstract class ManagerTab(Manager manager)
             i++;
         }
 
+        _jobSearch.noResultsMatched = _jobSearch.filter.Active && i == 0;
         scrollView.Height = cur.y;
     }
 

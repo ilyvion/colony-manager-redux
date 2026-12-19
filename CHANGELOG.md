@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The job lists of the Hunting, Forestry, Foraging, Mining, Production, Livestock and Logs tabs have a search box, to find a job by the text shown for it in the list.
+
 ### Changed
 
 - Managing now trains a manager's Intellectual skill at the game's standard learning rate, slightly slower than before.
