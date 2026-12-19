@@ -588,7 +588,7 @@ public class Settings : ModSettings
     {
         public override string Title => LanguageData.JobDefaultsTabLabel;
 
-        private ManagerDef? _selected;
+        internal ManagerDef? Selected { get; private set; }
 
         private readonly ScrollViewStatus _jobDefListScrollViewStatus = new();
 
@@ -613,16 +613,16 @@ public class Settings : ModSettings
             );
 
             var defs = DefsWithDefaultSettings;
-            if (_selected == null || !defs.Contains(_selected))
+            if (Selected == null || !defs.Contains(Selected))
             {
-                _selected = defs.FirstOrDefault();
+                Selected = defs.FirstOrDefault();
             }
 
             DoJobDefList(leftRow, defs);
 
             if (
-                _selected != null
-                && settings.ManagerDefaultSettingsFor<ManagerDefaultSettings>(_selected)
+                Selected != null
+                && settings.ManagerDefaultSettingsFor<ManagerDefaultSettings>(Selected)
                     is ManagerDefaultSettings defaultSettings
             )
             {
@@ -645,7 +645,7 @@ public class Settings : ModSettings
                 var row = new Rect(0f, y, scrollView.ViewRect.width, ListEntryHeight);
 
                 Widgets.DrawHighlightIfMouseover(row);
-                if (_selected == def)
+                if (Selected == def)
                 {
                     Widgets.DrawHighlightSelected(row);
                 }
@@ -662,7 +662,7 @@ public class Settings : ModSettings
 
                 if (Widgets.ButtonInvisible(row))
                 {
-                    _selected = def;
+                    Selected = def;
                 }
 
                 y += row.height;
@@ -788,13 +788,23 @@ public class Settings : ModSettings
     {
         var rowCount = (int)Math.Ceiling((double)(_managerSettings.Count + 2) / 5);
         rect.yMin += (rowCount * SectionHeaderHeight) + Margin;
+        var resetButtonsRect = new Rect(
+            rect.x,
+            rect.yMax - ListEntryHeight,
+            rect.width,
+            ListEntryHeight
+        );
+        rect.yMax -= ListEntryHeight + Margin;
         Widgets.DrawMenuSection(rect);
         _ = TabDrawer.DrawTabs(rect, TabList, rowCount, null);
 
         try
         {
-            using var _g = GUIScope.WidgetGroup(rect);
-            _currentManagerSettings.DoTabContents(rect.AtZero());
+            using (GUIScope.WidgetGroup(rect))
+            {
+                _currentManagerSettings.DoTabContents(rect.AtZero());
+            }
+            DrawResetButtons(resetButtonsRect);
         }
         catch (Exception err)
         {
@@ -1903,6 +1913,189 @@ public class Settings : ModSettings
     /// <returns>The manager default settings instance, or null if not found.</returns>
     public T? ManagerDefaultSettingsFor<T>(ManagerDef def)
         where T : ManagerDefaultSettings => _managerDefaultSettings.Find(s => s.Def == def) as T;
+
+    /// <summary>
+    /// Sets every setting on the Shared tab back to its default value.
+    /// </summary>
+    internal void ResetSharedSettings()
+    {
+        var fresh = new Settings();
+
+        _defaultUpdateIntervalTicks = fresh._defaultUpdateIntervalTicks;
+        _newJobsAreImmediatelyOutdated = fresh._newJobsAreImmediatelyOutdated;
+        _recordHistoricalData = fresh._recordHistoricalData;
+        _newJobsShouldBeResourceLocked = fresh._newJobsShouldBeResourceLocked;
+        _maxDesignationsPerJob = fresh._maxDesignationsPerJob;
+        _showInfoCardButtonsWherePossible = fresh._showInfoCardButtonsWherePossible;
+
+        _defaultTargetCount = fresh._defaultTargetCount;
+        _defaultCountAllOnMap = fresh._defaultCountAllOnMap;
+        _defaultShouldCheckReachable = fresh._defaultShouldCheckReachable;
+        _defaultUsePathBasedDistance = fresh._defaultUsePathBasedDistance;
+
+        _customUpdateIntervalTickList = fresh._customUpdateIntervalTickList;
+        _addCustomUpdateIntervalTicks = fresh._addCustomUpdateIntervalTicks;
+
+        _showNoManagerAlert = fresh._showNoManagerAlert;
+        _showNoTableAlert = fresh._showNoTableAlert;
+        _showNoTableNeededAlert = fresh._showNoTableNeededAlert;
+        _showJobsErroredAlert = fresh._showJobsErroredAlert;
+        _showJobsNotUpdatingAlert = fresh._showJobsNotUpdatingAlert;
+        _daysBeforeShowingAlert = fresh._daysBeforeShowingAlert;
+        _daysBeforeShowingHighAlert = fresh._daysBeforeShowingHighAlert;
+        _daysBeforeShowingCriticalAlert = fresh._daysBeforeShowingCriticalAlert;
+
+        _disabledManagers = fresh._disabledManagers;
+
+        _autoApplyDefaultTemplateOnFirstStation = fresh._autoApplyDefaultTemplateOnFirstStation;
+        _defaultTemplateName = fresh._defaultTemplateName;
+
+#if !v1_5
+        _gravshipJobConflictResolution = fresh._gravshipJobConflictResolution;
+#endif // !v1_5
+
+        TabList = null;
+    }
+
+    /// <summary>
+    /// Sets every setting on the Performance tab back to its default value, removing every
+    /// per-coroutine override.
+    /// </summary>
+    internal void ResetPerformanceSettings()
+    {
+        var fresh = new Settings();
+
+        _operationsPerTick = fresh._operationsPerTick;
+        _ticksBetweenOperations = fresh._ticksBetweenOperations;
+        _showAdvancedPerformanceSettings = fresh._showAdvancedPerformanceSettings;
+        _coroutineOperationsPerTick = fresh._coroutineOperationsPerTick;
+        _coroutineTicksBetweenOperations = fresh._coroutineTicksBetweenOperations;
+    }
+
+    /// <summary>
+    /// Replaces <paramref name="def"/>'s <see cref="ManagerSettings"/> with a newly made one.
+    /// </summary>
+    internal void ResetManagerSettings(ManagerDef def)
+    {
+        var index = _managerSettings.FindIndex(s => s.Def == def);
+        if (index < 0 || ManagerDefMaker.MakeManagerSettings(def) is not { } fresh)
+        {
+            return;
+        }
+
+        if (_currentManagerSettings == _managerSettings[index])
+        {
+            _currentManagerSettings = fresh;
+        }
+        _managerSettings[index] = fresh;
+        TabList = null;
+    }
+
+    /// <summary>
+    /// Replaces <paramref name="def"/>'s <see cref="ManagerDefaultSettings"/> with a newly made
+    /// one.
+    /// </summary>
+    internal void ResetManagerDefaultSettings(ManagerDef def)
+    {
+        var index = _managerDefaultSettings.FindIndex(s => s.Def == def);
+        if (index < 0 || ManagerDefMaker.MakeManagerDefaultSettings(def) is not { } fresh)
+        {
+            return;
+        }
+
+        _managerDefaultSettings[index] = fresh;
+    }
+
+    /// <summary>
+    /// Replaces every job type's <see cref="ManagerDefaultSettings"/> with a newly made one.
+    /// </summary>
+    internal void ResetAllManagerDefaultSettings()
+    {
+        foreach (var def in _managerDefaultSettings.Select(s => s.Def).ToList())
+        {
+            ResetManagerDefaultSettings(def);
+        }
+    }
+
+    /// <summary>
+    /// Sets every setting on every tab back to its default value.
+    /// </summary>
+    internal void ResetAllSettings()
+    {
+        ResetSharedSettings();
+        ResetPerformanceSettings();
+        foreach (var def in _managerSettings.Select(s => s.Def).ToList())
+        {
+            ResetManagerSettings(def);
+        }
+        ResetAllManagerDefaultSettings();
+    }
+
+    private IEnumerable<(string Label, string Confirmation, Action Reset)> ResetButtonsFor(Tab tab)
+    {
+        if (tab == _jobDefaultsTab)
+        {
+            if (_jobDefaultsTab.Selected is { } selected)
+            {
+                var job = selected.LabelCap.Resolve();
+                yield return (
+                    LanguageData.ManagerSettings.Reset.Job.Self(job),
+                    LanguageData.ManagerSettings.Reset.Job.Confirm(job),
+                    () => ResetManagerDefaultSettings(selected)
+                );
+            }
+            yield return (
+                LanguageData.ManagerSettings.Reset.AllJobs.Self,
+                LanguageData.ManagerSettings.Reset.AllJobs.Confirm,
+                ResetAllManagerDefaultSettings
+            );
+            yield break;
+        }
+
+        Action? reset =
+            tab == _sharedManagerSettings ? ResetSharedSettings
+            : tab == _performanceSettings ? ResetPerformanceSettings
+            : tab is ManagerSettings managerSettings
+                ? () => ResetManagerSettings(managerSettings.Def)
+            : null;
+        if (reset != null)
+        {
+            yield return (
+                LanguageData.ManagerSettings.Reset.Tab.Self(tab.Title),
+                LanguageData.ManagerSettings.Reset.Tab.Confirm(tab.Title),
+                reset
+            );
+        }
+    }
+
+    private void DrawResetButtons(Rect rect)
+    {
+        string resetAllLabel = LanguageData.ManagerSettings.Reset.All.Self;
+        if (
+            Widgets.ButtonText(
+                new Rect(rect.x, rect.y, RowButtonWidth(resetAllLabel), rect.height),
+                resetAllLabel
+            )
+        )
+        {
+            ConfirmReset(LanguageData.ManagerSettings.Reset.All.Confirm, ResetAllSettings);
+        }
+
+        var x = rect.xMax;
+        foreach (var (label, confirmation, reset) in ResetButtonsFor(_currentManagerSettings))
+        {
+            var buttonWidth = RowButtonWidth(label);
+            x -= buttonWidth;
+            if (Widgets.ButtonText(new Rect(x, rect.y, buttonWidth, rect.height), label))
+            {
+                ConfirmReset(confirmation, reset);
+            }
+            x -= Margin;
+        }
+    }
+
+    private static void ConfirmReset(string confirmation, Action reset) =>
+        Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(confirmation, reset, true));
 
     /// <summary>
     /// Resets the tab list before opening the settings window.

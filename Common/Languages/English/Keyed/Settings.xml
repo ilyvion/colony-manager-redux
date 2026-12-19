@@ -62,6 +62,18 @@
     <ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingAlert>Days before showing alert: {0}</ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingAlert>
     <ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingHighAlert>Days before showing high alert: {0}</ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingHighAlert>
     <ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingCriticalAlert>Days before showing critical alert: {0}</ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingCriticalAlert>
+    <!-- params: {0}: tab -->
+    <ColonyManagerRedux.ManagerSettings.Reset.Tab>Reset '{0}' to defaults</ColonyManagerRedux.ManagerSettings.Reset.Tab>
+    <!-- params: {0}: tab -->
+    <ColonyManagerRedux.ManagerSettings.Reset.Tab.Confirm>Reset every setting on the '{0}' tab to its default value? This can't be undone.</ColonyManagerRedux.ManagerSettings.Reset.Tab.Confirm>
+    <!-- params: {0}: job -->
+    <ColonyManagerRedux.ManagerSettings.Reset.Job>Reset '{0}' defaults</ColonyManagerRedux.ManagerSettings.Reset.Job>
+    <!-- params: {0}: job -->
+    <ColonyManagerRedux.ManagerSettings.Reset.Job.Confirm>Reset the job defaults for '{0}' to their default values? This can't be undone.</ColonyManagerRedux.ManagerSettings.Reset.Job.Confirm>
+    <ColonyManagerRedux.ManagerSettings.Reset.AllJobs>Reset all job defaults</ColonyManagerRedux.ManagerSettings.Reset.AllJobs>
+    <ColonyManagerRedux.ManagerSettings.Reset.AllJobs.Confirm>Reset the job defaults for every job type to their default values? This can't be undone.</ColonyManagerRedux.ManagerSettings.Reset.AllJobs.Confirm>
+    <ColonyManagerRedux.ManagerSettings.Reset.All>Reset all settings</ColonyManagerRedux.ManagerSettings.Reset.All>
+    <ColonyManagerRedux.ManagerSettings.Reset.All.Confirm>Reset every Colony Manager Redux setting, on every tab, to its default value? This can't be undone.</ColonyManagerRedux.ManagerSettings.Reset.All.Confirm>
     <ColonyManagerRedux.PerformanceSettingsTabLabel>Performance</ColonyManagerRedux.PerformanceSettingsTabLabel>
     <ColonyManagerRedux.PerformanceSettings.OperationsPerTick>Operations per tick: {0}</ColonyManagerRedux.PerformanceSettings.OperationsPerTick>
     <ColonyManagerRedux.PerformanceSettings.OperationsPerTick.Tip>Controls how many operations can be performed per game tick. What exactly counts as an operation is decided on a case-by-case basis. Lower values may help improve performance but also increases the time it takes for jobs to complete. Very low values can make jobs take extremely long to complete.</ColonyManagerRedux.PerformanceSettings.OperationsPerTick.Tip>

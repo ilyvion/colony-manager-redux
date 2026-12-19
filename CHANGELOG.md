@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The job lists of the Hunting, Forestry, Foraging, Mining, Production, Livestock and Logs tabs have a search box, to find a job by the text shown for it in the list.
+- Each tab of the mod settings has a button to reset that tab's settings to their defaults, and a 'Reset all settings' button resets every tab at once. The Job Defaults tab can reset the selected job type or all job types. Each reset asks for confirmation first.
 
 ### Changed
 
