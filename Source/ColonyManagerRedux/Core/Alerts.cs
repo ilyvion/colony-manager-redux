@@ -4,8 +4,17 @@
 
 namespace ColonyManagerRedux;
 
-internal sealed class Alert_NoManager : Alert
+/// <summary>An alert whose cached report depends on the state of manager jobs.</summary>
+internal interface IJobStateAlert
 {
+    /// <summary>Makes the next report recompute instead of reading the cache.</summary>
+    void InvalidateCache();
+}
+
+internal sealed class Alert_NoManager : Alert, IJobStateAlert
+{
+    public void InvalidateCache() => _affectedMaps.Invalidate();
+
     private readonly CachedValue<List<Map>> _affectedMaps;
     private int _nextMapToShow;
 
@@ -57,8 +66,10 @@ internal sealed class Alert_NoManager : Alert
 }
 
 [HotSwappable]
-internal sealed class Alert_JobsNotUpdating : Alert
+internal sealed class Alert_JobsNotUpdating : Alert, IJobStateAlert
 {
+    public void InvalidateCache() => _mostOutdatedJobTicksPerMap.Invalidate();
+
     private readonly CachedValue<List<(Map Map, int Ticks)>> _mostOutdatedJobTicksPerMap;
     private int _nextMapToShow;
 
@@ -207,8 +218,10 @@ internal sealed class Alert_JobsNotUpdating : Alert
 }
 
 [HotSwappable]
-internal sealed class Alert_JobsErrored : Alert
+internal sealed class Alert_JobsErrored : Alert, IJobStateAlert
 {
+    public void InvalidateCache() => _erroredJobs.Invalidate();
+
     private readonly CachedValue<List<ManagerJob>> _erroredJobs;
     private int _nextJobToShow;
 

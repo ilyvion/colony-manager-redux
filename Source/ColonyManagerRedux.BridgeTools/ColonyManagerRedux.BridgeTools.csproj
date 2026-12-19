@@ -11,6 +11,7 @@
     <ItemGroup>
         <Publicize Include="Assembly-CSharp:Verse.AI.Group.Trigger_TicksPassed.duration" />
         <Publicize Include="Assembly-CSharp:Verse.Messages.liveMessages" />
+        <Publicize Include="Assembly-CSharp:RimWorld.AlertsReadout.AllAlerts" />
         <ProjectReference Include="..\ColonyManagerRedux\ColonyManagerRedux.csproj">
             <Private>false</Private>
         </ProjectReference>

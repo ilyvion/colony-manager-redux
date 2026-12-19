@@ -1198,6 +1198,9 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     /// </summary>
     internal void ResetCreatedTick() => _jobCreatedTick = Find.TickManager.TicksGame;
 
+    /// <summary>Sets the tick the job was last updated on.</summary>
+    internal void SetLastActionTick(int tick) => _lastActionTick = tick;
+
     /// <summary>
     /// Updates the last action tick to the current game tick, marking the job as recently updated.
     /// </summary>
