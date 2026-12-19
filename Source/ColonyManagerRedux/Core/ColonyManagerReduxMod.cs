@@ -17,6 +17,13 @@ public partial class ColonyManagerReduxMod
 
     /// <inheritdoc/>
     public override void LogDebug(string message) => base.LogDebug($"[Debug] {message}");
+
+    /// <inheritdoc/>
+    public override void LogDebug(Func<string> produceMsg)
+    {
+        ArgumentNullException.ThrowIfNull(produceMsg);
+        base.LogDebug(() => $"[Debug] {produceMsg()}");
+    }
 }
 
 /// <summary>

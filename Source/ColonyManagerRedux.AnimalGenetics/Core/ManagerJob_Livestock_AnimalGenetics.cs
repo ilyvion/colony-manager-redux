@@ -249,8 +249,8 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
             () =>
             {
                 var preferenceScore = CalculatePreferenceScore(pawn);
-                ColonyManagerReduxMod.Instance.LogDebug(
-                    pawn + " preference score: " + preferenceScore
+                ColonyManagerReduxMod.Instance.LogDebug(() =>
+                    $"{pawn} preference score: {preferenceScore}"
                 );
                 return preferenceScore;
             },
