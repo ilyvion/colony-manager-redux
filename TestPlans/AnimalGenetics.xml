@@ -3,7 +3,7 @@
     <jobs>
         <li>
             <name>Animal Genetics integration</name>
-            <commandLineArgs>--test --filter "class == ManagerJobLivestockAnimalGeneticsTests || class == ManagerJobLivestockAnimalGeneticsScribeTests"</commandLineArgs>
+            <commandLineArgs>--test --where "class == ManagerJobLivestockAnimalGeneticsTests || class == ManagerJobLivestockAnimalGeneticsScribeTests"</commandLineArgs>
             <loadWithMods>
                 <li>brrainz.harmony</li>
                 <li>ludeon.rimworld</li>

@@ -3,7 +3,7 @@
     <jobs>
         <li>
             <name>Realistic Orbital Trade integration</name>
-            <commandLineArgs>--test --filter "class == RealisticOrbitalTradeIntegrationSceneTests"</commandLineArgs>
+            <commandLineArgs>--test --where "class == RealisticOrbitalTradeIntegrationSceneTests"</commandLineArgs>
             <loadWithMods>
                 <li>brrainz.harmony</li>
                 <li>ludeon.rimworld</li>

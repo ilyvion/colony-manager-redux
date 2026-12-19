@@ -3,7 +3,7 @@
     <jobs>
         <li>
             <name>AAAA integration</name>
-            <commandLineArgs>--test --filter "class == AAAAManagerJobCompTests || class == AAAAManagerJobCompSceneTests || class == CompProperties_AAAAManagerJobTests"</commandLineArgs>
+            <commandLineArgs>--test --where "class == AAAAManagerJobCompTests || class == AAAAManagerJobCompSceneTests || class == CompProperties_AAAAManagerJobTests || class == HarmonyPatchClassTests"</commandLineArgs>
             <loadWithMods>
                 <li>brrainz.harmony</li>
                 <li>ludeon.rimworld</li>
