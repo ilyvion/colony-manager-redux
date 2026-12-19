@@ -47,6 +47,24 @@
         </ProjectReference>
     </ItemGroup>
     <ItemGroup Condition="'$(RimWorldVersion)' == '1.6' Or '$(RimWorldVersion)' == '1.7'">
+        <Compile
+            Include="..\ColonyManagerRedux.Tests\Scene\ManagerScene.cs"
+            Link="ManagerScene.cs"
+        />
+        <Compile Include="..\ColonyManagerRedux.Tests\Scene\PathData.cs" Link="PathData.cs" />
+        <Compile
+            Include="..\ColonyManagerRedux.Tests\Scene\ScribeRoundTrip.cs"
+            Link="ScribeRoundTrip.cs"
+        />
+        <Publicize Include="Assembly-CSharp:Verse.CrossRefHandler.loadedObjectDirectory" />
+        <Publicize Include="Assembly-CSharp:Verse.FogGrid.fogGrid" />
+        <Publicize Include="Assembly-CSharp:Verse.PathFinderMapData.lastGatherTick" />
+        <Publicize Include="Assembly-CSharp:Verse.PathFinder.cachedTick" />
+        <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._managerDefaultSettings" />
+        <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._managerSettings" />
+        <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._maxDesignationsPerJob" />
+        <Publicize Include="ColonyManagerRedux.AnimalGenetics:ColonyManagerRedux.AnimalGenetics.Core.ManagerJob_Livestock_AnimalGenetics.OriginalTamingPawnSortScore" />
+        <Publicize Include="ColonyManagerRedux.AnimalGenetics:ColonyManagerRedux.AnimalGenetics.Core.ManagerJob_Livestock_AnimalGenetics.OriginalCullingPawnSorter" />
         <ProjectReference
             Include="$(ProjectDependenciesBasePath)\Third-Party\DevTools\DevTools\DevTools.csproj"
             AdditionalProperties="RimWorldVersion=$(RimWorldVersion);OutDir=$(MSBuildThisFileDirectory)..\..\$(RimWorldVersion)\Assemblies\"
