@@ -124,6 +124,7 @@
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.JobDriver_ManagingAtManagingStation.phase" />
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.JobDriver_ManagingAtManagingStation.workDone" />
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.JobDriver_ManagingAtManagingStation.workNeeded" />
+        <Publicize Include="Assembly-CSharp:Verse.AI.JobDriver.toils" />
         <ProjectReference
             Include="$(ProjectDependenciesBasePath)\Third-Party\DevTools\DevTools\DevTools.csproj"
             AdditionalProperties="RimWorldVersion=$(RimWorldVersion);OutDir=$(MSBuildThisFileDirectory)..\..\$(RimWorldVersion)\Assemblies\"
