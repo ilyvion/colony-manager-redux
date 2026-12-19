@@ -59,7 +59,8 @@ internal static class NiceBillTab_TabBillsDrawer_DrawBillQueue
 
     internal static readonly MethodInfo OurCanPasteInto = AccessTools.Method(
         typeof(NiceBillTab_TabBillsDrawer_DrawBillQueue),
-        nameof(CanPasteIntoUnlessManaged)
+        nameof(CanPasteIntoUnlessManaged),
+        [typeof(Bill_Production)]
     );
 
     private static float DrawBillPreview(
@@ -96,7 +97,7 @@ internal static class NiceBillTab_TabBillsDrawer_DrawBillQueue
     internal static Rect ManagedIconRect(Rect recipePreviewRect, float size) =>
         new(recipePreviewRect.xMax - 6f - size - 4f, recipePreviewRect.y + 10f, size, size);
 
-    private static bool AnyBillMenuOption(List<FloatMenuOption> options)
+    internal static bool AnyBillMenuOption(List<FloatMenuOption> options)
     {
         if (ManagerJob_Production.FindManagingJob(ITab_Bills_FillTab_Patch.HoveredBill) != null)
         {
@@ -116,8 +117,12 @@ internal static class NiceBillTab_TabBillsDrawer_DrawBillQueue
     /// this returns true for.
     /// </summary>
     private static bool CanPasteIntoUnlessManaged(Bill_Production bill) =>
-        ManagerJob_Production.FindManagingJob(bill) == null
-        && BetterWorkbenchesIntegration.CanPasteInto(bill);
+        CanPasteIntoUnlessManaged(bill, BetterWorkbenchesIntegration.CanPasteInto);
+
+    internal static bool CanPasteIntoUnlessManaged(
+        Bill_Production bill,
+        Func<Bill_Production, bool> canPasteInto
+    ) => ManagerJob_Production.FindManagingJob(bill) == null && canPasteInto(bill);
 
     private static IEnumerable<CodeInstruction> Transpiler(
         IEnumerable<CodeInstruction> instructions

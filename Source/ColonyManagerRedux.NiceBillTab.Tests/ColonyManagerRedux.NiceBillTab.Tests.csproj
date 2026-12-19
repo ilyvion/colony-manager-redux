@@ -3,6 +3,7 @@
         <UseLaboratory>true</UseLaboratory>
         <RootNamespace>ColonyManagerRedux.NiceBillTab.Tests</RootNamespace>
         <AssemblyName>ColonyManagerRedux.NiceBillTab.Tests</AssemblyName>
+        <UseTestKit>true</UseTestKit>
         <OutputPath>../../Integrations/NiceBillTab/$(RimWorldVersion)/Assemblies</OutputPath>
     </PropertyGroup>
     <!--
@@ -51,6 +52,17 @@
         </Reference>
     </ItemGroup>
     <ItemGroup Condition="'$(RimWorldVersion)' == '1.6' Or '$(RimWorldVersion)' == '1.7'">
+        <Compile
+            Include="..\ColonyManagerRedux.Tests\Scene\ManagerScene.cs"
+            Link="ManagerScene.cs"
+        />
+        <Compile Include="..\ColonyManagerRedux.Tests\Scene\PathData.cs" Link="PathData.cs" />
+        <Publicize Include="Assembly-CSharp:Verse.FogGrid.fogGrid" />
+        <Publicize Include="Assembly-CSharp:Verse.PathFinderMapData.lastGatherTick" />
+        <Publicize Include="Assembly-CSharp:Verse.PathFinder.cachedTick" />
+        <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._managerDefaultSettings" />
+        <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._managerSettings" />
+        <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._maxDesignationsPerJob" />
         <ProjectReference
             Include="$(ProjectDependenciesBasePath)\Third-Party\DevTools\DevTools\DevTools.csproj"
             AdditionalProperties="RimWorldVersion=$(RimWorldVersion);OutDir=$(MSBuildThisFileDirectory)..\..\$(RimWorldVersion)\Assemblies\"

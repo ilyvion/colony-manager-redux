@@ -3,7 +3,7 @@
     <jobs>
         <li>
             <name>Nice Bill Tab integration</name>
-            <commandLineArgs>--test --filter "class == NiceBillTabPatchesTests"</commandLineArgs>
+            <commandLineArgs>--test --filter "class == NiceBillTabPatchesTests || class == NiceBillTabManagedBillSceneTests"</commandLineArgs>
             <loadWithMods>
                 <li>brrainz.harmony</li>
                 <li>ludeon.rimworld</li>
