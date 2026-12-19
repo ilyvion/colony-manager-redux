@@ -23,27 +23,6 @@ internal sealed class ManagerJobScribeTests
             State = ManagerJobState.Completed,
         };
 
-    private static List<ManagerJob> RoundTripInTemplateMode(
-        ManagerScene scene,
-        List<ManagerJob> jobs
-    )
-    {
-        var manager = scene.Manager;
-        var previousMap = manager.ScribeSameMapData;
-        var previousGame = manager.ScribeSameGameData;
-        manager.ScribeSameMapData = false;
-        manager.ScribeSameGameData = false;
-        try
-        {
-            return ScribeRoundTrip.RoundTripJobs(manager, jobs);
-        }
-        finally
-        {
-            manager.ScribeSameMapData = previousMap;
-            manager.ScribeSameGameData = previousGame;
-        }
-    }
-
     [Test]
     public static void SameGameRoundTripKeepsStateIdentityAndManager()
     {
@@ -71,7 +50,7 @@ internal sealed class ManagerJobScribeTests
         using var scene = new ManagerScene();
         var job = MakeJob(scene);
 
-        var loaded = RoundTripInTemplateMode(scene, [job]);
+        var loaded = ScribeRoundTrip.RoundTripJobsAsTemplate(scene.Manager, [job]);
 
         Expect.AreEqual(1, loaded.Count);
         var copy = loaded[0];

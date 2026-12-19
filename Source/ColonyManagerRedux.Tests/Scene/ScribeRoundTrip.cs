@@ -22,20 +22,28 @@ internal static class ScribeRoundTrip
         ilyvion.TestKit.ScribeRoundTrip.Load(xml, loadTarget);
 
     /// <summary>
-    /// Wraps an <see cref="IExposable"/> that holds manager jobs, making the manager resolvable
-    /// as a cross-reference the way it is inside a real save.
+    /// Wraps an <see cref="IExposable"/> that holds manager jobs, making the manager and
+    /// <paramref name="references"/> (things, areas and the like on the map) resolvable as
+    /// cross-references the way they are inside a real save.
     /// </summary>
-    public sealed class ManagerHarness(Manager manager, IExposable inner) : IExposable
+    public sealed class ManagerHarness(
+        Manager manager,
+        IExposable inner,
+        params ILoadReferenceable[] references
+    ) : IExposable
     {
         public void ExposeData()
         {
-            if (Scribe.mode == LoadSaveMode.Saving)
+            foreach (var referenceable in references.Prepend(manager))
             {
-                Scribe.saver.loadIDsErrorsChecker.RegisterDeepSaved(manager, "manager");
-            }
-            else if (Scribe.mode == LoadSaveMode.LoadingVars)
-            {
-                Scribe.loader.crossRefs.loadedObjectDirectory.RegisterLoaded(manager);
+                if (Scribe.mode == LoadSaveMode.Saving)
+                {
+                    Scribe.saver.loadIDsErrorsChecker.RegisterDeepSaved(referenceable, "reference");
+                }
+                else if (Scribe.mode == LoadSaveMode.LoadingVars)
+                {
+                    Scribe.loader.crossRefs.loadedObjectDirectory.RegisterLoaded(referenceable);
+                }
             }
             inner.ExposeData();
         }
@@ -80,15 +88,41 @@ internal static class ScribeRoundTrip
 
     /// <summary>
     /// Round-trips <paramref name="jobs"/> through Scribe using the manager's current scribing
-    /// mode flags, returning the loaded jobs.
+    /// mode flags, returning the loaded jobs. <paramref name="references"/> are resolvable as
+    /// cross-references, as described on <see cref="ManagerHarness"/>.
     /// </summary>
-    public static List<ManagerJob> RoundTripJobs(Manager manager, List<ManagerJob> jobs)
+    public static List<ManagerJob> RoundTripJobs(
+        Manager manager,
+        List<ManagerJob> jobs,
+        params ILoadReferenceable[] references
+    )
     {
         var loaded = new JobListHarness(manager);
         Run(
-            new ManagerHarness(manager, new JobListHarness(manager, jobs)),
-            new ManagerHarness(manager, loaded)
+            new ManagerHarness(manager, new JobListHarness(manager, jobs), references),
+            new ManagerHarness(manager, loaded, references)
         );
         return loaded.Jobs;
+    }
+
+    /// <summary>
+    /// Round-trips <paramref name="jobs"/> through Scribe the way a job template is exported and
+    /// imported, with neither same-game nor same-map data, returning the loaded jobs.
+    /// </summary>
+    public static List<ManagerJob> RoundTripJobsAsTemplate(Manager manager, List<ManagerJob> jobs)
+    {
+        var previousMap = manager.ScribeSameMapData;
+        var previousGame = manager.ScribeSameGameData;
+        manager.ScribeSameMapData = false;
+        manager.ScribeSameGameData = false;
+        try
+        {
+            return RoundTripJobs(manager, jobs);
+        }
+        finally
+        {
+            manager.ScribeSameMapData = previousMap;
+            manager.ScribeSameGameData = previousGame;
+        }
     }
 }

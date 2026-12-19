@@ -314,29 +314,6 @@ internal sealed class ManagerJobTradingSceneTests
     public static void RunningTheJobDropsDepartedTradersWithHistoryRecordingOff() =>
         RunningTheJobDropsTradersThatHaveLeft(recordHistoricalData: false);
 
-    private sealed class ReferencesHarness(
-        Manager manager,
-        ILoadReferenceable[] things,
-        IExposable inner
-    ) : IExposable
-    {
-        public void ExposeData()
-        {
-            foreach (var thing in things)
-            {
-                if (Scribe.mode == LoadSaveMode.Saving)
-                {
-                    Scribe.saver.loadIDsErrorsChecker.RegisterDeepSaved(thing, "thing");
-                }
-                else if (Scribe.mode == LoadSaveMode.LoadingVars)
-                {
-                    Scribe.loader.crossRefs.loadedObjectDirectory.RegisterLoaded(thing);
-                }
-            }
-            new ScribeRoundTrip.ManagerHarness(manager, inner).ExposeData();
-        }
-    }
-
     [Test]
     public static void SuppressedVisitingTraderStaysSuppressedAcrossASaveAndLoad()
     {
@@ -344,19 +321,9 @@ internal sealed class ManagerJobTradingSceneTests
         var trader = ArrivedTrader(scene, (ThingDefOf.Steel, 10));
         var other = ArrivedTrader(scene, (ThingDefOf.Steel, 10));
         scene.Job.MarkSuppressed(trader);
-        var loaded = new ScribeRoundTrip.JobListHarness(scene.Scene.Manager);
-        Thing[] references = [trader, other];
 
-        ScribeRoundTrip.Run(
-            new ReferencesHarness(
-                scene.Scene.Manager,
-                references,
-                new ScribeRoundTrip.JobListHarness(scene.Scene.Manager, [scene.Job])
-            ),
-            new ReferencesHarness(scene.Scene.Manager, references, loaded)
-        );
-
-        var loadedJob = (ManagerJob_Trading)loaded.Jobs.Single();
+        var loadedJob = (ManagerJob_Trading)
+            ScribeRoundTrip.RoundTripJobs(scene.Scene.Manager, [scene.Job], trader, other).Single();
         Expect.IsTrue(loadedJob.IsSuppressed(trader));
         Expect.IsFalse(loadedJob.IsSuppressed(other));
     }
@@ -371,19 +338,11 @@ internal sealed class ManagerJobTradingSceneTests
         var other = scene.AddTradeShip((ThingDefOf.Steel, 10));
         scene.SetRefusedCommsRetryHours(5);
         scene.Job.MarkRefusedComms(refusing);
-        var loaded = new ScribeRoundTrip.JobListHarness(scene.Scene.Manager);
-        ILoadReferenceable[] references = [refusing, other];
 
-        ScribeRoundTrip.Run(
-            new ReferencesHarness(
-                scene.Scene.Manager,
-                references,
-                new ScribeRoundTrip.JobListHarness(scene.Scene.Manager, [scene.Job])
-            ),
-            new ReferencesHarness(scene.Scene.Manager, references, loaded)
-        );
-
-        var loadedJob = (ManagerJob_Trading)loaded.Jobs.Single();
+        var loadedJob = (ManagerJob_Trading)
+            ScribeRoundTrip
+                .RoundTripJobs(scene.Scene.Manager, [scene.Job], refusing, other)
+                .Single();
         Expect.IsTrue(loadedJob.IsRefusingComms(refusing));
         Expect.IsFalse(loadedJob.IsRefusingComms(other));
         scene.SkipTicks((5 * GenDate.TicksPerHour) - 1);
