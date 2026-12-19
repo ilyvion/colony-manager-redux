@@ -144,7 +144,7 @@ internal static class Verse_WorldComponent_GravshipController_LandingEnded
         }
     }
 
-    private static void AskPlayer(
+    internal static void AskPlayer(
         Manager manager,
         List<ManagerJob> localJobs,
         List<ManagerJob> jobList

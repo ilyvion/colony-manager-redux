@@ -149,7 +149,7 @@ internal static class BridgeHelpers
     }
 
     /// <summary>The text <paramref name="get"/> returns, or the exception it throws.</summary>
-    private static string Safely(Func<string> get)
+    public static string Safely(Func<string> get)
     {
         try
         {
