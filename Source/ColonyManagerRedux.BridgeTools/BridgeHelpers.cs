@@ -162,4 +162,26 @@ internal static class BridgeHelpers
     }
 
     public static string? FirstLine(string? text) => text?.Split(['\n'], 2)[0].TrimEnd('\r');
+
+    /// <summary>
+    /// Each error message's repeat count in the log now, for <see cref="NewLogErrors"/>.
+    /// </summary>
+    public static Dictionary<LogMessage, int> SnapshotLogErrors() =>
+        Log
+            .Messages.Where(m => m.type == LogMessageType.Error)
+            .ToDictionary(m => m, m => m.repeats);
+
+    /// <summary>
+    /// The first line of each error logged since <paramref name="snapshot"/>, a repeat of an
+    /// earlier error included.
+    /// </summary>
+    public static List<string?> NewLogErrors(Dictionary<LogMessage, int> snapshot) =>
+        [
+            .. Log
+                .Messages.Where(m =>
+                    m.type == LogMessageType.Error
+                    && (!snapshot.TryGetValue(m, out var repeats) || m.repeats > repeats)
+                )
+                .Select(m => FirstLine(m.text)),
+        ];
 }
