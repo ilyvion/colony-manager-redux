@@ -185,6 +185,72 @@ internal sealed class SettingsExposeDataTests
         Expect.AreEqual(UpdateInterval.Daily.Ticks, settings.DefaultUpdateInterval.Ticks);
     }
 
+    private const string UnknownSettingsClass = "RemovedMod.ManagerSettings_RemovedFeature";
+
+    /// <summary>
+    /// Saves a fresh <see cref="Settings"/> and adds, to the start of each of its per-def lists,
+    /// an entry of a class no loaded assembly defines, as left behind by a removed mod that
+    /// added a manager feature.
+    /// </summary>
+    private static string SavedSettingsWithUnknownClassEntries()
+    {
+        var document = new System.Xml.XmlDocument { XmlResolver = null };
+        using (
+            var reader = System.Xml.XmlReader.Create(
+                new StringReader(ScribeRoundTrip.Save(new Settings()).TrimStart('\uFEFF')),
+                new System.Xml.XmlReaderSettings { XmlResolver = null }
+            )
+        )
+        {
+            document.Load(reader);
+        }
+        foreach (var label in new[] { "jobSettings", "jobDefaultSettings" })
+        {
+            if (document.DocumentElement?[label] is not { } list)
+            {
+                throw new InvalidOperationException($"Saved settings have no {label} list");
+            }
+            var entry = document.CreateElement("li");
+            entry.SetAttribute("Class", UnknownSettingsClass);
+            var def = document.CreateElement("def");
+            def.InnerText = "RemovedMod_RemovedFeature";
+            _ = entry.AppendChild(def);
+            _ = list.PrependChild(entry);
+        }
+        return document.OuterXml;
+    }
+
+    [Test]
+    public static void EntriesOfAnUnknownClassAreSkippedWithoutLogging()
+    {
+        var settings = LoadFrom(SavedSettingsWithUnknownClassEntries());
+
+        foreach (var def in DefDatabase<ManagerDef>.AllDefsListForReading)
+        {
+            if (def.managerSettingsClass != null)
+            {
+                Expect.IsNotNull(settings.ManagerSettingsFor<ManagerSettings>(def), def.defName);
+            }
+            if (def.managerDefaultSettingsClass != null)
+            {
+                Expect.IsNotNull(
+                    settings.ManagerDefaultSettingsFor<ManagerDefaultSettings>(def),
+                    def.defName
+                );
+            }
+        }
+    }
+
+    [Test]
+    public static void EntriesOfAnUnknownClassAreNotSavedAgain()
+    {
+        var reloaded = LoadFrom(SavedSettingsWithUnknownClassEntries());
+
+        var resaved = ScribeRoundTrip.Save(reloaded);
+
+        Expect.IsFalse(resaved.Contains(UnknownSettingsClass, StringComparison.Ordinal));
+    }
+
     [Test]
     public static void MaxDesignationsPerJobIsStoredInUnitsOfTen()
     {

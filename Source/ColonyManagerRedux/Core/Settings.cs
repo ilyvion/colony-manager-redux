@@ -1659,7 +1659,9 @@ public class Settings : ModSettings
         );
 #endif // !v1_5
 
+        RemoveEntriesOfUnknownClass<ManagerSettings>("jobSettings");
         Scribe_Collections.Look(ref _managerSettings, "jobSettings", LookMode.Deep);
+        RemoveEntriesOfUnknownClass<ManagerDefaultSettings>("jobDefaultSettings");
         Scribe_Collections.Look(ref _managerDefaultSettings, "jobDefaultSettings", LookMode.Deep);
         Scribe_Collections.Look(ref _disabledManagers, "disabledManagers", LookMode.Def);
 
@@ -1708,6 +1710,39 @@ public class Settings : ModSettings
 
             EnsureManagerSettingsAreCorrect();
             EnsureManagerDefaultSettingsAreCorrect();
+        }
+    }
+
+    /// <summary>
+    /// While loading, removes the entries of the deep-saved list <paramref name="label"/> whose
+    /// <c>Class</c> no loaded assembly defines, such as the settings of a manager feature added
+    /// by a mod that is no longer active, so Scribe skips them instead of logging errors.
+    /// </summary>
+    private static void RemoveEntriesOfUnknownClass<T>(string label)
+    {
+        if (
+            Scribe.mode != LoadSaveMode.LoadingVars
+            || Scribe.loader.curXmlParent?[label] is not { } list
+        )
+        {
+            return;
+        }
+
+        foreach (var entry in list.ChildNodes.OfType<XmlElement>().ToList())
+        {
+            var className = entry.GetAttribute("Class");
+            if (
+                className.NullOrEmpty()
+                || BackCompatibility.GetBackCompatibleType(typeof(T), className, entry) != null
+            )
+            {
+                continue;
+            }
+
+            ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+                $"Skipping {label} entry of class {className}, which no active mod defines"
+            );
+            _ = list.RemoveChild(entry);
         }
     }
 
