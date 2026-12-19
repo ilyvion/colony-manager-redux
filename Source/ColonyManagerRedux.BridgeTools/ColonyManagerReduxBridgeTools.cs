@@ -7,7 +7,7 @@ using static ColonyManagerRedux.BridgeTools.BridgeHelpers;
 namespace ColonyManagerRedux.BridgeTools;
 
 /// <summary>GABS tools for checking Colony Manager Redux in a live game.</summary>
-public sealed class ColonyManagerReduxBridgeTools
+public sealed partial class ColonyManagerReduxBridgeTools
 {
     /// <summary>Reports the manager state of a map.</summary>
     [Tool(
