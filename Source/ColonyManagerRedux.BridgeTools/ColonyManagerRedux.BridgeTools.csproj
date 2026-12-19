@@ -10,6 +10,7 @@
     </PropertyGroup>
     <ItemGroup>
         <Publicize Include="Assembly-CSharp:Verse.AI.Group.Trigger_TicksPassed.duration" />
+        <Publicize Include="Assembly-CSharp:Verse.Messages.liveMessages" />
         <ProjectReference Include="..\ColonyManagerRedux\ColonyManagerRedux.csproj">
             <Private>false</Private>
         </ProjectReference>

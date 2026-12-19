@@ -79,20 +79,12 @@ public sealed partial class ColonyManagerReduxBridgeTools
             .Select(j => JobSummary(j, recount))
             .ToList();
 
-        var logEntries = manager
-            .CompsOfType<IJobLogger>()
-            .SelectMany(l => l.Logs)
+        var logEntries = AllLogs(manager)
             .Where(l => onlyJob == null || l.IsForJob(onlyJob))
             .ToList();
         var latestLogs = logEntries
             .Skip(Math.Max(0, logEntries.Count - Math.Max(0, logs)))
-            .Select(l => new
-            {
-                job = l.JobLabelCap,
-                date = l.LogDate,
-                workDone = l.WorkDone,
-                details = l.Details.Select(d => d.Text).ToList(),
-            })
+            .Select(LogSummary)
             .ToList();
 
         return new

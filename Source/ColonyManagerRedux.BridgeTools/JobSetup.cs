@@ -12,7 +12,6 @@ internal static class JobSetup
     private const string CategoryPrefix = "category:";
 
     /// <summary>What <c>cmr/add_job</c> was asked to set.</summary>
-    // Classes, not records: on 1.5/1.6 both mod assemblies define IsExternalInit, which records need.
     public sealed class Request(
         List<string> targets,
         int targetCount,

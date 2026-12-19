@@ -204,10 +204,7 @@ public sealed partial class ColonyManagerReduxBridgeTools
             return able;
         }
 
-        var pawn = freeColonists.FirstOrDefault(p =>
-            string.Equals(p.LabelShort, name, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(p.Name?.ToStringFull, name, StringComparison.OrdinalIgnoreCase)
-        );
+        var pawn = FindFreeColonist(map, name);
         if (pawn == null)
         {
             error = $"No spawned free colonist on {map} is named '{name}'.";

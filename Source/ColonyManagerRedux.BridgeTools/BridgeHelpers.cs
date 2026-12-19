@@ -32,6 +32,27 @@ internal static class BridgeHelpers
     public static object MapSummary(Map map) =>
         new { id = map.uniqueID, label = map.Parent?.Label ?? map.ToString() };
 
+    /// <summary>Every log entry of <paramref name="manager"/>'s job loggers, oldest first.</summary>
+    public static IEnumerable<ManagerLog> AllLogs(Manager manager) =>
+        manager.CompsOfType<IJobLogger>().SelectMany(l => l.Logs);
+
+    /// <summary>A log entry, as <c>cmr/describe_jobs</c> reports it.</summary>
+    public static object LogSummary(ManagerLog log) =>
+        new
+        {
+            job = log.JobLabelCap,
+            date = log.LogDate,
+            workDone = log.WorkDone,
+            details = log.Details.Select(d => d.Text).ToList(),
+        };
+
+    /// <summary>The spawned free colonist on <paramref name="map"/> with this short or full name.</summary>
+    public static Pawn? FindFreeColonist(Map map, string name) =>
+        map.mapPawns.FreeColonistsSpawned.FirstOrDefault(p =>
+            string.Equals(p.LabelShort, name, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(p.Name?.ToStringFull, name, StringComparison.OrdinalIgnoreCase)
+        );
+
     /// <summary>A job's state, as <c>cmr/describe_jobs</c> reports it.</summary>
     public static object JobSummary(ManagerJob job, bool recount) =>
         new

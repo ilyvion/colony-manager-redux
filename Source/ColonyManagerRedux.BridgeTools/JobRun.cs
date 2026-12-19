@@ -55,15 +55,7 @@ internal static class JobRun
             success = completed,
             message,
             map = MapSummary(map),
-            logs = newLogs
-                .Select(l => new
-                {
-                    job = l.JobLabelCap,
-                    date = l.LogDate,
-                    workDone = l.WorkDone,
-                    details = l.Details.Select(d => d.Text).ToList(),
-                })
-                .ToList(),
+            logs = newLogs.Select(LogSummary).ToList(),
             exception = FirstLine(exception?.Message),
             steps,
             designations,
@@ -161,9 +153,6 @@ internal static class JobRun
             .Where(d => d.before != d.after)
             .OrderBy(d => d.def)
             .ToDictionary(d => d.def, d => (object)new { d.before, d.after });
-
-    private static IEnumerable<ManagerLog> AllLogs(Manager manager) =>
-        manager.CompsOfType<IJobLogger>().SelectMany(l => l.Logs);
 
     private static Dictionary<string, int> CountDesignations(Map map) =>
         map
