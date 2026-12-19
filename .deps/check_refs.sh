@@ -1,1 +1,0 @@
-../../rimworld-utils/.deps/check_refs.sh
