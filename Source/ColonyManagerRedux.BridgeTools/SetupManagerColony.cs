@@ -166,7 +166,7 @@ public sealed partial class ColonyManagerReduxBridgeTools
     /// Steps one tick, then more until <paramref name="powerTrader"/> is on: a power net turns on
     /// a waiting consumer only every 200 ticks.
     /// </summary>
-    private static async Task<RimBridgeTickResult> StepUntilPoweredAsync(
+    internal static async Task<RimBridgeTickResult> StepUntilPoweredAsync(
         IRimBridgeContext ctx,
         CompPowerTrader? powerTrader,
         CancellationToken cancellationToken
@@ -184,7 +184,7 @@ public sealed partial class ColonyManagerReduxBridgeTools
         return tick;
     }
 
-    private static object Failure(string message) => new { success = false, message };
+    internal static object Failure(string message) => new { success = false, message };
 
     /// <summary>
     /// The spawned free colonist named <paramref name="name"/> (short or full name), or with an
@@ -289,7 +289,7 @@ public sealed partial class ColonyManagerReduxBridgeTools
     /// north) and its interaction cell fit, with room for <paramref name="powerDef"/> two cells
     /// east of it.
     /// </summary>
-    private static bool TryFindStationSite(
+    internal static bool TryFindStationSite(
         Map map,
         IntVec3 near,
         ThingDef stationDef,
@@ -336,7 +336,7 @@ public sealed partial class ColonyManagerReduxBridgeTools
     /// Whether every cell is in bounds, unfogged, standable and free of buildings, items and
     /// pawns, and (given <paramref name="def"/>) has terrain <paramref name="def"/> can stand on.
     /// </summary>
-    private static bool AllFree(Map map, ThingDef? def, IEnumerable<IntVec3> cells) =>
+    internal static bool AllFree(Map map, ThingDef? def, IEnumerable<IntVec3> cells) =>
         cells.All(c =>
             c.InBounds(map)
             && !c.Fogged(map)
@@ -347,7 +347,7 @@ public sealed partial class ColonyManagerReduxBridgeTools
             && (def == null || GenConstruct.CanBuildOnTerrain(def, c, map, Rot4.North))
         );
 
-    private static Thing SpawnPlayerBuilding(ThingDef def, IntVec3 cell, Map map)
+    internal static Thing SpawnPlayerBuilding(ThingDef def, IntVec3 cell, Map map)
     {
         var thing = ThingMaker.MakeThing(def, GenStuff.DefaultStuffFor(def));
         thing.SetFactionDirect(Faction.OfPlayer);
