@@ -249,7 +249,14 @@ public class JobTracker(Manager manager) : IExposable
     ///     <see cref="PendingJobWork"/>, or by cancelling the returned coroutine.
     /// </summary>
     internal Coroutine? TryGatherNextJobWork(AnyBoxed<PendingJobWork?> pendingWork) =>
-        TryGatherNextJobWork(pendingWork, null);
+        TryGatherJobWork(NextJob, pendingWork, null);
+
+    /// <summary>
+    ///     As <see cref="TryGatherNextJobWork(AnyBoxed{PendingJobWork})"/>, but starting at
+    ///     <paramref name="job"/> instead of <see cref="NextJob"/>, whether it is due or not.
+    /// </summary>
+    internal Coroutine? TryGatherJobWork(ManagerJob job, AnyBoxed<PendingJobWork?> pendingWork) =>
+        TryGatherJobWork(job, pendingWork, null);
 
     // The responsibleForFlag parameter is threaded through explicitly (once computed) rather
     // than recomputed from !IsRunningJobs on every call: the exception-recovery branches below
@@ -258,12 +265,12 @@ public class JobTracker(Manager manager) : IExposable
     // chain would never reset IsRunningJobs once it finally succeeds or bottoms out. It's passed
     // in as a nullable override so that it's read from IsRunningJobs lazily, on the coroutine's
     // first pump, since the returned Coroutine isn't necessarily pumped immediately.
-    private Coroutine? TryGatherNextJobWork(
+    private Coroutine? TryGatherJobWork(
+        ManagerJob? job,
         AnyBoxed<PendingJobWork?> pendingWork,
         bool? responsibleForFlagOverride
     )
     {
-        var job = NextJob;
         ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
             $"Manager.TryDoWork called with {job} as next job."
         );
@@ -311,7 +318,7 @@ public class JobTracker(Manager manager) : IExposable
             if (job.CausedException != null)
             {
                 yield return (
-                    TryGatherNextJobWork(pendingWork, responsibleForFlag) ?? []
+                    TryGatherJobWork(NextJob, pendingWork, responsibleForFlag) ?? []
                 ).ResumeWhenOtherCoroutineIsCompleted(
                     debugHandle: $"TryGatherNextJobWorkAfterException1({job.GetUniqueLoadID()})"
                 );
@@ -358,7 +365,7 @@ public class JobTracker(Manager manager) : IExposable
                     $"Since setting up the job caused an exception, let's try to do the next job."
                 );
                 yield return (
-                    TryGatherNextJobWork(pendingWork, responsibleForFlag) ?? []
+                    TryGatherJobWork(NextJob, pendingWork, responsibleForFlag) ?? []
                 ).ResumeWhenOtherCoroutineIsCompleted(
                     debugHandle: $"TryGatherNextJobWorkAfterException2({job.GetUniqueLoadID()})"
                 );
@@ -388,7 +395,7 @@ public class JobTracker(Manager manager) : IExposable
                     $"Since gathering the job caused an exception, let's try to do the next job."
                 );
                 yield return (
-                    TryGatherNextJobWork(pendingWork, responsibleForFlag) ?? []
+                    TryGatherJobWork(NextJob, pendingWork, responsibleForFlag) ?? []
                 ).ResumeWhenOtherCoroutineIsCompleted(
                     debugHandle: $"TryGatherNextJobWorkAfterException3({job.GetUniqueLoadID()})"
                 );

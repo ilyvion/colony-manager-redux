@@ -97,6 +97,49 @@ internal sealed class JobTrackerWorkTests
     }
 
     [Test]
+    public static void DoJobWorkRunsTheGivenJobBeforeAHigherPriorityDueJob()
+    {
+        using var scene = new ManagerScene();
+        var a = AddDueJob<TestManagerJobA>(scene, TestManagerJob.Mode.Work);
+        var b = AddDueJob<TestManagerJobB>(scene, TestManagerJob.Mode.Work);
+
+        ManagerScene.RunToCompletion(scene.Manager.TryDoJobWork(b));
+
+        Expect.AreEqual(1, b.ExecuteCount);
+        Expect.AreEqual(0, a.GatherCount);
+        Expect.IsTrue(a.ShouldDoNow, "A is still due");
+        Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+    }
+
+    [Test]
+    public static void DoJobWorkRunsTheGivenJobEvenWhenNotDue()
+    {
+        using var scene = new ManagerScene();
+        var a = scene.AddJob<TestManagerJobA>();
+        a.Behavior = TestManagerJob.Mode.Work;
+        a.Touch();
+
+        ManagerScene.RunToCompletion(scene.Manager.TryDoJobWork(a));
+
+        Expect.AreEqual(1, a.ExecuteCount);
+        Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+    }
+
+    [Test]
+    public static void DoJobWorkWithNoWorkFallsThroughToTheNextDueJob()
+    {
+        using var scene = new ManagerScene();
+        var a = AddDueJob<TestManagerJobA>(scene, TestManagerJob.Mode.Work);
+        var b = AddDueJob<TestManagerJobB>(scene, TestManagerJob.Mode.NoWork);
+
+        ManagerScene.RunToCompletion(scene.Manager.TryDoJobWork(b));
+
+        Expect.AreEqual(1, b.ExecuteCount);
+        Expect.AreEqual(1, a.ExecuteCount);
+        Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+    }
+
+    [Test]
     [ErrorsAllowed(SuspendedLog)]
     [WarningsAllowed(CoroutineFailedLog)]
     public static void ThrowMidGatherSuspendsJobAndRunsNextOne()

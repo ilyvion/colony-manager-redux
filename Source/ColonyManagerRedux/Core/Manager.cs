@@ -427,7 +427,24 @@ public class Manager : MapComponent, ILoadReferenceable
     public Coroutine? TryDoWork()
     {
         AnyBoxed<JobTracker.PendingJobWork?> pendingWork = new(null);
-        var gatherCoroutine = JobTracker.TryGatherNextJobWork(pendingWork);
+        return DoWork(JobTracker.TryGatherNextJobWork(pendingWork), pendingWork);
+    }
+
+    /// <summary>
+    /// As <see cref="TryDoWork"/>, but starting at <paramref name="job"/>, whether it is due or
+    /// not, before going on to the next due jobs as <see cref="TryDoWork"/> does.
+    /// </summary>
+    internal Coroutine? TryDoJobWork(ManagerJob job)
+    {
+        AnyBoxed<JobTracker.PendingJobWork?> pendingWork = new(null);
+        return DoWork(JobTracker.TryGatherJobWork(job, pendingWork), pendingWork);
+    }
+
+    private Coroutine? DoWork(
+        Coroutine? gatherCoroutine,
+        AnyBoxed<JobTracker.PendingJobWork?> pendingWork
+    )
+    {
         return gatherCoroutine == null ? null : TryDoWorkInner();
 
         Coroutine TryDoWorkInner()

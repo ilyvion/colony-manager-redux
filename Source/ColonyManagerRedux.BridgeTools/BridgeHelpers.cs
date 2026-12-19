@@ -1,6 +1,7 @@
 // BridgeHelpers.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
+using System.Diagnostics;
 using ColonyManagerRedux.Managers;
 
 namespace ColonyManagerRedux.BridgeTools;
@@ -92,6 +93,38 @@ internal static class BridgeHelpers
             default:
                 return new { type = trigger.GetType().Name, state = trigger.State };
         }
+    }
+
+    private const int MaxSteps = 100_000;
+    private static readonly TimeSpan MaxDuration = TimeSpan.FromSeconds(45);
+
+    /// <summary>
+    /// Runs <paramref name="coroutine"/> on the game's coroutine list, stepping that whole list
+    /// until it completes or the step or time limit is reached (then it's cancelled), without
+    /// advancing game time. Stepping the whole list also completes
+    /// the coroutines the run waits on that were started outside it, such as a cache update a
+    /// paused game left pending.
+    /// </summary>
+    public static (bool completed, int steps, Exception? exception) RunCoroutineNow(
+        Coroutine coroutine,
+        string debugHandle
+    )
+    {
+        var handle = MultiTickCoroutineManager.StartCoroutine(coroutine, debugHandle: debugHandle);
+        var coroutines = Current.Game.GetComponent<MultiTickCoroutineManager>();
+        var stopwatch = Stopwatch.StartNew();
+        var steps = 0;
+        while (!handle.IsCompleted && steps < MaxSteps && stopwatch.Elapsed < MaxDuration)
+        {
+            coroutines.GameComponentTick();
+            steps++;
+        }
+        var completed = handle.IsCompleted;
+        if (!completed)
+        {
+            handle.Cancel();
+        }
+        return (completed, steps, handle.Exception);
     }
 
     /// <summary>The text <paramref name="get"/> returns, or the exception it throws.</summary>
