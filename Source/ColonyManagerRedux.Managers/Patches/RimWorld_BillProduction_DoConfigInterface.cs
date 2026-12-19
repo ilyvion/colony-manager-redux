@@ -59,7 +59,7 @@ internal static class RimWorld_BillProduction_DoConfigInterface
         nameof(RedirectedButtonIcon)
     );
 
-    private static IEnumerable<CodeInstruction> Transpiler(
+    internal static IEnumerable<CodeInstruction> Transpiler(
         IEnumerable<CodeInstruction> instructions
     )
     {
@@ -77,17 +77,11 @@ internal static class RimWorld_BillProduction_DoConfigInterface
             return instructions;
         }
 
-        return instructions.Select(instruction =>
-        {
-            if (instruction.Calls(ButtonTextMethod))
-            {
-                instruction.operand = OurButtonText;
-            }
-            else if (instruction.Calls(ButtonIconMethod))
-            {
-                instruction.operand = OurButtonIcon;
-            }
-            return instruction;
-        });
+        return ManagedBillControlRedirects.Apply(
+            instructions,
+            "Bill_Production.DoConfigInterface",
+            (ButtonTextMethod, OurButtonText),
+            (ButtonIconMethod, OurButtonIcon)
+        );
     }
 }

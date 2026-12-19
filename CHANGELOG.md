@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Livestock tab's animal list draws faster with Ideology active, especially with many colonists.
 - The Power job takes stock of your powered buildings and batteries faster, especially with many mods that add powered buildings.
 - With Allowed Area Automatic Adapter (AAAA), the job tabs that show its evacuation settings draw faster.
+- If a game update changes the bill buttons that a Production job hides on the bills it manages, an error naming the affected buttons is now logged, rather than those buttons silently showing again.
 
 ### Fixed
 
