@@ -25,7 +25,8 @@ internal sealed class AAAAManagerJobCompSceneTests
         ManagerJob job,
         string jobAreaFieldName,
         bool enabled = true,
-        string? hideIfFieldWithNameIsFalse = null
+        string? hideIfFieldWithNameIsFalse = null,
+        string? hideIfFieldWithNameIsTrue = null
     )
     {
         var field = new AAAAManagerJobCompField(
@@ -37,6 +38,7 @@ internal sealed class AAAAManagerJobCompSceneTests
                 scribeLabelPrefix = "cmrTest",
                 jobAreaFieldName = jobAreaFieldName,
                 hideIfFieldWithNameIsFalse = hideIfFieldWithNameIsFalse!,
+                hideIfFieldWithNameIsTrue = hideIfFieldWithNameIsTrue!,
                 defaultValue = enabled,
             }
         );
@@ -357,12 +359,33 @@ internal sealed class AAAAManagerJobCompSceneTests
         var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
         var home = scene.AddArea("CMRTest-Unknown");
         job.HuntingGrounds = home;
-        var field = Field(job, "CMRTestNoSuchField");
+        AAAAManagerJobCompField field = null!;
 
-        var errors = CaptureErrors(field.AllowedAreaChangeDangerMode);
+        var errors = CaptureErrors(() => field = Field(job, "CMRTestNoSuchField"));
 
         Expect.IsTrue(errors.Contains("'CMRTestNoSuchField'", StringComparison.Ordinal));
+
+        field.AllowedAreaChangeDangerMode();
         Expect.ReferencesAreEqual(home, job.HuntingGrounds);
+    }
+
+    // The job's fields are looked up once, when the field is initialized, not on every use.
+    [Test]
+    [ErrorsAllowed("Could not find field")]
+    public static void UnknownAreaFieldIsNotLookedUpAgainOnUse()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        AAAAManagerJobCompField field = null!;
+        _ = CaptureErrors(() => field = Field(job, "CMRTestNoSuchField"));
+
+        var errors = CaptureErrors(() =>
+        {
+            field.AllowedAreaChangeDangerMode();
+            field.AllowedAreaChangeNormalMode();
+        });
+
+        Expect.AreEqual("", errors);
     }
 
     [Test]
@@ -371,15 +394,13 @@ internal sealed class AAAAManagerJobCompSceneTests
     {
         using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
-        var field = Field(
-            job,
-            nameof(ManagerJob_Forestry.ClearAreas),
-            hideIfFieldWithNameIsFalse: nameof(ManagerJob_Forestry.LoggingArea)
-        );
-        var pos = Vector2.zero;
 
         var errors = CaptureErrors(() =>
-            field.RenderSectionPostfix("other", "other", ref pos, 100f)
+            Field(
+                job,
+                nameof(ManagerJob_Forestry.ClearAreas),
+                hideIfFieldWithNameIsFalse: nameof(ManagerJob_Forestry.LoggingArea)
+            )
         );
 
         Expect.IsTrue(
@@ -390,6 +411,115 @@ internal sealed class AAAAManagerJobCompSceneTests
         );
         Expect.IsFalse(
             errors.Contains($"'{nameof(ManagerJob_Forestry.ClearAreas)}'", StringComparison.Ordinal)
+        );
+    }
+
+    [Test]
+    [ErrorsAllowed("is of type")]
+    public static void WrongTypedBooleanFieldIsNotLookedUpAgainOnEachFrame()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
+        AAAAManagerJobCompField field = null!;
+        _ = CaptureErrors(() =>
+            field = Field(
+                job,
+                nameof(ManagerJob_Forestry.ClearAreas),
+                hideIfFieldWithNameIsFalse: nameof(ManagerJob_Forestry.LoggingArea)
+            )
+        );
+        var pos = Vector2.zero;
+
+        var errors = CaptureErrors(() =>
+            field.RenderSectionPostfix("other", "other", ref pos, 100f)
+        );
+
+        Expect.AreEqual("", errors);
+    }
+
+    // Hide-if fields
+
+    [Test]
+    public static void HideIfFalseFieldFollowsTheJobsCurrentValue()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        var field = Field(
+            job,
+            nameof(ManagerJob_Livestock.RestrictArea),
+            hideIfFieldWithNameIsFalse: nameof(ManagerJob_Livestock.RestrictToArea)
+        );
+
+        job.RestrictToArea = false;
+        Expect.IsTrue(field.IsHidden());
+
+        job.RestrictToArea = true;
+        Expect.IsFalse(field.IsHidden());
+    }
+
+    [Test]
+    public static void HideIfTrueFieldFollowsTheJobsCurrentValue()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        var field = Field(
+            job,
+            nameof(ManagerJob_Livestock.RestrictArea),
+            hideIfFieldWithNameIsTrue: nameof(ManagerJob_Livestock.RestrictToArea)
+        );
+
+        job.RestrictToArea = true;
+        Expect.IsTrue(field.IsHidden());
+
+        job.RestrictToArea = false;
+        Expect.IsFalse(field.IsHidden());
+    }
+
+    [Test]
+    public static void FieldWithoutHideIfFieldsIsNeverHidden()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        var field = Field(job, nameof(ManagerJob_Livestock.RestrictArea));
+
+        Expect.IsFalse(field.IsHidden());
+    }
+
+    [Test]
+    public static void HideIfFieldReadsItsOwnJobWhenTheAccessorIsShared()
+    {
+        using var scene = new ManagerScene();
+        var shownJob = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        var hiddenJob = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        shownJob.RestrictToArea = true;
+        hiddenJob.RestrictToArea = false;
+
+        var shown = Field(
+            shownJob,
+            nameof(ManagerJob_Livestock.RestrictArea),
+            hideIfFieldWithNameIsFalse: nameof(ManagerJob_Livestock.RestrictToArea)
+        );
+        var hidden = Field(
+            hiddenJob,
+            nameof(ManagerJob_Livestock.RestrictArea),
+            hideIfFieldWithNameIsFalse: nameof(ManagerJob_Livestock.RestrictToArea)
+        );
+
+        Expect.IsFalse(shown.IsHidden());
+        Expect.IsTrue(hidden.IsHidden());
+    }
+
+    [Test]
+    public static void BooleanFieldAccessorIsCompiledOncePerField()
+    {
+        var fieldInfo = AccessTools.Field(
+            typeof(ManagerJob_Livestock),
+            nameof(ManagerJob_Livestock.RestrictToArea)
+        );
+
+        Expect.ReferencesAreEqual(
+            AAAAManagerJobCompField.GetBooleanFieldRef(fieldInfo),
+            AAAAManagerJobCompField.GetBooleanFieldRef(fieldInfo)
         );
     }
 

@@ -81,7 +81,24 @@ internal sealed class AAAAManagerJobCompField(
     private List<Area?> _previousAreas = [];
     private bool _hasWarnedAboutNullAreas;
 
-    public void Initialize() => _useAAAAEvacuation = props.defaultValue;
+    private FieldInfo? _jobAreaField;
+    private AccessTools.FieldRef<object, bool>? _hideIfFalseField;
+    private AccessTools.FieldRef<object, bool>? _hideIfTrueField;
+
+    public void Initialize()
+    {
+        _useAAAAEvacuation = props.defaultValue;
+
+        _jobAreaField = ResolveJobAreaField();
+        if (!string.IsNullOrEmpty(props.hideIfFieldWithNameIsFalse))
+        {
+            _hideIfFalseField = ResolveJobBooleanField(props.hideIfFieldWithNameIsFalse);
+        }
+        if (!string.IsNullOrEmpty(props.hideIfFieldWithNameIsTrue))
+        {
+            _hideIfTrueField = ResolveJobBooleanField(props.hideIfFieldWithNameIsTrue);
+        }
+    }
 
     public void RenderSectionPostfix(
         string sectionColumn,
@@ -90,31 +107,19 @@ internal sealed class AAAAManagerJobCompField(
         float width
     )
     {
-        if (
-            !string.IsNullOrEmpty(props.hideIfFieldWithNameIsFalse)
-            && GetJobBooleanField(props.hideIfFieldWithNameIsFalse) is FieldInfo booleanFieldFalse
-        )
+        if (IsHidden())
         {
-            if (booleanFieldFalse.GetValue(parent) is not true)
-            {
-                return;
-            }
-        }
-        if (
-            !string.IsNullOrEmpty(props.hideIfFieldWithNameIsTrue)
-            && GetJobBooleanField(props.hideIfFieldWithNameIsTrue) is FieldInfo booleanFieldTrue
-        )
-        {
-            if (booleanFieldTrue.GetValue(parent) is true)
-            {
-                return;
-            }
+            return;
         }
         if (props.sectionColumn == sectionColumn && props.section == section)
         {
             DrawUseAAAAEvacuation(ref pos, width);
         }
     }
+
+    internal bool IsHidden() =>
+        (_hideIfFalseField != null && !_hideIfFalseField(parent))
+        || (_hideIfTrueField != null && _hideIfTrueField(parent));
 
     private void DrawUseAAAAEvacuation(ref Vector2 pos, float width) =>
         Utilities.DrawToggle(
@@ -162,7 +167,7 @@ internal sealed class AAAAManagerJobCompField(
             return;
         }
 
-        var jobAreaField = GetJobAreaField();
+        var jobAreaField = _jobAreaField;
         if (jobAreaField == null)
         {
             return;
@@ -248,7 +253,7 @@ internal sealed class AAAAManagerJobCompField(
             return;
         }
 
-        var jobAreaField = GetJobAreaField();
+        var jobAreaField = _jobAreaField;
         if (jobAreaField == null)
         {
             return;
@@ -318,19 +323,14 @@ internal sealed class AAAAManagerJobCompField(
         }
     }
 
-    private bool _hasReportedMissingJobAreaField;
-    private bool _hasReportedInvalidJobAreaFieldType;
-
-    private FieldInfo? GetJobAreaField()
+    private FieldInfo? ResolveJobAreaField()
     {
-        // Handle danger mode activation
         var field = AccessTools.Field(parent.GetType(), props.jobAreaFieldName);
 
         if (field == null)
         {
-            ColonyManagerReduxMod.Instance.LogErrorOnce(
-                $"[AAAAManagerJobComp] Could not find field '{props.jobAreaFieldName}' on job '{parent.Def.defName}'",
-                ref _hasReportedMissingJobAreaField
+            ColonyManagerReduxMod.Instance.LogError(
+                $"[AAAAManagerJobComp] Could not find field '{props.jobAreaFieldName}' on job '{parent.Def.defName}'"
             );
             return null;
         }
@@ -340,63 +340,51 @@ internal sealed class AAAAManagerJobCompField(
             return field;
         }
 
-        ColonyManagerReduxMod.Instance.LogErrorOnce(
+        ColonyManagerReduxMod.Instance.LogError(
             $"[AAAAManagerJobComp] Field '{props.jobAreaFieldName}' on job '{parent.Def.defName}' "
                 + $"is of type {field.FieldType.Name}, which is not a supported type. "
-                + "Supported types are: Area, ICollection<Area>",
-            ref _hasReportedInvalidJobAreaFieldType
+                + "Supported types are: Area, ICollection<Area>"
         );
 
         return null;
     }
 
-    private readonly Dictionary<string, Boxed<bool>> _hasReportedMissingBooleanField = [];
-    private readonly Dictionary<string, Boxed<bool>> _hasReportedInvalidBooleanFieldType = [];
+    private static readonly Dictionary<
+        FieldInfo,
+        AccessTools.FieldRef<object, bool>
+    > BooleanFieldRefs = [];
 
-    private FieldInfo? GetJobBooleanField(string fieldName)
+    // Shared by every job instance, so each field's accessor is compiled once.
+    internal static AccessTools.FieldRef<object, bool> GetBooleanFieldRef(FieldInfo field)
     {
-        if (
-            !_hasReportedMissingBooleanField.TryGetValue(
-                fieldName,
-                out var hasReportedMissingBooleanField
-            )
-        )
+        if (!BooleanFieldRefs.TryGetValue(field, out var fieldRef))
         {
-            hasReportedMissingBooleanField = new Boxed<bool>();
-            _hasReportedMissingBooleanField.Add(fieldName, hasReportedMissingBooleanField);
+            fieldRef = AccessTools.FieldRefAccess<object, bool>(field);
+            BooleanFieldRefs.Add(field, fieldRef);
         }
-        if (
-            !_hasReportedInvalidBooleanFieldType.TryGetValue(
-                fieldName,
-                out var hasReportedInvalidBooleanFieldType
-            )
-        )
-        {
-            hasReportedInvalidBooleanFieldType = new Boxed<bool>();
-            _hasReportedInvalidBooleanFieldType.Add(fieldName, hasReportedInvalidBooleanFieldType);
-        }
+        return fieldRef;
+    }
 
-        // Handle danger mode activation
+    private AccessTools.FieldRef<object, bool>? ResolveJobBooleanField(string fieldName)
+    {
         var field = AccessTools.Field(parent.GetType(), fieldName);
 
         if (field == null)
         {
-            ColonyManagerReduxMod.Instance.LogErrorOnce(
-                $"[AAAAManagerJobComp] Could not find field '{fieldName}' on job '{parent.Def.defName}'",
-                ref hasReportedMissingBooleanField.RefValue
+            ColonyManagerReduxMod.Instance.LogError(
+                $"[AAAAManagerJobComp] Could not find field '{fieldName}' on job '{parent.Def.defName}'"
             );
             return null;
         }
 
         if (AAAAManagerJobCompFieldProperties.IsSupportedJobBooleanFieldType(field.FieldType))
         {
-            return field;
+            return GetBooleanFieldRef(field);
         }
 
-        ColonyManagerReduxMod.Instance.LogErrorOnce(
+        ColonyManagerReduxMod.Instance.LogError(
             $"[AAAAManagerJobComp] Field '{fieldName}' on job '{parent.Def.defName}' "
-                + $"is of type {field.FieldType.Name}, but this field expects a boolean value.",
-            ref hasReportedInvalidBooleanFieldType.RefValue
+                + $"is of type {field.FieldType.Name}, but this field expects a boolean value."
         );
 
         return null;
