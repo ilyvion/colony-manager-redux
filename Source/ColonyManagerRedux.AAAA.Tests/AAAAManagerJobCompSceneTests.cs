@@ -8,6 +8,7 @@ using ColonyManagerRedux.Managers;
 using ColonyManagerRedux.Tests;
 using DevTools.Testing;
 using seekiworks_AllowedAreaAutomaticAdapter;
+using ScribeRoundTrip = ColonyManagerRedux.Tests.ScribeRoundTrip;
 
 namespace ColonyManagerRedux.AAAA.Tests;
 
@@ -153,6 +154,27 @@ internal sealed class AAAAManagerJobCompSceneTests
     }
 
     [Test]
+    public static void TurningTheToggleOnDuringDangerModeLeavesTheAreasAloneUntilTheNextCycle()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        var home = scene.AddArea("CMRTest-ToggledOn");
+        var safe = AddSafeArea(scene, "CMRTest-ToggledOn");
+        job.RestrictArea[0] = home;
+        var field = Field(job, nameof(ManagerJob_Livestock.RestrictArea), enabled: false);
+
+        field.AllowedAreaChangeDangerMode();
+        field._useAAAAEvacuation = true;
+        field.AllowedAreaChangeNormalMode();
+        Expect.ReferencesAreEqual(home, job.RestrictArea[0]);
+
+        field.AllowedAreaChangeDangerMode();
+        Expect.ReferencesAreEqual(safe, job.RestrictArea[0]);
+        field.AllowedAreaChangeNormalMode();
+        Expect.ReferencesAreEqual(home, job.RestrictArea[0]);
+    }
+
+    [Test]
     public static void NormalModeWithoutADangerModeSnapshotLeavesASingleAreaAlone()
     {
         using var scene = new ManagerScene();
@@ -194,7 +216,41 @@ internal sealed class AAAAManagerJobCompSceneTests
         Expect.ReferencesAreEqual(home, job.RestrictArea[0]);
     }
 
+    [Test]
+    public static void DangerModeTwiceInARowStillRestoresTheOriginalSingleArea()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        var home = scene.AddArea("CMRTest-TwiceSingle");
+        _ = AddSafeArea(scene, "CMRTest-TwiceSingle");
+        job.HuntingGrounds = home;
+        var field = Field(job, nameof(ManagerJob_Hunting.HuntingGrounds));
+
+        field.AllowedAreaChangeDangerMode();
+        field.AllowedAreaChangeDangerMode();
+        field.AllowedAreaChangeNormalMode();
+
+        Expect.ReferencesAreEqual(home, job.HuntingGrounds);
+    }
+
     // Collection and array fields
+
+    [Test]
+    public static void DangerModeTwiceInARowStillRestoresTheOriginalArray()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        var home = scene.AddArea("CMRTest-TwicePen");
+        _ = AddSafeArea(scene, "CMRTest-TwicePen");
+        job.RestrictArea[0] = home;
+        var field = Field(job, nameof(ManagerJob_Livestock.RestrictArea));
+
+        field.AllowedAreaChangeDangerMode();
+        field.AllowedAreaChangeDangerMode();
+        field.AllowedAreaChangeNormalMode();
+
+        Expect.ReferencesAreEqual(home, job.RestrictArea[0]);
+    }
 
     [Test]
     public static void DangerModeTwiceInARowStillRestoresTheOriginalCollection()
@@ -666,5 +722,97 @@ internal sealed class AAAAManagerJobCompSceneTests
 
         Expect.IsNull(job.RestrictArea[0]);
         Expect.ReferencesAreEqual(survivor, job.RestrictArea[1]);
+    }
+
+    // Saving and loading during danger mode
+
+    private static T SaveAndLoadDuringDangerMode<T>(ManagerScene scene, T job, params Area[] areas)
+        where T : ManagerJob
+    {
+        EnableEvacuation(job);
+        DangerMode(scene);
+        return (T)ScribeRoundTrip.RoundTripJobs(scene.Manager, [job], areas).Single();
+    }
+
+    private static void NormalMode(ManagerJob job)
+    {
+        foreach (var comp in job.CompsOfType<AAAAManagerJobComp>())
+        {
+            comp.AllowedAreaChangeNormalMode();
+        }
+    }
+
+    [Test]
+    public static void SingleAreaSnapshotSurvivesASaveDuringDangerMode()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        var home = scene.AddArea("CMRTest-SavedSingle");
+        var safe = AddSafeArea(scene, "CMRTest-SavedSingle");
+        job.HuntingGrounds = home;
+
+        var loaded = SaveAndLoadDuringDangerMode(scene, job, home, safe);
+        Expect.ReferencesAreEqual(safe, loaded.HuntingGrounds);
+        NormalMode(loaded);
+
+        Expect.ReferencesAreEqual(home, loaded.HuntingGrounds);
+    }
+
+    [Test]
+    public static void UnrestrictedSingleAreaSnapshotSurvivesASaveDuringDangerMode()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        var safe = AddSafeArea(scene, "NoAreaAllowed".Translate());
+        job.HuntingGrounds = null;
+
+        var loaded = SaveAndLoadDuringDangerMode(scene, job, safe);
+        Expect.ReferencesAreEqual(safe, loaded.HuntingGrounds);
+        NormalMode(loaded);
+
+        Expect.IsNull(loaded.HuntingGrounds);
+    }
+
+    [Test]
+    public static void CollectionSnapshotSurvivesASaveDuringDangerMode()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
+        var homeA = scene.AddArea("CMRTest-SavedA");
+        var homeB = scene.AddArea("CMRTest-SavedB");
+        var safeA = AddSafeArea(scene, "CMRTest-SavedA");
+        _ = job.ClearAreas.Add(homeA);
+        _ = job.ClearAreas.Add(homeB);
+
+        var loaded = SaveAndLoadDuringDangerMode(scene, job, homeA, homeB, safeA);
+        Expect.IsTrue(loaded.ClearAreas.Contains(safeA));
+        NormalMode(loaded);
+
+        Expect.AreEqual(2, loaded.ClearAreas.Count);
+        Expect.IsTrue(loaded.ClearAreas.Contains(homeA));
+        Expect.IsTrue(loaded.ClearAreas.Contains(homeB));
+        Expect.IsFalse(loaded.ClearAreas.Contains(safeA));
+    }
+
+    // The snapshot's empty slots must survive too, or the restore runs off its end.
+    [Test]
+    public static void ArraySnapshotSurvivesASaveDuringDangerModeWithItsPositions()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        var pen = scene.AddArea("CMRTest-SavedPen");
+        var otherPen = scene.AddArea("CMRTest-SavedOtherPen");
+        var safe = AddSafeArea(scene, "CMRTest-SavedPen");
+        job.TriggerPawnKind.pawnKind = PawnKindDefOf.Muffalo;
+        job.RestrictArea[0] = pen;
+        job.RestrictArea[2] = otherPen;
+
+        var loaded = SaveAndLoadDuringDangerMode(scene, job, pen, otherPen, safe);
+        Expect.ReferencesAreEqual(safe, loaded.RestrictArea[0]);
+        NormalMode(loaded);
+
+        Expect.ReferencesAreEqual(pen, loaded.RestrictArea[0]);
+        Expect.IsNull(loaded.RestrictArea[1]);
+        Expect.ReferencesAreEqual(otherPen, loaded.RestrictArea[2]);
     }
 }
