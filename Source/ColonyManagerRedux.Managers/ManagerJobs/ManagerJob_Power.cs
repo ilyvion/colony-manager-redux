@@ -534,6 +534,9 @@ internal sealed class ManagerJob_Power
         {
             Scribe_Collections.Look(ref _traderBuildings, "traders", LookMode.Reference);
             Scribe_Collections.Look(ref _batteryBuildings, "batteries", LookMode.Reference);
+        }
+        if (Manager.ScribeSameGameData)
+        {
             Scribe_Values.Look(ref _autoCreated, "autoCreated");
         }
         Scribe_Deep.Look(ref tradingHistory, "tradingHistory");

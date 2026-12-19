@@ -168,6 +168,23 @@ internal sealed class GravshipJobTransferSceneTests
 
     [Test]
     [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
+    public static void UnusedAutoCreatedPowerJobLandsUnusedAndNotConflicting()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Power>("CM_PowerManager");
+        job.AutoCreated = true;
+
+        var loaded = ExportAndLoad(scene);
+
+        Expect.IsTrue(loaded.Single().IsUnusedAutoCreatedJob);
+        Expect.AreEqual(
+            0,
+            Verse_WorldComponent_GravshipController_LandingEnded.ConflictingJobCount(loaded)
+        );
+    }
+
+    [Test]
+    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
     public static void TradingJobFindsItsStockAreaByNameOnTheLandingMap()
     {
         using var scene = new ManagerScene();
@@ -699,19 +716,6 @@ internal sealed class GravshipJobTransferSceneTests
 
         Expect.IsTrue(scene.Manager.JobTracker.HasJob(local));
         Expect.IsTrue(scene.Manager.JobTracker.HasJob(gravship));
-    }
-
-    [Test]
-    [LoadIfModsActive("Ludeon.RimWorld.Odyssey")]
-    public static void ImportedPowerJobIsNotMarkedAutoCreated()
-    {
-        using var scene = new ManagerScene();
-        var autoCreated = scene.AddJob<ManagerJob_Power>("CM_PowerManager");
-        autoCreated.AutoCreated = true;
-
-        var loaded = ExportAndLoad(scene);
-
-        Expect.IsFalse(((ManagerJob_Power)loaded.Single()).AutoCreated);
     }
 
     // Trading jobs
