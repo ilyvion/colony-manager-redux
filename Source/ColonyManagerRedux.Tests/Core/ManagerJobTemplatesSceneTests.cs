@@ -1,6 +1,7 @@
 // ManagerJobTemplatesSceneTests.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
+using System.Xml;
 using DevTools.Testing;
 
 namespace ColonyManagerRedux.Tests;
@@ -131,8 +132,8 @@ internal sealed class ManagerJobTemplatesSceneTests
     }
 
     [Test]
-    [ErrorsAllowed(".*")]
-    [WarningsAllowed(".*")]
+    [ErrorsAllowed(MetaHeaderInitError, InitLoadingError, TemplateLoadError)]
+    [WarningsAllowed(MetaHeaderPeekWarning)]
     public static void CorruptTemplateReportsFailureAndRestoresScribingFlags()
     {
         using var scene = new ManagerScene();
@@ -141,26 +142,52 @@ internal sealed class ManagerJobTemplatesSceneTests
 
         List<ManagerJob>? loaded = null;
         Exception? failure = null;
-        try
-        {
+        var log = LogCapture.Run(() =>
             ManagerJobTemplates.LoadTemplateJobs(
                 scene.Manager,
                 name,
                 jobs => loaded = jobs,
                 ex => failure = ex
-            );
-        }
-        catch (Exception ex)
-        {
-            // Loading may throw before the guarded section; the flags must still be intact.
-            failure = ex;
-        }
+            )
+        );
 
         Expect.IsNull(loaded);
-        Expect.IsNotNull(failure);
+        Expect.IsTrue(failure is XmlException, $"Failure passed to onFailed: {failure}");
+        ExpectLogged(log, LogType.Error, MetaHeaderInitError, InitLoadingError, TemplateLoadError);
+        ExpectLogged(log, LogType.Warning, MetaHeaderPeekWarning);
         Expect.IsTrue(scene.Manager.ScribeSameGameData);
         Expect.IsTrue(scene.Manager.ScribeSameMapData);
         Expect.AreEqual(LoadSaveMode.Inactive, Scribe.mode);
+    }
+
+    private const string MetaHeaderInitError = "Exception while init loading meta header";
+    private const string MetaHeaderPeekWarning = "Exception peeking meta header";
+    private const string InitLoadingError = "Exception while init loading file";
+    private const string TemplateLoadError = "Exception while loading ";
+
+    /// <summary>
+    /// Expects the messages of <paramref name="type"/> in <paramref name="log"/> to be exactly
+    /// one per pattern, in order, each containing its pattern.
+    /// </summary>
+    private static void ExpectLogged(
+        List<(string Message, LogType Type)> log,
+        LogType type,
+        params string[] patterns
+    )
+    {
+        var messages = log.Where(m => m.Type == type).Select(m => m.Message).ToList();
+        Expect.AreEqual(
+            patterns.Length,
+            messages.Count,
+            $"{type} messages logged: {string.Join(" | ", messages)}"
+        );
+        for (var i = 0; i < Math.Min(patterns.Length, messages.Count); i++)
+        {
+            Expect.IsTrue(
+                messages[i].Contains(patterns[i], StringComparison.Ordinal),
+                $"{type} {i} should contain '{patterns[i]}': {messages[i]}"
+            );
+        }
     }
 
     [Test]
