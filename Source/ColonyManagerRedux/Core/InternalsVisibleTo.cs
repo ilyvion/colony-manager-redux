@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
 [assembly: InternalsVisibleTo("ColonyManagerRedux.Tests")]
+[assembly: InternalsVisibleTo("ColonyManagerRedux.BridgeTools")]
 [assembly: InternalsVisibleTo("ColonyManagerRedux.AAAA.Tests")]
 [assembly: InternalsVisibleTo("ColonyManagerRedux.AnimalGenetics.Tests")]
 [assembly: InternalsVisibleTo("ColonyManagerRedux.EndlessGrowth.Tests")]

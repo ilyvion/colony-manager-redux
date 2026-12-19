@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <UseLaboratory>true</UseLaboratory>
+        <RootNamespace>ColonyManagerRedux.BridgeTools</RootNamespace>
+        <AssemblyName>ColonyManagerRedux.BridgeTools</AssemblyName>
+        <OutputPath>../../$(RimWorldVersion)/BridgeTools</OutputPath>
+        <GenerateDependencyFile>false</GenerateDependencyFile>
+        <!-- CA2007: continuations must resume on RimBridgeServer's main-thread context. CA1062: the host injects IRimBridgeContext. -->
+        <NoWarn>$(NoWarn);CA2007;CA1062</NoWarn>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\ColonyManagerRedux\ColonyManagerRedux.csproj">
+            <Private>false</Private>
+        </ProjectReference>
+        <ProjectReference Include="..\ColonyManagerRedux.Managers\ColonyManagerRedux.Managers.csproj">
+            <Private>false</Private>
+        </ProjectReference>
+        <PackageReference
+            Include="RimBridgeServer.Sdk"
+            Version="2.0.0"
+            PrivateAssets="all"
+            ExcludeAssets="runtime"
+        />
+    </ItemGroup>
+</Project>

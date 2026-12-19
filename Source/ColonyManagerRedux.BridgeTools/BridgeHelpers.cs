@@ -1,0 +1,111 @@
+// BridgeHelpers.cs
+// Copyright (c) 2026 Alexander Krivács Schrøder
+
+using ColonyManagerRedux.Managers;
+
+namespace ColonyManagerRedux.BridgeTools;
+
+internal static class BridgeHelpers
+{
+    /// <summary>The map with <paramref name="mapId"/> as its <c>uniqueID</c>; -1 is the current map.</summary>
+    public static Map? ResolveMap(int mapId) =>
+        mapId == -1 ? Find.CurrentMap : Find.Maps.FirstOrDefault(m => m.uniqueID == mapId);
+
+    /// <summary>
+    /// The job whose <see cref="ManagerJob.GetUniqueLoadID"/> is <paramref name="jobId"/> on any
+    /// map, or whose bare load id it is on <paramref name="map"/>.
+    /// </summary>
+    public static ManagerJob? FindJob(string jobId, Map? map)
+    {
+        var byUniqueId = Find
+            .Maps.SelectMany(m => Manager.For(m).JobTracker.Jobs)
+            .FirstOrDefault(j => j.GetUniqueLoadID() == jobId);
+        return byUniqueId
+            ?? (
+                map != null && int.TryParse(jobId, out var loadId)
+                    ? Manager.For(map).JobTracker.Jobs.FirstOrDefault(j => j.LoadID == loadId)
+                    : null
+            );
+    }
+
+    public static object MapSummary(Map map) =>
+        new { id = map.uniqueID, label = map.Parent?.Label ?? map.ToString() };
+
+    /// <summary>A job's state, as <c>cmr/describe_jobs</c> reports it.</summary>
+    public static object JobSummary(ManagerJob job, bool recount) =>
+        new
+        {
+            id = job.GetUniqueLoadID(),
+            def = job.Def.defName,
+            label = Safely(() => job.Tab.GetMainLabel(job)),
+            subLabel = Safely(() => job.Tab.GetSubLabel(job)),
+            managed = job.IsManaged,
+            suspended = job.IsSuspended,
+            error = FirstLine(job.CausedException?.Message),
+            state = job.JobState.ToString(),
+            priority = job.Priority,
+            updateIntervalTicks = job.UpdateInterval.Ticks,
+            ticksSinceLastUpdate = job.TicksSinceLastUpdate,
+            ticksSinceShouldUpdate = job.TicksSinceShouldUpdate,
+            shouldDoNow = job.ShouldDoNow,
+            forceUpdatePending = job.IsForceUpdatePending,
+            hasBeenUpdated = job.HasBeenUpdated,
+            expectedAdditional = job.ExpectedAdditionalCount,
+            expectedAdditionalFailed = job.ExpectedAdditionalCountFailed,
+            trigger = TriggerSummary(job.Trigger, recount),
+        };
+
+    private static object? TriggerSummary(Trigger? trigger, bool recount)
+    {
+        switch (trigger)
+        {
+            case Trigger_Threshold threshold:
+                var current = threshold.GetCurrentCountForDisplay(cached: !recount);
+                return new
+                {
+                    type = nameof(Trigger_Threshold),
+                    op = threshold.OpString,
+                    target = threshold.TargetCount,
+                    current,
+                    countFailed = threshold.CountFailed,
+                    stockpile = threshold.Stockpile?.label,
+                };
+            case Trigger_PawnKind pawnKind:
+                return new
+                {
+                    type = nameof(Trigger_PawnKind),
+                    pawnKind = pawnKind.pawnKind?.defName,
+                    counts = Enumerable
+                        .Range(0, pawnKind.CountTargets.Length)
+                        .Select(i => (AgeAndSex)i)
+                        .ToDictionary(
+                            a => a.ToString(),
+                            a => new
+                            {
+                                target = pawnKind.GetTargetFor(a),
+                                current = pawnKind.GetCountFor(a, cached: !recount),
+                            }
+                        ),
+                };
+            case null:
+                return null;
+            default:
+                return new { type = trigger.GetType().Name, state = trigger.State };
+        }
+    }
+
+    /// <summary>The text <paramref name="get"/> returns, or the exception it throws.</summary>
+    private static string Safely(Func<string> get)
+    {
+        try
+        {
+            return get();
+        }
+        catch (Exception ex)
+        {
+            return $"<{ex.GetType().Name}: {ex.Message}>";
+        }
+    }
+
+    public static string? FirstLine(string? text) => text?.Split(['\n'], 2)[0].TrimEnd('\r');
+}

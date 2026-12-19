@@ -31,6 +31,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ColonyManagerRedux.Realisti
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ColonyManagerRedux.RealisticOrbitalTrade.Tests", "Source\ColonyManagerRedux.RealisticOrbitalTrade.Tests\ColonyManagerRedux.RealisticOrbitalTrade.Tests.csproj", "{75F67784-41E3-4108-B9E1-1FEBC4C6A0EE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ColonyManagerRedux.BridgeTools", "Source\ColonyManagerRedux.BridgeTools\ColonyManagerRedux.BridgeTools.csproj", "{B7B1CCE6-5E30-4101-8026-D224970BC59E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -83,6 +85,9 @@ Global
 		{75F67784-41E3-4108-B9E1-1FEBC4C6A0EE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{75F67784-41E3-4108-B9E1-1FEBC4C6A0EE}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{75F67784-41E3-4108-B9E1-1FEBC4C6A0EE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7B1CCE6-5E30-4101-8026-D224970BC59E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7B1CCE6-5E30-4101-8026-D224970BC59E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7B1CCE6-5E30-4101-8026-D224970BC59E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
