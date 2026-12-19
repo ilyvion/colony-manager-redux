@@ -36,6 +36,17 @@ internal sealed class ManagerJobGatheringSceneTests
     private static int GameDesignations(ManagerScene scene, DesignationDef def) =>
         scene.Map.designationManager.SpawnedDesignationsOfDef(def).Count();
 
+    private static void ExpectAdoptedOnce(ManagerLog log, ManagerJob job, Designation adopted)
+    {
+        var detail = log.Details.Single();
+        Expect.AreEqual(
+            LanguageData.Logs.AddRelevantGameDesignations(1, job.Def.label).Resolve(),
+            detail.Text
+        );
+        Expect.AreEqual(1, detail.Targets.Count);
+        Expect.AreEqual(adopted.target, detail.Targets[0]);
+    }
+
     // Hunting
 
     private static readonly PawnKindDef Prey = PawnKindDefOf.Muffalo;
@@ -51,13 +62,37 @@ internal sealed class ManagerJobGatheringSceneTests
     {
         using var scene = new ManagerScene();
         var job = NewHunting(scene);
+        foreach (
+            var corpse in scene.Map.listerThings.ThingsInGroup(ThingRequestGroup.Corpse).ToList()
+        )
+        {
+            corpse.Destroy();
+        }
         var animal = WildPrey(scene, 0);
+        scene.Map.resourceCounter.UpdateResourceCounts();
+        var countBefore = job.TriggerThreshold.GetCurrentCount(cached: false);
+        var yield = animal.EstimatedYield(job.TargetResource);
 
         scene.RunJob(job);
 
         Expect.IsNotNull(scene.Map.designationManager.DesignationOn(animal, DesignationDefOf.Hunt));
         Expect.AreEqual(1, job.Designations.Count);
-        Expect.IsNotEmpty(scene.NewLogs);
+        var detail = scene
+            .NewLogs.SelectMany(l => l.Details)
+            .Single(d => d.Targets.Contains(animal));
+        Expect.AreEqual(
+            LanguageData
+                .Logs.AddDesignation(
+                    DesignationDefOf.Hunt.ActionText(),
+                    LanguageData.Hunting.Logs.Animal,
+                    animal.Label,
+                    yield,
+                    countBefore + yield,
+                    job.TriggerThreshold.TargetLabel
+                )
+                .Resolve(),
+            detail.Text
+        );
     }
 
     [Test]
@@ -240,7 +275,7 @@ internal sealed class ManagerJobGatheringSceneTests
 
         Expect.AreEqual(1, job.Designations.Count);
         Expect.IsTrue(job.Designations.Contains(adopted));
-        Expect.AreEqual(1, log.Details.Count());
+        ExpectAdoptedOnce(log, job, adopted);
     }
 
     // Foraging
@@ -404,7 +439,7 @@ internal sealed class ManagerJobGatheringSceneTests
 
         Expect.AreEqual(1, job.Designations.Count);
         Expect.IsTrue(job.Designations.Contains(adopted));
-        Expect.AreEqual(1, log.Details.Count());
+        ExpectAdoptedOnce(log, job, adopted);
     }
 
     // Forestry
@@ -557,7 +592,7 @@ internal sealed class ManagerJobGatheringSceneTests
 
         Expect.AreEqual(1, job.Designations.Count);
         Expect.IsTrue(job.Designations.Contains(adopted));
-        Expect.AreEqual(1, log.Details.Count());
+        ExpectAdoptedOnce(log, job, adopted);
     }
 
     // Forestry clear-cut areas
@@ -620,7 +655,12 @@ internal sealed class ManagerJobGatheringSceneTests
         ManagerScene.RunToCompletion(job.PlanClearAreaDesignations(log, area, data));
 
         Expect.IsEmpty(data.ClearAreaDesignationsToAdd);
-        Expect.AreEqual(1, log.Details.Count());
+        Expect.AreEqual(
+            LanguageData
+                .Logs.NoValidTargets(LanguageData.Foraging.Logs.Plants, job.Def.label)
+                .Resolve(),
+            log.Details.Single().Text
+        );
     }
 
     [Test]

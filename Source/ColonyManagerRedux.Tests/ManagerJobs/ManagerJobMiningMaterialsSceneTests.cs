@@ -44,15 +44,10 @@ internal sealed class ManagerJobMiningMaterialsSceneTests
     public static void ChunkMaterialsAreItsProducts()
     {
         var chunk = ThingDef.Named("ChunkGranite");
-        var expected = chunk.butcherProducts.Select(p => p.thingDef).ToList();
 
         var materials = ManagerJob_Mining.GetMaterialsInChunk(chunk).ToList();
 
-        Expect.IsTrue(materials.Count > 0);
-        Expect.AreEqual(
-            string.Join(",", expected.Select(d => d.defName)),
-            string.Join(",", materials.Select(d => d.defName))
-        );
+        Expect.AreEqual("BlocksGranite", string.Join(",", materials.Select(d => d.defName)));
     }
 
     [Test]
