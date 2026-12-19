@@ -75,7 +75,15 @@ internal sealed class RealisticOrbitalTradeIntegrationSceneTests
             300,
             ship.Goods.Where(t => t.def == ThingDefOf.Steel).Sum(t => t.stackCount)
         );
-        Expect.IsEmpty(scene.Trade.Scene.NewLogs);
+        var log = scene.Trade.Scene.NewLogs.Single();
+        Expect.AreEqual(
+            "ColonyManagerRedux.Trading.Logs.TradeFailedWith".Translate(ship.TraderName).ToString(),
+            log.LogLabel
+        );
+        Expect.AreEqual(
+            "ColonyManagerRedux.Trading.Logs.TradeFailed.Refused".Translate().ToString(),
+            log.Details.Single().Text
+        );
         Expect.IsTrue(scene.Job.IsSuppressed(ship), "The rejected trade would be retried.");
     }
 
