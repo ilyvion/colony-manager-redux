@@ -45,8 +45,19 @@ internal sealed class SelectionOverlayPatchTests
     {
         var actions = new List<Action> { () => throw new InvalidOperationException("boom") };
 
-        RunAll(actions);
-        RunAll(actions);
+        var errors = ManagerScene.CaptureErrors(() =>
+        {
+            RunAll(actions);
+            RunAll(actions);
+        });
+
+        Expect.AreEqual(
+            1,
+            errors.Count(e =>
+                e.Contains("Post-draw selection overlay action", StringComparison.Ordinal)
+            ),
+            "errors logged"
+        );
     }
 
     [Test]
