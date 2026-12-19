@@ -15,14 +15,14 @@ internal sealed class AlertMapsSceneTests
     private const string SettlementName = "CMR alert test settlement";
     private const string SuspendedLog = "Suspending manager job";
 
-    private static void ShowAlert(ManagerScene scene, Func<bool> get, Action<bool> set) =>
+    internal static void ShowAlert(ManagerScene scene, Func<bool> get, Action<bool> set) =>
         scene.Set(get, set, true);
 
     /// <summary>
     /// Shows the jobs not updating alert for jobs one day overdue, and the no manager alert when
     /// <paramref name="showNoManagerAlert"/> is set.
     /// </summary>
-    private static void SetUpJobsNotUpdatingAlert(ManagerScene scene, bool showNoManagerAlert)
+    internal static void SetUpJobsNotUpdatingAlert(ManagerScene scene, bool showNoManagerAlert)
     {
         var settings = ColonyManagerReduxMod.Settings;
         ShowAlert(
@@ -43,7 +43,7 @@ internal sealed class AlertMapsSceneTests
     }
 
     /// <summary>A job on another home map that is three days past its update.</summary>
-    private static TestManagerJobA AddOverdueJob(ManagerScene scene)
+    internal static TestManagerJobA AddOverdueJob(ManagerScene scene)
     {
         var job = scene.AddJob<TestManagerJobA>();
         var tick =
