@@ -14,8 +14,9 @@ public static class ScribeModMismatchUtility
 {
     /// <summary>
     /// Peeks the meta header of <paramref name="filePath"/> and determines whether the mod list
-    /// it was written with differs from the currently active mod list. Does not affect any
-    /// in-progress Scribe save/load session; safe to call before a real load. On a mismatch,
+    /// it was written with differs from the currently active mod list. Call it only while
+    /// <see cref="Scribe.mode"/> is <see cref="LoadSaveMode.Inactive"/>: it stops any
+    /// in-progress Scribe save/load session. On a mismatch,
     /// <paramref name="loadedModIds"/>/<paramref name="loadedModNames"/> are populated with the
     /// file's recorded mod list; otherwise they're empty.
     /// </summary>

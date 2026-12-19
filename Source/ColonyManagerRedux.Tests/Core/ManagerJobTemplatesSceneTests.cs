@@ -298,22 +298,8 @@ internal sealed class ManagerJobTemplatesSceneTests
         scene.Manager.JobTracker.Delete(a);
         scene.Manager.JobTracker.Delete(b);
 
-        var path = ManagerJobTemplates.FilePath(name);
-        var text = File.ReadAllText(path);
-        text = InsertFirstListItem(text, "modIds", "cmrtest.notrunning");
-        text = InsertFirstListItem(text, "modSteamIds", "0");
-        text = InsertFirstListItem(text, "modNames", "CMR Test Not Running");
-        File.WriteAllText(path, text);
+        ModMismatchFiles.AddNotRunningMod(ManagerJobTemplates.FilePath(name));
         return name;
-    }
-
-    private static string InsertFirstListItem(string xml, string listNode, string item)
-    {
-        var openTag = $"<{listNode}>";
-        var index = xml.IndexOf(openTag, StringComparison.Ordinal);
-        return index < 0
-            ? throw new InvalidOperationException($"No <{listNode}> in the template's meta header")
-            : xml.Insert(index + openTag.Length, $"<li>{item}</li>");
     }
 
     private static Dialog_ScribeModMismatch? OpenedMismatchDialog(HashSet<Window> windowsBefore) =>
