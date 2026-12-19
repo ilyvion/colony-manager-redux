@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Overview tab's search now matches the text shown under each job's name (such as a Production job's mode, a Power job's building counts or a Trading job's status). Before, it matched a hidden list instead, so for example searching for 'none' found every Power and Trading job, and searching for 'Thresholds' or 'Count' found every Livestock job.
 - The 'Need manager workspace or AI manager' alert's tooltip said 'None have not been researched yet' when no manager workspace had been researched; it now says 'None have been researched yet'.
 - After removing a mod that adds a manager feature of its own, the game no longer logs errors about that feature's mod settings every time it starts.
+- With Allowed Area Automatic Adapter (AAAA), a job from another mod whose number of areas changed during danger mode (for example after loading a save made during danger mode with a newer version of that mod) no longer causes an error and keeps some of its safe areas when danger mode ends. The areas it still has are put back, and a warning is logged.
 
 ## [0.26.1] - 2026-12-17
 

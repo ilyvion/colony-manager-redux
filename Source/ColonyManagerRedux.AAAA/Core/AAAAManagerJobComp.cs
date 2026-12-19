@@ -80,6 +80,7 @@ internal sealed class AAAAManagerJobCompField(
     private bool _useAAAAEvacuation;
     private List<Area?> _previousAreas = [];
     private bool _hasWarnedAboutNullAreas;
+    private bool _hasWarnedAboutSnapshotLength;
 
     private FieldInfo? _jobAreaField;
     private AccessTools.FieldRef<object, bool>? _hideIfFalseField;
@@ -278,8 +279,19 @@ internal sealed class AAAAManagerJobCompField(
 
             if (jobAreaCollection is Area?[] array)
             {
+                // The array can change length after the snapshot (a save made during danger mode
+                // loaded with a different job version); positions only one of them has are skipped.
+                if (_previousAreas.Count != array.Length)
+                {
+                    ColonyManagerReduxMod.Instance.LogWarningOnce(
+                        $"[AAAAManagerJobComp] Job '{parent.Def.defName}' has a danger mode snapshot of {_previousAreas.Count} areas, but the array now has {array.Length} areas in its {jobAreaField.Name}; restoring only the positions both have",
+                        ref _hasWarnedAboutSnapshotLength
+                    );
+                }
+
                 // We can't clear an array, so we have to special-case it
-                for (var i = 0; i < array.Length; i++)
+                var sharedLength = Math.Min(array.Length, _previousAreas.Count);
+                for (var i = 0; i < sharedLength; i++)
                 {
                     array[i] = _previousAreas[i];
                 }

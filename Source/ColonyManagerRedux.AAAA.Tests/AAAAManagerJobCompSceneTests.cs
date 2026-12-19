@@ -321,6 +321,105 @@ internal sealed class AAAAManagerJobCompSceneTests
     }
 
     // Borrows the Logs manager's def, which has no job comps.
+    private sealed class TestAreaArrayJob : ManagerJob
+    {
+        public Area?[] TestAreas = new Area?[1];
+
+        public TestAreaArrayJob(Manager manager)
+            : base(manager)
+        {
+            _def = DefDatabase<ManagerDef>.GetNamed("CM_LogsManager");
+        }
+
+        public override IEnumerable<string> Targets => [];
+
+        public override WorkTypeDef? WorkTypeDef => null;
+
+        public override void CleanUp(ManagerLog? jobLog = null) { }
+    }
+
+    private const string SnapshotLengthWarning = "snapshot of .* areas, but the array now has";
+
+    // Danger mode snapshots the one-entry array, then the job gets a longer one.
+    private static (
+        AAAAManagerJobCompField field,
+        TestAreaArrayJob job,
+        Area home,
+        Area safe,
+        Area extra,
+        List<string> warnings,
+        Exception? thrown
+    ) RestoreIntoALongerArray(ManagerScene scene, string label)
+    {
+        var job = scene.AddJob<TestAreaArrayJob>();
+        var home = scene.AddArea(label);
+        var safe = AddSafeArea(scene, label);
+        var extra = scene.AddArea(label + "-Extra");
+        job.TestAreas[0] = home;
+        var field = Field(job, nameof(TestAreaArrayJob.TestAreas));
+
+        field.AllowedAreaChangeDangerMode();
+        job.TestAreas = [safe, extra];
+
+        Exception? thrown = null;
+        List<string> warnings =
+        [
+            .. LogCapture
+                .Run(() =>
+                {
+                    try
+                    {
+                        field.AllowedAreaChangeNormalMode();
+                        field.AllowedAreaChangeNormalMode();
+                    }
+                    catch (ArgumentOutOfRangeException ex)
+                    {
+                        thrown = ex;
+                    }
+                })
+                .Where(m => m.Type == LogType.Warning)
+                .Select(m => m.Message),
+        ];
+        return (field, job, home, safe, extra, warnings, thrown);
+    }
+
+    [Test]
+    [WarningsAllowed(SnapshotLengthWarning)]
+    public static void ArraySnapshotShorterThanTheArrayRestoresTheSharedPositionsAndWarnsOnce()
+    {
+        using var scene = new ManagerScene();
+        var (_, job, home, _, extra, warnings, thrown) = RestoreIntoALongerArray(
+            scene,
+            "CMRTest-ShortSnapshot"
+        );
+
+        Expect.IsNull(thrown, $"Restore threw: {thrown}");
+        Expect.ReferencesAreEqual(home, job.TestAreas[0]);
+        Expect.ReferencesAreEqual(extra, job.TestAreas[1]);
+        Expect.AreEqual(1, warnings.Count, string.Join("\n", warnings));
+        Expect.IsTrue(Regex.IsMatch(warnings.FirstOrDefault() ?? "", SnapshotLengthWarning));
+    }
+
+    [Test]
+    [WarningsAllowed(SnapshotLengthWarning)]
+    public static void ArraySnapshotShorterThanTheArrayIsClearedForTheNextDangerMode()
+    {
+        using var scene = new ManagerScene();
+        var (field, job, home, safe, extra, _, _) = RestoreIntoALongerArray(
+            scene,
+            "CMRTest-ShortSnapshotCleared"
+        );
+        job.TestAreas = [home, extra];
+
+        field.AllowedAreaChangeDangerMode();
+        Expect.ReferencesAreEqual(safe, job.TestAreas[0]);
+
+        field.AllowedAreaChangeNormalMode();
+        Expect.ReferencesAreEqual(home, job.TestAreas[0]);
+        Expect.ReferencesAreEqual(extra, job.TestAreas[1]);
+    }
+
+    // Borrows the Logs manager's def, which has no job comps.
     private sealed class TestAreaCollectionJob : ManagerJob
     {
         public ICollection<Area?> TestAreas = [];
