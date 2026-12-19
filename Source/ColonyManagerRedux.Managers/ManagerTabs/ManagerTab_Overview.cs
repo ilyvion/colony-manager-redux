@@ -85,6 +85,9 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
         pawnOverviewTable?.SetDirty();
     }
 
+    /// <summary>The filter of the search box above the job overview.</summary>
+    internal QuickSearchFilter OverviewSearchFilter => _quickSearchWidget.filter;
+
     protected override void DoTabContents(Rect canvas)
     {
         var overviewRect = new Rect(

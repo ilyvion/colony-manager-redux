@@ -104,7 +104,24 @@ public sealed partial class ColonyManagerReduxBridgeTools
         }
         var job = result.Job!;
 
-        var shown = show ? await ShowJobAsync(ctx, mgr, def, job, cancellationToken) : null;
+        object? shown = null;
+        if (show)
+        {
+            var window = await ManagerWindow.ShowAsync(
+                ctx,
+                map,
+                def,
+                job,
+                search: null,
+                cancellationToken
+            );
+            shown = new
+            {
+                tab = window.DefName,
+                available = window.Available,
+                disabledReason = window.DisabledReason,
+            };
+        }
 
         var verb =
             !result.Created ? "Updated existing"
@@ -119,56 +136,6 @@ public sealed partial class ColonyManagerReduxBridgeTools
             job = JobSummary(job, recount: false),
             skipped = result.Skipped,
             shown,
-        };
-    }
-
-    /// <summary>
-    /// Opens the Manager window on <paramref name="def"/>'s tab with <paramref name="job"/>
-    /// selected, switching to the job's map first.
-    /// </summary>
-    private static async Task<object> ShowJobAsync(
-        IRimBridgeContext ctx,
-        Manager manager,
-        ManagerDef def,
-        ManagerJob job,
-        CancellationToken cancellationToken
-    )
-    {
-        var tab = manager.Tabs.FirstOrDefault(t => t.Def == def);
-        if (tab == null)
-        {
-            return new
-            {
-                tab = def.defName,
-                available = false,
-                disabledReason = "The manager has no tab for it.",
-            };
-        }
-        if (Find.CurrentMap != manager.map)
-        {
-            Current.Game.CurrentMap = manager.map;
-        }
-        Find.MainTabsRoot.SetCurrentTab(
-            DefDatabase<MainButtonDef>.GetNamed("ColonyManagerRedux_Manager")
-        );
-        // PreOpen resets the window to its default tab, so the tab is chosen once it's open.
-        await ctx.Game.NextFrameAsync(cancellationToken);
-        if (!MainTabWindow_Manager.IsAvailable(tab))
-        {
-            return new
-            {
-                tab = def.defName,
-                available = false,
-                disabledReason = tab.Show ? tab.DisabledReason : "Turned off in the mod settings.",
-            };
-        }
-        MainTabWindow_Manager.GoTo(tab, job);
-        await ctx.Game.FramesAsync(2, cancellationToken);
-        return new
-        {
-            tab = def.defName,
-            available = true,
-            disabledReason = (string?)null,
         };
     }
 }

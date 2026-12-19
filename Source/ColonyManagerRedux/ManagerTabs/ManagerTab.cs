@@ -1013,6 +1013,12 @@ public abstract class ManagerTab(Manager manager)
 
     private readonly QuickSearchWidget _jobSearch = new();
 
+    /// <summary>The filter of the search box <see cref="DoJobList"/> draws above the job list.</summary>
+    internal QuickSearchFilter JobSearchFilter => _jobSearch.filter;
+
+    /// <summary>Whether <paramref name="job"/> is in this tab's job list.</summary>
+    internal bool ListsJob(ManagerJob job) => ManagerJobs.Contains(job);
+
     /// <summary>
     /// Returns the jobs whose main label or sub-label matches <paramref name="filter"/>, or all
     /// of them when the filter is inactive.

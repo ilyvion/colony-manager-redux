@@ -315,6 +315,9 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
             new TabRecord(new CurrentTab(base.DoJobList), () => ref _currentTab!),
         ];
 
+    /// <summary>Shows the job list, in place of the available animals.</summary>
+    internal void ShowJobList() => _currentTab = TabList[1].Tab;
+
     protected override void DoJobList(Rect rect)
     {
         rect.yMin += 31f;
