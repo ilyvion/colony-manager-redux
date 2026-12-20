@@ -140,7 +140,11 @@ internal sealed class ManagerTab_Production(Manager manager)
     {
         public override string Title => LanguageData.Thresholds.Current;
 
-        public override void DoTabContents(Rect inRect) => doJobList(inRect);
+        public override void DoTabContents(Rect inRect)
+        {
+            inRect.yMin += Margin;
+            doJobList(inRect);
+        }
     }
 
     private sealed class AvailableTab(ManagerTab_Production managerTab) : Tab
