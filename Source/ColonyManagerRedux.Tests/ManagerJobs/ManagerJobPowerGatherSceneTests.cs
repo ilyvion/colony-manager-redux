@@ -385,6 +385,69 @@ internal sealed class ManagerJobPowerGatherSceneTests
         Expect.IsFalse(job._isRefreshingCompLists);
     }
 
+    // Snapshots: a save or the sub-label can read the lists while a refresh is suspended.
+
+    [Test]
+    public static void UnfinishedBuildingRefreshLeavesThePreviousBuildingListsInPlace()
+    {
+        using var scene = new ManagerScene();
+        SetSettings(scene, true, 1);
+        var job = AddPowerJob(scene);
+        var lamp = Powered(scene, Lamp, 0);
+        var battery = Powered(scene, Battery, 1);
+        ManagerScene.RunToCompletion(job.RefreshBuildingLists());
+
+        var refresh = job.RefreshBuildingLists().GetEnumerator();
+        Expect.IsTrue(refresh.MoveNext(), "The refresh finished without yielding.");
+
+        Expect.IsTrue(
+            job._traderBuildings.SequenceEqual([lamp]),
+            "The trader buildings changed while the refresh was suspended."
+        );
+        Expect.IsTrue(
+            job._batteryBuildings.SequenceEqual([battery]),
+            "The battery buildings changed while the refresh was suspended."
+        );
+
+        refresh.Dispose();
+
+        Expect.IsTrue(
+            job._traderBuildings.SequenceEqual([lamp]),
+            "The trader buildings changed after the refresh was abandoned."
+        );
+        Expect.IsTrue(
+            job._batteryBuildings.SequenceEqual([battery]),
+            "The battery buildings changed after the refresh was abandoned."
+        );
+    }
+
+    [Test]
+    public static void UnfinishedCompRefreshLeavesThePreviousCompListsInPlace()
+    {
+        using var scene = new ManagerScene();
+        SetSettings(scene, true, 1);
+        var job = AddPowerJob(scene);
+        _ = Powered(scene, Lamp, 0);
+        _ = Powered(scene, Lamp, 1);
+        _ = Powered(scene, Lamp, 2);
+        _ = Powered(scene, Battery, 3);
+        ManagerScene.RunToCompletion(job.RefreshBuildingLists());
+        ManagerScene.RunToCompletion(job.RefreshCompLists());
+        var lampIndex = ManagerJob_Power.TraderDefs.IndexOf(Lamp);
+        var batteryIndex = ManagerJob_Power.BatteryDefs.IndexOf(Battery);
+
+        var refresh = job.RefreshCompLists().GetEnumerator();
+        Expect.IsTrue(refresh.MoveNext(), "The refresh finished without yielding.");
+
+        Expect.AreEqual(3, job._traders[lampIndex].Count, "Lamps while suspended");
+        Expect.AreEqual(1, job._batteries[batteryIndex].Count, "Batteries while suspended");
+
+        refresh.Dispose();
+
+        Expect.AreEqual(3, job._traders[lampIndex].Count, "Lamps after abandoning");
+        Expect.AreEqual(1, job._batteries[batteryIndex].Count, "Batteries after abandoning");
+    }
+
     [Test]
     public static void InventoryLogIsOnlyAddedWhenTheBuildingCountsChanged()
     {

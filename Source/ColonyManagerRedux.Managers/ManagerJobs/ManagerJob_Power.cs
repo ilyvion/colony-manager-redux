@@ -134,10 +134,16 @@ internal sealed class ManagerJob_Power
 
     public static List<ThingDef> TraderDefs => field ??= [.. GetTraderDefs()];
 
+    // Each refresh fills the matching scratch list and swaps it in once complete, so a save or
+    // the UI never reads a list that a suspended refresh has only partly filled.
     private List<Building> _batteryBuildings = [];
     private List<Building> _traderBuildings = [];
-    private readonly List<List<CompPowerBattery>> _batteries = [];
-    private readonly List<List<CompPowerTrader>> _traders = [];
+    private List<List<CompPowerBattery>> _batteries = [];
+    private List<List<CompPowerTrader>> _traders = [];
+    private List<Building> _refreshBatteryBuildings = [];
+    private List<Building> _refreshTraderBuildings = [];
+    private List<List<CompPowerBattery>> _refreshBatteries = [];
+    private List<List<CompPowerTrader>> _refreshTraders = [];
 
     private readonly CachedValue<int[]> cachedTradeCounts;
     private int[] CachedTradeCounts => cachedTradeCounts.Value;
@@ -361,12 +367,14 @@ internal sealed class ManagerJob_Power
         var buildingsBefore = _traderBuildings.Count;
         var batteriesBefore = _batteryBuildings.Count;
 
-        _traderBuildings.Clear();
-        _batteryBuildings.Clear();
+        _refreshTraderBuildings.Clear();
+        _refreshBatteryBuildings.Clear();
 
         foreach (var (def, i) in TraderDefs.Select((d, i) => (d, i)))
         {
-            _traderBuildings.AddRange(Manager.map.listerBuildings.AllBuildingsColonistOfDef(def));
+            _refreshTraderBuildings.AddRange(
+                Manager.map.listerBuildings.AllBuildingsColonistOfDef(def)
+            );
             if (i > 0 && i % operationsPerTick == 0)
             {
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
@@ -375,12 +383,22 @@ internal sealed class ManagerJob_Power
 
         foreach (var (def, i) in BatteryDefs.Select((d, i) => (d, i)))
         {
-            _batteryBuildings.AddRange(Manager.map.listerBuildings.AllBuildingsColonistOfDef(def));
+            _refreshBatteryBuildings.AddRange(
+                Manager.map.listerBuildings.AllBuildingsColonistOfDef(def)
+            );
             if (i > 0 && i % operationsPerTick == 0)
             {
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
             }
         }
+
+        (_traderBuildings, _refreshTraderBuildings) = (_refreshTraderBuildings, _traderBuildings);
+        (_batteryBuildings, _refreshBatteryBuildings) = (
+            _refreshBatteryBuildings,
+            _batteryBuildings
+        );
+        _refreshTraderBuildings.Clear();
+        _refreshBatteryBuildings.Clear();
 
         var buildingsAfter = _traderBuildings.Count;
         var batteriesAfter = _batteryBuildings.Count;
@@ -425,11 +443,11 @@ internal sealed class ManagerJob_Power
         using var _3 = new DoOnDispose(_refreshCompListBatteryBuildings.Clear);
         using var _4 = new DoOnDispose(_refreshCompListTraderBuildings.Clear);
 
-        foreach (var traders in _traders)
+        foreach (var traders in _refreshTraders)
         {
             traders.Clear();
         }
-        foreach (var batteries in _batteries)
+        foreach (var batteries in _refreshBatteries)
         {
             batteries.Clear();
         }
@@ -437,7 +455,7 @@ internal sealed class ManagerJob_Power
         // get list of power trader comps per def for consumers and producers.
         var compCounter = -1;
 
-        TrimListTo(_traders, TraderDefs.Count);
+        TrimListTo(_refreshTraders, TraderDefs.Count);
 
         _refreshCompListTraderBuildings.Clear();
         _refreshCompListTraderBuildings.AddRange(_traderBuildings);
@@ -451,13 +469,13 @@ internal sealed class ManagerJob_Power
         );
         foreach (var (traders, i) in _refreshCompListTraders)
         {
-            if (i == _traders.Count)
+            if (i == _refreshTraders.Count)
             {
-                _traders.Add([]);
+                _refreshTraders.Add([]);
             }
             foreach (var comp in traders)
             {
-                _traders[i].Add(comp);
+                _refreshTraders[i].Add(comp);
                 if (++compCounter > 0 && compCounter % operationsPerTick == 0)
                 {
                     yield return new ResumeAfterTicks(ticksBetweenOperations);
@@ -465,7 +483,7 @@ internal sealed class ManagerJob_Power
             }
         }
 
-        TrimListTo(_batteries, BatteryDefs.Count);
+        TrimListTo(_refreshBatteries, BatteryDefs.Count);
 
         _refreshCompListBatteryBuildings.Clear();
         _refreshCompListBatteryBuildings.AddRange(_batteryBuildings);
@@ -478,18 +496,29 @@ internal sealed class ManagerJob_Power
             )
         )
         {
-            if (i == _batteries.Count)
+            if (i == _refreshBatteries.Count)
             {
-                _batteries.Add([]);
+                _refreshBatteries.Add([]);
             }
             foreach (var comp in batteries)
             {
-                _batteries[i].Add(comp);
+                _refreshBatteries[i].Add(comp);
                 if (++compCounter > 0 && compCounter % operationsPerTick == 0)
                 {
                     yield return new ResumeAfterTicks(ticksBetweenOperations);
                 }
             }
+        }
+
+        (_traders, _refreshTraders) = (_refreshTraders, _traders);
+        (_batteries, _refreshBatteries) = (_refreshBatteries, _batteries);
+        foreach (var traders in _refreshTraders)
+        {
+            traders.Clear();
+        }
+        foreach (var batteries in _refreshBatteries)
+        {
+            batteries.Clear();
         }
 
         if (jobLog != null)
