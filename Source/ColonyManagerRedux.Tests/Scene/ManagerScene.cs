@@ -34,6 +34,28 @@ internal sealed class ManagerScene : TestScene
         );
         _logsBefore = [.. Logs()];
 
+#pragma warning disable CA2000 // The scene disposes it.
+        var pins = new StateRestorer();
+#pragma warning restore CA2000
+        OnDispose(pins.Dispose);
+        PinSettings(pins);
+
+        PathData.MarkStale(Map);
+    }
+
+    /// <summary>
+    /// Gives every manager freshly made settings and default job settings, sets the global
+    /// settings jobs read to a freshly made <see cref="Settings"/>' values and disables no manager,
+    /// all until <paramref name="restorer"/> is disposed.
+    /// </summary>
+    public static void PinSettings(StateRestorer restorer)
+    {
+        ArgumentNullException.ThrowIfNull(restorer);
+        void Set<T>(Func<T> get, Action<T> set, T value)
+        {
+            restorer.Set(get, set, value);
+        }
+
         var settings = ColonyManagerReduxMod.Settings;
         var fresh = new Settings();
         Set(
@@ -122,8 +144,6 @@ internal sealed class ManagerScene : TestScene
             },
             (HashSet<ManagerDef>)[]
         );
-
-        PathData.MarkStale(Map);
     }
 
     /// <summary>
