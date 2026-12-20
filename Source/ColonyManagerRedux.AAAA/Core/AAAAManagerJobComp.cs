@@ -22,6 +22,66 @@ internal sealed class AAAAManagerJobComp : ManagerJobComp
         }
     }
 
+    protected override void PostMake()
+    {
+        if (DefaultSettings is not AAAAManagerJobCompDefaultSettings defaultSettings)
+        {
+            return;
+        }
+        foreach (var field in Fields)
+        {
+            field.UseAAAAEvacuation = defaultSettings.UseEvacuationFor(field.Props);
+        }
+    }
+
+    internal bool AllFieldsUseEvacuation => Fields.All(f => f.UseAAAAEvacuation);
+
+    internal bool NoFieldUsesEvacuation => !Fields.Any(f => f.UseAAAAEvacuation);
+
+    internal void SetAllFieldsUseEvacuation(bool value)
+    {
+        foreach (var field in Fields)
+        {
+            field.UseAAAAEvacuation = value;
+        }
+    }
+
+    protected override void PostRenderSection(
+        string sectionColumn,
+        string section,
+        ref Vector2 position,
+        float width
+    )
+    {
+        if (sectionColumn != Props.allAreasSectionColumn || section != Props.allAreasAfterSection)
+        {
+            return;
+        }
+
+        Widgets_Section.Section(
+            this,
+            ref position,
+            width,
+            DrawAllAreasToggle,
+            LanguageData.AAAA.Evacuation,
+            HashCode.Combine(nameof(DrawAllAreasToggle), Parent.Def)
+        );
+    }
+
+    private static float DrawAllAreasToggle(AAAAManagerJobComp comp, Vector2 position, float width)
+    {
+        Utilities.DrawToggle(
+            new Rect(position.x, position.y, width, Constants.ListEntryHeight),
+            LanguageData.AAAA.UseEvacuation.AllAreas.Self,
+            LanguageData.AAAA.UseEvacuation.AllAreas.Tip,
+            comp.AllFieldsUseEvacuation,
+            comp.NoFieldUsesEvacuation,
+            () => comp.SetAllFieldsUseEvacuation(true),
+            () => comp.SetAllFieldsUseEvacuation(false)
+        );
+        return Constants.ListEntryHeight;
+    }
+
     protected override float RenderSectionPostfix(
         string sectionColumn,
         string section,
@@ -101,6 +161,15 @@ internal sealed class AAAAManagerJobCompField(
 )
 {
     private bool _useAAAAEvacuation;
+
+    internal bool UseAAAAEvacuation
+    {
+        get => _useAAAAEvacuation;
+        set => _useAAAAEvacuation = value;
+    }
+
+    internal AAAAManagerJobCompFieldProperties Props => props;
+
     private List<Area?> _previousAreas = [];
     private bool _hasWarnedAboutNullAreas;
     private bool _hasWarnedAboutSnapshotLength;

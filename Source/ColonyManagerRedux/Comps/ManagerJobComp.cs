@@ -34,6 +34,22 @@ public abstract class ManagerJobComp
     protected internal virtual void Initialize() { }
 
     /// <summary>
+    /// Called once on a newly made job, after <see cref="ManagerJob.PostMake"/>, but not on a job
+    /// that is loaded or imported; override to apply <see cref="DefaultSettings"/>.
+    /// </summary>
+    protected internal virtual void PostMake() { }
+
+    /// <summary>
+    /// Gets this comp's default settings from the parent job type's
+    /// <see cref="ManagerDefaultSettings"/>, or null if
+    /// <see cref="ManagerJobCompProperties.defaultSettingsClass"/> is not set.
+    /// </summary>
+    public ManagerJobCompDefaultSettings? DefaultSettings =>
+        ColonyManagerReduxMod
+            .Settings.ManagerDefaultSettingsFor<ManagerDefaultSettings>(Parent.Def)
+            ?.CompDefaultSettingsFor(Props);
+
+    /// <summary>
     /// Called every tick to update the component; override to implement custom ticking logic.
     /// </summary>
     protected internal virtual void CompTick() { }

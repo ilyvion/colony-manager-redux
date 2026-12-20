@@ -73,6 +73,7 @@ internal sealed class ManagerDefaultSettings_Mining : ManagerDefaultSettings
             DrawRoofRoomChecks,
             LanguageData.Mining.ManagerSettings.DefaultHealthAndSafety
         );
+        DoCompDefaultSettings(ref position, width);
         Widgets_Section.EndSectionColumn("Mining.Settings", position);
     }
 

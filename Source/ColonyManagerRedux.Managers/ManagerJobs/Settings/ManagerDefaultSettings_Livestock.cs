@@ -192,6 +192,11 @@ internal sealed class PawnKindSettings : IExposable
         {
             Widgets_Section.Section(ref position, width, DrawDeleteSection);
         }
+        else
+        {
+            // Comp defaults apply to the whole job, not to one animal kind.
+            settings.DoCompDefaultSettings(ref position, width);
+        }
         Widgets_Section.EndSectionColumn("Livestock.Settings", position);
     }
 

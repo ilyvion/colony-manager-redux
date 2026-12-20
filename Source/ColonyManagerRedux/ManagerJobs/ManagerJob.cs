@@ -497,6 +497,24 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     /// </summary>
     public virtual void PostMake() { }
 
+    internal void PostMakeComps()
+    {
+        foreach (var comp in _comps)
+        {
+            try
+            {
+                comp.PostMake();
+            }
+            catch (Exception err)
+            {
+                ColonyManagerReduxMod.Instance.LogException(
+                    $"ManagerJobComp caused exception during {nameof(ManagerJobComp.PostMake)}",
+                    err
+                );
+            }
+        }
+    }
+
     /// <summary>
     /// Called before exporting this manager job, allowing for any necessary pre-export logic.
     /// </summary>

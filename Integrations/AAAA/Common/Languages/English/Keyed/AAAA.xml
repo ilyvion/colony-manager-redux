@@ -2,6 +2,17 @@
 <LanguageData>
     <ColonyManagerRedux.AAAA.UseEvacuation>Use AAAA evacuation for area(s)</ColonyManagerRedux.AAAA.UseEvacuation>
     <ColonyManagerRedux.AAAA.UseEvacuation.Tip>If this setting is enabled, evacuation protocols from the AAAA mod will be used on the area(s) configured above.</ColonyManagerRedux.AAAA.UseEvacuation.Tip>
+    <ColonyManagerRedux.AAAA.Evacuation>AAAA evacuation</ColonyManagerRedux.AAAA.Evacuation>
+    <ColonyManagerRedux.AAAA.UseEvacuation.AllAreas>Use AAAA evacuation for all areas</ColonyManagerRedux.AAAA.UseEvacuation.AllAreas>
+    <ColonyManagerRedux.AAAA.UseEvacuation.AllAreas.Tip>Turns the evacuation protocols from the AAAA mod on or off for every area of this job at once.</ColonyManagerRedux.AAAA.UseEvacuation.AllAreas.Tip>
+    <ColonyManagerRedux.AAAA.DefaultUseEvacuation.Tip>New jobs of this type start with the evacuation protocols from the AAAA mod turned on for this area if this setting is enabled.</ColonyManagerRedux.AAAA.DefaultUseEvacuation.Tip>
+    <ColonyManagerRedux.AAAA.DefaultUseEvacuation.AllAreas.Tip>Turns the default for every area at once. New jobs of this type start with the evacuation protocols from the AAAA mod turned on for the areas whose default is enabled.</ColonyManagerRedux.AAAA.DefaultUseEvacuation.AllAreas.Tip>
+    <ColonyManagerRedux.AAAA.UseEvacuation.Forestry.ClearAreas>Use AAAA evacuation for clear areas</ColonyManagerRedux.AAAA.UseEvacuation.Forestry.ClearAreas>
+    <ColonyManagerRedux.AAAA.UseEvacuation.Forestry.ClearAreas.Tip>If this setting is enabled, evacuation protocols from the AAAA mod will be used on the clear areas configured above.</ColonyManagerRedux.AAAA.UseEvacuation.Forestry.ClearAreas.Tip>
+    <ColonyManagerRedux.AAAA.UseEvacuation.Forestry.LoggingArea>Use AAAA evacuation for logging area</ColonyManagerRedux.AAAA.UseEvacuation.Forestry.LoggingArea>
+    <ColonyManagerRedux.AAAA.UseEvacuation.Forestry.LoggingArea.Tip>If this setting is enabled, evacuation protocols from the AAAA mod will be used on the logging area configured above.</ColonyManagerRedux.AAAA.UseEvacuation.Forestry.LoggingArea.Tip>
+    <ColonyManagerRedux.AAAA.UseEvacuation.Livestock.TameArea>Use AAAA evacuation for taming area</ColonyManagerRedux.AAAA.UseEvacuation.Livestock.TameArea>
+    <ColonyManagerRedux.AAAA.UseEvacuation.Livestock.TameArea.Tip>If this setting is enabled, evacuation protocols from the AAAA mod will be used on the taming area configured above.</ColonyManagerRedux.AAAA.UseEvacuation.Livestock.TameArea.Tip>
     <ColonyManagerRedux.AAAA.UseEvacuation.Livestock.RestrictArea>Use AAAA evacuation for restriction areas</ColonyManagerRedux.AAAA.UseEvacuation.Livestock.RestrictArea>
     <ColonyManagerRedux.AAAA.UseEvacuation.Livestock.RestrictArea.Tip>If this setting is enabled, evacuation protocols from the AAAA mod will be used on the restriction areas configured above.</ColonyManagerRedux.AAAA.UseEvacuation.Livestock.RestrictArea.Tip>
     <ColonyManagerRedux.AAAA.UseEvacuation.Livestock.CullingArea>Use AAAA evacuation for culling area</ColonyManagerRedux.AAAA.UseEvacuation.Livestock.CullingArea>

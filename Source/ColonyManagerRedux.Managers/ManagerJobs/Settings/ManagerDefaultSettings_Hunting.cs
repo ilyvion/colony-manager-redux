@@ -42,6 +42,7 @@ internal sealed class ManagerDefaultSettings_Hunting : ManagerDefaultSettings
             LanguageData.ManagerSettings.DefaultThresholdSettings
         );
         Widgets_Section.Section(ref position, width, DrawUnforbidCorpses);
+        DoCompDefaultSettings(ref position, width);
         Widgets_Section.EndSectionColumn("Hunting.Settings", position);
     }
 

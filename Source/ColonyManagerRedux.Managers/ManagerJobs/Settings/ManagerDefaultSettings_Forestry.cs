@@ -37,6 +37,7 @@ internal sealed class ManagerDefaultSettings_Forestry : ManagerDefaultSettings
             LanguageData.ManagerSettings.DefaultThresholdSettings
         );
         Widgets_Section.Section(ref position, width, DrawAllowSaplings);
+        DoCompDefaultSettings(ref position, width);
         Widgets_Section.EndSectionColumn("Forestry.Settings", position);
     }
 

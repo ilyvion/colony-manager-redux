@@ -33,6 +33,7 @@ internal sealed class ManagerDefaultSettings_Trading : ManagerDefaultSettings
         );
         Widgets_Section.Section(ref position, width, DrawExcludeImpairedPawns);
         Widgets_Section.Section(ref position, width, DrawSendAutoTradeLetter);
+        DoCompDefaultSettings(ref position, width);
         Widgets_Section.EndSectionColumn("Trading.Settings", position);
     }
 

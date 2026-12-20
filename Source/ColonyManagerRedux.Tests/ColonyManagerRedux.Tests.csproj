@@ -47,6 +47,7 @@
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._coroutineOperationsPerTick" />
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._managerDefaultSettings" />
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._managerSettings" />
+        <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.ManagerDefaultSettings._compDefaultSettings" />
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._maxDesignationsPerJob" />
         <Publicize Include="Assembly-CSharp:Verse.FogGrid.fogGrid" />
         <Publicize Include="Assembly-CSharp:Verse.AreaManager.areas" />

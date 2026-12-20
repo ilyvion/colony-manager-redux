@@ -19,18 +19,24 @@
         <xpath>Defs/ColonyManagerRedux.ManagerDef[defName="CM_ForestryManager"]/jobComps</xpath>
         <value>
             <li Class="ColonyManagerRedux.AAAA.Core.CompProperties_AAAAManagerJob">
+                <allAreasSectionColumn>Forestry.Options</allAreasSectionColumn>
+                <allAreasAfterSection>JobType</allAreasAfterSection>
                 <fields>
                     <li>
                         <sectionColumn>Forestry.Options</sectionColumn>
                         <section>ClearArea</section>
                         <jobAreaFieldName>ClearAreas</jobAreaFieldName>
                         <scribeLabelPrefix>clearAreas</scribeLabelPrefix>
+                        <toggleLabelKey>ColonyManagerRedux.AAAA.UseEvacuation.Forestry.ClearAreas</toggleLabelKey>
+                        <toggleTooltipKey>ColonyManagerRedux.AAAA.UseEvacuation.Forestry.ClearAreas.Tip</toggleTooltipKey>
                     </li>
                     <li>
                         <sectionColumn>Forestry.Options</sectionColumn>
                         <section>LoggingArea</section>
                         <jobAreaFieldName>LoggingArea</jobAreaFieldName>
                         <scribeLabelPrefix>loggingArea</scribeLabelPrefix>
+                        <toggleLabelKey>ColonyManagerRedux.AAAA.UseEvacuation.Forestry.LoggingArea</toggleLabelKey>
+                        <toggleTooltipKey>ColonyManagerRedux.AAAA.UseEvacuation.Forestry.LoggingArea.Tip</toggleTooltipKey>
                     </li>
                 </fields>
             </li>
@@ -40,6 +46,8 @@
         <xpath>Defs/ColonyManagerRedux.ManagerDef[defName="CM_LivestockManager"]/jobComps</xpath>
         <value>
             <li Class="ColonyManagerRedux.AAAA.Core.CompProperties_AAAAManagerJob">
+                <allAreasSectionColumn>Livestock.Options</allAreasSectionColumn>
+                <allAreasAfterSection>AreaRestrictions</allAreasAfterSection>
                 <fields>
                     <li>
                         <sectionColumn>Livestock.Options</sectionColumn>
@@ -47,6 +55,8 @@
                         <jobAreaFieldName>TameArea</jobAreaFieldName>
                         <scribeLabelPrefix>tameArea</scribeLabelPrefix>
                         <hideIfFieldWithNameIsFalse>TryTameMore</hideIfFieldWithNameIsFalse>
+                        <toggleLabelKey>ColonyManagerRedux.AAAA.UseEvacuation.Livestock.TameArea</toggleLabelKey>
+                        <toggleTooltipKey>ColonyManagerRedux.AAAA.UseEvacuation.Livestock.TameArea.Tip</toggleTooltipKey>
                     </li>
                     <li>
                         <sectionColumn>Livestock.Options</sectionColumn>

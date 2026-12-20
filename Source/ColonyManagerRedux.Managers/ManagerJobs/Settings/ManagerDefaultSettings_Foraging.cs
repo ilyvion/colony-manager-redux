@@ -28,6 +28,7 @@ internal sealed class ManagerDefaultSettings_Foraging : ManagerDefaultSettings
             LanguageData.ManagerSettings.DefaultThresholdSettings
         );
         Widgets_Section.Section(ref position, width, DrawForceFullyMature);
+        DoCompDefaultSettings(ref position, width);
         Widgets_Section.EndSectionColumn("Foraging.Settings", position);
     }
 

@@ -21,6 +21,7 @@ internal static class ManagerDefMaker
             job._def = def;
             job.Initialize();
             job.PostMake();
+            job.PostMakeComps();
             return job;
         }
         catch (Exception err)
@@ -76,6 +77,7 @@ internal static class ManagerDefMaker
             def.managerDefaultSettingsClass
         );
         defaultSettings.Def = def;
+        defaultSettings.EnsureCompDefaultSettings();
         defaultSettings.PostMake();
         return defaultSettings;
     }

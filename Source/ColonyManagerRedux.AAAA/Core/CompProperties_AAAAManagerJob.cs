@@ -7,9 +7,18 @@ internal sealed class CompProperties_AAAAManagerJob : ManagerJobCompProperties
 {
     public List<AAAAManagerJobCompFieldProperties> fields = [];
 
+    // The job tab draws the "all areas" toggle in a section of its own after this section;
+    // no toggle when unset.
+    [NoTranslate]
+    public string? allAreasSectionColumn;
+
+    [NoTranslate]
+    public string? allAreasAfterSection;
+
     public CompProperties_AAAAManagerJob()
     {
         compClass = typeof(AAAAManagerJobComp);
+        defaultSettingsClass = typeof(AAAAManagerJobCompDefaultSettings);
     }
 
     public override IEnumerable<string> ConfigErrors(ManagerDef parentDef)
@@ -17,6 +26,14 @@ internal sealed class CompProperties_AAAAManagerJob : ManagerJobCompProperties
         foreach (var error in base.ConfigErrors(parentDef))
         {
             yield return error;
+        }
+
+        if (
+            string.IsNullOrEmpty(allAreasSectionColumn)
+            != string.IsNullOrEmpty(allAreasAfterSection)
+        )
+        {
+            yield return $"{nameof(allAreasSectionColumn)} and {nameof(allAreasAfterSection)} must be set together.";
         }
 
         foreach (var field in fields)

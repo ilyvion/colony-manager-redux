@@ -29,9 +29,13 @@ internal sealed class CompProperties_AAAAManagerJobTests
     private static List<string> ConfigErrors(
         Type? managerJobClass,
         params AAAAManagerJobCompFieldProperties[] fields
+    ) => ConfigErrors(new CompProperties_AAAAManagerJob { fields = [.. fields] }, managerJobClass);
+
+    private static List<string> ConfigErrors(
+        CompProperties_AAAAManagerJob props,
+        Type? managerJobClass = null
     )
     {
-        var props = new CompProperties_AAAAManagerJob { fields = [.. fields] };
         var def = new ManagerDef
         {
             defName = "CMRTest_AAAAManager",
@@ -40,6 +44,53 @@ internal sealed class CompProperties_AAAAManagerJobTests
         };
         return [.. props.ConfigErrors(def)];
     }
+
+    [Test]
+    public static void AllAreasSectionColumnWithoutASectionIsReported()
+    {
+        var errors = ConfigErrors(
+            new CompProperties_AAAAManagerJob { allAreasSectionColumn = "CMRTest.Column" }
+        );
+
+        Expect.IsTrue(
+            AnyErrorMentions(errors, "allAreasSectionColumn", "allAreasAfterSection"),
+            string.Join("; ", errors)
+        );
+    }
+
+    [Test]
+    public static void AllAreasSectionWithoutASectionColumnIsReported()
+    {
+        var errors = ConfigErrors(
+            new CompProperties_AAAAManagerJob { allAreasAfterSection = "CMRTest.Section" }
+        );
+
+        Expect.IsTrue(
+            AnyErrorMentions(errors, "allAreasSectionColumn", "allAreasAfterSection"),
+            string.Join("; ", errors)
+        );
+    }
+
+    [Test]
+    public static void AllAreasSectionColumnAndSectionTogetherProduceNoErrors()
+    {
+        var errors = ConfigErrors(
+            new CompProperties_AAAAManagerJob
+            {
+                allAreasSectionColumn = "CMRTest.Column",
+                allAreasAfterSection = "CMRTest.Section",
+            }
+        );
+
+        Expect.IsEmpty(errors);
+    }
+
+    [Test]
+    public static void CompNamesItsEvacuationDefaultSettingsClass() =>
+        Expect.AreEqual(
+            typeof(AAAAManagerJobCompDefaultSettings),
+            new CompProperties_AAAAManagerJob().defaultSettingsClass
+        );
 
     private static bool AnyErrorMentions(List<string> errors, params string[] parts) =>
         errors.Any(e => parts.All(p => e.Contains(p, StringComparison.Ordinal)));

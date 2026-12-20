@@ -1728,7 +1728,7 @@ public class Settings : ModSettings
     /// <c>Class</c> no loaded assembly defines, such as the settings of a manager feature added
     /// by a mod that is no longer active, so Scribe skips them instead of logging errors.
     /// </summary>
-    private static void RemoveEntriesOfUnknownClass<T>(string label)
+    internal static void RemoveEntriesOfUnknownClass<T>(string label)
     {
         if (
             Scribe.mode != LoadSaveMode.LoadingVars
