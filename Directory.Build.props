@@ -4,7 +4,7 @@
     </PropertyGroup>
     <Import Project="..\rimworld-utils\Common.props" />
     <PropertyGroup>
-        <VersionPrefix>0.26.1</VersionPrefix>
+        <VersionPrefix>0.27.0</VersionPrefix>
     </PropertyGroup>
     <PropertyGroup>
         <!-- Semicolon-separated key prefixes the generated LanguageData class leaves out -->
