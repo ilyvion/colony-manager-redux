@@ -2,6 +2,7 @@
 // Copyright Karel Kroeze, 2020-2020
 // Copyright (c) 2024–2026 Alexander Krivács Schrøder
 
+using System.Text;
 using ilyvion.Laboratory.UI;
 using static ColonyManagerRedux.Constants;
 
@@ -396,6 +397,21 @@ public partial class History : IExposable
 
                     options.Add(
                         new FloatMenuOption(
+                            LanguageData.History.CopyAsCsv.Self,
+                            delegate
+                            {
+                                GUIUtility.systemCopyBuffer = ToCsv(PeriodShown);
+                                Messages.Message(
+                                    LanguageData.History.CopyAsCsv.Done,
+                                    MessageTypeDefOf.TaskCompletion,
+                                    false
+                                );
+                            }
+                        )
+                    );
+
+                    options.Add(
+                        new FloatMenuOption(
                             LanguageData.History.ClearThisJob.Self,
                             delegate
                             {
@@ -464,6 +480,61 @@ public partial class History : IExposable
             }
         }
     }
+
+    /// <summary>
+    /// The recorded values of every chapter in <paramref name="period"/> as CSV: an entry index
+    /// column, then a column per chapter and a target column per chapter that has targets, with
+    /// one row per entry, oldest first. Shorter chapters are aligned on their newest entry.
+    /// </summary>
+    internal string ToCsv(Period period)
+    {
+        List<(string header, int[] values)> columns = [];
+        foreach (var chapter in _chapters)
+        {
+            var label = chapter.label.Label;
+            columns.Add((label, chapter.ValuesFor(period)));
+            if (chapter.TargetsFor(period) is { } chapterTargets)
+            {
+                columns.Add(
+                    ((string)LanguageData.History.CopyAsCsv.TargetHeader(label), chapterTargets)
+                );
+            }
+        }
+
+        var rows = columns.Count == 0 ? 0 : columns.Max(c => c.values.Length);
+        var csv = new StringBuilder();
+        _ = csv.Append(CsvField(LanguageData.History.CopyAsCsv.EntryHeader));
+        foreach (var (header, _) in columns)
+        {
+            _ = csv.Append(',').Append(CsvField(header));
+        }
+        _ = csv.Append("\r\n");
+
+        for (var row = 0; row < rows; row++)
+        {
+            _ = csv.Append((row + 1).ToString(CultureInfo.InvariantCulture));
+            foreach (var (_, values) in columns)
+            {
+                _ = csv.Append(',');
+                var index = row - (rows - values.Length);
+                if (index >= 0)
+                {
+                    _ = csv.Append(values[index].ToString(CultureInfo.InvariantCulture));
+                }
+            }
+            _ = csv.Append("\r\n");
+        }
+        return csv.ToString();
+    }
+
+    internal static string CsvField(string value) =>
+        value.IndexOfAny(['"', ',', '\r', '\n']) >= 0
+#if v1_5
+            ? "\"" + value.Replace("\"", "\"\"") + "\""
+#else
+            ? "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\""
+#endif
+            : value;
 
     /// <summary>
     /// Clears all recorded historical data (counts, targets, and observed maximums) for every

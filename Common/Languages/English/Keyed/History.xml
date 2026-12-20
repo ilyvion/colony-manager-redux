@@ -21,4 +21,9 @@
     <ColonyManagerRedux.History.PurgeAll.Done>Manager history purged.</ColonyManagerRedux.History.PurgeAll.Done>
     <ColonyManagerRedux.History.ClearThisJob>Clear history for this job</ColonyManagerRedux.History.ClearThisJob>
     <ColonyManagerRedux.History.ClearThisJob.Confirm>Are you sure you want to clear the recorded history for this job? This cannot be undone.</ColonyManagerRedux.History.ClearThisJob.Confirm>
+    <ColonyManagerRedux.History.CopyAsCsv>Copy as CSV</ColonyManagerRedux.History.CopyAsCsv>
+    <ColonyManagerRedux.History.CopyAsCsv.Done>History copied to the clipboard as CSV.</ColonyManagerRedux.History.CopyAsCsv.Done>
+    <ColonyManagerRedux.History.CopyAsCsv.EntryHeader>Entry</ColonyManagerRedux.History.CopyAsCsv.EntryHeader>
+    <!-- params: {0}: chapter -->
+    <ColonyManagerRedux.History.CopyAsCsv.TargetHeader>{0} target</ColonyManagerRedux.History.CopyAsCsv.TargetHeader>
 </LanguageData>
