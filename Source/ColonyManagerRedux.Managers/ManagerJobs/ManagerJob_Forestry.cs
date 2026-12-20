@@ -207,14 +207,20 @@ internal sealed class ManagerJob_Forestry
         TriggerThreshold.SettingsChanged = Notify_ThresholdFilterChanged;
     }
 
+    internal static readonly DefaultSeeds<
+        ManagerDefaultSettings_Forestry,
+        ManagerJob_Forestry
+    > DefaultSeeds = new DefaultSeeds<ManagerDefaultSettings_Forestry, ManagerJob_Forestry>()
+        .Seed(s => s.DefaultForestryJobType, (j, v) => j._type = v)
+        .Seed(s => s.DefaultAllowSaplings, (j, v) => j.AllowSaplings = v)
+        .Seed(s => s.DefaultSyncFilterAndAllowed, (j, v) => j.SyncFilterAndAllowed = v);
+
     public override void PostMake()
     {
         var forestrySettings = ManagerDefaultSettings;
         if (forestrySettings != null)
         {
-            _type = forestrySettings.DefaultForestryJobType;
-            AllowSaplings = forestrySettings.DefaultAllowSaplings;
-            SyncFilterAndAllowed = forestrySettings.DefaultSyncFilterAndAllowed;
+            DefaultSeeds.Apply(this, forestrySettings);
         }
     }
 

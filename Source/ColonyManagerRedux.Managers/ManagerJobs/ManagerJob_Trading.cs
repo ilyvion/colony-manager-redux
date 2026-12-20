@@ -325,14 +325,16 @@ internal sealed class ManagerJob_Trading
                 : null!;
     }
 
-    public override void PostMake()
-    {
-        var defaults = ManagerDefaultSettings;
-        Mode = defaults.DefaultMode;
-        ReserveSilver = defaults.DefaultReserveSilver;
-        ExcludeImpairedPawns = defaults.DefaultExcludeImpairedPawns;
-        SendAutoTradeLetter = defaults.DefaultSendAutoTradeLetter;
-    }
+    internal static readonly DefaultSeeds<
+        ManagerDefaultSettings_Trading,
+        ManagerJob_Trading
+    > DefaultSeeds = new DefaultSeeds<ManagerDefaultSettings_Trading, ManagerJob_Trading>()
+        .Seed(s => s.DefaultMode, (j, v) => j.Mode = v)
+        .Seed(s => s.DefaultReserveSilver, (j, v) => j.ReserveSilver = v)
+        .Seed(s => s.DefaultExcludeImpairedPawns, (j, v) => j.ExcludeImpairedPawns = v)
+        .Seed(s => s.DefaultSendAutoTradeLetter, (j, v) => j.SendAutoTradeLetter = v);
+
+    public override void PostMake() => DefaultSeeds.Apply(this, ManagerDefaultSettings);
 
     public override IEnumerable<string> Targets => [];
 

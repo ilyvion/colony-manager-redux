@@ -201,40 +201,54 @@ internal sealed class ManagerJob_Hunting
         TriggerThreshold.SettingsChanged = Notify_ThresholdFilterChanged;
     }
 
+    internal static readonly DefaultSeeds<
+        ManagerDefaultSettings_Hunting,
+        ManagerJob_Hunting
+    > DefaultSeeds = new DefaultSeeds<ManagerDefaultSettings_Hunting, ManagerJob_Hunting>()
+        .Seed(
+            s => s.DefaultTargetResource,
+            (j, v) =>
+            {
+                j._targetResource = v;
+                j.ConfigureThresholdTriggerParentFilter();
+            }
+        )
+        .Seed(s => s.DefaultUnforbidCorpses, (j, v) => j._unforbidCorpses = v)
+        .Seed(s => s.DefaultUnforbidAllCorpses, (j, v) => j._unforbidAllCorpses = v)
+        .Seed(s => s.DefaultUnforbidHumanCorpses, (j, v) => j._unforbidHumanCorpses = v)
+        .Seed(s => s.DefaultSyncFilterAndAllowed, (j, v) => j.SyncFilterAndAllowed = v)
+        .Seed(
+            s => s.DefaultAllowHumanLikeMeat,
+            (j, v) =>
+            {
+                foreach (var def in HumanLikeMeatDefs)
+                {
+                    j.TriggerThreshold.ThresholdFilter.SetAllow(def, v);
+                }
+            }
+        )
+        .Seed(
+            s => s.DefaultAllowInsectMeat,
+            (j, v) =>
+                j.TriggerThreshold.ThresholdFilter.SetAllow(ManagerThingDefOf.Meat_Megaspider, v)
+        )
+        .Seed(
+            s => s.DefaultAllowTwistedMeat,
+            (j, v) =>
+            {
+                if (ModsConfig.AnomalyActive)
+                {
+                    j.TriggerThreshold.ThresholdFilter.SetAllow(ManagerThingDefOf.Meat_Twisted, v);
+                }
+            }
+        );
+
     public override void PostMake()
     {
         var huntingSettings = ManagerDefaultSettings;
         if (huntingSettings != null)
         {
-            _targetResource = huntingSettings.DefaultTargetResource;
-            ConfigureThresholdTriggerParentFilter();
-
-            _unforbidCorpses = huntingSettings.DefaultUnforbidCorpses;
-            _unforbidAllCorpses = huntingSettings.DefaultUnforbidAllCorpses;
-            _unforbidHumanCorpses = huntingSettings.DefaultUnforbidHumanCorpses;
-
-            SyncFilterAndAllowed = huntingSettings.DefaultSyncFilterAndAllowed;
-
-            foreach (var def in HumanLikeMeatDefs)
-            {
-                TriggerThreshold.ThresholdFilter.SetAllow(
-                    def,
-                    huntingSettings.DefaultAllowHumanLikeMeat
-                );
-            }
-
-            TriggerThreshold.ThresholdFilter.SetAllow(
-                ManagerThingDefOf.Meat_Megaspider,
-                huntingSettings.DefaultAllowInsectMeat
-            );
-
-            if (ModsConfig.AnomalyActive)
-            {
-                TriggerThreshold.ThresholdFilter.SetAllow(
-                    ManagerThingDefOf.Meat_Twisted,
-                    huntingSettings.DefaultAllowTwistedMeat
-                );
-            }
+            DefaultSeeds.Apply(this, huntingSettings);
         }
     }
 

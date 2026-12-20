@@ -390,47 +390,70 @@ internal sealed partial class ManagerJob_Livestock
         }
 
         var pawnKindSettings = livestockSettings.GetSettingsFor(pawnKind);
-        for (var i = 0; i < pawnKindSettings.DefaultCountTargets.Length; i++)
-        {
-            TriggerPawnKind.CountTargets[i] = pawnKindSettings.DefaultCountTargets[i];
-        }
-        TryTameMore = pawnKindSettings.DefaultTryTameMore;
-        TamePastTargets = pawnKindSettings.DefaultTamePastTargets;
-        CullTrained = pawnKindSettings.DefaultCullTrained;
-        CullPregnant = pawnKindSettings.DefaultCullPregnant;
-        CullBonded = pawnKindSettings.DefaultCullBonded;
-        AvoidCullingMilkable = pawnKindSettings.DefaultAvoidCullingMilkable;
-        AvoidCullingMilkableThreshold = pawnKindSettings.DefaultAvoidCullingMilkableThreshold;
-        AvoidCullingShearable = pawnKindSettings.DefaultAvoidCullingShearable;
-        AvoidCullingShearableThreshold = pawnKindSettings.DefaultAvoidCullingShearableThreshold;
-        AvoidCullingNamed = pawnKindSettings.DefaultAvoidCullingNamed;
-        _cullingStrategy = pawnKindSettings.DefaultCullingStrategy;
-        MeatMode = pawnKindSettings.DefaultMeatMode;
+        DefaultSeeds.Apply(this, pawnKindSettings);
         if (pawnKindSettings.DefaultOverrideMeatTarget)
         {
             MeatThreshold.TargetCount = pawnKindSettings.DefaultMeatTargetCount;
         }
-        Array.Copy(pawnKindSettings.DefaultMinimumCounts, MinimumCounts, MinimumCounts.Length);
-
-        foreach (var def in TrainingTracker.TrainableDefs)
-        {
-            var report = CanBeTrained(pawnKind, def, out var visible);
-            if (report.Accepted && visible && pawnKindSettings.EnabledTrainingTargets.Contains(def))
-            {
-                Training[def] = true;
-            }
-        }
-        Training.UnassignTraining = pawnKindSettings.DefaultUnassignTraining;
-        Training.TrainYoung = pawnKindSettings.DefaultTrainYoung;
-
-        Masters = pawnKindSettings.DefaultMasterMode;
-        RespectBonds = pawnKindSettings.DefaultRespectBonds;
-        SetFollow = pawnKindSettings.DefaultSetFollow;
-        FollowDrafted = pawnKindSettings.DefaultFollowDrafted;
-        FollowFieldwork = pawnKindSettings.DefaultFollowFieldwork;
-        FollowTraining = pawnKindSettings.DefaultFollowTraining;
-        Trainers = pawnKindSettings.DefaultTrainerMode;
     }
+
+    internal static readonly DefaultSeeds<PawnKindSettings, ManagerJob_Livestock> DefaultSeeds =
+        new DefaultSeeds<PawnKindSettings, ManagerJob_Livestock>()
+            .Seed(
+                s => s.DefaultCountTargets,
+                (j, v) => Array.Copy(v, j.TriggerPawnKind.CountTargets, v.Length)
+            )
+            .Seed(s => s.DefaultTryTameMore, (j, v) => j.TryTameMore = v)
+            .Seed(s => s.DefaultTamePastTargets, (j, v) => j.TamePastTargets = v)
+            .Seed(s => s.DefaultCullTrained, (j, v) => j.CullTrained = v)
+            .Seed(s => s.DefaultCullPregnant, (j, v) => j.CullPregnant = v)
+            .Seed(s => s.DefaultCullBonded, (j, v) => j.CullBonded = v)
+            .Seed(s => s.DefaultAvoidCullingMilkable, (j, v) => j.AvoidCullingMilkable = v)
+            .Seed(
+                s => s.DefaultAvoidCullingMilkableThreshold,
+                (j, v) => j.AvoidCullingMilkableThreshold = v
+            )
+            .Seed(s => s.DefaultAvoidCullingShearable, (j, v) => j.AvoidCullingShearable = v)
+            .Seed(
+                s => s.DefaultAvoidCullingShearableThreshold,
+                (j, v) => j.AvoidCullingShearableThreshold = v
+            )
+            .Seed(s => s.DefaultAvoidCullingNamed, (j, v) => j.AvoidCullingNamed = v)
+            .Seed(s => s.DefaultCullingStrategy, (j, v) => j._cullingStrategy = v)
+            .Seed(s => s.DefaultMeatMode, (j, v) => j.MeatMode = v)
+            .Custom(s => s.DefaultOverrideMeatTarget)
+            .Custom(s => s.DefaultMeatTargetCount)
+            .Seed(
+                s => s.DefaultMinimumCounts,
+                (j, v) => Array.Copy(v, j.MinimumCounts, j.MinimumCounts.Length)
+            )
+            .Seed(
+                s => s.EnabledTrainingTargets,
+                (j, v) =>
+                {
+                    foreach (var def in TrainingTracker.TrainableDefs)
+                    {
+                        var report = CanBeTrained(
+                            j.TriggerPawnKind.pawnKind!,
+                            def,
+                            out var visible
+                        );
+                        if (report.Accepted && visible && v.Contains(def))
+                        {
+                            j.Training[def] = true;
+                        }
+                    }
+                }
+            )
+            .Seed(s => s.DefaultUnassignTraining, (j, v) => j.Training.UnassignTraining = v)
+            .Seed(s => s.DefaultTrainYoung, (j, v) => j.Training.TrainYoung = v)
+            .Seed(s => s.DefaultMasterMode, (j, v) => j.Masters = v)
+            .Seed(s => s.DefaultRespectBonds, (j, v) => j.RespectBonds = v)
+            .Seed(s => s.DefaultSetFollow, (j, v) => j.SetFollow = v)
+            .Seed(s => s.DefaultFollowDrafted, (j, v) => j.FollowDrafted = v)
+            .Seed(s => s.DefaultFollowFieldwork, (j, v) => j.FollowFieldwork = v)
+            .Seed(s => s.DefaultFollowTraining, (j, v) => j.FollowTraining = v)
+            .Seed(s => s.DefaultTrainerMode, (j, v) => j.Trainers = v);
 
     public override void PostImport()
     {

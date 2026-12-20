@@ -315,26 +315,34 @@ internal sealed class ManagerJob_Mining
         TriggerThreshold.SettingsChanged = Notify_ThresholdFilterChanged;
     }
 
+    internal static readonly DefaultSeeds<
+        ManagerDefaultSettings_Mining,
+        ManagerJob_Mining
+    > DefaultSeeds = new DefaultSeeds<ManagerDefaultSettings_Mining, ManagerJob_Mining>()
+        .Seed(s => s.DefaultSyncFilterAndAllowed, (j, v) => j.SyncFilterAndAllowed = v)
+        .Seed(s => s.DefaultAllowMining, (j, v) => j.AllowMining = v)
+        .Seed(s => s.DefaultTakeOwnershipOfMiningJobs, (j, v) => j.TakeOwnershipOfMiningJobs = v)
+        .Seed(s => s.DefaultControlDeepDrills, (j, v) => j.ControlDeepDrills = v)
+        .Seed(s => s.DefaultCountChunkProducts, (j, v) => j.CountChunkProducts = v)
+        .Seed(s => s.DefaultHaulMapChunks, (j, v) => j.HaulMapChunks = v)
+        .Seed(s => s.DefaultHaulMinedChunks, (j, v) => j.HaulMinedChunks = v)
+        .Seed(s => s.DefaultDeconstructBuildings, (j, v) => j.DeconstructBuildings = v)
+        .Seed(
+            s => s.DefaultDeconstructAncientDangerWhenFogged,
+            (j, v) => j.DeconstructAncientDangerWhenFogged = v
+        )
+        .Seed(s => s.DefaultCheckRoofSupport, (j, v) => j.CheckRoofSupport = v)
+        .Seed(s => s.DefaultCheckRoofSupportAdvanced, (j, v) => j.CheckRoofSupportAdvanced = v)
+        .Seed(s => s.DefaultCheckRoomDivision, (j, v) => j.CheckRoomDivision = v)
+        .Seed(s => s.DefaultMineThickRoofs, (j, v) => j.MineThickRoofs = v)
+        .Seed(s => s.DefaultTaskPriorityOrder, (j, v) => j.TaskPriorityOrder = [.. v]);
+
     public override void PostMake()
     {
         var miningSettings = ManagerDefaultSettings;
         if (miningSettings != null)
         {
-            SyncFilterAndAllowed = miningSettings.DefaultSyncFilterAndAllowed;
-            AllowMining = miningSettings.DefaultAllowMining;
-            TakeOwnershipOfMiningJobs = miningSettings.DefaultTakeOwnershipOfMiningJobs;
-            ControlDeepDrills = miningSettings.DefaultControlDeepDrills;
-            CountChunkProducts = miningSettings.DefaultCountChunkProducts;
-            HaulMapChunks = miningSettings.DefaultHaulMapChunks;
-            HaulMinedChunks = miningSettings.DefaultHaulMinedChunks;
-            DeconstructBuildings = miningSettings.DefaultDeconstructBuildings;
-            DeconstructAncientDangerWhenFogged =
-                miningSettings.DefaultDeconstructAncientDangerWhenFogged;
-            CheckRoofSupport = miningSettings.DefaultCheckRoofSupport;
-            CheckRoofSupportAdvanced = miningSettings.DefaultCheckRoofSupportAdvanced;
-            CheckRoomDivision = miningSettings.DefaultCheckRoomDivision;
-            MineThickRoofs = miningSettings.DefaultMineThickRoofs;
-            TaskPriorityOrder = [.. miningSettings.DefaultTaskPriorityOrder];
+            DefaultSeeds.Apply(this, miningSettings);
         }
     }
 
