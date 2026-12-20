@@ -94,6 +94,57 @@ internal sealed class HistoryCsvTests
     }
 
     [Test]
+    public static void PositiveOnlyExportsOnlyChaptersWithAPositiveValue()
+    {
+        var history = HistoryOf("Generator", "Lamp", "Battery");
+        AddDays(history._chapters[0], [100, 200]);
+        AddDays(history._chapters[1], [-50, -60]);
+        AddDays(history._chapters[2], [-10, 30]);
+
+        Expect.AreEqual(
+            $"{Entry},Generator,Battery\r\n1,0,0\r\n2,100,-10\r\n3,200,30\r\n",
+            history.ToCsv(Period.Day, positiveOnly: true)
+        );
+    }
+
+    [Test]
+    public static void NegativeOnlyExportsOnlyChaptersWithANegativeValueWithTheirSignFlipped()
+    {
+        var history = HistoryOf("Generator", "Lamp", "Battery");
+        AddDays(history._chapters[0], [100, 200], [150, 150]);
+        AddDays(history._chapters[1], [-50, -60], [-70, -70]);
+        AddDays(history._chapters[2], [-10, 30]);
+
+        Expect.AreEqual(
+            $"{Entry},Lamp,{Target("Lamp")},Battery\r\n1,0,0,0\r\n2,50,70,10\r\n3,60,70,-30\r\n",
+            history.ToCsv(Period.Day, negativeOnly: true)
+        );
+    }
+
+    [Test]
+    public static void OptionsMenuOffersCopyAsCsvAmongItsOptions()
+    {
+        var history = HistoryOf("Wood", "Steel");
+
+        var labels = history.OptionsMenuOptions(false, false).Select(o => o.Label).ToList();
+
+        Expect.IsTrue(labels.Contains(LanguageData.History.CopyAsCsv.Self));
+        Expect.IsTrue(labels.Contains(LanguageData.History.ClearThisJob.Self));
+        Expect.IsTrue(labels.Count > 2);
+    }
+
+    [Test]
+    public static void CopyOnlyOptionsMenuOffersOnlyCopyAsCsv()
+    {
+        var history = HistoryOf("Wood", "Steel");
+        history.CopyOnlyOptions = true;
+
+        var labels = history.OptionsMenuOptions(false, true).Select(o => o.Label).ToList();
+
+        Expect.AreEqual((string)LanguageData.History.CopyAsCsv.Self, string.Join("|", labels));
+    }
+
+    [Test]
     public static void PlainFieldIsLeftUnquoted()
     {
         Expect.AreEqual("Wood", History.CsvField("Wood"));

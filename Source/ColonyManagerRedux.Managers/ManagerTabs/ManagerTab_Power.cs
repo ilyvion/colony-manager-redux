@@ -197,7 +197,7 @@ internal sealed class ManagerTab_Power(Manager manager)
         var tradingHistory = SelectedJob.tradingHistory;
 
         // draw the plot
-        tradingHistory.DrawPlot(plotRect, negativeOnly: true);
+        DrawPlotWithCopyOnlyOptions(tradingHistory, plotRect, negativeOnly: true);
 
         // draw the detailed legend
         _detailedLegendRendererTrading.DrawDetailedLegend(
@@ -236,10 +236,8 @@ internal sealed class ManagerTab_Power(Manager manager)
         var tradingHistory = SelectedJob.tradingHistory;
 
         // draw the plot
-        overallHistory.DrawOptions = false;
         overallHistory.DrawInlineLegend = false;
-        overallHistory.DrawPlot(plotRect);
-        overallHistory.DrawOptions = true;
+        DrawPlotWithCopyOnlyOptions(overallHistory, plotRect);
         overallHistory.DrawInlineLegend = true;
 
         // draw the detailed legend
@@ -316,7 +314,7 @@ internal sealed class ManagerTab_Power(Manager manager)
         var tradingHistory = SelectedJob.tradingHistory;
 
         // draw the plot
-        tradingHistory.DrawPlot(plotRect, positiveOnly: true);
+        DrawPlotWithCopyOnlyOptions(tradingHistory, plotRect, positiveOnly: true);
 
         // draw the detailed legend
         _detailedLegendRendererTrading.MaxPerChapter = false;
@@ -327,6 +325,31 @@ internal sealed class ManagerTab_Power(Manager manager)
             null,
             true
         );
+    }
+
+    /// <summary>
+    /// Draws <paramref name="history"/>'s plot with an options menu that only copies its values
+    /// as CSV, since this tab picks the period with its own button.
+    /// </summary>
+    private static void DrawPlotWithCopyOnlyOptions(
+        History history,
+        Rect plotRect,
+        bool positiveOnly = false,
+        bool negativeOnly = false
+    )
+    {
+        var drawOptions = history.DrawOptions;
+        history.DrawOptions = true;
+        history.CopyOnlyOptions = true;
+        try
+        {
+            history.DrawPlot(plotRect, positiveOnly, negativeOnly);
+        }
+        finally
+        {
+            history.DrawOptions = drawOptions;
+            history.CopyOnlyOptions = false;
+        }
     }
 
     public override string GetSubLabel(ManagerJob job)

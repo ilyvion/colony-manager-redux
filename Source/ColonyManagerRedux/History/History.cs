@@ -64,6 +64,13 @@ public partial class History : IExposable
         get => _drawOptions;
         set => _drawOptions = value;
     }
+
+    /// <summary>
+    /// Gets or sets whether the options menu offers only copying the plotted values as CSV,
+    /// without the period label next to it, for plots whose period is picked elsewhere.
+    /// </summary>
+    public bool CopyOnlyOptions { get; set; }
+
     private bool _drawTargetLine = true;
 
     /// <summary>
@@ -373,59 +380,9 @@ public partial class History : IExposable
                 Widgets.DrawHighlightIfMouseover(switchRect);
                 if (Widgets.ButtonImage(switchRect, Resources.Cog))
                 {
-                    var options = Periods
-                        .Select(p => new FloatMenuOption(
-                            LanguageData.History.Period
-                                + ": "
-                                + LanguageData.History.PeriodShown(p).CapitalizeFirst(),
-                            () => PeriodShown = p
-                        ))
-                        .ToList();
-                    // add option to show/hide legend if appropriate.
-                    if (AllowTogglingLegend && _chapters.Count > 1)
-                    {
-                        options.Add(
-                            new FloatMenuOption(
-                                LanguageData.History.ShowHideLegend,
-                                delegate
-                                {
-                                    DrawInlineLegend = !DrawInlineLegend;
-                                }
-                            )
-                        );
-                    }
-
-                    options.Add(
-                        new FloatMenuOption(
-                            LanguageData.History.CopyAsCsv.Self,
-                            delegate
-                            {
-                                GUIUtility.systemCopyBuffer = ToCsv(PeriodShown);
-                                Messages.Message(
-                                    LanguageData.History.CopyAsCsv.Done,
-                                    MessageTypeDefOf.TaskCompletion,
-                                    false
-                                );
-                            }
-                        )
+                    Find.WindowStack.Add(
+                        new FloatMenu(OptionsMenuOptions(positiveOnly, negativeOnly))
                     );
-
-                    options.Add(
-                        new FloatMenuOption(
-                            LanguageData.History.ClearThisJob.Self,
-                            delegate
-                            {
-                                Find.WindowStack.Add(
-                                    new Dialog_Confirm(
-                                        LanguageData.History.ClearThisJob.Confirm,
-                                        Clear
-                                    )
-                                );
-                            }
-                        )
-                    );
-
-                    Find.WindowStack.Add(new FloatMenu(options));
                 }
             }
             else
@@ -433,23 +390,14 @@ public partial class History : IExposable
                 GUI.DrawTexture(switchRect, Resources.Cog);
             }
 
-            using var _f = GUIScope.Font(GameFont.Tiny);
-            var periodShown =
-                LanguageData.History.Period + ": " + LanguageData.History.PeriodShown(PeriodShown);
-            var labelSize = Text.CalcSize(periodShown);
-
-            var labelRect = switchRect;
-            labelRect.width = labelSize.x;
-            labelRect.height = labelSize.y;
-            labelRect.x -= Margin + labelRect.width;
-            GUI.color = Color.white;
-            Widgets.Label(labelRect, periodShown);
-
             IlyvionDebugViewSettings.DrawIfUIHelpers(() =>
+                Widgets.DrawRectFast(switchRect, ColorLibrary.Aquamarine.ToTransparent(.5f))
+            );
+
+            if (!CopyOnlyOptions)
             {
-                Widgets.DrawRectFast(switchRect, ColorLibrary.Aquamarine.ToTransparent(.5f));
-                Widgets.DrawRectFast(labelRect, ColorLibrary.Khaki.ToTransparent(.5f));
-            });
+                DrawPeriodLabel(switchRect);
+            }
         }
 
         if (!recordHistoricalData)
@@ -481,19 +429,111 @@ public partial class History : IExposable
         }
     }
 
+    private void DrawPeriodLabel(Rect switchRect)
+    {
+        using var _f = GUIScope.Font(GameFont.Tiny);
+        var periodShown =
+            LanguageData.History.Period + ": " + LanguageData.History.PeriodShown(PeriodShown);
+        var labelSize = Text.CalcSize(periodShown);
+
+        var labelRect = switchRect;
+        labelRect.width = labelSize.x;
+        labelRect.height = labelSize.y;
+        labelRect.x -= Margin + labelRect.width;
+        GUI.color = Color.white;
+        Widgets.Label(labelRect, periodShown);
+
+        IlyvionDebugViewSettings.DrawIfUIHelpers(() =>
+            Widgets.DrawRectFast(labelRect, ColorLibrary.Khaki.ToTransparent(.5f))
+        );
+    }
+
+    /// <summary>
+    /// The options (cog) menu's entries for a plot drawn with <paramref name="positiveOnly"/>
+    /// and <paramref name="negativeOnly"/>.
+    /// </summary>
+    internal List<FloatMenuOption> OptionsMenuOptions(bool positiveOnly, bool negativeOnly)
+    {
+        var copyAsCsv = new FloatMenuOption(
+            LanguageData.History.CopyAsCsv.Self,
+            delegate
+            {
+                GUIUtility.systemCopyBuffer = ToCsv(PeriodShown, positiveOnly, negativeOnly);
+                Messages.Message(
+                    LanguageData.History.CopyAsCsv.Done,
+                    MessageTypeDefOf.TaskCompletion,
+                    false
+                );
+            }
+        );
+        if (CopyOnlyOptions)
+        {
+            return [copyAsCsv];
+        }
+
+        var options = Periods
+            .Select(p => new FloatMenuOption(
+                LanguageData.History.Period
+                    + ": "
+                    + LanguageData.History.PeriodShown(p).CapitalizeFirst(),
+                () => PeriodShown = p
+            ))
+            .ToList();
+        // add option to show/hide legend if appropriate.
+        if (AllowTogglingLegend && _chapters.Count > 1)
+        {
+            options.Add(
+                new FloatMenuOption(
+                    LanguageData.History.ShowHideLegend,
+                    delegate
+                    {
+                        DrawInlineLegend = !DrawInlineLegend;
+                    }
+                )
+            );
+        }
+
+        options.Add(copyAsCsv);
+
+        options.Add(
+            new FloatMenuOption(
+                LanguageData.History.ClearThisJob.Self,
+                delegate
+                {
+                    Find.WindowStack.Add(
+                        new Dialog_Confirm(LanguageData.History.ClearThisJob.Confirm, Clear)
+                    );
+                }
+            )
+        );
+
+        return options;
+    }
+
     /// <summary>
     /// The recorded values of every chapter in <paramref name="period"/> as CSV: an entry index
     /// column, then a column per chapter and a target column per chapter that has targets, with
     /// one row per entry, oldest first. Shorter chapters are aligned on their newest entry.
+    /// <paramref name="positiveOnly"/> and <paramref name="negativeOnly"/> keep the chapters and
+    /// signs that <see cref="DrawPlot"/> plots for them.
     /// </summary>
-    internal string ToCsv(Period period)
+    internal string ToCsv(Period period, bool positiveOnly = false, bool negativeOnly = false)
     {
+        var sign = negativeOnly ? -1 : 1;
         List<(string header, int[] values)> columns = [];
-        foreach (var chapter in _chapters)
+        foreach (
+            var chapter in SelectChaptersToDraw(
+                _chapters,
+                _chapters,
+                period,
+                positiveOnly,
+                negativeOnly
+            )
+        )
         {
             var label = chapter.label.Label;
-            columns.Add((label, chapter.ValuesFor(period)));
-            if (chapter.TargetsFor(period) is { } chapterTargets)
+            columns.Add((label, chapter.ValuesFor(period, sign)));
+            if (chapter.TargetsFor(period, sign) is { } chapterTargets)
             {
                 columns.Add(
                     ((string)LanguageData.History.CopyAsCsv.TargetHeader(label), chapterTargets)
