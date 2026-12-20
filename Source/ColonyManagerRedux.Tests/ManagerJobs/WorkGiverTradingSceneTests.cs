@@ -30,7 +30,8 @@ internal sealed class WorkGiverTradingSceneTests
         using var scene = new TradeScene();
         _ = ShipWithSomethingToBuy(scene);
 
-        Expect.IsTrue(Giver.HasJobOnThing(scene.Negotiator, scene.Console));
+        var hasJob = Giver.HasJobOnThing(scene.Negotiator, scene.Console);
+        Expect.IsTrue(hasJob, hasJob ? "" : WhyTheConsoleGivesNoWork(scene));
 
         var job = Giver.JobOnThing(scene.Negotiator, scene.Console);
         Expect.AreEqual(TradingJobDefOf.CMR_TradeWithVisitor, job.def);
@@ -43,7 +44,8 @@ internal sealed class WorkGiverTradingSceneTests
         using var scene = new TradeScene();
         _ = ShipWithSomethingToBuy(scene);
 
-        Expect.IsTrue(Giver.PotentialWorkThingsGlobal(scene.Negotiator).Contains(scene.Console));
+        var listed = Giver.PotentialWorkThingsGlobal(scene.Negotiator).Contains(scene.Console);
+        Expect.IsTrue(listed, listed ? "" : WhyTheConsoleGivesNoWork(scene));
     }
 
     // A colonist can't know what a trader has before talking to them.
@@ -58,26 +60,36 @@ internal sealed class WorkGiverTradingSceneTests
         Expect.IsTrue(givesWork, givesWork ? "" : WhyTheConsoleGivesNoWork(scene));
     }
 
-    // Each condition WorkGiver_Trading.HasJobOnThing checks for a comms console, and each passing
-    // ship's part in ShouldCallAnyShip.
+    // Each condition WorkGiver_Trading.HasJobOnThing and PotentialWorkThingsGlobal check for a
+    // comms console, and each passing ship's part in ShouldCallAnyShip.
     private static string WhyTheConsoleGivesNoWork(TradeScene scene)
     {
         var pawn = scene.Negotiator;
         var console = scene.Console;
-        if (WorkGiver_Trading.ActiveJob(scene.Map) is not { } job)
+        var map = scene.Map;
+        if (WorkGiver_Trading.ActiveJob(map) is not { } job)
         {
             return "The map has no trading job that isn't suspended.";
         }
 
+        var conditions = map.gameConditionManager.ActiveConditions.Select(c => c.def.defName);
         var lines = new List<string>
         {
-            $"Job: buy entries={job.BuyEntries.Count}, excludes impaired pawns={job.ExcludeImpairedPawns}",
+            $"Job: is the scene's={ReferenceEquals(job, scene.Job)}, "
+                + $"trading jobs on the map={Manager.For(map).JobTracker.JobsOfType<ManagerJob_Trading>().Count()}, "
+                + $"buy entries={job.BuyEntries.Count}, excludes impaired pawns={job.ExcludeImpairedPawns}",
+            $"Orbital trade integration: {OrbitalTradeIntegration.Current.GetType().Name}",
+            $"Map: electricity disabled={map.gameConditionManager.ElectricityDisabled(map)}, "
+                + $"game conditions=[{string.Join(", ", conditions)}]",
             $"Negotiator {pawn}: impaired={ManagerJob_Trading.IsTradingAbilityImpaired(pawn)}, "
                 + $"dead={pawn.Dead}, downed={pawn.Downed}, burning={pawn.IsBurning()}, "
                 + $"can reach console={pawn.CanReach(console, PathEndMode.InteractionCell, Danger.Some)}, "
                 + $"can reserve console={pawn.CanReserve(console)}, "
                 + $"console reserved by={pawn.Map.reservationManager.FirstRespectedReserver(console, pawn)?.ToString() ?? "nobody"}",
-            $"Console: can use comms now={console.CanUseCommsNow}, burning={console.IsBurning()}",
+            $"Console: can use comms now={console.CanUseCommsNow}, "
+                + $"power on={console.GetComp<CompPowerTrader>().PowerOn}, "
+                + $"burning={console.IsBurning()}, spawned={console.Spawned}, faction={console.Faction}, "
+                + $"listed as a colony building={map.listerBuildings.AllBuildingsColonistOfClass<Building_CommsConsole>().Contains(console)}",
         };
         var ships = scene.Map.passingShipManager.passingShips;
         if (ships.Count == 0)
