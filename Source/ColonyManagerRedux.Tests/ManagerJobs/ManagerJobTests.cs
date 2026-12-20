@@ -54,9 +54,9 @@ internal sealed class ManagerJobTests
     [Test]
     public static void ScoreCombinesThingAndDistance()
     {
-        // Mirrors the "-yield/distance" reduction-ordering pattern used by hunting/mining
-        // (see TEST-OPPORTUNITIES.md #11): a far-away high-yield item can score lower than a
-        // close low-yield one once distance is factored in.
+        // Mirrors the "-yield/distance" reduction-ordering pattern used by hunting/mining: a
+        // far-away high-yield item can score lower than a close low-yield one once distance is
+        // factored in.
         var result = ManagerJob.SortByScoreDescending(
             origins: ["far-high-yield", "close-low-yield"],
             things: [100, 10],
