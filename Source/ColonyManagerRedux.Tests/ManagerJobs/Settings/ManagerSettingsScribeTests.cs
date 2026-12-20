@@ -241,6 +241,29 @@ internal sealed class ManagerSettingsScribeTests
     }
 
     [Test]
+    public static void LivestockPawnKindSettingsLoadFreshDefaultsWhenNodesAreMissing() =>
+        ExpectMissingNodesLoadFreshDefaults<PawnKindSettings>();
+
+    [Test]
+    public static void LegacyLivestockPawnKindSettingsLoadFreshDefaultsWhenNodesAreMissing() =>
+        ExpectMissingNodesLoadFreshDefaults<LegacyPawnKindSettings_Livestock>();
+
+    [Test]
+    public static void LivestockDefaultCullingStrategyIsButcher()
+    {
+        Expect.AreEqual(
+            ManagerJob_Livestock.LivestockCullingStrategy.Butcher,
+            new ManagerDefaultSettings_Livestock()
+                .GetSettingsFor(PawnKindDefOf.Muffalo)
+                .DefaultCullingStrategy
+        );
+        Expect.AreEqual(
+            ManagerJob_Livestock.LivestockCullingStrategy.Butcher,
+            new LegacyPawnKindSettings_Livestock().DefaultCullingStrategy
+        );
+    }
+
+    [Test]
     public static void ForagingSettingsLoadFreshDefaultsWhenNodesAreMissing() =>
         ExpectMissingNodesLoadFreshDefaults<ManagerDefaultSettings_Foraging>();
 

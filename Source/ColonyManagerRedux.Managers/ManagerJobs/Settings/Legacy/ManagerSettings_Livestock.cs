@@ -15,7 +15,7 @@ internal sealed class LegacyPawnKindSettings_Livestock : IExposable
     public bool DefaultTryTameMore;
     public bool DefaultTamePastTargets;
 
-    public LivestockCullingStrategy DefaultCullingStrategy;
+    public LivestockCullingStrategy DefaultCullingStrategy = LivestockCullingStrategy.Butcher;
     public bool DefaultCullTrained;
     public bool DefaultCullPregnant;
     public bool DefaultCullBonded;
