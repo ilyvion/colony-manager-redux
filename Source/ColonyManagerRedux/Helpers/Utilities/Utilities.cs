@@ -35,13 +35,22 @@ public static class Utilities
 
     private static readonly List<UpdateInterval> _defaultUpdateIntervalOptions =
     [
-        new UpdateInterval(GenDate.TicksPerHour, LanguageData.UpdateInterval.Hourly),
-        new UpdateInterval(GenDate.TicksPerHour * 2, LanguageData.UpdateInterval.MultipleHourly(2)),
-        new UpdateInterval(GenDate.TicksPerHour * 4, LanguageData.UpdateInterval.MultipleHourly(4)),
-        new UpdateInterval(GenDate.TicksPerHour * 8, LanguageData.UpdateInterval.MultipleHourly(8)),
+        new UpdateInterval(GenDate.TicksPerHour, () => LanguageData.UpdateInterval.Hourly),
+        new UpdateInterval(
+            GenDate.TicksPerHour * 2,
+            () => LanguageData.UpdateInterval.MultipleHourly(2)
+        ),
+        new UpdateInterval(
+            GenDate.TicksPerHour * 4,
+            () => LanguageData.UpdateInterval.MultipleHourly(4)
+        ),
+        new UpdateInterval(
+            GenDate.TicksPerHour * 8,
+            () => LanguageData.UpdateInterval.MultipleHourly(8)
+        ),
         UpdateInterval.Daily,
-        new UpdateInterval(GenDate.TicksPerTwelfth, LanguageData.UpdateInterval.Monthly),
-        new UpdateInterval(GenDate.TicksPerYear, LanguageData.UpdateInterval.Yearly),
+        new UpdateInterval(GenDate.TicksPerTwelfth, () => LanguageData.UpdateInterval.Monthly),
+        new UpdateInterval(GenDate.TicksPerYear, () => LanguageData.UpdateInterval.Yearly),
     ];
 
     private static IReadOnlyList<UpdateInterval>? _cachedUpdateIntervalOptions;
@@ -91,7 +100,10 @@ public static class Utilities
     }
 
     private static UpdateInterval CustomUpdateInterval(int ticks) =>
-        new(ticks, LanguageData.UpdateInterval.Custom(ticks.ToStringTicksToPeriodVerboseFull()));
+        new(
+            ticks,
+            () => LanguageData.UpdateInterval.Custom(ticks.ToStringTicksToPeriodVerboseFull())
+        );
 
     /// <summary>
     /// Gets the update interval option with the given tick count, or a custom interval with that

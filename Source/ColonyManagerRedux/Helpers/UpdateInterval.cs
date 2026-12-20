@@ -10,17 +10,41 @@ namespace ColonyManagerRedux;
 /// Represents an update interval for manager jobs, including its tick value and display label.
 /// </summary>
 [HotSwappable]
-public class UpdateInterval(int ticks, string label)
+public class UpdateInterval
 {
+    private readonly Func<string> _label;
+
+    /// <summary>
+    /// Creates an update interval with a fixed display label.
+    /// </summary>
+    /// <param name="ticks">The number of ticks between updates.</param>
+    /// <param name="label">The display label.</param>
+    public UpdateInterval(int ticks, string label)
+        : this(ticks, () => label) { }
+
+    /// <summary>
+    /// Creates an update interval whose display label is produced each time it is read, so a
+    /// translated label follows a change of language.
+    /// </summary>
+    /// <param name="ticks">The number of ticks between updates.</param>
+    /// <param name="label">Produces the display label.</param>
+    public UpdateInterval(int ticks, Func<string> label)
+    {
+        ArgumentNullException.ThrowIfNull(label);
+
+        Ticks = ticks;
+        _label = label;
+    }
+
     /// <summary>
     /// Gets the display label for this update interval.
     /// </summary>
-    public string Label { get; } = label;
+    public string Label => _label();
 
     /// <summary>
     /// Gets the number of ticks for this update interval.
     /// </summary>
-    public int Ticks { get; } = ticks;
+    public int Ticks { get; }
 
     /// <summary>
     /// The tick counts of the built-in update interval options, without labels so settings
@@ -44,7 +68,10 @@ public class UpdateInterval(int ticks, string label)
     {
         get
         {
-            field ??= new UpdateInterval(GenDate.TicksPerDay, LanguageData.UpdateInterval.Daily);
+            field ??= new UpdateInterval(
+                GenDate.TicksPerDay,
+                () => LanguageData.UpdateInterval.Daily
+            );
 
             return field;
         }

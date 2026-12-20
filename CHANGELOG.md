@@ -11,12 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Integration with TD Enhancement Pack - Continued: areas it marks as 'not for colonists' or 'not for animals' are hidden from the manager's matching area pickers while its 'area for types' setting is on. A job's current area stays visible even if it's hidden.
 - For mod authors: area filters (AreaFilterDef) can hide areas from the manager's area pickers, depending on who the area is for. See the wiki's AreaFilter page.
+- For mod authors: UpdateInterval can take a function for its label, called each time the label is read, so a translated label follows the player's language. See the wiki's ManagerJob page.
 
 ### Fixed
 
 - After loading a save, the Power job could show too few (or 0) producers, consumers and batteries until its next run. Saves already affected show the right counts again once loaded.
 - The Production tab no longer shows an empty Ingredients section for recipes whose ingredients are all fixed, such as 'Make component'; it shows a short note instead.
 - The Livestock tab's 'Culling exceptions' section is no longer an empty box while culling is set to 'None'; it now says the exceptions are disabled because excess livestock isn't being culled.
+- Update interval labels now follow a change of language in the game's options instead of staying in the previous language until the game is restarted.
 
 ## [0.27.0] - 2026-12-20
 
