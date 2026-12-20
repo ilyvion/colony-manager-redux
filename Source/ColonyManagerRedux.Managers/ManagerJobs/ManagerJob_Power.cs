@@ -579,6 +579,16 @@ internal sealed class ManagerJob_Power
         }
     }
 
+    // The map's buildings are only spawned after PostLoadInit, so this is the first point where
+    // the lists can be rebuilt from the map instead of trusting the saved ones.
+    protected override void FinalizeInit()
+    {
+        base.FinalizeInit();
+
+        RefreshListsOrLogError(RefreshBuildingLists(), "building lists", "loading");
+        RefreshListsOrLogError(RefreshCompLists(), "comp lists", "loading");
+    }
+
     public override void PostImport()
     {
         base.PostImport();

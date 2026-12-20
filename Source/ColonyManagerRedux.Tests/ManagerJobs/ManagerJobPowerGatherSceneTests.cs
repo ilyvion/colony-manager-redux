@@ -543,6 +543,27 @@ internal sealed class ManagerJobPowerGatherSceneTests
     }
 
     [Test]
+    public static void FinalizeInitRebuildsTheListsFromTheMapWhenTheSaveHeldEmptyLists()
+    {
+        using var scene = new ManagerScene();
+        var job = AddPowerJob(scene);
+        var lamp = Powered(scene, Lamp, 0);
+        var battery = Powered(scene, Battery, 1);
+        // A save made with empty lists although the map has the buildings.
+        var loaded = Load(scene, Save(scene, job, [lamp, battery]), [lamp, battery]);
+        Expect.AreEqual(0, loaded._traderBuildings.Count, "The saved lists were not empty.");
+
+        loaded.FinalizeInitInt();
+
+        Expect.IsTrue(loaded._traderBuildings.SequenceEqual([lamp]));
+        Expect.IsTrue(loaded._batteryBuildings.SequenceEqual([battery]));
+        var lampIndex = ManagerJob_Power.TraderDefs.IndexOf(Lamp);
+        Expect.AreEqual(1, loaded._traders[lampIndex].Count);
+        var batteryIndex = ManagerJob_Power.BatteryDefs.IndexOf(Battery);
+        Expect.AreEqual(1, loaded._batteries[batteryIndex].Count);
+    }
+
+    [Test]
     public static void LoadingASaveWithoutTheBuildingListsDoesNotThrow()
     {
         using var scene = new ManagerScene();

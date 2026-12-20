@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- A save could store the Power job's building lists partly or entirely empty, so after loading it showed too few (or 0) producers, consumers and batteries until its next run.
+- After loading a save, the Power job could show too few (or 0) producers, consumers and batteries until its next run. Saves already affected show the right counts again once loaded.
 
 ## [0.27.0] - 2026-12-20
 
