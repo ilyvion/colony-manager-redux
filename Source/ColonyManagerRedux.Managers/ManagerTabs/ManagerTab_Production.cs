@@ -446,13 +446,17 @@ internal sealed class ManagerTab_Production(Manager manager)
             DrawIngredientShortcuts,
             LanguageData.Production.Ingredients
         );
-        DrawSection(
-            ProductionIngredients,
-            "IngredientsList",
-            ref ingredientsPosition,
-            ingredientsWidth,
-            DrawIngredientList
-        );
+        // DrawIngredientShortcuts draws a note in its place when there's nothing to choose.
+        if (HasIngredientChoices(SelectedProductionJob.Recipe!))
+        {
+            DrawSection(
+                ProductionIngredients,
+                "IngredientsList",
+                ref ingredientsPosition,
+                ingredientsWidth,
+                DrawIngredientList
+            );
+        }
         Widgets_Section.EndSectionColumn(ProductionIngredients, ingredientsPosition);
 
         DrawManageDeleteButton(buttonRect);
@@ -1039,6 +1043,15 @@ internal sealed class ManagerTab_Production(Manager manager)
             .OptionalRecipeIngredientOptions(job.Recipe!)
             .ToList();
 
+        if (allIngredients.Count == 0)
+        {
+            var note = LanguageData.Production.NoIngredientChoices;
+            var noteHeight = Mathf.Max(ListEntryHeight, Text.CalcHeight(note, width));
+            Widgets.Label(new Rect(pos.x, pos.y, width, noteHeight), note);
+            pos.y += noteHeight;
+            return pos.y - start.y;
+        }
+
         void SetAllowed(ThingDef thingDef, bool allow)
         {
             job.SetIngredientAllowed(thingDef, allow);
@@ -1243,6 +1256,13 @@ internal sealed class ManagerTab_Production(Manager manager)
         }
         return result;
     }
+
+    /// <summary>
+    /// Whether <paramref name="recipe"/> has any ingredient the player can allow or disallow,
+    /// i.e. any <see cref="ManagerJob_Production.OptionalRecipeIngredientOptions"/>.
+    /// </summary>
+    internal static bool HasIngredientChoices(RecipeDef recipe) =>
+        ManagerJob_Production.OptionalRecipeIngredientOptions(recipe).Any();
 
     private float DrawIngredientList(ManagerJob_Production job, Vector2 pos, float width)
     {

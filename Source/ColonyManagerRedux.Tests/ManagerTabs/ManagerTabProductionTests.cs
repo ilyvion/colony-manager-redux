@@ -134,4 +134,54 @@ internal sealed class ManagerTabProductionTests
 
         Expect.AreEqual("Test Recipe\n<i>Table A, Table B</i>", label);
     }
+
+    private static ThingFilter FilterAllowing(params ThingDef[] defs)
+    {
+        var filter = new ThingFilter();
+        foreach (var def in defs)
+        {
+            filter.SetAllow(def, true);
+        }
+        return filter;
+    }
+
+    // The Ingredients column draws its ingredient list only when this is true, and a note in
+    // its place otherwise.
+    [Test]
+    public static void HasIngredientChoicesIsFalseWhenEveryIngredientIsFixed()
+    {
+        var steel = new ThingDef { defName = "CMR_TestChoicesSteel" };
+        var component = new ThingDef { defName = "CMR_TestChoicesComponent" };
+        var recipe = new RecipeDef
+        {
+            defName = "CMR_TestChoicesFixedRecipe",
+            ingredients =
+            [
+                new IngredientCount { filter = FilterAllowing(steel) },
+                new IngredientCount { filter = FilterAllowing(component) },
+            ],
+        };
+
+        Expect.IsFalse(HasIngredientChoices(recipe));
+    }
+
+    [Test]
+    public static void HasIngredientChoicesIsTrueWhenAnIngredientIsOptional()
+    {
+        var steel = new ThingDef { defName = "CMR_TestChoicesSteel2" };
+        var rice = new ThingDef { defName = "CMR_TestChoicesRice" };
+        var corn = new ThingDef { defName = "CMR_TestChoicesCorn" };
+        var recipe = new RecipeDef
+        {
+            defName = "CMR_TestChoicesOptionalRecipe",
+            ingredients =
+            [
+                new IngredientCount { filter = FilterAllowing(steel) },
+                new IngredientCount { filter = FilterAllowing(rice, corn) },
+            ],
+            fixedIngredientFilter = FilterAllowing(rice, corn),
+        };
+
+        Expect.IsTrue(HasIngredientChoices(recipe));
+    }
 }
