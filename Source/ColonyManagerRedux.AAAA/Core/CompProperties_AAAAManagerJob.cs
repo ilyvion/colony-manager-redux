@@ -90,6 +90,13 @@ internal sealed class AAAAManagerJobCompFieldProperties
     [NoTranslate]
     public string hideIfFieldWithNameIsTrue;
 
+    // The toggle is shown only while this job field's value, as text, is showIfFieldValue.
+    [NoTranslate]
+    public string showIfFieldWithName;
+
+    [NoTranslate]
+    public string showIfFieldValue;
+
     [NoTranslate]
     public string toggleLabelKey = LanguageData.Keys.AAAA.UseEvacuation.Self;
 
@@ -169,6 +176,28 @@ internal sealed class AAAAManagerJobCompFieldProperties
         )
         {
             yield return trueError;
+        }
+
+        if (string.IsNullOrEmpty(showIfFieldWithName) != string.IsNullOrEmpty(showIfFieldValue))
+        {
+            yield return $"{nameof(showIfFieldWithName)} and {nameof(showIfFieldValue)} must be set together.";
+        }
+        else if (!string.IsNullOrEmpty(showIfFieldWithName) && jobClass != null)
+        {
+            var showIfField = AccessTools.Field(jobClass, showIfFieldWithName);
+            if (showIfField == null)
+            {
+                yield return $"{nameof(showIfFieldWithName)} '{showIfFieldWithName}' is not a field on {jobClass}.";
+            }
+            else if (
+                showIfField.FieldType.IsEnum
+                && !Enum.GetNames(showIfField.FieldType).Contains(showIfFieldValue)
+            )
+            {
+                yield return $"{nameof(showIfFieldValue)} '{showIfFieldValue}' is not a value of "
+                    + $"{showIfField.FieldType.Name}, the type of {nameof(showIfFieldWithName)} "
+                    + $"'{showIfFieldWithName}' on {jobClass}.";
+            }
         }
     }
 

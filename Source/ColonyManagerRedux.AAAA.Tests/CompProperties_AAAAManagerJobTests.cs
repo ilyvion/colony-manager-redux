@@ -14,7 +14,9 @@ internal sealed class CompProperties_AAAAManagerJobTests
         string jobAreaFieldName,
         string scribeLabelPrefix = "cmrTest",
         string? hideIfFieldWithNameIsFalse = null,
-        string? hideIfFieldWithNameIsTrue = null
+        string? hideIfFieldWithNameIsTrue = null,
+        string? showIfFieldWithName = null,
+        string? showIfFieldValue = null
     ) =>
         new()
         {
@@ -24,7 +26,98 @@ internal sealed class CompProperties_AAAAManagerJobTests
             jobAreaFieldName = jobAreaFieldName,
             hideIfFieldWithNameIsFalse = hideIfFieldWithNameIsFalse!,
             hideIfFieldWithNameIsTrue = hideIfFieldWithNameIsTrue!,
+            showIfFieldWithName = showIfFieldWithName!,
+            showIfFieldValue = showIfFieldValue!,
         };
+
+    private const string ForestryTypeField = "_type";
+
+    [Test]
+    public static void ShowIfFieldWithoutAValueIsReported()
+    {
+        var errors = ConfigErrors(
+            typeof(ManagerJob_Forestry),
+            FieldProps(
+                nameof(ManagerJob_Forestry.LoggingArea),
+                showIfFieldWithName: ForestryTypeField
+            )
+        );
+
+        Expect.IsTrue(
+            AnyErrorMentions(errors, "showIfFieldWithName", "showIfFieldValue"),
+            string.Join("; ", errors)
+        );
+    }
+
+    [Test]
+    public static void ShowIfValueWithoutAFieldIsReported()
+    {
+        var errors = ConfigErrors(
+            typeof(ManagerJob_Forestry),
+            FieldProps(nameof(ManagerJob_Forestry.LoggingArea), showIfFieldValue: "Logging")
+        );
+
+        Expect.IsTrue(
+            AnyErrorMentions(errors, "showIfFieldWithName", "showIfFieldValue"),
+            string.Join("; ", errors)
+        );
+    }
+
+    [Test]
+    public static void MissingShowIfFieldIsReported()
+    {
+        var errors = ConfigErrors(
+            typeof(ManagerJob_Forestry),
+            FieldProps(
+                nameof(ManagerJob_Forestry.LoggingArea),
+                showIfFieldWithName: "CMRTestNoSuchField",
+                showIfFieldValue: "Logging"
+            )
+        );
+
+        Expect.IsTrue(
+            AnyErrorMentions(errors, "showIfFieldWithName", "'CMRTestNoSuchField'"),
+            string.Join("; ", errors)
+        );
+    }
+
+    [Test]
+    public static void ShowIfValueThatIsNotAMemberOfTheFieldsEnumIsReported()
+    {
+        var errors = ConfigErrors(
+            typeof(ManagerJob_Forestry),
+            FieldProps(
+                nameof(ManagerJob_Forestry.LoggingArea),
+                showIfFieldWithName: ForestryTypeField,
+                showIfFieldValue: "CMRTestNoSuchValue"
+            )
+        );
+
+        Expect.IsTrue(
+            AnyErrorMentions(
+                errors,
+                "showIfFieldValue",
+                "'CMRTestNoSuchValue'",
+                nameof(ManagerJob_Forestry.ForestryJobType)
+            ),
+            string.Join("; ", errors)
+        );
+    }
+
+    [Test]
+    public static void ShowIfFieldWithAnEnumMemberProducesNoErrors()
+    {
+        var errors = ConfigErrors(
+            typeof(ManagerJob_Forestry),
+            FieldProps(
+                nameof(ManagerJob_Forestry.LoggingArea),
+                showIfFieldWithName: ForestryTypeField,
+                showIfFieldValue: nameof(ManagerJob_Forestry.ForestryJobType.Logging)
+            )
+        );
+
+        Expect.IsEmpty(errors);
+    }
 
     private static List<string> ConfigErrors(
         Type? managerJobClass,

@@ -27,7 +27,9 @@ internal sealed class AAAAManagerJobCompSceneTests
         string jobAreaFieldName,
         bool enabled = true,
         string? hideIfFieldWithNameIsFalse = null,
-        string? hideIfFieldWithNameIsTrue = null
+        string? hideIfFieldWithNameIsTrue = null,
+        string? showIfFieldWithName = null,
+        string? showIfFieldValue = null
     )
     {
         var field = new AAAAManagerJobCompField(
@@ -40,6 +42,8 @@ internal sealed class AAAAManagerJobCompSceneTests
                 jobAreaFieldName = jobAreaFieldName,
                 hideIfFieldWithNameIsFalse = hideIfFieldWithNameIsFalse!,
                 hideIfFieldWithNameIsTrue = hideIfFieldWithNameIsTrue!,
+                showIfFieldWithName = showIfFieldWithName!,
+                showIfFieldValue = showIfFieldValue!,
                 defaultValue = enabled,
             }
         );
@@ -627,6 +631,46 @@ internal sealed class AAAAManagerJobCompSceneTests
         Expect.IsTrue(field.IsHidden());
 
         job.RestrictToArea = false;
+        Expect.IsFalse(field.IsHidden());
+    }
+
+    [Test]
+    public static void ShowIfFieldFollowsTheJobsCurrentValue()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
+        var field = Field(
+            job,
+            nameof(ManagerJob_Forestry.ClearAreas),
+            showIfFieldWithName: "_type",
+            showIfFieldValue: nameof(ManagerJob_Forestry.ForestryJobType.ClearArea)
+        );
+
+        job.Type = ManagerJob_Forestry.ForestryJobType.Logging;
+        Expect.IsTrue(field.IsHidden());
+
+        job.Type = ManagerJob_Forestry.ForestryJobType.ClearArea;
+        Expect.IsFalse(field.IsHidden());
+    }
+
+    [Test]
+    [ErrorsAllowed("Could not find field 'CMRTestNoSuchField'")]
+    public static void MissingShowIfFieldIsReportedAndLeavesTheToggleShown()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
+        AAAAManagerJobCompField field = null!;
+
+        var errors = CaptureErrors(() =>
+            field = Field(
+                job,
+                nameof(ManagerJob_Forestry.ClearAreas),
+                showIfFieldWithName: "CMRTestNoSuchField",
+                showIfFieldValue: "ClearArea"
+            )
+        );
+
+        Expect.IsTrue(errors.Contains("'CMRTestNoSuchField'", StringComparison.Ordinal));
         Expect.IsFalse(field.IsHidden());
     }
 

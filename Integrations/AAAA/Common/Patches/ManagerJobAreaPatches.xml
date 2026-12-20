@@ -27,6 +27,8 @@
                         <section>ClearArea</section>
                         <jobAreaFieldName>ClearAreas</jobAreaFieldName>
                         <scribeLabelPrefix>clearAreas</scribeLabelPrefix>
+                        <showIfFieldWithName>_type</showIfFieldWithName>
+                        <showIfFieldValue>ClearArea</showIfFieldValue>
                         <toggleLabelKey>ColonyManagerRedux.AAAA.UseEvacuation.Forestry.ClearAreas</toggleLabelKey>
                         <toggleTooltipKey>ColonyManagerRedux.AAAA.UseEvacuation.Forestry.ClearAreas.Tip</toggleTooltipKey>
                     </li>
@@ -35,6 +37,8 @@
                         <section>LoggingArea</section>
                         <jobAreaFieldName>LoggingArea</jobAreaFieldName>
                         <scribeLabelPrefix>loggingArea</scribeLabelPrefix>
+                        <showIfFieldWithName>_type</showIfFieldWithName>
+                        <showIfFieldValue>Logging</showIfFieldValue>
                         <toggleLabelKey>ColonyManagerRedux.AAAA.UseEvacuation.Forestry.LoggingArea</toggleLabelKey>
                         <toggleTooltipKey>ColonyManagerRedux.AAAA.UseEvacuation.Forestry.LoggingArea.Tip</toggleTooltipKey>
                     </li>

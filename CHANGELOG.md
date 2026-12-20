@@ -18,8 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A 'Copy' button next to 'Delete' on the Hunting, Forestry, Foraging, Mining and Production tabs starts a new job with the selected job's settings. Change what you need, then click 'Manage!' to make it an active job. Areas are kept, but the job's history, priority and designations aren't.
 - With AAAA evacuation turned on, a job now adds an entry to its log when AAAA danger mode starts and ends, listing the areas it moved to their safe versions and back, and any area that has no safe version and was left as it is.
 - AAAA integration: the Job Defaults tab now has an 'AAAA evacuation' section for each job type with area settings, setting which areas new jobs use AAAA evacuation for.
-- AAAA integration: Forestry and Livestock jobs get a 'Use AAAA evacuation for all areas' toggle that turns evacuation on or off for every area of the job at once.
+- AAAA integration: Forestry and Livestock jobs get a 'Use AAAA evacuation for all areas' toggle that turns evacuation on or off at once for every area the job currently shows a toggle for. It's hidden while the job shows none.
 - For mod authors: job comps can have default settings of their own, shown in the Job Defaults tab and applied to new jobs. See the wiki's ManagerJobCompDefaultSettings page.
+- For mod authors: the AAAA integration's job comp fields have showIfFieldWithName and showIfFieldValue settings, showing an area's evacuation toggle only while a job field has a given value, such as a job type. See the wiki's AAAA integration page.
 
 ### Changed
 

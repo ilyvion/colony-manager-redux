@@ -34,13 +34,18 @@ internal sealed class AAAAManagerJobComp : ManagerJobComp
         }
     }
 
-    internal bool AllFieldsUseEvacuation => Fields.All(f => f.UseAAAAEvacuation);
+    // The "all areas" toggle covers only the fields whose toggles the job shows.
+    private IEnumerable<AAAAManagerJobCompField> ShownFields => Fields.Where(f => !f.IsHidden());
 
-    internal bool NoFieldUsesEvacuation => !Fields.Any(f => f.UseAAAAEvacuation);
+    internal bool AnyFieldShown => ShownFields.Any();
 
-    internal void SetAllFieldsUseEvacuation(bool value)
+    internal bool AllShownFieldsUseEvacuation => ShownFields.All(f => f.UseAAAAEvacuation);
+
+    internal bool NoShownFieldUsesEvacuation => !ShownFields.Any(f => f.UseAAAAEvacuation);
+
+    internal void SetAllShownFieldsUseEvacuation(bool value)
     {
-        foreach (var field in Fields)
+        foreach (var field in ShownFields)
         {
             field.UseAAAAEvacuation = value;
         }
@@ -53,7 +58,11 @@ internal sealed class AAAAManagerJobComp : ManagerJobComp
         float width
     )
     {
-        if (sectionColumn != Props.allAreasSectionColumn || section != Props.allAreasAfterSection)
+        if (
+            sectionColumn != Props.allAreasSectionColumn
+            || section != Props.allAreasAfterSection
+            || !AnyFieldShown
+        )
         {
             return;
         }
@@ -74,10 +83,10 @@ internal sealed class AAAAManagerJobComp : ManagerJobComp
             new Rect(position.x, position.y, width, Constants.ListEntryHeight),
             LanguageData.AAAA.UseEvacuation.AllAreas.Self,
             LanguageData.AAAA.UseEvacuation.AllAreas.Tip,
-            comp.AllFieldsUseEvacuation,
-            comp.NoFieldUsesEvacuation,
-            () => comp.SetAllFieldsUseEvacuation(true),
-            () => comp.SetAllFieldsUseEvacuation(false)
+            comp.AllShownFieldsUseEvacuation,
+            comp.NoShownFieldUsesEvacuation,
+            () => comp.SetAllShownFieldsUseEvacuation(true),
+            () => comp.SetAllShownFieldsUseEvacuation(false)
         );
         return Constants.ListEntryHeight;
     }
@@ -177,6 +186,7 @@ internal sealed class AAAAManagerJobCompField(
     private FieldInfo? _jobAreaField;
     private AccessTools.FieldRef<object, bool>? _hideIfFalseField;
     private AccessTools.FieldRef<object, bool>? _hideIfTrueField;
+    private FieldInfo? _showIfField;
 
     public void Initialize()
     {
@@ -190,6 +200,16 @@ internal sealed class AAAAManagerJobCompField(
         if (!string.IsNullOrEmpty(props.hideIfFieldWithNameIsTrue))
         {
             _hideIfTrueField = ResolveJobBooleanField(props.hideIfFieldWithNameIsTrue);
+        }
+        if (!string.IsNullOrEmpty(props.showIfFieldWithName))
+        {
+            _showIfField = AccessTools.Field(parent.GetType(), props.showIfFieldWithName);
+            if (_showIfField == null)
+            {
+                ColonyManagerReduxMod.Instance.LogError(
+                    $"[AAAAManagerJobComp] Could not find field '{props.showIfFieldWithName}' on job '{parent.Def.defName}'"
+                );
+            }
         }
     }
 
@@ -212,7 +232,11 @@ internal sealed class AAAAManagerJobCompField(
 
     internal bool IsHidden() =>
         (_hideIfFalseField != null && !_hideIfFalseField(parent))
-        || (_hideIfTrueField != null && _hideIfTrueField(parent));
+        || (_hideIfTrueField != null && _hideIfTrueField(parent))
+        || (
+            _showIfField != null
+            && _showIfField.GetValue(parent)?.ToString() != props.showIfFieldValue
+        );
 
     private void DrawUseAAAAEvacuation(ref Vector2 pos, float width) =>
         Utilities.DrawToggle(

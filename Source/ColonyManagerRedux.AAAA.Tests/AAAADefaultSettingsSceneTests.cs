@@ -154,36 +154,114 @@ internal sealed class AAAADefaultSettingsSceneTests
 
     // The "all areas" toggle
 
+    private static void ShowEveryLivestockArea(ManagerJob_Livestock job, bool shown)
+    {
+        job.TryTameMore = shown;
+        job.RestrictToArea = shown;
+        job.SendToCullingArea = shown;
+        job.SendToMilkingArea = shown;
+        job.SendToShearingArea = shown;
+        job.SendToTrainingArea = shown;
+        job.SendToTrainedArea = shown;
+    }
+
     [Test]
-    public static void AllAreasToggleTurnsEveryFieldOfTheJobOnAndOff()
+    public static void AllAreasToggleTurnsEveryShownFieldOfTheJobOnAndOff()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        ShowEveryLivestockArea(job, true);
+        var comp = job.CompsOfType<AAAAManagerJobComp>().Single();
+        Expect.IsTrue(comp.NoShownFieldUsesEvacuation);
+        Expect.IsFalse(comp.AllShownFieldsUseEvacuation);
+
+        comp.SetAllShownFieldsUseEvacuation(true);
+        Expect.IsTrue(Fields(job).All(f => f.UseAAAAEvacuation));
+        Expect.IsTrue(comp.AllShownFieldsUseEvacuation);
+        Expect.IsFalse(comp.NoShownFieldUsesEvacuation);
+
+        comp.SetAllShownFieldsUseEvacuation(false);
+        Expect.IsTrue(Fields(job).All(f => !f.UseAAAAEvacuation));
+        Expect.IsTrue(comp.NoShownFieldUsesEvacuation);
+    }
+
+    [Test]
+    public static void AllAreasToggleLeavesFieldsTheJobDoesNotShowAlone()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        ShowEveryLivestockArea(job, false);
+        job.RestrictToArea = true;
+        var comp = job.CompsOfType<AAAAManagerJobComp>().Single();
+
+        comp.SetAllShownFieldsUseEvacuation(true);
+
+        foreach (var field in Fields(job))
+        {
+            Expect.AreEqual(
+                field.Props.jobAreaFieldName == nameof(ManagerJob_Livestock.RestrictArea),
+                field.UseAAAAEvacuation,
+                field.Props.jobAreaFieldName
+            );
+        }
+        Expect.IsTrue(comp.AllShownFieldsUseEvacuation);
+
+        Field(job, nameof(ManagerJob_Livestock.MilkArea)).UseAAAAEvacuation = true;
+        comp.SetAllShownFieldsUseEvacuation(false);
+        Expect.IsTrue(Field(job, nameof(ManagerJob_Livestock.MilkArea)).UseAAAAEvacuation);
+        Expect.IsTrue(comp.NoShownFieldUsesEvacuation);
+    }
+
+    [Test]
+    public static void AllAreasToggleIsHiddenWhenTheJobShowsNoAreaToggle()
     {
         using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
         var comp = job.CompsOfType<AAAAManagerJobComp>().Single();
-        Expect.IsTrue(comp.NoFieldUsesEvacuation);
-        Expect.IsFalse(comp.AllFieldsUseEvacuation);
 
-        comp.SetAllFieldsUseEvacuation(true);
-        Expect.IsTrue(Fields(job).All(f => f.UseAAAAEvacuation));
-        Expect.IsTrue(comp.AllFieldsUseEvacuation);
-        Expect.IsFalse(comp.NoFieldUsesEvacuation);
+        ShowEveryLivestockArea(job, false);
+        Expect.IsFalse(comp.AnyFieldShown);
 
-        comp.SetAllFieldsUseEvacuation(false);
-        Expect.IsTrue(Fields(job).All(f => !f.UseAAAAEvacuation));
-        Expect.IsTrue(comp.NoFieldUsesEvacuation);
+        job.SendToTrainedArea = true;
+        Expect.IsTrue(comp.AnyFieldShown);
     }
 
     [Test]
-    public static void AllAreasToggleIsPartialWhenOnlySomeFieldsAreOn()
+    public static void ForestryShowsOnlyTheAreaToggleOfItsJobType()
     {
         using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
+        var clear = Field(job, nameof(ManagerJob_Forestry.ClearAreas));
+        var logging = Field(job, nameof(ManagerJob_Forestry.LoggingArea));
         var comp = job.CompsOfType<AAAAManagerJobComp>().Single();
 
-        Field(job, nameof(ManagerJob_Forestry.ClearAreas)).UseAAAAEvacuation = true;
+        job.Type = ManagerJob_Forestry.ForestryJobType.ClearArea;
+        Expect.IsFalse(clear.IsHidden());
+        Expect.IsTrue(logging.IsHidden());
+        comp.SetAllShownFieldsUseEvacuation(true);
+        Expect.IsTrue(clear.UseAAAAEvacuation);
+        Expect.IsFalse(logging.UseAAAAEvacuation);
 
-        Expect.IsFalse(comp.AllFieldsUseEvacuation);
-        Expect.IsFalse(comp.NoFieldUsesEvacuation);
+        job.Type = ManagerJob_Forestry.ForestryJobType.Logging;
+        Expect.IsTrue(clear.IsHidden());
+        Expect.IsFalse(logging.IsHidden());
+        Expect.IsFalse(comp.AllShownFieldsUseEvacuation);
+    }
+
+    [Test]
+    public static void AllAreasToggleIsPartialWhenOnlySomeShownFieldsAreOn()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        ShowEveryLivestockArea(job, false);
+        job.RestrictToArea = true;
+        job.SendToMilkingArea = true;
+        var comp = job.CompsOfType<AAAAManagerJobComp>().Single();
+
+        Field(job, nameof(ManagerJob_Livestock.MilkArea)).UseAAAAEvacuation = true;
+
+        Expect.IsFalse(comp.AllShownFieldsUseEvacuation);
+        Expect.IsFalse(comp.NoShownFieldUsesEvacuation);
     }
 
     [Test]
