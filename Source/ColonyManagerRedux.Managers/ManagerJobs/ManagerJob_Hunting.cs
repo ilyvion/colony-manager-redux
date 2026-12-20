@@ -481,7 +481,7 @@ internal sealed class ManagerJob_Hunting
                 GetResourceInCorpses
             );
 
-        // corpses not buried / forbidden
+        // Buried corpses sit unspawned in their grave, so the lister never yields them.
         foreach (var (corpse, i) in CorpsesInHuntingGrounds.Select((c, i) => (c, i)))
         {
             if (i > 0 && i % operationsPerTick == 0)
@@ -496,17 +496,6 @@ internal sealed class ManagerJob_Hunting
                 && Manager.map.reachability.CanReachColony(corpse.Position)
             )
             {
-                // check to see if it's buried.
-                // Sarcophagus inherits grave, so we don't have to check for it separately.
-                var slotGroup = Manager.map.haulDestinationManager.SlotGroupAt(corpse.Position);
-                if (
-                    slotGroup?.parent is Building_Storage building_Storage
-                    && building_Storage.def == ThingDefOf.Grave
-                )
-                {
-                    continue;
-                }
-
                 // get the rottable comp and check how far gone it is.
                 if (!corpse.IsNotFresh())
                 {
