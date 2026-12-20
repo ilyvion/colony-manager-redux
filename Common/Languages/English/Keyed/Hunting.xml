@@ -39,6 +39,8 @@
     <ColonyManagerRedux.Hunting.Aggressive.Tip>Toggle all aggressive animals</ColonyManagerRedux.Hunting.Aggressive.Tip>
     <ColonyManagerRedux.Hunting.SyncFilterAndAllowed.Tip>Enabling this will try to synchronize the counted materials in the threshold filter with the animals allowed for hunting, and vice versa.</ColonyManagerRedux.Hunting.SyncFilterAndAllowed.Tip>
     <ColonyManagerRedux.Hunting.VeneratedAnimal.Tip>Animal is venerated by {0} of your colonists. Colonists who venerate an animal won't hunt it, will be upset if the animal is slaughtered, and upset if they eat the animal.</ColonyManagerRedux.Hunting.VeneratedAnimal.Tip>
+    <!-- params: {0}: resource -->
+    <ColonyManagerRedux.Hunting.NoTargetResource.Tip>Animal yields no {0}. Hunting it won't count toward the threshold.</ColonyManagerRedux.Hunting.NoTargetResource.Tip>
     <ColonyManagerRedux.Hunting.TargetResource>Target resource</ColonyManagerRedux.Hunting.TargetResource>
     <!-- group: ColonyManagerRedux.Hunting.TargetResource.{resource: ManagerJob_Hunting.HuntingTargetResource} as Hunting.TargetResource.Of -->
     <ColonyManagerRedux.Hunting.TargetResource.Leather>Leather</ColonyManagerRedux.Hunting.TargetResource.Leather>

@@ -19,5 +19,5 @@ internal static class Utilities_ResourceSync
         Func<TItem, TResource> resourceOf,
         TResource resource
     )
-        where TResource : class => allowedItems.Any(item => resourceOf(item) == resource);
+        where TResource : class? => allowedItems.Any(item => resourceOf(item) == resource);
 }

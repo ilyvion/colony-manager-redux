@@ -76,6 +76,61 @@ internal sealed class ResourceSyncSceneTests
     }
 
     [Test]
+    public static void HuntingSetAnimalAllowedOnARaceWithoutTheTargetResourceLeavesTheThresholdFilterAlone()
+    {
+        foreach (
+            var resource in new[]
+            {
+                ManagerJob_Hunting.HuntingTargetResource.Meat,
+                ManagerJob_Hunting.HuntingTargetResource.Leather,
+            }
+        )
+        {
+            using var scene = new ManagerScene();
+            var job = AddHuntingJob(scene);
+            job.TargetResource = resource;
+            job.SyncFilterAndAllowed = true;
+            var animal = job.AllAnimals.First(k =>
+                k.RaceProps.meatDef != null && k.RaceProps.leatherDef != null
+            );
+            var race = animal.RaceProps;
+            var (meatDef, leatherDef) = (race.meatDef, race.leatherDef);
+            try
+            {
+                if (resource == ManagerJob_Hunting.HuntingTargetResource.Meat)
+                {
+                    race.meatDef = null;
+                }
+                else
+                {
+                    race.leatherDef = null;
+                }
+                var filter = job.TriggerThreshold.ThresholdFilter;
+                var allowedBefore = filter.AllowedThingDefs.ToHashSet();
+
+                job.SetAnimalAllowed(animal, true);
+                Expect.IsTrue(job.AllowedAnimals.Contains(animal), $"{resource}: allowed");
+                Expect.IsTrue(
+                    allowedBefore.SetEquals(filter.AllowedThingDefs),
+                    $"{resource}: filter unchanged on allow"
+                );
+
+                job.SetAnimalAllowed(animal, false);
+                Expect.IsFalse(job.AllowedAnimals.Contains(animal), $"{resource}: disallowed");
+                Expect.IsTrue(
+                    allowedBefore.SetEquals(filter.AllowedThingDefs),
+                    $"{resource}: filter unchanged on disallow"
+                );
+            }
+            finally
+            {
+                race.meatDef = meatDef;
+                race.leatherDef = leatherDef;
+            }
+        }
+    }
+
+    [Test]
     public static void HuntingLockToMapRefreshesTheListAndParentFilterImmediately()
     {
         using var scene = new ManagerScene();

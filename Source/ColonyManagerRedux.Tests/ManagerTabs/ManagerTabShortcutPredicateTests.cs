@@ -89,6 +89,33 @@ internal sealed class ManagerTabShortcutPredicateTests
         Expect.IsFalse(ManagerTab_Hunting.HasMeat(leatherOnly));
     }
 
+    [Test]
+    public static void LacksTargetResourceFollowsTheRaceDefForTheTargetResource()
+    {
+        var meatOnly = new PawnKindDef
+        {
+            race = new ThingDef { race = new RaceProperties { meatDef = ThingDefOf.Meat_Human } },
+        };
+        var leatherOnly = new PawnKindDef
+        {
+            race = new ThingDef
+            {
+                race = new RaceProperties { leatherDef = ThingDefOf.Leather_Plain },
+            },
+        };
+        const ManagerJob_Hunting.HuntingTargetResource Meat = ManagerJob_Hunting
+            .HuntingTargetResource
+            .Meat;
+        const ManagerJob_Hunting.HuntingTargetResource Leather = ManagerJob_Hunting
+            .HuntingTargetResource
+            .Leather;
+
+        Expect.IsFalse(ManagerTab_Hunting.LacksTargetResource(meatOnly, Meat));
+        Expect.IsTrue(ManagerTab_Hunting.LacksTargetResource(meatOnly, Leather));
+        Expect.IsFalse(ManagerTab_Hunting.LacksTargetResource(leatherOnly, Leather));
+        Expect.IsTrue(ManagerTab_Hunting.LacksTargetResource(leatherOnly, Meat));
+    }
+
     // Forestry
 
     private static ThingDef Plant(

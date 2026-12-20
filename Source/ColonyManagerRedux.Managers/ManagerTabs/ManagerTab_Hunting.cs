@@ -137,6 +137,36 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             SmallIconSize
         );
 
+        var targetResource = SelectedHuntingJob.TargetResource;
+        if (LacksTargetResource(animalDef, targetResource))
+        {
+            var resourceIcon =
+                targetResource == HuntingTargetResource.Meat
+                    ? ThingCategoryDefOf.MeatRaw.icon
+                    : ThingCategoryDefOf.Leathers.icon;
+            var color = GUI.color;
+            GUI.color = allowed ? Color.white : Color.grey;
+            GUI.DrawTexture(iconRect, resourceIcon);
+            GUI.color = color;
+            Widgets.DrawLine(
+                new Vector2(iconRect.xMin, iconRect.yMax),
+                new Vector2(iconRect.xMax, iconRect.yMin),
+                allowed ? Color.red : Color.grey,
+                2f
+            );
+
+            TooltipHandler.TipRegion(
+                iconRect,
+                LanguageData.Hunting.NoTargetResource.Tip(
+                    LanguageData
+                        .Hunting.TargetResource.Of(targetResource)
+                        .RawText.ToLower(CultureInfo.CurrentCulture)
+                )
+            );
+
+            iconRect.x -= Margin + SmallIconSize;
+        }
+
         // if aggressive, draw warning icon
         if (animalDef.RaceProps.manhunterOnDamageChance >= 0.1)
         {
@@ -323,6 +353,9 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
     internal static bool HasMeat(PawnKindDef kind) => kind.RaceProps.meatDef != null;
 
     internal static bool HasLeather(PawnKindDef kind) => kind.RaceProps.leatherDef != null;
+
+    internal static bool LacksTargetResource(PawnKindDef kind, HuntingTargetResource resource) =>
+        SelectResourceDef(resource, kind.RaceProps.meatDef, kind.RaceProps.leatherDef) == null;
 
     internal static bool IsHerdAnimal(PawnKindDef kind) => kind.RaceProps.herdAnimal;
 

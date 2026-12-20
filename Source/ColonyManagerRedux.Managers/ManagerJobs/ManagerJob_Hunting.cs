@@ -588,16 +588,22 @@ internal sealed class ManagerJob_Hunting
 
         if (SyncFilterAndAllowed && sync)
         {
-            Sync = Utilities.SyncDirection.AllowedToFilter;
-
-            ThingDef AnimalResource(PawnKindDef animal)
+            ThingDef? AnimalResource(PawnKindDef animal)
             {
-                return TargetResource == HuntingTargetResource.Meat
-                    ? animal.RaceProps.meatDef
-                    : animal.RaceProps.leatherDef;
+                return SelectResourceDef(
+                    TargetResource,
+                    animal.RaceProps.meatDef,
+                    animal.RaceProps.leatherDef
+                );
             }
 
-            var resource = AnimalResource(animal);
+            // A race without the target resource has nothing in the threshold filter to sync.
+            if (AnimalResource(animal) is not { } resource)
+            {
+                return;
+            }
+
+            Sync = Utilities.SyncDirection.AllowedToFilter;
 
             var setAllow = Utilities_ResourceSync.ShouldResourceStayAllowed(
                 AllowedAnimals,
