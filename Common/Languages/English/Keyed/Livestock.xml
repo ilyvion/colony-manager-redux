@@ -161,6 +161,7 @@
     <ColonyManagerRedux.Livestock.AnimalGenetics.OverrideCulling>Culling</ColonyManagerRedux.Livestock.AnimalGenetics.OverrideCulling>
     <ColonyManagerRedux.Livestock.AnimalGenetics.OverrideCullingTip>Instead of the usual way an animal is selected for culling by Colony Manager, use Animal Genetics parameters to select an animal for culling. The animals will be chosen in the order of fitting the desired genetic bias the least.</ColonyManagerRedux.Livestock.AnimalGenetics.OverrideCullingTip>
     <ColonyManagerRedux.Livestock.AnimalGenetics.GeneBias>Animal Genetics gene bias</ColonyManagerRedux.Livestock.AnimalGenetics.GeneBias>
+    <ColonyManagerRedux.Livestock.AnimalGenetics.ResetGeneBias>Reset to equal weights</ColonyManagerRedux.Livestock.AnimalGenetics.ResetGeneBias>
     <!-- Settings -->
     <ColonyManagerRedux.Livestock.ManagerSettings.DefaultTargetCountsHeader>Default target counts</ColonyManagerRedux.Livestock.ManagerSettings.DefaultTargetCountsHeader>
     <ColonyManagerRedux.Livestock.ManagerSettings.DefaultTamingHeader>Default taming</ColonyManagerRedux.Livestock.ManagerSettings.DefaultTamingHeader>

@@ -142,7 +142,10 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
         }
     }
 
-    /// <summary>Draws a slider for each gene's weight, rebalancing the others on a change.</summary>
+    /// <summary>
+    /// Draws a slider and percentage for each gene's weight, rebalancing the others on a change,
+    /// and a button that resets every weight to an equal share.
+    /// </summary>
     /// <returns>The height used.</returns>
     internal static float DrawGeneBias(
         Vector2 position,
@@ -168,15 +171,28 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
             var highlightRect = listingStandard.Label(label, -1f, (TipSignal?)description);
 #endif
 
+            using (GUIScope.TextAnchor(TextAnchor.MiddleRight))
+            {
+                Widgets.Label(highlightRect, FormatGeneWeight(values[gene]));
+            }
+
             highlightRect.height += DoGeneSlider(listingStandard, gene, ref values);
 
             Widgets.DrawHighlightIfMouseover(highlightRect);
+        }
+
+        if (listingStandard.ButtonText(LanguageData.Livestock.AnimalGenetics.ResetGeneBias))
+        {
+            values = InitialGeneWeights(AffectedStats);
         }
 
         listingStandard.End();
 
         return listingStandard.CurHeight;
     }
+
+    /// <summary>A gene weight as a percentage with at most one decimal.</summary>
+    internal static string FormatGeneWeight(float weight) => weight.ToStringPercent("0.#");
 
     private const float MinGeneValue = 0.0001f;
     private const float MaxGeneValue = 0.999f;

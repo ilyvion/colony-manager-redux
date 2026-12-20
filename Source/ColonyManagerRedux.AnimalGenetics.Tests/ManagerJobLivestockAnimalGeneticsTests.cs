@@ -240,6 +240,15 @@ internal sealed class ManagerJobLivestockAnimalGeneticsTests
     }
 
     [Test]
+    public static void GeneWeightIsFormattedAsPercentageWithAtMostOneDecimal()
+    {
+        Expect.AreEqual("25%", ManagerJob_Livestock_AnimalGenetics.FormatGeneWeight(0.25f));
+        Expect.AreEqual("33.3%", ManagerJob_Livestock_AnimalGenetics.FormatGeneWeight(1f / 3f));
+        Expect.AreEqual("12.5%", ManagerJob_Livestock_AnimalGenetics.FormatGeneWeight(0.125f));
+        Expect.AreEqual("0%", ManagerJob_Livestock_AnimalGenetics.FormatGeneWeight(0.0001f));
+    }
+
+    [Test]
     public static void ReconcilingNoSavedWeightsGivesEqualWeights()
     {
         var weights = ManagerJob_Livestock_AnimalGenetics.ReconcileGeneWeights(
