@@ -15,23 +15,15 @@ internal sealed class MainTabWindowManagerSceneTests
 {
     /// <summary>
     /// Disables every manager except <paramref name="keep"/> for the lifetime of
-    /// <paramref name="scene"/>, and puts <see cref="MainTabWindow_Manager.CurrentTab"/> back on
-    /// dispose.
+    /// <paramref name="scene"/>, which brings the saved disabled managers back on dispose, and puts
+    /// <see cref="MainTabWindow_Manager.CurrentTab"/> back on dispose.
     /// </summary>
     private static void DisableAllManagersExcept(ManagerScene scene, params ManagerTab[] keep)
     {
-        var disabled = ColonyManagerReduxMod.Settings.DisabledManagers;
-        HashSet<ManagerDef> before = [.. disabled];
         var originalTab = MainTabWindow_Manager.CurrentTab;
-        scene.OnDispose(() =>
-        {
-            disabled.Clear();
-            disabled.UnionWith(before);
-            MainTabWindow_Manager.CurrentTab = originalTab;
-        });
+        scene.OnDispose(() => MainTabWindow_Manager.CurrentTab = originalTab);
 
-        disabled.Clear();
-        disabled.UnionWith(
+        ColonyManagerReduxMod.Settings.DisabledManagers.UnionWith(
             DefDatabase<ManagerDef>.AllDefs.Where(d => !keep.Any(tab => tab.Def == d))
         );
     }

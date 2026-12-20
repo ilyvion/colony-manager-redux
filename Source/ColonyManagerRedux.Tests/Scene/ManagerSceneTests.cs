@@ -247,6 +247,32 @@ internal sealed class ManagerSceneTests
     }
 
     [Test]
+    public static void SceneEnablesEveryManagerRatherThanTheSavedDisabledOnes()
+    {
+        var disabled = ColonyManagerReduxMod.Settings.DisabledManagers;
+        HashSet<ManagerDef> saved = [.. disabled];
+        try
+        {
+            _ = disabled.Add(TradingDef);
+
+            using (new ManagerScene())
+            {
+                Expect.IsEmpty(disabled);
+            }
+
+            Expect.IsTrue(
+                disabled.SetEquals([.. saved, TradingDef]),
+                "The saved disabled managers weren't brought back."
+            );
+        }
+        finally
+        {
+            disabled.Clear();
+            disabled.UnionWith(saved);
+        }
+    }
+
+    [Test]
     public static void SceneFindsPathsThroughADoorwayWhereAnEarlierSceneOfTheSameTickHadADoor()
     {
         IntVec3 roomA,

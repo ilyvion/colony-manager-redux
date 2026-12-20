@@ -17,13 +17,6 @@ internal sealed class ManagerTabUiSmokeSceneTests
 
     private static RecipeDef CookSimpleMeal => DefDatabase<RecipeDef>.GetNamed("CookMealSimple");
 
-    private static ManagerScene NewScene()
-    {
-        var scene = new ManagerScene();
-        UiSmoke.EnableAllManagers(scene);
-        return scene;
-    }
-
     private static TTab Tab<TTab>(ManagerScene scene)
         where TTab : ManagerTab => scene.Manager.Tabs.OfType<TTab>().Single();
 
@@ -40,7 +33,7 @@ internal sealed class ManagerTabUiSmokeSceneTests
     [Test]
     public static IEnumerator OverviewTabDraws()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         _ = scene.SpawnColonist(Cell(scene, 0));
         var job = scene.AddMiningJob();
 
@@ -50,7 +43,7 @@ internal sealed class ManagerTabUiSmokeSceneTests
     [Test]
     public static IEnumerator LogsTabDraws()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         var job = scene.AddMiningJob();
         scene.Manager.CompsOfType<IJobLogger>().First().AddLog(ManagerScene.NewLog(job));
 
@@ -60,7 +53,7 @@ internal sealed class ManagerTabUiSmokeSceneTests
     [Test]
     public static IEnumerator HuntingTabDraws()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         _ = scene.SpawnAnimal(PawnKindDefOf.Muffalo, Cell(scene, 0));
         var job = scene.AddHuntingJob(PawnKindDefOf.Muffalo);
 
@@ -70,7 +63,7 @@ internal sealed class ManagerTabUiSmokeSceneTests
     [Test]
     public static IEnumerator TabDrawsTheExceptionOfAJobThatThrew()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         var job = scene.AddHuntingJob(PawnKindDefOf.Muffalo);
         job.CausedException = new InvalidOperationException("Thrown on purpose by a UI test");
 
@@ -85,7 +78,7 @@ internal sealed class ManagerTabUiSmokeSceneTests
     [Test]
     public static IEnumerator ForestryTabDrawsEachJobType()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
         var tab = Tab<ManagerTab_Forestry>(scene);
 
@@ -99,7 +92,7 @@ internal sealed class ManagerTabUiSmokeSceneTests
     [Test]
     public static IEnumerator ForagingTabDraws()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Foraging>("CM_ForagingManager");
 
         yield return DrawTab(scene, Tab<ManagerTab_Foraging>(scene), job, "the Foraging tab");
@@ -108,7 +101,7 @@ internal sealed class ManagerTabUiSmokeSceneTests
     [Test]
     public static IEnumerator MiningTabDraws()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         var job = scene.AddMiningJob();
 
         yield return DrawTab(scene, Tab<ManagerTab_Mining>(scene), job, "the Mining tab");
@@ -117,7 +110,7 @@ internal sealed class ManagerTabUiSmokeSceneTests
     [Test]
     public static IEnumerator LivestockTabDrawsAvailableAndCurrent()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         _ = scene.SpawnAnimal(PawnKindDefOf.Muffalo, Cell(scene, 0), Faction.OfPlayer);
         _ = scene.SpawnAnimal(PawnKindDefOf.Muffalo, Cell(scene, 1));
         var tab = Tab<ManagerTab_Livestock>(scene);
@@ -133,7 +126,7 @@ internal sealed class ManagerTabUiSmokeSceneTests
     [Test]
     public static IEnumerator ProductionTabDrawsEachModeAndAvailable()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         _ = scene.SpawnBuilding(Stove, Cell(scene, 0));
         var job = scene.AddJob<ManagerJob_Production>("CM_ProductionManager");
         job.Recipe = CookSimpleMeal;
@@ -153,7 +146,7 @@ internal sealed class ManagerTabUiSmokeSceneTests
     [Test]
     public static IEnumerator PowerTabDraws()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         var research = DefDatabase<ResearchProjectDef>.GetNamed("PowerManagement");
         var progress = Find.ResearchManager.progress;
         var hadProgress = progress.TryGetValue(research, out var previousProgress);
@@ -190,7 +183,7 @@ internal sealed class ManagerTabUiSmokeSceneTests
     [Test]
     public static IEnumerator TradingTabDrawsEachEntriesTab()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Trading>("CM_TradingManager");
         var tab = Tab<ManagerTab_Trading>(scene);
 
@@ -206,7 +199,7 @@ internal sealed class ManagerTabUiSmokeSceneTests
     [Test]
     public static IEnumerator ImportExportTabDrawsBothModes()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         _ = scene.AddMiningJob();
         var tab = Tab<ManagerTab_ImportExport>(scene);
         var previousMode = tab._templateMode;

@@ -25,13 +25,6 @@ internal sealed class AAAAUiSmokeSceneTests
         "CM_MiningManager",
     ];
 
-    private static ManagerScene NewScene()
-    {
-        var scene = new ManagerScene();
-        UiSmoke.EnableAllManagers(scene);
-        return scene;
-    }
-
     private static TTab Tab<TTab>(ManagerScene scene)
         where TTab : ManagerTab => scene.Manager.Tabs.OfType<TTab>().Single();
 
@@ -49,7 +42,7 @@ internal sealed class AAAAUiSmokeSceneTests
     [Test]
     public static IEnumerator HuntingTabDrawsTheEvacuationToggle()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
         TurnOnFirstField(job);
 
@@ -64,7 +57,7 @@ internal sealed class AAAAUiSmokeSceneTests
     [Test]
     public static IEnumerator ForestryTabDrawsTheEvacuationTogglesOfEachJobType()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
         TurnOnFirstField(job);
         var tab = Tab<ManagerTab_Forestry>(scene);
@@ -79,7 +72,7 @@ internal sealed class AAAAUiSmokeSceneTests
     [Test]
     public static IEnumerator LivestockTabDrawsEveryEvacuationToggle()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         var husky = DefDatabase<PawnKindDef>.GetNamed("Husky");
         var tab = Tab<ManagerTab_Livestock>(scene);
         var job = scene.Register((ManagerJob_Livestock)tab.MakeNewJob(husky)!);
@@ -100,7 +93,7 @@ internal sealed class AAAAUiSmokeSceneTests
     [Test]
     public static IEnumerator ForagingTabDrawsTheEvacuationToggle()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Foraging>("CM_ForagingManager");
         TurnOnFirstField(job);
 
@@ -115,7 +108,7 @@ internal sealed class AAAAUiSmokeSceneTests
     [Test]
     public static IEnumerator MiningTabDrawsTheEvacuationToggle()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
         TurnOnFirstField(job);
 
@@ -130,7 +123,7 @@ internal sealed class AAAAUiSmokeSceneTests
     [Test]
     public static IEnumerator JobDefaultsPagesDrawTheEvacuationSection()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
 
         foreach (var defName in AreaJobDefNames)
         {
@@ -147,7 +140,7 @@ internal sealed class AAAAUiSmokeSceneTests
     [Test]
     public static IEnumerator SharedSettingsTabDrawsTheActiveIntegration()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         UiSmoke.IsolateSettingsTabs(scene);
         Expect.AreEqual(ModIntegrationStatus.Active, ModIntegrations.AAAA.Status);
 

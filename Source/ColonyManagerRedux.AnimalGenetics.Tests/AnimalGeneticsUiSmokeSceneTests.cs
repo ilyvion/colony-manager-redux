@@ -18,13 +18,6 @@ internal sealed class AnimalGeneticsUiSmokeSceneTests
 {
     private const string LivestockDefName = "CM_LivestockManager";
 
-    private static ManagerScene NewScene()
-    {
-        var scene = new ManagerScene();
-        UiSmoke.EnableAllManagers(scene);
-        return scene;
-    }
-
     private static ManagerJob_Livestock_AnimalGeneticsDefaultSettings Defaults() =>
         ManagerScene
             .DefaultSettings<ManagerDefaultSettings>(LivestockDefName)
@@ -42,7 +35,7 @@ internal sealed class AnimalGeneticsUiSmokeSceneTests
     [Test]
     public static IEnumerator LivestockTabDrawsTheOverridesAndGeneBias()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         _ = scene.SpawnAnimal(
             PawnKindDefOf.Muffalo,
             scene.Cells(1, 1, offsetX: -12, offsetZ: -12).First(),
@@ -74,7 +67,7 @@ internal sealed class AnimalGeneticsUiSmokeSceneTests
     [Test]
     public static IEnumerator LivestockJobDefaultsDrawTheOverridesAndGeneBias()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         var settings = ManagerScene.DefaultSettings<ManagerDefaultSettings>(LivestockDefName);
         var defaults = Defaults();
 
@@ -93,7 +86,7 @@ internal sealed class AnimalGeneticsUiSmokeSceneTests
     [Test]
     public static IEnumerator SharedSettingsTabDrawsTheActiveIntegration()
     {
-        using var scene = NewScene();
+        using var scene = new ManagerScene();
         UiSmoke.IsolateSettingsTabs(scene);
         Expect.AreEqual(ModIntegrationStatus.Active, ModIntegrations.AnimalGenetics.Status);
 

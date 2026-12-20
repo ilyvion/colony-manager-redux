@@ -17,7 +17,6 @@ internal sealed class SettingsUiSmokeSceneTests
     private static ManagerScene NewScene()
     {
         var scene = new ManagerScene();
-        UiSmoke.EnableAllManagers(scene);
         UiSmoke.IsolateSettingsTabs(scene);
         return scene;
     }

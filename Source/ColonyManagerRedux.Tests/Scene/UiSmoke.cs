@@ -69,22 +69,6 @@ internal static class UiSmoke
     }
 
     /// <summary>
-    /// Enables every manager for the life of <paramref name="scene"/>: which manager tabs and Job
-    /// Defaults pages are shown depends on the managers disabled in the mod settings.
-    /// </summary>
-    public static void EnableAllManagers(ManagerScene scene)
-    {
-        var disabled = ColonyManagerReduxMod.Settings.DisabledManagers;
-        HashSet<ManagerDef> before = [.. disabled];
-        scene.OnDispose(() =>
-        {
-            disabled.Clear();
-            disabled.UnionWith(before);
-        });
-        disabled.Clear();
-    }
-
-    /// <summary>
     /// Opens the manager window through its main button on <paramref name="tab"/>, with
     /// <paramref name="selected"/> selected if given, and lets it draw a few frames.
     /// </summary>

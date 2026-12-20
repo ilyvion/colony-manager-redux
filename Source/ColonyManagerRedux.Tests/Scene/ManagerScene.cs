@@ -9,9 +9,9 @@ namespace ColonyManagerRedux.Tests;
 /// <summary>
 /// Shared, disposable scene for in-game manager tests. Everything a test adds through it is
 /// removed again on dispose, since all <c>Playing</c> fixtures share one map. For the scene's
-/// lifetime, every manager's settings and default job settings are freshly made instances, and
-/// the global settings jobs read hold a freshly made <see cref="Settings"/>' values, so jobs don't
-/// depend on the settings saved in the mod's config.
+/// lifetime, every manager's settings and default job settings are freshly made instances, the
+/// global settings jobs read hold a freshly made <see cref="Settings"/>' values, and no manager is
+/// disabled, so tests don't depend on the settings saved in the mod's config.
 /// </summary>
 internal sealed class ManagerScene : TestScene
 {
@@ -111,6 +111,16 @@ internal sealed class ManagerScene : TestScene
             () => settings.ShowAdvancedPerformanceSettings,
             v => settings.ShowAdvancedPerformanceSettings = v,
             fresh.ShowAdvancedPerformanceSettings
+        );
+        var disabledManagers = settings.DisabledManagers;
+        Set(
+            () => [.. disabledManagers],
+            v =>
+            {
+                disabledManagers.Clear();
+                disabledManagers.UnionWith(v);
+            },
+            (HashSet<ManagerDef>)[]
         );
 
         PathData.MarkStale(Map);
