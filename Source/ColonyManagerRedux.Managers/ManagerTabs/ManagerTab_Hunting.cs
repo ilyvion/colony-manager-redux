@@ -128,8 +128,9 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
         );
     }
 
-    private void DrawAnimalListExtraIcons(Rect toggleRect, PawnKindDef animalDef, bool allowed)
+    private float DrawAnimalListExtraIcons(Rect toggleRect, PawnKindDef animalDef, bool allowed)
     {
+        var iconsXMin = toggleRect.xMax;
         var iconRect = new Rect(
             toggleRect.xMax - (2 * (SmallIconSize + Margin)) - Margin,
             toggleRect.yMin + ((toggleRect.height - SmallIconSize) / 2),
@@ -164,6 +165,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
                 )
             );
 
+            iconsXMin = iconRect.xMin;
             iconRect.x -= Margin + SmallIconSize;
         }
 
@@ -178,6 +180,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             GUI.DrawTexture(iconRect, Resources.ClawIcon);
             GUI.color = color;
 
+            iconsXMin = iconRect.xMin;
             iconRect.x -= Margin + SmallIconSize;
         }
 
@@ -203,9 +206,12 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
                     )
                 );
 
+                iconsXMin = iconRect.xMin;
                 iconRect.x -= Margin + SmallIconSize;
             }
         }
+
+        return iconsXMin;
     }
 
     private readonly VenerationCoverageCache _venerationCoverage =

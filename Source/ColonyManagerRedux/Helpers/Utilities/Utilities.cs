@@ -775,18 +775,67 @@ public static class Utilities
         float size = SmallIconSize,
         float margin = Margin,
         bool wrap = true
+    ) =>
+        DrawToggleCore(
+            rect,
+            label,
+            tooltip,
+            allOn,
+            allOff,
+            on,
+            off,
+            expensive,
+            size,
+            margin,
+            wrap,
+            float.PositiveInfinity
+        );
+
+    /// <summary>
+    /// The rect a toggle row's label is drawn into: the row's <paramref name="rect"/>, ending
+    /// left of its checkbox, its expensive icon if <paramref name="expensive"/>, and
+    /// <paramref name="labelXMax"/>.
+    /// </summary>
+    internal static Rect ToggleLabelRect(
+        Rect rect,
+        float size,
+        float margin,
+        bool expensive,
+        float labelXMax
+    )
+    {
+        var iconsXMin = rect.xMax - size - margin;
+        if (expensive)
+        {
+            iconsXMin -= size + margin;
+        }
+
+        var labelRect = rect;
+        labelRect.xMax = Mathf.Min(iconsXMin, labelXMax) - (Margin / 2f);
+        return labelRect;
+    }
+
+    private static void DrawToggleCore(
+        Rect rect,
+        string label,
+        TipSignal? tooltip,
+        bool allOn,
+        bool allOff,
+        Action on,
+        Action off,
+        bool expensive,
+        float size,
+        float margin,
+        bool wrap,
+        float labelXMax
     )
     {
         ArgumentNullException.ThrowIfNull(on);
         ArgumentNullException.ThrowIfNull(off);
 
         // set up rects
-        var labelRect = rect;
-        var iconRect = new Rect(rect.xMax - size - margin, 0f, size, size);
-        labelRect.xMax = iconRect.xMin - (Margin / 2f);
-
-        // finetune rects
-        iconRect = iconRect.CenteredOnYIn(labelRect);
+        var labelRect = ToggleLabelRect(rect, size, margin, expensive, labelXMax);
+        var iconRect = new Rect(rect.xMax - size - margin, 0f, size, size).CenteredOnYIn(rect);
 
         IlyvionDebugViewSettings.DrawIfUIHelpers(() =>
         {
@@ -796,7 +845,7 @@ public static class Utilities
 
         // draw label
         IlyvionWidgets.Label(
-            rect,
+            labelRect,
             label,
             TextAnchor.MiddleLeft,
             GameFont.Small,
@@ -891,7 +940,9 @@ public static class Utilities
     /// </param>
     /// <param name="drawExtraIcons">
     /// Draws any extra per-row icons (e.g. warning/status overlays) for the given item at the
-    /// given toggle rect, given its current allowed state.
+    /// given toggle rect, given its current allowed state. The row's label isn't kept clear of
+    /// these icons; use the overload whose <c>drawExtraIcons</c> returns the icons' left edge
+    /// for that.
     /// </param>
     /// <param name="search">
     /// If not <see langword="null"/>, a search field is drawn above the list, and only items
@@ -908,6 +959,68 @@ public static class Utilities
         Func<T, TipSignal> tooltip,
         Action<Rect, T>? drawInfoCardButton = null,
         Action<Rect, T, bool>? drawExtraIcons = null,
+        QuickSearchWidget? search = null
+    )
+        where T : Def =>
+        DrawToggleDefList(
+            pos,
+            width,
+            items,
+            isAllowed,
+            setAllowed,
+            label,
+            tooltip,
+            drawInfoCardButton,
+            drawExtraIcons == null
+                ? null
+                : (rect, item, allowed) =>
+                {
+                    drawExtraIcons(rect, item, allowed);
+                    return float.PositiveInfinity;
+                },
+            search
+        );
+
+    /// <summary>
+    /// Draws a culled, scrollable list of toggle rows for a set of defs, one row per item,
+    /// each with an optional info card button, the def's icon and optional extra per-row icons. Shared by
+    /// job tabs that let the user toggle a set of allowed defs (trees, plants, minerals,
+    /// buildings, animals, etc.) on or off. A label too long for its row is truncated, and the
+    /// full label is added to the row's tooltip.
+    /// </summary>
+    /// <param name="pos">The position at which to start drawing the list.</param>
+    /// <param name="width">The width of the list.</param>
+    /// <param name="items">The defs to draw a toggle row for, in order.</param>
+    /// <param name="isAllowed">Returns whether the given item is currently allowed.</param>
+    /// <param name="setAllowed">Sets whether the given item is allowed.</param>
+    /// <param name="label">Returns the row label for the given item.</param>
+    /// <param name="tooltip">Returns the row tooltip for the given item.</param>
+    /// <param name="drawInfoCardButton">
+    /// Draws an info card button for the given item at the given rect, if info card buttons
+    /// are enabled in settings. If <see langword="null"/>, no info card button is drawn.
+    /// </param>
+    /// <param name="drawExtraIcons">
+    /// Draws any extra per-row icons (e.g. warning/status overlays) for the given item at the
+    /// given toggle rect, given its current allowed state, left of the row's checkbox (whose
+    /// slot is the rect's rightmost <see cref="SmallIconSize"/> + <see cref="Margin"/>).
+    /// Returns the x of the leftmost icon's left edge, or the rect's <c>xMax</c> if it drew
+    /// none; the row's label ends left of it.
+    /// </param>
+    /// <param name="search">
+    /// If not <see langword="null"/>, a search field is drawn above the list, and only items
+    /// whose <paramref name="label"/> matches its filter are listed.
+    /// </param>
+    /// <returns>The total height of the drawn list.</returns>
+    public static float DrawToggleDefList<T>(
+        Vector2 pos,
+        float width,
+        IEnumerable<T> items,
+        Func<T, bool> isAllowed,
+        Action<T, bool> setAllowed,
+        Func<T, string> label,
+        Func<T, TipSignal> tooltip,
+        Action<Rect, T>? drawInfoCardButton,
+        Func<Rect, T, bool, float>? drawExtraIcons,
         QuickSearchWidget? search = null
     )
         where T : Def
@@ -970,15 +1083,41 @@ public static class Utilities
             // here first (only when actually over the extra icon's own, smaller rect) lets it
             // take priority without changing the toggle's clickable area for every other pixel
             // of the row.
-            drawExtraIcons?.Invoke(toggleRect, item, allowed);
+            var labelXMax =
+                drawExtraIcons?.Invoke(toggleRect, item, allowed) ?? float.PositiveInfinity;
 
-            DrawToggle(
+            var fullLabel = label(item);
+            var labelWidth =
+                ToggleLabelRect(toggleRect, SmallIconSize, Margin, false, labelXMax).width - Margin;
+            string shownLabel;
+            using (GUIScope.Font(GameFont.Small))
+            {
+                shownLabel = fullLabel.Truncate(labelWidth);
+            }
+
+            var rowTooltip = tooltip(item);
+            void Toggle()
+            {
+                setAllowed(item, !isAllowed(item));
+            }
+            DrawToggleCore(
                 toggleRect,
-                label(item),
-                tooltip(item),
+                shownLabel,
+                rowTooltip,
                 allowed,
-                () => setAllowed(item, !isAllowed(item))
+                !allowed,
+                Toggle,
+                Toggle,
+                false,
+                SmallIconSize,
+                Margin,
+                false,
+                labelXMax
             );
+            if (shownLabel != fullLabel && rowTooltip.text != fullLabel)
+            {
+                TooltipHandler.TipRegion(toggleRect, fullLabel);
+            }
 
             rowRect.y += ListEntryHeight;
         }

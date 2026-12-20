@@ -1270,14 +1270,14 @@ internal sealed class ManagerTab_Production(Manager manager)
     // Linking is job-level (see ManagerJob_Production.LinkedProducers): the icon reflects
     // whether *any* linked producer happens to cover this specific row, not a per-row link of
     // its own.
-    private void DrawIngredientLinkIcon(ManagerJob_Production job, Rect rowRect, ThingDef thingDef)
+    private float DrawIngredientLinkIcon(ManagerJob_Production job, Rect rowRect, ThingDef thingDef)
     {
         // Linking only makes sense once this job actually exists as a manageable job - an
         // unmanaged job (still being set up from the Available tab) has no stable identity for
         // another job's LinkedProducers to point at yet.
         if (!job.IsManaged)
         {
-            return;
+            return rowRect.xMax;
         }
 
         var coveringProducers = job
@@ -1289,7 +1289,7 @@ internal sealed class ManagerTab_Production(Manager manager)
         var linked = coveringProducers.Count > 0;
         if (!linked && ComputeIngredientSourceCandidates(thingDef).Count == 0)
         {
-            return;
+            return rowRect.xMax;
         }
 
         var iconRect = new Rect(
@@ -1313,6 +1313,8 @@ internal sealed class ManagerTab_Production(Manager manager)
         {
             Find.WindowStack.Add(new FloatMenu(BuildIngredientLinkOptions(job, thingDef)));
         }
+
+        return iconRect.xMin;
     }
 
     // Combines skill range, ingredient radius and store mode into a single section instead of

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The job lists of the Hunting, Forestry, Foraging, Mining, Production, Livestock and Logs tabs have a search box, to find a job by the text shown for it in the list.
 - Each tab of the mod settings has a button to reset that tab's settings to their defaults, and a 'Reset all settings' button resets every tab at once. The Job Defaults tab can reset the selected job type or all job types. Each reset asks for confirmation first.
+- For mod authors: Utilities.DrawToggleDefList has an overload whose drawExtraIcons returns the x of the leftmost icon it drew, so each row's label ends before those icons.
 
 ### Changed
 
@@ -55,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Choosing 'Keep both' when a gravship lands now replaces an unused automatically created job on the map with the gravship's job of the same type, as the 'Merge jobs' setting already did, instead of leaving you with two.
 - Allowing an animal that yields no meat or leather (such as Odyssey's small birds) in a Hunting job for that resource no longer throws an error in the manager window. The animal list now marks animals that yield none of the job's target resource.
 - The Hunting page of the Job Defaults settings tab no longer shows the 'Default threshold settings' header twice; all its threshold settings now sit in one section.
+- Long names in the Hunting tab's animal list and the Production tab's ingredient list no longer run under the icons at the right of their row. A name that doesn't fit is cut short, with the full name in its tooltip.
 
 ## [0.26.1] - 2026-12-17
 
