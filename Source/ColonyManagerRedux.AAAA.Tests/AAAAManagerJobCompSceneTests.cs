@@ -136,6 +136,74 @@ internal sealed class AAAAManagerJobCompSceneTests
     }
 
     [Test]
+    public static void HiddenFieldIsLeftAloneByDangerMode()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        var pen = scene.AddArea("CMRTest-HiddenPen");
+        _ = AddSafeArea(scene, "CMRTest-HiddenPen");
+        job.RestrictArea[0] = pen;
+        job.RestrictToArea = false;
+        var field = Field(
+            job,
+            nameof(ManagerJob_Livestock.RestrictArea),
+            hideIfFieldWithNameIsFalse: nameof(ManagerJob_Livestock.RestrictToArea)
+        );
+
+        field.AllowedAreaChangeDangerMode();
+        Expect.ReferencesAreEqual(pen, job.RestrictArea[0]);
+
+        job.RestrictToArea = true;
+        field.AllowedAreaChangeNormalMode();
+        Expect.ReferencesAreEqual(pen, job.RestrictArea[0]);
+    }
+
+    [Test]
+    public static void FieldHiddenDuringDangerModeIsStillRestored()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        var pen = scene.AddArea("CMRTest-LaterHiddenPen");
+        var safe = AddSafeArea(scene, "CMRTest-LaterHiddenPen");
+        job.RestrictArea[0] = pen;
+        job.RestrictToArea = true;
+        var field = Field(
+            job,
+            nameof(ManagerJob_Livestock.RestrictArea),
+            hideIfFieldWithNameIsFalse: nameof(ManagerJob_Livestock.RestrictToArea)
+        );
+
+        field.AllowedAreaChangeDangerMode();
+        Expect.ReferencesAreEqual(safe, job.RestrictArea[0]);
+
+        job.RestrictToArea = false;
+        field.AllowedAreaChangeNormalMode();
+        Expect.ReferencesAreEqual(pen, job.RestrictArea[0]);
+    }
+
+    [Test]
+    public static void DangerModeLeavesTheRestrictionAreasOfAnimalsThatCannotBeRestrictedAlone()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        var pen = scene.AddArea("CMRTest-CowPen");
+        _ = AddSafeArea(scene, "CMRTest-CowPen");
+        job.TriggerPawnKind.pawnKind = DefDatabase<PawnKindDef>.GetNamed("Cow");
+        job.RestrictToArea = true;
+        job.RestrictArea[0] = pen;
+        var comp = job.CompsOfType<AAAAManagerJobComp>().Single();
+        comp
+            .Fields.Single(f =>
+                f.Props.jobAreaFieldName == nameof(ManagerJob_Livestock.RestrictArea)
+            )
+            .UseAAAAEvacuation = true;
+
+        comp.AllowedAreaChangeDangerMode();
+
+        Expect.ReferencesAreEqual(pen, job.RestrictArea[0]);
+    }
+
+    [Test]
     public static void TurningTheToggleOffDuringDangerModeLeavesNoStaleSnapshotForTheNextCycle()
     {
         using var scene = new ManagerScene();
@@ -1104,6 +1172,7 @@ internal sealed class AAAAManagerJobCompSceneTests
         {
             job.RestrictArea[i] = null;
         }
+        job.RestrictToArea = true;
         EnableEvacuation(job);
 
         DangerMode(scene);
@@ -1171,6 +1240,7 @@ internal sealed class AAAAManagerJobCompSceneTests
         var homeA = scene.AddArea("CMRTest-SavedA");
         var homeB = scene.AddArea("CMRTest-SavedB");
         var safeA = AddSafeArea(scene, "CMRTest-SavedA");
+        job.Type = ManagerJob_Forestry.ForestryJobType.ClearArea;
         _ = job.ClearAreas.Add(homeA);
         _ = job.ClearAreas.Add(homeB);
 
@@ -1193,7 +1263,8 @@ internal sealed class AAAAManagerJobCompSceneTests
         var pen = scene.AddArea("CMRTest-SavedPen");
         var otherPen = scene.AddArea("CMRTest-SavedOtherPen");
         var safe = AddSafeArea(scene, "CMRTest-SavedPen");
-        job.TriggerPawnKind.pawnKind = PawnKindDefOf.Muffalo;
+        job.TriggerPawnKind.pawnKind = DefDatabase<PawnKindDef>.GetNamed("Husky");
+        job.RestrictToArea = true;
         job.RestrictArea[0] = pen;
         job.RestrictArea[2] = otherPen;
 

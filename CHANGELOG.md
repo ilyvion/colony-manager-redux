@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - AAAA integration: each Forestry area and the Livestock taming area now have their own evacuation toggle label, naming the area they're for.
+- AAAA integration: danger mode no longer moves the areas of settings a job currently doesn't use, such as a Livestock job's milking area while 'Send to milking area' is off, or the restriction areas of animals that can't be restricted. Areas already moved are still moved back once the danger has passed.
 
 ### Fixed
 

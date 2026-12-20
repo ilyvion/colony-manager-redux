@@ -276,7 +276,8 @@ internal sealed class AAAAManagerJobCompField(
     /// safe counterpart.</param>
     public void AllowedAreaChangeDangerMode(List<string>? logDetails = null)
     {
-        if (!_useAAAAEvacuation)
+        // A hidden toggle's area isn't one the job currently uses.
+        if (!_useAAAAEvacuation || IsHidden())
         {
             return;
         }
