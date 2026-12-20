@@ -5,6 +5,7 @@
         <value>
             <li>
                 <compClass>ColonyManagerRedux.AnimalGenetics.Core.ManagerJob_Livestock_AnimalGenetics</compClass>
+                <defaultSettingsClass>ColonyManagerRedux.AnimalGenetics.Core.ManagerJob_Livestock_AnimalGeneticsDefaultSettings</defaultSettingsClass>
             </li>
         </value>
     </Operation>

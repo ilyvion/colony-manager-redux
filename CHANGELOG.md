@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For mod authors: job comps can have default settings of their own, shown in the Job Defaults tab and applied to new jobs. See the wiki's ManagerJobCompDefaultSettings page.
 - For mod authors: the AAAA integration's job comp fields have showIfFieldWithName and showIfFieldValue settings, showing an area's evacuation toggle only while a job field has a given value, such as a job type. See the wiki's AAAA integration page.
 - For mod authors: the AAAA integration's hideIfFieldWithNameIsFalse and hideIfFieldWithNameIsTrue settings can also name a bool property of the job. See the wiki's AAAA integration page.
+- Animal Genetics integration: the Livestock page of the Job Defaults tab can set whether new Livestock jobs use Animal Genetics for taming and culling, and the gene bias they start with.
 
 ### Changed
 

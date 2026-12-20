@@ -20,6 +20,9 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
     private Func<AgeAndSex, IEnumerable<Pawn>, IEnumerable<Pawn>> OriginalCullingPawnSorter;
 #pragma warning restore CS8618
 
+    internal bool UseForTaming => _useForTaming;
+    internal bool UseForCulling => _useForCulling;
+
     internal IReadOnlyDictionary<StatDef, float> GeneWeights => _values;
 
     internal static List<StatDef> AffectedStats =>
@@ -45,6 +48,18 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
         {
             _values[gene] = weight;
         }
+    }
+
+    protected override void PostMake()
+    {
+        if (DefaultSettings is not ManagerJob_Livestock_AnimalGeneticsDefaultSettings defaults)
+        {
+            return;
+        }
+
+        _useForTaming = defaults.UseForTaming;
+        _useForCulling = defaults.UseForCulling;
+        _values = new(ReconcileGeneWeights(defaults.GeneWeights, AffectedStats));
     }
 
     /// <summary>Every gene weighted equally, summing to 1.</summary>
@@ -112,7 +127,7 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
             Widgets_Section.Section(
                 ref position,
                 width,
-                DrawAnimalGeneticsOverridesSection,
+                (pos, w) => DrawOverrides(pos, w, ref _useForTaming, ref _useForCulling),
                 LanguageData.Livestock.AnimalGenetics.Use
             );
             if (_useForTaming || _useForCulling)
@@ -120,14 +135,20 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
                 Widgets_Section.Section(
                     ref position,
                     width,
-                    DrawAnimalGeneticsGeneBiasSection,
+                    (pos, w) => DrawGeneBias(pos, w, ref _values),
                     LanguageData.Livestock.AnimalGenetics.GeneBias
                 );
             }
         }
     }
 
-    private float DrawAnimalGeneticsGeneBiasSection(Vector2 position, float width)
+    /// <summary>Draws a slider for each gene's weight, rebalancing the others on a change.</summary>
+    /// <returns>The height used.</returns>
+    internal static float DrawGeneBias(
+        Vector2 position,
+        float width,
+        ref Dictionary<StatDef, float> values
+    )
     {
         var rect = new Rect(position, new Vector2(width, 1000));
 
@@ -147,7 +168,7 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
             var highlightRect = listingStandard.Label(label, -1f, (TipSignal?)description);
 #endif
 
-            highlightRect.height += DoGeneSlider(listingStandard, gene);
+            highlightRect.height += DoGeneSlider(listingStandard, gene, ref values);
 
             Widgets.DrawHighlightIfMouseover(highlightRect);
         }
@@ -160,18 +181,22 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
     private const float MinGeneValue = 0.0001f;
     private const float MaxGeneValue = 0.999f;
 
-    private float DoGeneSlider(Listing_Standard listingStandard, StatDef gene)
+    private static float DoGeneSlider(
+        Listing_Standard listingStandard,
+        StatDef gene,
+        ref Dictionary<StatDef, float> values
+    )
     {
         var startHeight = listingStandard.CurHeight;
 
-        var newValue = listingStandard.Slider(_values[gene], MinGeneValue, MaxGeneValue);
+        var newValue = listingStandard.Slider(values[gene], MinGeneValue, MaxGeneValue);
 
-        if (newValue == _values[gene])
+        if (newValue == values[gene])
         {
             return listingStandard.CurHeight - startHeight;
         }
 
-        _values = RebalanceAfterSliderChange(_values, gene, newValue, MinGeneValue, MaxGeneValue);
+        values = RebalanceAfterSliderChange(values, gene, newValue, MinGeneValue, MaxGeneValue);
 
         return listingStandard.CurHeight - startHeight;
     }
@@ -213,7 +238,14 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
         return result;
     }
 
-    private float DrawAnimalGeneticsOverridesSection(Vector2 pos, float width)
+    /// <summary>Draws the taming and culling override toggles.</summary>
+    /// <returns>The height used.</returns>
+    internal static float DrawOverrides(
+        Vector2 pos,
+        float width,
+        ref bool useForTaming,
+        ref bool useForCulling
+    )
     {
         var start = pos;
 
@@ -222,14 +254,14 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
             width,
             LanguageData.Livestock.AnimalGenetics.OverrideTaming,
             LanguageData.Livestock.AnimalGenetics.OverrideTamingTip,
-            ref _useForTaming
+            ref useForTaming
         );
         Utilities.DrawToggle(
             ref pos,
             width,
             LanguageData.Livestock.AnimalGenetics.OverrideCulling,
             LanguageData.Livestock.AnimalGenetics.OverrideCullingTip,
-            ref _useForCulling
+            ref useForCulling
         );
 
         return pos.y - start.y;
