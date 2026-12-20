@@ -1024,6 +1024,18 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
                 pos.y += SliderHeight;
             }
         }
+        else
+        {
+            var disabledLabelRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
+            disabledLabelRect.xMin += Margin;
+            IlyvionWidgets.Label(
+                disabledLabelRect,
+                LanguageData.Livestock.DisabledBecauseCullExcessDisabled,
+                TextAnchor.MiddleLeft,
+                color: Color.grey
+            );
+            pos.y += ListEntryHeight;
+        }
 
         return pos.y - start.y;
     }
