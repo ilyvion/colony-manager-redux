@@ -1,0 +1,267 @@
+// ManagerTabUiSmokeSceneTests.cs
+// Copyright (c) 2026 Alexander Krivács Schrøder
+
+using ColonyManagerRedux.Managers;
+using DevTools.Testing;
+
+namespace ColonyManagerRedux.Tests;
+
+/// <summary>
+/// Opens the manager window on each built-in tab, with a representative job, and lets it draw a
+/// few frames: any exception in the tab's drawing code fails the test.
+/// </summary>
+[TestFixture(TestType.Playing)]
+internal sealed class ManagerTabUiSmokeSceneTests
+{
+    private static MainButtonDef ManagerButton =>
+        DefDatabase<MainButtonDef>.GetNamed("ColonyManagerRedux_Manager");
+
+    private static ThingDef Stove => DefDatabase<ThingDef>.GetNamed("ElectricStove");
+
+    private static RecipeDef CookSimpleMeal => DefDatabase<RecipeDef>.GetNamed("CookMealSimple");
+
+    private static ManagerScene NewScene()
+    {
+        var scene = new ManagerScene();
+
+        // Which tabs the window shows depends on the managers disabled in the mod settings.
+        var disabled = ColonyManagerReduxMod.Settings.DisabledManagers;
+        HashSet<ManagerDef> before = [.. disabled];
+        scene.OnDispose(() =>
+        {
+            disabled.Clear();
+            disabled.UnionWith(before);
+        });
+        disabled.Clear();
+
+        return scene;
+    }
+
+    private static TTab Tab<TTab>(ManagerScene scene)
+        where TTab : ManagerTab => scene.Manager.Tabs.OfType<TTab>().Single();
+
+    private static IntVec3 Cell(ManagerScene scene, int index) =>
+        scene.Cells(1, 1, offsetX: -12, offsetZ: (index * 3) - 12).First();
+
+    /// <summary>
+    /// Opens the manager window through its main button on <paramref name="tab"/>, with
+    /// <paramref name="selected"/> selected if given, and lets it draw a few frames.
+    /// </summary>
+    private static IEnumerator DrawTab(
+        ManagerScene scene,
+        ManagerTab tab,
+        ManagerJob? selected,
+        string what
+    )
+    {
+        scene.Set(
+            () => MainTabWindow_Manager.CurrentTab,
+            v => MainTabWindow_Manager.CurrentTab = v,
+            tab
+        );
+        if (selected != null)
+        {
+            scene.Set(() => tab.Selected, v => tab.Selected = v, selected);
+        }
+
+        var button = ManagerButton;
+        yield return UiSmoke.DrawWindow(
+            button.TabWindow,
+            () => Find.MainTabsRoot.SetCurrentTab(button, playSound: false),
+            what
+        );
+
+        Expect.ReferencesAreEqual(
+            tab,
+            MainTabWindow_Manager.CurrentTab,
+            $"The window stayed on {what} instead of moving to another tab."
+        );
+    }
+
+    [Test]
+    public static IEnumerator OverviewTabDraws()
+    {
+        using var scene = NewScene();
+        _ = scene.SpawnColonist(Cell(scene, 0));
+        var job = scene.AddMiningJob();
+
+        yield return DrawTab(scene, Tab<ManagerTab_Overview>(scene), job, "the Overview tab");
+    }
+
+    [Test]
+    public static IEnumerator LogsTabDraws()
+    {
+        using var scene = NewScene();
+        var job = scene.AddMiningJob();
+        scene.Manager.CompsOfType<IJobLogger>().First().AddLog(ManagerScene.NewLog(job));
+
+        yield return DrawTab(scene, Tab<ManagerTab_Logs>(scene), null, "the Logs tab");
+    }
+
+    [Test]
+    public static IEnumerator HuntingTabDraws()
+    {
+        using var scene = NewScene();
+        _ = scene.SpawnAnimal(PawnKindDefOf.Muffalo, Cell(scene, 0));
+        var job = scene.AddHuntingJob(PawnKindDefOf.Muffalo);
+
+        yield return DrawTab(scene, Tab<ManagerTab_Hunting>(scene), job, "the Hunting tab");
+    }
+
+    [Test]
+    public static IEnumerator TabDrawsTheExceptionOfAJobThatThrew()
+    {
+        using var scene = NewScene();
+        var job = scene.AddHuntingJob(PawnKindDefOf.Muffalo);
+        job.CausedException = new InvalidOperationException("Thrown on purpose by a UI test");
+
+        yield return DrawTab(
+            scene,
+            Tab<ManagerTab_Hunting>(scene),
+            job,
+            "the Hunting tab with a job that threw"
+        );
+    }
+
+    [Test]
+    public static IEnumerator ForestryTabDrawsEachJobType()
+    {
+        using var scene = NewScene();
+        var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
+        var tab = Tab<ManagerTab_Forestry>(scene);
+
+        foreach (var type in Enum.GetValues<ManagerJob_Forestry.ForestryJobType>())
+        {
+            job.Type = type;
+            yield return DrawTab(scene, tab, job, $"the Forestry tab ({type})");
+        }
+    }
+
+    [Test]
+    public static IEnumerator ForagingTabDraws()
+    {
+        using var scene = NewScene();
+        var job = scene.AddJob<ManagerJob_Foraging>("CM_ForagingManager");
+
+        yield return DrawTab(scene, Tab<ManagerTab_Foraging>(scene), job, "the Foraging tab");
+    }
+
+    [Test]
+    public static IEnumerator MiningTabDraws()
+    {
+        using var scene = NewScene();
+        var job = scene.AddMiningJob();
+
+        yield return DrawTab(scene, Tab<ManagerTab_Mining>(scene), job, "the Mining tab");
+    }
+
+    [Test]
+    public static IEnumerator LivestockTabDrawsAvailableAndCurrent()
+    {
+        using var scene = NewScene();
+        _ = scene.SpawnAnimal(PawnKindDefOf.Muffalo, Cell(scene, 0), Faction.OfPlayer);
+        _ = scene.SpawnAnimal(PawnKindDefOf.Muffalo, Cell(scene, 1));
+        var tab = Tab<ManagerTab_Livestock>(scene);
+        var job = scene.Register((ManagerJob_Livestock)tab.MakeNewJob(PawnKindDefOf.Muffalo)!);
+
+        yield return DrawTab(scene, tab, job, "the Livestock tab (Current)");
+
+        tab.Tabs.ShowAvailable();
+        yield return DrawTab(scene, tab, null, "the Livestock tab (Available)");
+        tab.Tabs.ShowJobList();
+    }
+
+    [Test]
+    public static IEnumerator ProductionTabDrawsEachModeAndAvailable()
+    {
+        using var scene = NewScene();
+        _ = scene.SpawnBuilding(Stove, Cell(scene, 0));
+        var job = scene.AddJob<ManagerJob_Production>("CM_ProductionManager");
+        job.Recipe = CookSimpleMeal;
+        var tab = Tab<ManagerTab_Production>(scene);
+
+        foreach (var mode in Enum.GetValues<ManagerJob_Production.ProductionMode>())
+        {
+            job.Mode = mode;
+            yield return DrawTab(scene, tab, job, $"the Production tab ({mode})");
+        }
+
+        tab.Tabs.ShowAvailable();
+        yield return DrawTab(scene, tab, null, "the Production tab (Available)");
+        tab.Tabs.ShowJobList();
+    }
+
+    [Test]
+    public static IEnumerator PowerTabDraws()
+    {
+        using var scene = NewScene();
+        var research = DefDatabase<ResearchProjectDef>.GetNamed("PowerManagement");
+        var progress = Find.ResearchManager.progress;
+        var hadProgress = progress.TryGetValue(research, out var previousProgress);
+        scene.OnDispose(() =>
+        {
+            if (hadProgress)
+            {
+                progress[research] = previousProgress;
+            }
+            else
+            {
+                _ = progress.Remove(research);
+            }
+        });
+        progress[research] = research.Cost;
+        var settings = ColonyManagerReduxMod.Settings;
+        scene.Set(
+            () => settings.RecordHistoricalData,
+            v => settings.RecordHistoricalData = v,
+            true
+        );
+        var station = scene.SpawnBuilding(
+            DefDatabase<ThingDef>.GetNamed("CM_ManagerStation"),
+            Cell(scene, 0)
+        );
+        station.GetComp<CompPowerTrader>().PowerOn = true;
+        var tab = Tab<ManagerTab_Power>(scene);
+        scene.Set(() => tab.Selected, v => tab.Selected = v, null);
+
+        // The tab makes the map's Power job itself once the research is done.
+        yield return DrawTab(scene, tab, tab.SelectedJob, "the Power tab");
+    }
+
+    [Test]
+    public static IEnumerator TradingTabDrawsEachEntriesTab()
+    {
+        using var scene = NewScene();
+        var job = scene.AddJob<ManagerJob_Trading>("CM_TradingManager");
+        var tab = Tab<ManagerTab_Trading>(scene);
+
+        foreach (var record in tab.TabList)
+        {
+            var previous = record.CurrentTab();
+            scene.OnDispose(() => record.CurrentTab() = previous);
+            record.CurrentTab() = record.Tab;
+            yield return DrawTab(scene, tab, job, $"the Trading tab ({record.Tab.Title})");
+        }
+    }
+
+    [Test]
+    public static IEnumerator ImportExportTabDrawsBothModes()
+    {
+        using var scene = NewScene();
+        _ = scene.AddMiningJob();
+        var tab = Tab<ManagerTab_ImportExport>(scene);
+        var previousMode = tab._templateMode;
+        scene.OnDispose(() => tab.SetMode(previousMode));
+
+        foreach (var templateMode in new[] { false, true })
+        {
+            tab.SetMode(templateMode);
+            yield return DrawTab(
+                scene,
+                tab,
+                null,
+                $"the Import/Export tab ({(templateMode ? "templates" : "job saves")})"
+            );
+        }
+    }
+}

@@ -127,6 +127,14 @@ internal sealed class ManagerDefaultSettingsLivestockTests
     }
 
     [Test]
+    public static void FreshSharedDefaultsBelongToTheirSettings()
+    {
+        var settings = new ManagerDefaultSettings_Livestock();
+
+        Expect.ReferencesAreEqual(settings, settings.defaults.settings);
+    }
+
+    [Test]
     public static void GetSettingsForFallsBackToTheSharedDefaultsWithoutAnOverride()
     {
         var settings = new ManagerDefaultSettings_Livestock();

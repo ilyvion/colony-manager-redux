@@ -892,8 +892,13 @@ internal sealed class PawnKindSettings : IExposable
 [HotSwappable]
 internal sealed class ManagerDefaultSettings_Livestock : ManagerDefaultSettings
 {
-    private PawnKindSettings defaults = new();
+    private PawnKindSettings defaults;
     private Dictionary<PawnKindDef, PawnKindSettings> overrides = [];
+
+    public ManagerDefaultSettings_Livestock()
+    {
+        defaults = new() { settings = this };
+    }
 
     private List<PawnKindDef> PawnKindDefs =>
         field ??= [

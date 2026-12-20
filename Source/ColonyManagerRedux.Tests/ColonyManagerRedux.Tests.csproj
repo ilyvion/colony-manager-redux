@@ -131,6 +131,9 @@
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.JobDriver_ManagingAtManagingStation.workDone" />
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.JobDriver_ManagingAtManagingStation.workNeeded" />
         <Publicize Include="Assembly-CSharp:Verse.AI.JobDriver.toils" />
+        <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings.TabList" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_Trading.TabList" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_ImportExport._templateMode" />
         <ProjectReference
             Include="$(ProjectDependenciesBasePath)\Third-Party\DevTools\DevTools\DevTools.csproj"
             AdditionalProperties="RimWorldVersion=$(RimWorldVersion);OutDir=$(MSBuildThisFileDirectory)..\..\$(RimWorldVersion)\Assemblies\"
