@@ -38,31 +38,26 @@ internal sealed class ManagerDefaultSettings_Hunting : ManagerDefaultSettings
         Widgets_Section.Section(
             ref position,
             width,
-            DrawSyncFilterAndAllowed,
-            LanguageData.ManagerSettings.DefaultThresholdSettings
-        );
-        Widgets_Section.Section(
-            ref position,
-            width,
-            DrawAllowWeirdMeat,
+            DrawThresholdSettings,
             LanguageData.ManagerSettings.DefaultThresholdSettings
         );
         Widgets_Section.Section(ref position, width, DrawUnforbidCorpses);
         Widgets_Section.EndSectionColumn("Hunting.Settings", position);
     }
 
-    public float DrawSyncFilterAndAllowed(Vector2 pos, float width)
+    public float DrawThresholdSettings(Vector2 pos, float width)
     {
-        var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
-
+        var start = pos;
         Utilities.DrawToggle(
-            rowRect,
+            ref pos,
+            width,
             LanguageData.SyncFilterAndAllowed,
             LanguageData.Hunting.SyncFilterAndAllowed.Tip,
             ref DefaultSyncFilterAndAllowed
         );
+        pos.y += DrawAllowWeirdMeat(pos, width);
 
-        return ListEntryHeight;
+        return pos.y - start.y;
     }
 
     public float DrawTargetResource(Vector2 pos, float width)

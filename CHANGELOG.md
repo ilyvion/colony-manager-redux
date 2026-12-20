@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a landing gravship's manager jobs conflict with the map's, the dialog now counts only the jobs that conflict, and its job picker no longer lists unused automatically created jobs such as an untouched Power job.
 - Choosing 'Keep both' when a gravship lands now replaces an unused automatically created job on the map with the gravship's job of the same type, as the 'Merge jobs' setting already did, instead of leaving you with two.
 - Allowing an animal that yields no meat or leather (such as Odyssey's small birds) in a Hunting job for that resource no longer throws an error in the manager window. The animal list now marks animals that yield none of the job's target resource.
+- The Hunting page of the Job Defaults settings tab no longer shows the 'Default threshold settings' header twice; all its threshold settings now sit in one section.
 
 ## [0.26.1] - 2026-12-17
 
