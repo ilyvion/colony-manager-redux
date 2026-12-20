@@ -7,7 +7,6 @@ using ilyvion.Laboratory.UI;
 using static ColonyManagerRedux.Constants;
 using static ColonyManagerRedux.Managers.ManagerJob_Livestock;
 using static ColonyManagerRedux.Utilities;
-using TabRecord = ilyvion.Laboratory.UI.TabRecord;
 
 namespace ColonyManagerRedux.Managers;
 
@@ -39,7 +38,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
     {
         if (Selected != null)
         {
-            _currentTab = TabList[1].Tab;
+            Tabs.ShowJobList();
         }
         _selectedAvailable = null;
         if (Selected != null)
@@ -279,12 +278,12 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
         DrawManageDeleteButton(buttonRect);
     }
 
-    protected override void PostManageJob(ManagerJob_Livestock job) => _currentTab = TabList[1].Tab;
+    protected override void PostManageJob(ManagerJob_Livestock job) => Tabs.ShowJobList();
 
     protected override void PostDeleteSelectedJob()
     {
         Selected = null;
-        _currentTab = TabList[0].Tab;
+        Tabs.ShowAvailable();
     }
 
     private void DoCountField(ManagerJob_Livestock job, Rect rect, AgeAndSex ageSex)
@@ -308,47 +307,12 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
         GUI.color = Color.white;
     }
 
-    private Tab? _currentTab;
-    private List<TabRecord> TabList =>
-        field ??= [
-            new TabRecord(new AvailableTab(this), () => ref _currentTab!),
-            new TabRecord(new CurrentTab(base.DoJobList), () => ref _currentTab!),
-        ];
+    private AvailableAndJobListTabs Tabs => field ??= new(DrawAvailableJobList, base.DoJobList);
 
     /// <summary>Shows the job list, in place of the available animals.</summary>
-    internal void ShowJobList() => _currentTab = TabList[1].Tab;
+    internal void ShowJobList() => Tabs.ShowJobList();
 
-    protected override void DoJobList(Rect rect)
-    {
-        rect.yMin += 31f;
-
-        _currentTab ??= TabList[0].Tab;
-
-        using (GUIScope.WidgetGroup(rect))
-        {
-            _currentTab.DoTabContents(rect.AtZero());
-        }
-
-        _ = TabDrawer.DrawTabs(rect, TabList);
-    }
-
-    private sealed class CurrentTab(Action<Rect> doJobList) : Tab
-    {
-        public override string Title => LanguageData.Thresholds.Current;
-
-        public override void DoTabContents(Rect inRect)
-        {
-            inRect.yMin += Margin;
-            doJobList(inRect);
-        }
-    }
-
-    private sealed class AvailableTab(ManagerTab_Livestock managerTab) : Tab
-    {
-        public override string Title => LanguageData.Thresholds.Available;
-
-        public override void DoTabContents(Rect inRect) => managerTab.DrawAvailableJobList(inRect);
-    }
+    protected override void DoJobList(Rect rect) => Tabs.Draw(rect);
 
     private float DrawAreaRestrictionsSection(ManagerJob_Livestock job, Vector2 pos, float width)
     {

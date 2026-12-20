@@ -62,7 +62,7 @@ internal sealed class ManagerTabCurrentJobListSceneTests
         using var scene = new ManagerScene();
         var tab = scene.Manager.Tabs.OfType<ManagerTab_Livestock>().Single();
 
-        ExpectJobListBelowTabStripMargin(tab.TabList[1].Tab);
+        ExpectJobListBelowTabStripMargin(tab.Tabs.CurrentJobListTab);
     }
 
     [Test]
@@ -71,6 +71,6 @@ internal sealed class ManagerTabCurrentJobListSceneTests
         using var scene = new ManagerScene();
         var tab = scene.Manager.Tabs.OfType<ManagerTab_Production>().Single();
 
-        ExpectJobListBelowTabStripMargin(tab.TabList[1].Tab);
+        ExpectJobListBelowTabStripMargin(tab.Tabs.CurrentJobListTab);
     }
 }

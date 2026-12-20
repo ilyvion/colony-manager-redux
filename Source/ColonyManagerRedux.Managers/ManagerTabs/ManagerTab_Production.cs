@@ -7,7 +7,6 @@ using ilyvion.Laboratory.Extensions;
 using ilyvion.Laboratory.UI;
 using Verse.Sound;
 using static ColonyManagerRedux.Constants;
-using TabRecord = ilyvion.Laboratory.UI.TabRecord;
 
 namespace ColonyManagerRedux.Managers;
 
@@ -108,52 +107,16 @@ internal sealed class ManagerTab_Production(Manager manager)
     {
         if (Selected != null)
         {
-            _currentTab = TabList[1].Tab;
+            Tabs.ShowJobList();
         }
     }
 
-    private Tab? _currentTab;
-    private List<TabRecord> TabList =>
-        field ??= [
-            new TabRecord(new AvailableTab(this), () => ref _currentTab!),
-            new TabRecord(new CurrentTab(base.DoJobList), () => ref _currentTab!),
-        ];
+    private AvailableAndJobListTabs Tabs => field ??= new(DrawAvailableRecipeList, base.DoJobList);
 
     /// <summary>Shows the job list, in place of the available recipes.</summary>
-    internal void ShowJobList() => _currentTab = TabList[1].Tab;
+    internal void ShowJobList() => Tabs.ShowJobList();
 
-    protected override void DoJobList(Rect rect)
-    {
-        rect.yMin += 31f;
-
-        _currentTab ??= TabList[0].Tab;
-
-        using (GUIScope.WidgetGroup(rect))
-        {
-            _currentTab.DoTabContents(rect.AtZero());
-        }
-
-        _ = TabDrawer.DrawTabs(rect, TabList);
-    }
-
-    private sealed class CurrentTab(Action<Rect> doJobList) : Tab
-    {
-        public override string Title => LanguageData.Thresholds.Current;
-
-        public override void DoTabContents(Rect inRect)
-        {
-            inRect.yMin += Margin;
-            doJobList(inRect);
-        }
-    }
-
-    private sealed class AvailableTab(ManagerTab_Production managerTab) : Tab
-    {
-        public override string Title => LanguageData.Thresholds.Available;
-
-        public override void DoTabContents(Rect inRect) =>
-            managerTab.DrawAvailableRecipeList(inRect);
-    }
+    protected override void DoJobList(Rect rect) => Tabs.Draw(rect);
 
     private void UpdateVisibleRecipes()
     {
@@ -498,7 +461,7 @@ internal sealed class ManagerTab_Production(Manager manager)
     protected override void PostDeleteSelectedJob()
     {
         Selected = null;
-        _currentTab = TabList[0].Tab;
+        Tabs.ShowAvailable();
     }
 
     // Mirrors the level of detail vanilla's own Dialog_BillConfig shows for a recipe (icon,
