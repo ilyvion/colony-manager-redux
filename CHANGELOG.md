@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AAAA integration: Forestry and Livestock jobs get a 'Use AAAA evacuation for all areas' toggle that turns evacuation on or off at once for every area the job currently shows a toggle for. It's hidden while the job shows none.
 - For mod authors: job comps can have default settings of their own, shown in the Job Defaults tab and applied to new jobs. See the wiki's ManagerJobCompDefaultSettings page.
 - For mod authors: the AAAA integration's job comp fields have showIfFieldWithName and showIfFieldValue settings, showing an area's evacuation toggle only while a job field has a given value, such as a job type. See the wiki's AAAA integration page.
+- For mod authors: the AAAA integration's hideIfFieldWithNameIsFalse and hideIfFieldWithNameIsTrue settings can also name a bool property of the job. See the wiki's AAAA integration page.
 
 ### Changed
 
@@ -34,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Update interval labels now follow a change of language in the game's options instead of staying in the previous language until the game is restarted.
 - New Livestock jobs now start with the milkable and shearable culling exceptions set in the Livestock manager's default settings.
 - On a new install, the Livestock job defaults use 'Butcher' as their culling strategy, as they do for existing settings, instead of 'None'.
+- AAAA integration: Livestock jobs for animals that can't be restricted to an area, like cows, no longer show AAAA evacuation toggles for their area restrictions.
 
 ## [0.27.0] - 2026-12-20
 

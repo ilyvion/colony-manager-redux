@@ -308,6 +308,42 @@ internal sealed class CompProperties_AAAAManagerJobTests
     }
 
     [Test]
+    public static void HideIfBooleanPropertyProducesNoErrors()
+    {
+        var errors = ConfigErrors(
+            typeof(ManagerJob_Livestock),
+            FieldProps(
+                nameof(ManagerJob_Livestock.RestrictArea),
+                hideIfFieldWithNameIsTrue: nameof(ManagerJob_Livestock.AnimalsCannotBeRestricted)
+            )
+        );
+
+        Expect.IsEmpty(errors);
+    }
+
+    [Test]
+    public static void WrongTypedHideIfPropertyIsReported()
+    {
+        var errors = ConfigErrors(
+            typeof(ManagerJob_Forestry),
+            FieldProps(
+                nameof(ManagerJob_Forestry.ClearAreas),
+                hideIfFieldWithNameIsFalse: nameof(ManagerJob_Forestry.Type)
+            )
+        );
+
+        Expect.IsTrue(
+            AnyErrorMentions(
+                errors,
+                "hideIfFieldWithNameIsFalse",
+                $"'{nameof(ManagerJob_Forestry.Type)}'",
+                nameof(ManagerJob_Forestry.ForestryJobType)
+            ),
+            string.Join("; ", errors)
+        );
+    }
+
+    [Test]
     public static void FieldNamesAreNotResolvedWithoutAJobClass()
     {
         var errors = ConfigErrors(

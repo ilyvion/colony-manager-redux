@@ -215,6 +215,11 @@ internal sealed partial class ManagerJob_Livestock
     public bool SendToCullingArea;
     public bool SendToTrainingArea;
     public bool SendToTrainedArea;
+
+    /// <summary>Whether the job's animals roam, so its area restriction settings don't
+    /// apply to them.</summary>
+    public bool AnimalsCannotBeRestricted => TriggerPawnKind.pawnKind?.RaceProps.Roamer ?? false;
+
     public bool SetFollow;
     public Area? ShearArea;
     public Area? CullingArea;

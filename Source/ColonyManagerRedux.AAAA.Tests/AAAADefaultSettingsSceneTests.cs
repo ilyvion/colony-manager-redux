@@ -265,6 +265,48 @@ internal sealed class AAAADefaultSettingsSceneTests
     }
 
     [Test]
+    public static void AreaRestrictionTogglesAreHiddenForAnimalsThatCannotBeRestricted()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        ShowEveryLivestockArea(job, true);
+
+        job.TriggerPawnKind.pawnKind = DefDatabase<PawnKindDef>.GetNamed("Cow");
+        Expect.IsTrue(job.TriggerPawnKind.pawnKind.RaceProps.Roamer);
+        foreach (var field in Fields(job))
+        {
+            Expect.AreEqual(
+                field.Props.section == "AreaRestrictions",
+                field.IsHidden(),
+                $"Cow {field.Props.jobAreaFieldName}"
+            );
+        }
+
+        job.TriggerPawnKind.pawnKind = DefDatabase<PawnKindDef>.GetNamed("Husky");
+        Expect.IsFalse(job.TriggerPawnKind.pawnKind.RaceProps.Roamer);
+        foreach (var field in Fields(job))
+        {
+            Expect.IsFalse(field.IsHidden(), $"Husky {field.Props.jobAreaFieldName}");
+        }
+    }
+
+    [Test]
+    public static void AllAreasToggleIsHiddenWhenTheAnimalCannotBeRestricted()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        ShowEveryLivestockArea(job, false);
+        job.RestrictToArea = true;
+        job.SendToMilkingArea = true;
+        job.TriggerPawnKind.pawnKind = DefDatabase<PawnKindDef>.GetNamed("Cow");
+        var comp = job.CompsOfType<AAAAManagerJobComp>().Single();
+
+        Expect.IsFalse(comp.AnyFieldShown);
+        comp.SetAllShownFieldsUseEvacuation(true);
+        Expect.IsTrue(Fields(job).All(f => !f.UseAAAAEvacuation));
+    }
+
+    [Test]
     public static void OnlyForestryAndLivestockHaveAnAllAreasToggle()
     {
         foreach (var defName in AreaJobDefNames)

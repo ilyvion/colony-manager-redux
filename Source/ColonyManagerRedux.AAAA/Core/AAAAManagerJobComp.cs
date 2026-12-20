@@ -1,6 +1,7 @@
 // AAAAManagerJobComp.cs
 // Copyright (c) 2025–2026 Alexander Krivács Schrøder
 
+using System.Linq.Expressions;
 using System.Text.RegularExpressions;
 using seekiworks_AllowedAreaAutomaticAdapter;
 
@@ -184,8 +185,8 @@ internal sealed class AAAAManagerJobCompField(
     private bool _hasWarnedAboutSnapshotLength;
 
     private FieldInfo? _jobAreaField;
-    private AccessTools.FieldRef<object, bool>? _hideIfFalseField;
-    private AccessTools.FieldRef<object, bool>? _hideIfTrueField;
+    private Func<object, bool>? _hideIfFalseField;
+    private Func<object, bool>? _hideIfTrueField;
     private FieldInfo? _showIfField;
 
     public void Initialize()
@@ -195,11 +196,11 @@ internal sealed class AAAAManagerJobCompField(
         _jobAreaField = ResolveJobAreaField();
         if (!string.IsNullOrEmpty(props.hideIfFieldWithNameIsFalse))
         {
-            _hideIfFalseField = ResolveJobBooleanField(props.hideIfFieldWithNameIsFalse);
+            _hideIfFalseField = ResolveJobBooleanMember(props.hideIfFieldWithNameIsFalse);
         }
         if (!string.IsNullOrEmpty(props.hideIfFieldWithNameIsTrue))
         {
-            _hideIfTrueField = ResolveJobBooleanField(props.hideIfFieldWithNameIsTrue);
+            _hideIfTrueField = ResolveJobBooleanMember(props.hideIfFieldWithNameIsTrue);
         }
         if (!string.IsNullOrEmpty(props.showIfFieldWithName))
         {
@@ -537,26 +538,59 @@ internal sealed class AAAAManagerJobCompField(
         return fieldRef;
     }
 
-    private AccessTools.FieldRef<object, bool>? ResolveJobBooleanField(string fieldName)
-    {
-        var field = AccessTools.Field(parent.GetType(), fieldName);
+    private static readonly Dictionary<MethodInfo, Func<object, bool>> BooleanPropertyGetters = [];
 
-        if (field == null)
+    // Shared by every job instance, so each property's getter is compiled once.
+    internal static Func<object, bool> GetBooleanPropertyGetter(MethodInfo getter)
+    {
+        if (!BooleanPropertyGetters.TryGetValue(getter, out var getValue))
+        {
+            var declaringType =
+                getter.DeclaringType
+                ?? throw new ArgumentException("The getter has no declaring type.", nameof(getter));
+            var job = Expression.Parameter(typeof(object), "job");
+            getValue = Expression
+                .Lambda<Func<object, bool>>(
+                    Expression.Call(Expression.Convert(job, declaringType), getter),
+                    job
+                )
+                .Compile();
+            BooleanPropertyGetters.Add(getter, getValue);
+        }
+        return getValue;
+    }
+
+    private Func<object, bool>? ResolveJobBooleanMember(string memberName)
+    {
+        var jobType = parent.GetType();
+        var field = AccessTools.Field(jobType, memberName);
+        var getter =
+            field == null
+                ? AAAAManagerJobCompFieldProperties.JobPropertyGetter(jobType, memberName)
+                : null;
+        var memberType = field?.FieldType ?? getter?.ReturnType;
+
+        if (memberType == null)
         {
             ColonyManagerReduxMod.Instance.LogError(
-                $"[AAAAManagerJobComp] Could not find field '{fieldName}' on job '{parent.Def.defName}'"
+                $"[AAAAManagerJobComp] Could not find field or property '{memberName}' on job '{parent.Def.defName}'"
             );
             return null;
         }
 
-        if (AAAAManagerJobCompFieldProperties.IsSupportedJobBooleanFieldType(field.FieldType))
+        if (AAAAManagerJobCompFieldProperties.IsSupportedJobBooleanFieldType(memberType))
         {
-            return GetBooleanFieldRef(field);
+            if (field != null)
+            {
+                var fieldRef = GetBooleanFieldRef(field);
+                return job => fieldRef(job);
+            }
+            return GetBooleanPropertyGetter(getter!);
         }
 
         ColonyManagerReduxMod.Instance.LogError(
-            $"[AAAAManagerJobComp] Field '{fieldName}' on job '{parent.Def.defName}' "
-                + $"is of type {field.FieldType.Name}, but this field expects a boolean value."
+            $"[AAAAManagerJobComp] '{memberName}' on job '{parent.Def.defName}' "
+                + $"is of type {memberType.Name}, but this setting expects a boolean value."
         );
 
         return null;

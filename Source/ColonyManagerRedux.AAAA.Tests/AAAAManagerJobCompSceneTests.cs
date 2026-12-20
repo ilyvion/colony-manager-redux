@@ -635,6 +635,46 @@ internal sealed class AAAAManagerJobCompSceneTests
     }
 
     [Test]
+    public static void HideIfTrueCanNameABooleanProperty()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        var field = Field(
+            job,
+            nameof(ManagerJob_Livestock.RestrictArea),
+            hideIfFieldWithNameIsTrue: nameof(ManagerJob_Livestock.AnimalsCannotBeRestricted)
+        );
+
+        job.TriggerPawnKind.pawnKind = DefDatabase<PawnKindDef>.GetNamed("Cow");
+        Expect.IsTrue(field.IsHidden());
+
+        job.TriggerPawnKind.pawnKind = DefDatabase<PawnKindDef>.GetNamed("Husky");
+        Expect.IsFalse(field.IsHidden());
+    }
+
+    [Test]
+    [ErrorsAllowed("is of type")]
+    public static void WrongTypedHideIfPropertyIsReportedAndLeavesTheToggleShown()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
+        AAAAManagerJobCompField field = null!;
+
+        var errors = CaptureErrors(() =>
+            field = Field(
+                job,
+                nameof(ManagerJob_Forestry.ClearAreas),
+                hideIfFieldWithNameIsTrue: nameof(ManagerJob_Forestry.Type)
+            )
+        );
+
+        Expect.IsTrue(
+            errors.Contains($"'{nameof(ManagerJob_Forestry.Type)}'", StringComparison.Ordinal)
+        );
+        Expect.IsFalse(field.IsHidden());
+    }
+
+    [Test]
     public static void ShowIfFieldFollowsTheJobsCurrentValue()
     {
         using var scene = new ManagerScene();

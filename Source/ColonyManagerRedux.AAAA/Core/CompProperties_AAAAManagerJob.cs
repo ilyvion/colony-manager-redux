@@ -150,12 +150,10 @@ internal sealed class AAAAManagerJobCompFieldProperties
 
         if (
             !string.IsNullOrEmpty(hideIfFieldWithNameIsFalse)
-            && JobFieldError(
+            && JobBooleanMemberError(
                 jobClass,
                 nameof(hideIfFieldWithNameIsFalse),
-                hideIfFieldWithNameIsFalse,
-                IsSupportedJobBooleanFieldType,
-                "bool"
+                hideIfFieldWithNameIsFalse
             )
                 is string falseError
         )
@@ -165,12 +163,10 @@ internal sealed class AAAAManagerJobCompFieldProperties
 
         if (
             !string.IsNullOrEmpty(hideIfFieldWithNameIsTrue)
-            && JobFieldError(
+            && JobBooleanMemberError(
                 jobClass,
                 nameof(hideIfFieldWithNameIsTrue),
-                hideIfFieldWithNameIsTrue,
-                IsSupportedJobBooleanFieldType,
-                "bool"
+                hideIfFieldWithNameIsTrue
             )
                 is string trueError
         )
@@ -199,6 +195,32 @@ internal sealed class AAAAManagerJobCompFieldProperties
                     + $"'{showIfFieldWithName}' on {jobClass}.";
             }
         }
+    }
+
+    /// <summary>The instance property getter a hide-if setting names, used when the job class
+    /// has no field by that name.</summary>
+    internal static MethodInfo? JobPropertyGetter(Type jobClass, string name) =>
+        AccessTools.PropertyGetter(jobClass, name) is { IsStatic: false } getter ? getter : null;
+
+    private static string? JobBooleanMemberError(
+        Type? jobClass,
+        string propertyName,
+        string memberName
+    )
+    {
+        if (jobClass == null)
+        {
+            return null;
+        }
+
+        var memberType =
+            AccessTools.Field(jobClass, memberName)?.FieldType
+            ?? JobPropertyGetter(jobClass, memberName)?.ReturnType;
+        return memberType == null
+                ? $"{propertyName} '{memberName}' is not a field or property on {jobClass}."
+            : IsSupportedJobBooleanFieldType(memberType) ? null
+            : $"{propertyName} '{memberName}' on {jobClass} is of type {memberType.Name}, "
+                + "but it must be bool.";
     }
 
     private static string? JobFieldError(

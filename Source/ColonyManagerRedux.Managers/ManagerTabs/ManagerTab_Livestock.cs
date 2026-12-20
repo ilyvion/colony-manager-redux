@@ -350,17 +350,17 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
         var start = pos;
 
         // skip for animals that can't be restricted
-        if (job.TriggerPawnKind.pawnKind?.RaceProps.Roamer ?? false)
+        if (job.AnimalsCannotBeRestricted && job.TriggerPawnKind.pawnKind is { } pawnKind)
         {
             var unavailableLabelRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
             unavailableLabelRect.xMin += Margin;
             IlyvionWidgets.Label(
                 unavailableLabelRect,
                 LanguageData.Livestock.DisabledBecauseRoamingAnimal(
-                    job.TriggerPawnKind.pawnKind.GetLabelPlural().CapitalizeFirst()
+                    pawnKind.GetLabelPlural().CapitalizeFirst()
                 ),
                 LanguageData.Livestock.DisabledBecauseRoamingAnimalTip(
-                    job.TriggerPawnKind.pawnKind.GetLabelPlural().CapitalizeFirst()
+                    pawnKind.GetLabelPlural().CapitalizeFirst()
                 ),
                 TextAnchor.MiddleLeft,
                 color: Color.grey
