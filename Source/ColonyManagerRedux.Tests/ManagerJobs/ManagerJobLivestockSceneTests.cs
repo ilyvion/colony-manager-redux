@@ -170,6 +170,36 @@ internal sealed class ManagerJobLivestockSceneTests
     }
 
     [Test]
+    public static void PostMakeSeedsTheCullingExceptions()
+    {
+        var defaults = new PawnKindSettings
+        {
+            DefaultCullPregnant = true,
+            DefaultCullBonded = true,
+            DefaultAvoidCullingNamed = true,
+            DefaultAvoidCullingMilkable = true,
+            DefaultAvoidCullingMilkableThreshold = 0.25f,
+            DefaultAvoidCullingShearable = true,
+            DefaultAvoidCullingShearableThreshold = 0.4f,
+        };
+
+        WithSettings(
+            defaults,
+            null,
+            job =>
+            {
+                Expect.IsTrue(job.CullPregnant);
+                Expect.IsTrue(job.CullBonded);
+                Expect.IsTrue(job.AvoidCullingNamed);
+                Expect.IsTrue(job.AvoidCullingMilkable);
+                Expect.AreEqual(0.25f, job.AvoidCullingMilkableThreshold);
+                Expect.IsTrue(job.AvoidCullingShearable);
+                Expect.AreEqual(0.4f, job.AvoidCullingShearableThreshold);
+            }
+        );
+    }
+
+    [Test]
     public static void PostMakeSeedsTheMeatSettings()
     {
         var defaults = new PawnKindSettings

@@ -399,6 +399,10 @@ internal sealed partial class ManagerJob_Livestock
         CullTrained = pawnKindSettings.DefaultCullTrained;
         CullPregnant = pawnKindSettings.DefaultCullPregnant;
         CullBonded = pawnKindSettings.DefaultCullBonded;
+        AvoidCullingMilkable = pawnKindSettings.DefaultAvoidCullingMilkable;
+        AvoidCullingMilkableThreshold = pawnKindSettings.DefaultAvoidCullingMilkableThreshold;
+        AvoidCullingShearable = pawnKindSettings.DefaultAvoidCullingShearable;
+        AvoidCullingShearableThreshold = pawnKindSettings.DefaultAvoidCullingShearableThreshold;
         AvoidCullingNamed = pawnKindSettings.DefaultAvoidCullingNamed;
         _cullingStrategy = pawnKindSettings.DefaultCullingStrategy;
         MeatMode = pawnKindSettings.DefaultMeatMode;

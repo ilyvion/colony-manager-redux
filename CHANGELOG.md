@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Production tab no longer shows an empty Ingredients section for recipes whose ingredients are all fixed, such as 'Make component'; it shows a short note instead.
 - The Livestock tab's 'Culling exceptions' section is no longer an empty box while culling is set to 'None'; it now says the exceptions are disabled because excess livestock isn't being culled.
 - Update interval labels now follow a change of language in the game's options instead of staying in the previous language until the game is restarted.
+- New Livestock jobs now start with the milkable and shearable culling exceptions set in the Livestock manager's default settings.
 
 ## [0.27.0] - 2026-12-20
 
