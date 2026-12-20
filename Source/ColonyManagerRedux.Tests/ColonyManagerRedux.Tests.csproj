@@ -53,6 +53,7 @@
         <Publicize Include="Assembly-CSharp:Verse.PathFinderMapData.lastGatherTick" />
         <Publicize Include="Assembly-CSharp:Verse.PathFinder.cachedTick" />
         <Publicize Include="Assembly-CSharp:Verse.Messages.liveMessages" />
+        <Publicize Include="Assembly-CSharp:Verse.Prefs.data" />
         <Publicize Include="Assembly-CSharp:Verse.ThingFilter.allowedDefs" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Trading.PruneSuppression" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Forestry.PlanClearAreaDesignations" />
