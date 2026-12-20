@@ -19,10 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For mod authors: in the AAAA integration's job comp, a jobAreaFieldName, hideIfFieldWithNameIsFalse or hideIfFieldWithNameIsTrue that isn't a field on the ManagerDef's job class, or whose field has the wrong type, is now reported as a config error at startup instead of causing errors in game. The config errors for a missing or duplicate scribeLabelPrefix now name that field correctly.
 - Jobs whose target count is limited to one stockpile count it faster, especially on maps with many items.
 - For mod authors: Trigger_Threshold.StockpileRef is obsolete and will be removed in a future version. Set Trigger_Threshold.Stockpile instead, which also updates the trigger's count.
-- The Hunting tab's animal list draws faster, especially on maps with many animals or colonists.
-- The Livestock tab's animal list draws faster with Ideology active, especially with many colonists.
-- The Power job takes stock of your powered buildings and batteries faster, especially with many mods that add powered buildings.
-- With Allowed Area Automatic Adapter (AAAA), the job tabs that show its evacuation settings draw faster.
+- Faster: the Hunting tab's animal list, the Livestock tab's animal list with Ideology, the job tabs showing Allowed Area Automatic Adapter (AAAA) evacuation settings, and the Power job's count of powered buildings and batteries.
 - If a game update changes the bill buttons that a Production job hides on the bills it manages, an error naming the affected buttons is now logged, rather than those buttons silently showing again.
 
 ### Fixed
@@ -34,26 +31,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On RimWorld 1.6 and 1.7, the error details of a job that stopped because of an error (shown in its tab and in the job list tooltips) caused another error instead of showing what went wrong.
 - The 'Copy to clipboard' button above a job's error details, and the message shown after clicking it, couldn't be translated.
 - In the Overview and Logs tabs, the tooltip of a disabled manager's icon had no space between the manager's name and the reason it is disabled.
-- Fixed spelling mistakes in the descriptions of the manager desks and the AI manager.
+- Fixed spelling mistakes in the descriptions of the manager desks and the AI manager, and in the tooltip of the Livestock tab's AAAA evacuation setting for the trained area.
 - With Allowed Area Automatic Adapter (AAAA), if an error interrupted putting a job's areas back after danger mode, the job could be left with only some of its areas. It now stays on its safe areas and tries again the next time danger mode ends.
-- Fixed a spelling mistake in the tooltip of the Livestock tab's AAAA evacuation setting for the trained area.
 - With Animal Genetics, showing the Livestock tab's gene bias section made the text drawn after it in the tab use the tiny font.
-- A default template set or cleared from the Import/Export tab is now saved straight away. Before, the change was lost on restart unless you opened and closed the mod settings afterwards.
-- When a Trading job's Auto-trade falls through, because the colony or the trader can't pay for it or the game refuses the trade (for example an organ trade the negotiator's ideoligion forbids), you now get a message and a manager log entry saying why. Before, the trader was silently passed over for the rest of their visit.
-- The mod settings' custom update intervals no longer accept an interval of zero, or one that is already on the list of update intervals; a message says why. Entries like that already in your settings are removed. Jobs that use a custom update interval now keep it after you delete that interval from the settings, rather than switching to the default interval the next time the game is loaded.
-- Deleting a job whose clean-up of its designations causes an error (for example a job from another mod) now still deletes it; the error is logged. Before, the job stayed in the list.
+- A default template set or cleared from the Import/Export tab is now saved straight away, instead of being lost on restart unless you reopened the mod settings.
+- When a Trading job's Auto-trade falls through (the colony or trader can't pay, or the game refuses the trade, such as an organ trade the negotiator's ideoligion forbids), a message and a manager log entry now say why, instead of the trader being silently skipped.
+- Custom update intervals no longer accept zero or an interval already on the list; such entries already in your settings are removed. Deleting a custom interval no longer switches the jobs using it, or a default interval set to it, to another interval.
+- Deleting a job whose clean-up of its designations causes an error (for example a job from another mod) now still deletes it; the error is logged.
 - Deleting an area while a job (for example one from another mod) causes an error reacting to it no longer stops the other jobs from letting go of that area, and no longer interrupts the game's own handling of the deletion; the error is logged.
 - A job from another mod whose history graph is missing a value no longer fills the log with the same warning on every history update; the warning is logged once per job type, value and graph line.
 - The manager tabs no longer stutter every few seconds while showing many jobs with a target count; the shown counts are now updated in the background. A count still updates right away when you change what a job counts.
-- Choosing a different stockpile for a job's target count now updates its count, and whether the job works, right away, even while the game is paused. Before, the job kept using the old stockpile's count for a few seconds.
-- If the mod settings' default update interval is a custom interval, deleting that custom interval no longer switches the default to daily behind your back: the settings keep showing and using the deleted interval until you choose another.
-- The Overview tab's search now matches the text shown under each job's name (such as a Production job's mode, a Power job's building counts or a Trading job's status). Before, it matched a hidden list instead, so for example searching for 'none' found every Power and Trading job, and searching for 'Thresholds' or 'Count' found every Livestock job.
+- Choosing a different stockpile for a job's target count now updates its count, and whether the job works, right away, even while paused.
+- The Overview tab's search now matches the text shown under each job's name (such as a Production job's mode or a Trading job's status), instead of a hidden list where, for example, 'none' matched every Power and Trading job.
 - The 'Need manager workspace or AI manager' alert's tooltip said 'None have not been researched yet' when no manager workspace had been researched; it now says 'None have been researched yet'.
 - After removing a mod that adds a manager feature of its own, the game no longer logs errors about that feature's mod settings every time it starts.
 - With Allowed Area Automatic Adapter (AAAA), a job from another mod whose number of areas changed during danger mode (for example after loading a save made during danger mode with a newer version of that mod) no longer causes an error and keeps some of its safe areas when danger mode ends. The areas it still has are put back, and a warning is logged.
-- A gravship carrying only the Power job the mod created automatically, which hadn't run yet, could still ask which jobs to keep when it landed on a map with manager jobs, or, with the conflict setting on 'keep the gravship's jobs', delete the map's jobs.
-- When a landing gravship's manager jobs conflict with the map's, the dialog now counts only the jobs that conflict, and its job picker no longer lists unused automatically created jobs such as an untouched Power job.
-- Choosing 'Keep both' when a gravship lands now replaces an unused automatically created job on the map with the gravship's job of the same type, as the 'Merge jobs' setting already did, instead of leaving you with two.
+- Landing a gravship: unused automatically created jobs (such as an untouched Power job) no longer trigger the job conflict question, delete the map's jobs, or show up in the conflict dialog, which now counts only conflicting jobs. 'Keep both' replaces such a job on the map with the gravship's job of the same type, as 'Merge jobs' does.
 - Allowing an animal that yields no meat or leather (such as Odyssey's small birds) in a Hunting job for that resource no longer throws an error in the manager window. The animal list now marks animals that yield none of the job's target resource.
 - The Hunting page of the Job Defaults settings tab no longer shows the 'Default threshold settings' header twice; all its threshold settings now sit in one section.
 - Long names in the Hunting tab's animal list and the Production tab's ingredient list no longer run under the icons at the right of their row. A name that doesn't fit is cut short, with the full name in its tooltip.
