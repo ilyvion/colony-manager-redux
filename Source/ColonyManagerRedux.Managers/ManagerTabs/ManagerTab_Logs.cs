@@ -56,8 +56,54 @@ internal sealed partial class ManagerTab_Logs(Manager manager)
         return logs.Reverse().Where(l => showNoWork || workDone(l));
     }
 
+    /// <returns>
+    /// The dialog that confirms purging the history of every job on this map, or null if the
+    /// map has no jobs.
+    /// </returns>
+    internal Dialog_Confirm? RequestPurgeAllHistory() =>
+        Manager.JobTracker.HasNoJobs
+            ? null
+            : new Dialog_Confirm(LanguageData.History.PurgeAll.Confirm, PurgeAllHistory);
+
+    private void PurgeAllHistory()
+    {
+        Manager.PurgeHistory();
+        Messages.Message(
+            LanguageData.History.PurgeAll.Done,
+            MessageTypeDefOf.TaskCompletion,
+            historical: false
+        );
+    }
+
+    private void DrawPurgeAllHistoryButton(Rect rect)
+    {
+        var hasJobs = !Manager.JobTracker.HasNoJobs;
+        if (
+            IlyvionWidgets.DisableableButtonText(
+                rect,
+                LanguageData.History.PurgeAll.Self,
+                enabled: hasJobs
+            )
+        )
+        {
+            var dialog = RequestPurgeAllHistory();
+            if (dialog != null)
+            {
+                Find.WindowStack.Add(dialog);
+            }
+        }
+        TooltipHandler.TipRegion(
+            rect,
+            hasJobs ? LanguageData.History.PurgeAll.Tip : LanguageData.History.PurgeAll.NoJobs.Tip
+        );
+    }
+
     protected override void DoMainContent(Rect rect)
     {
+        var buttonRect = new Rect(rect.x, rect.yMax - ListEntryHeight, rect.width, ListEntryHeight);
+        rect.height -= ListEntryHeight + Margin;
+        DrawPurgeAllHistoryButton(buttonRect);
+
         Widgets.DrawMenuSection(rect);
 
         using var scrollView = GUIScope.ScrollView(rect, _logListScrollViewStatus);
