@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Integration with TD Enhancement Pack - Continued: areas it marks as 'not for colonists' or 'not for animals' are hidden from the manager's matching area pickers while its 'area for types' setting is on. A job's current area stays visible even if it's hidden.
 - For mod authors: area filters (AreaFilterDef) can hide areas from the manager's area pickers, depending on who the area is for. See the wiki's AreaFilter page.
 - For mod authors: UpdateInterval can take a function for its label, called each time the label is read, so a translated label follows the player's language. See the wiki's ManagerJob page.
+- Livestock jobs that butcher their excess animals have a new 'Meat' section with a meat target, counting stored meat (you choose which kinds) plus the meat expected from these animals' corpses and from animals already marked for slaughter. 'Only butcher when low on meat' butchers animals above the target counts only while meat is below the target, letting the herd grow past its targets otherwise; 'Also butcher for meat' also butchers animals below the target counts while meat is low, down to per-age/sex minimum counts. The Livestock manager settings have a matching 'Default meat' section, for all animals or per animal, setting the meat mode, minimum counts and, optionally, the meat target that new jobs start with.
 
 ### Fixed
 

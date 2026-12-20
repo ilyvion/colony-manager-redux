@@ -1,6 +1,7 @@
 // ManagerJobLivestockSceneTests.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
+using System.Text.RegularExpressions;
 using ColonyManagerRedux.Managers;
 using DevTools.Testing;
 using static ColonyManagerRedux.Managers.ManagerJob_Livestock;
@@ -165,6 +166,76 @@ internal sealed class ManagerJobLivestockSceneTests
                 Expect.IsFalse(job.Training[TrainableDefOf.Obedience]);
             },
             TrainableKind
+        );
+    }
+
+    [Test]
+    public static void PostMakeSeedsTheMeatSettings()
+    {
+        var defaults = new PawnKindSettings
+        {
+            DefaultCullingStrategy = LivestockCullingStrategy.Butcher,
+            DefaultMeatMode = LivestockMeatMode.AlsoSlaughterForMeat,
+            DefaultOverrideMeatTarget = true,
+            DefaultMeatTargetCount = 321,
+            DefaultMinimumCounts = [4, 3, 2, 1],
+        };
+
+        WithSettings(
+            defaults,
+            null,
+            job =>
+            {
+                Expect.AreEqual(LivestockMeatMode.AlsoSlaughterForMeat, job.MeatMode);
+                Expect.AreEqual(321, job.MeatThreshold.TargetCount);
+                Expect.AreEqual("4,3,2,1", string.Join(",", job.MinimumCounts));
+                Expect.ReferencesAreNotEqual(defaults.DefaultMinimumCounts, job.MinimumCounts);
+            }
+        );
+    }
+
+    [Test]
+    public static void PostMakeKeepsTheGlobalMeatTargetWithoutTheOverride()
+    {
+        var defaults = new PawnKindSettings
+        {
+            DefaultMeatMode = LivestockMeatMode.OnlyWhenLowOnMeat,
+            DefaultOverrideMeatTarget = false,
+            DefaultMeatTargetCount = 321,
+        };
+
+        WithSettings(
+            defaults,
+            null,
+            job =>
+                Expect.AreEqual(
+                    ColonyManagerReduxMod.Settings.DefaultTargetCount,
+                    job.MeatThreshold.TargetCount
+                )
+        );
+    }
+
+    [Test]
+    public static void PostMakePrefersTheOverridesMeatSettings()
+    {
+        var defaults = new PawnKindSettings { DefaultMeatMode = LivestockMeatMode.Off };
+        var @override = new PawnKindSettings
+        {
+            DefaultMeatMode = LivestockMeatMode.OnlyWhenLowOnMeat,
+            DefaultOverrideMeatTarget = true,
+            DefaultMeatTargetCount = 77,
+            DefaultMinimumCounts = [9, 8, 7, 6],
+        };
+
+        WithSettings(
+            defaults,
+            @override,
+            job =>
+            {
+                Expect.AreEqual(LivestockMeatMode.OnlyWhenLowOnMeat, job.MeatMode);
+                Expect.AreEqual(77, job.MeatThreshold.TargetCount);
+                Expect.AreEqual("9,8,7,6", string.Join(",", job.MinimumCounts));
+            }
         );
     }
 
@@ -591,5 +662,250 @@ internal sealed class ManagerJobLivestockSceneTests
         job.PlanMaster(animal, MasterMode.Manual, colonist, data);
 
         Expect.IsEmpty(data.MastersToSet);
+    }
+
+    // Meat target
+
+    /// <summary>
+    /// A job with <paramref name="animals"/> tame adult females, a target of
+    /// <paramref name="target"/> and a minimum of <paramref name="minimum"/> for them, and
+    /// <paramref name="storedMeat"/> counted by its meat threshold. Every other group's target is
+    /// out of reach, so only adult females are culled.
+    /// </summary>
+    private static (ManagerJob_Livestock Job, Pawn[] Animals) MeatJob(
+        ManagerScene scene,
+        LivestockMeatMode mode,
+        int animals,
+        int target,
+        int storedMeat,
+        int meatTarget,
+        int minimum = 0,
+        LivestockCullingStrategy strategy = LivestockCullingStrategy.Butcher
+    )
+    {
+        var job = NewJob(scene, strategy);
+        var spawned = Enumerable.Range(0, animals).Select(i => Tame(scene, i)).ToArray();
+        InvalidateCaches(scene.Manager);
+        Expect.AreEqual(
+            animals,
+            Kind.GetTame(scene.Manager, TestAgeSex, includeGuests: false).Count(),
+            "The map has tame adult female muffalo the test didn't spawn."
+        );
+
+        foreach (var ageSex in Utilities_Livestock.AgeSexArray)
+        {
+            job.TriggerPawnKind.CountTargets[(int)ageSex] = 1000;
+        }
+        job.TriggerPawnKind.CountTargets[(int)TestAgeSex] = target;
+        job.MinimumCounts[(int)TestAgeSex] = minimum;
+        job.MeatMode = mode;
+        job.MeatThreshold.TargetCount = meatTarget;
+        job.MeatThreshold.TryCountCurrentItems = (out count, out thrown) =>
+        {
+            count = storedMeat;
+            thrown = null;
+            return true;
+        };
+        return (job, spawned);
+    }
+
+    private static LivestockWorkData PlanCulling(ManagerJob_Livestock job)
+    {
+        var data = new LivestockWorkData();
+        ManagerScene.RunToCompletion(
+            job.PlanCullingJobs(ManagerScene.NewLog(job), job.CullingStrategyAction, data)
+        );
+        return data;
+    }
+
+    [Test]
+    public static void OnlyWhenLowOnMeatCullsNothingWithEnoughStoredMeat()
+    {
+        using var scene = new ManagerScene();
+        var (job, _) = MeatJob(scene, LivestockMeatMode.OnlyWhenLowOnMeat, 3, 1, 100, 100);
+
+        Expect.IsEmpty(PlanCulling(job).AnimalsToCull);
+    }
+
+    [Test]
+    public static void OnlyWhenLowOnMeatCullsOnlyAsManyAsTheMeatShortfallNeeds()
+    {
+        using var scene = new ManagerScene();
+        var (job, _) = MeatJob(scene, LivestockMeatMode.OnlyWhenLowOnMeat, 3, 1, 0, 1);
+
+        Expect.AreEqual(1, PlanCulling(job).AnimalsToCull.Count);
+    }
+
+    [Test]
+    public static void OffCullsTheExcessWithEnoughStoredMeat()
+    {
+        using var scene = new ManagerScene();
+        var (job, _) = MeatJob(scene, LivestockMeatMode.Off, 3, 1, 100, 100);
+
+        Expect.AreEqual(2, PlanCulling(job).AnimalsToCull.Count);
+    }
+
+    [Test]
+    public static void AlsoSlaughterForMeatCullsBelowTheTargetDownToTheMinimum()
+    {
+        using var scene = new ManagerScene();
+        var (job, _) = MeatJob(
+            scene,
+            LivestockMeatMode.AlsoSlaughterForMeat,
+            3,
+            3,
+            0,
+            1_000_000,
+            minimum: 1
+        );
+
+        var data = PlanCulling(job);
+
+        Expect.AreEqual(2, data.AnimalsToCull.Count);
+        Expect.IsEmpty(data.CullingsToStop);
+    }
+
+    [Test]
+    public static void TheMeatModeIsIgnoredWhenNotButchering()
+    {
+        using var scene = new ManagerScene();
+        var (job, _) = MeatJob(
+            scene,
+            LivestockMeatMode.AlsoSlaughterForMeat,
+            3,
+            3,
+            0,
+            1_000_000,
+            minimum: 1,
+            strategy: LivestockCullingStrategy.Release
+        );
+
+        Expect.IsEmpty(PlanCulling(job).AnimalsToCull);
+    }
+
+    [Test]
+    public static void MeatInAnimalsMarkedForSlaughterCountsTowardsTheMeatTarget()
+    {
+        using var scene = new ManagerScene();
+        var (job, animals) = MeatJob(scene, LivestockMeatMode.AlsoSlaughterForMeat, 3, 3, 0, 1);
+        job.MeatThreshold.TargetCount = animals[0].EstimatedMeatCount();
+        job.CullingStrategyAction.Cull(animals[0]);
+
+        var data = PlanCulling(job);
+
+        Expect.IsEmpty(data.AnimalsToCull);
+        Expect.IsEmpty(data.CullingsToStop);
+    }
+
+    [Test]
+    public static void SlaughterBelowTheTargetIsStoppedOnceStoredMeatAloneMeetsTheMeatTarget()
+    {
+        using var scene = new ManagerScene();
+        var (job, animals) = MeatJob(scene, LivestockMeatMode.AlsoSlaughterForMeat, 3, 3, 100, 100);
+        job.CullingStrategyAction.Cull(animals[0]);
+
+        var data = PlanCulling(job);
+
+        Expect.AreEqual(1, data.CullingsToStop.Count);
+        Expect.ReferencesAreEqual(animals[0], data.CullingsToStop[0].Animal);
+    }
+
+    [Test]
+    public static void MeatInCorpsesOfTheseAnimalsCountsTowardsTheMeatTarget()
+    {
+        using var scene = new ManagerScene();
+        var (job, _) = MeatJob(scene, LivestockMeatMode.OnlyWhenLowOnMeat, 3, 1, 0, 1);
+        var corpse = scene.SpawnCorpse(Kind, scene.Cells(1, 1, 40, 18).First());
+        corpse.SetForbidden(false);
+
+        Expect.IsEmpty(PlanCulling(job).AnimalsToCull);
+    }
+
+    [Test]
+    public static void MeatInCorpsesOfOtherAnimalsDoesNotCount()
+    {
+        using var scene = new ManagerScene();
+        var (job, _) = MeatJob(scene, LivestockMeatMode.OnlyWhenLowOnMeat, 3, 1, 0, 1);
+        var corpse = scene.SpawnCorpse(
+            PawnKindDef.Named("Alpaca"),
+            scene.Cells(1, 1, 40, 18).First()
+        );
+        corpse.SetForbidden(false);
+
+        Expect.AreEqual(1, PlanCulling(job).AnimalsToCull.Count);
+    }
+
+    private static string SaveJob(ManagerScene scene, ManagerJob_Livestock job) =>
+        ScribeRoundTrip.Save(
+            new ScribeRoundTrip.ManagerHarness(
+                scene.Manager,
+                new ScribeRoundTrip.JobListHarness(scene.Manager, [job])
+            )
+        );
+
+    private static ManagerJob_Livestock LoadJob(ManagerScene scene, string xml)
+    {
+        var loaded = new ScribeRoundTrip.JobListHarness(scene.Manager);
+        ScribeRoundTrip.Load(xml, new ScribeRoundTrip.ManagerHarness(scene.Manager, loaded));
+        return (ManagerJob_Livestock)loaded.Jobs.Single();
+    }
+
+    private static void ExpectMeatThresholdIsConfigured(Trigger_Threshold threshold)
+    {
+        Expect.That(() => threshold.SupportedOps.SequenceEqual([Trigger_Threshold.Ops.LowerThan]));
+        Expect.IsTrue(threshold.ParentFilter.Allows(Kind.RaceProps.meatDef));
+        Expect.IsFalse(threshold.ParentFilter.Allows(ThingDefOf.Steel));
+    }
+
+    [Test]
+    public static void MeatSettingsSurviveASaveAndLoad()
+    {
+        using var scene = new ManagerScene();
+        var job = NewJob(scene);
+        job.MeatMode = LivestockMeatMode.AlsoSlaughterForMeat;
+        job.MinimumCounts = [3, 2, 1, 4];
+        job.MeatThreshold.TargetCount = 123;
+        job.MeatThreshold.ThresholdFilter.SetAllow(Kind.RaceProps.meatDef, false);
+
+        var loaded = LoadJob(scene, SaveJob(scene, job));
+
+        Expect.AreEqual(LivestockMeatMode.AlsoSlaughterForMeat, loaded.MeatMode);
+        Expect.That(() => loaded.MinimumCounts.SequenceEqual([3, 2, 1, 4]));
+        Expect.AreEqual(123, loaded.MeatThreshold.TargetCount);
+        Expect.IsFalse(loaded.MeatThreshold.ThresholdFilter.Allows(Kind.RaceProps.meatDef));
+        ExpectMeatThresholdIsConfigured(loaded.MeatThreshold);
+    }
+
+    [Test]
+    public static void ASaveWithoutMeatSettingsLoadsTheDefaults()
+    {
+        using var scene = new ManagerScene();
+        var job = NewJob(scene);
+        job.MeatMode = LivestockMeatMode.AlsoSlaughterForMeat;
+        job.MinimumCounts = [3, 2, 1, 4];
+        var xml = SaveJob(scene, job);
+        foreach (
+            var pattern in new[]
+            {
+                @"<meatThreshold>[\s\S]*?</meatThreshold>",
+                @"<meatMode>\w+</meatMode>",
+                @"<(\w+MinimumCount)>\d+</\1>",
+            }
+        )
+        {
+            Expect.IsTrue(
+                Regex.IsMatch(xml, pattern),
+                $"The saved job has no match for {pattern}."
+            );
+            xml = Regex.Replace(xml, pattern, "");
+        }
+
+        var loaded = LoadJob(scene, xml);
+
+        Expect.AreEqual(LivestockMeatMode.Off, loaded.MeatMode);
+        Expect.That(() => loaded.MinimumCounts.SequenceEqual(DefaultMinimumCounts));
+        Expect.IsTrue(loaded.MeatThreshold.ThresholdFilter.Allows(Kind.RaceProps.meatDef));
+        Expect.IsFalse(loaded.MeatThreshold.ThresholdFilter.Allows(ThingDefOf.Meat_Human));
+        ExpectMeatThresholdIsConfigured(loaded.MeatThreshold);
     }
 }

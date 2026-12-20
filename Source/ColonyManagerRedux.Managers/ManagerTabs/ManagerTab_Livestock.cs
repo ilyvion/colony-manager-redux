@@ -21,6 +21,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
         VenerationCoverageCache.ForFreeColonistsOf(manager.map);
 
     private string[] _newCounts = ["", "", "", ""];
+    private string[] _newMinimumCounts = ["", "", "", ""];
     private string _trainingLimitBuffer = "";
 
     private readonly ScrollViewStatus _availableScrollViewStatus = new();
@@ -48,6 +49,10 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
                 .. SelectedJob!.TriggerPawnKind.CountTargets.Select(v =>
                     v.ToString(CultureInfo.InvariantCulture)
                 ),
+            ];
+            _newMinimumCounts =
+            [
+                .. SelectedJob!.MinimumCounts.Select(v => v.ToString(CultureInfo.InvariantCulture)),
             ];
         }
         animalsTameTable?.SetDirty();
@@ -238,6 +243,14 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
         );
         DrawSection(
             LivestockOptions,
+            "MeatTarget",
+            ref position,
+            width,
+            DrawMeatTargetSection,
+            LanguageData.Livestock.MeatTargetHeader
+        );
+        DrawSection(
+            LivestockOptions,
             "CullingExceptions",
             ref position,
             width,
@@ -286,23 +299,38 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
         Tabs.ShowAvailable();
     }
 
-    private void DoCountField(ManagerJob_Livestock job, Rect rect, AgeAndSex ageSex)
+    private void DoCountField(ManagerJob_Livestock job, Rect rect, AgeAndSex ageSex) =>
+        DoCountField(
+            job.TriggerPawnKind.CountTargets,
+            _newCounts,
+            rect,
+            ageSex,
+            $"{job.GetUniqueLoadID()}_Count"
+        );
+
+    internal static void DoCountField(
+        int[] counts,
+        string[] buffers,
+        Rect rect,
+        AgeAndSex ageSex,
+        string controlNamePrefix
+    )
     {
         var ageSexIndex = (int)ageSex;
 
-        if (int.TryParse(_newCounts[ageSexIndex], out var value))
+        if (int.TryParse(buffers[ageSexIndex], out var value))
         {
-            job.TriggerPawnKind.CountTargets[ageSexIndex] = value;
+            counts[ageSexIndex] = value;
         }
         else
         {
             GUI.color = Color.red;
         }
 
-        _newCounts[ageSexIndex] = Widgets_TextField.TextField(
+        buffers[ageSexIndex] = Widgets_TextField.TextField(
             rect.ContractedBy(1f),
-            _newCounts[ageSexIndex],
-            $"{job.GetUniqueLoadID()}_Count_{ageSexIndex}"
+            buffers[ageSexIndex],
+            $"{controlNamePrefix}_{ageSexIndex}"
         );
         GUI.color = Color.white;
     }
@@ -1369,7 +1397,103 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
         return pos.y - start.y;
     }
 
-    private float DrawTargetCountsSection(ManagerJob_Livestock job, Vector2 pos, float width)
+    private float DrawTargetCountsSection(ManagerJob_Livestock job, Vector2 pos, float width) =>
+        DrawAgeSexCountGrid(pos, width, (rect, ageSex) => DoCountField(job, rect, ageSex));
+
+    private float DrawMeatTargetSection(ManagerJob_Livestock job, Vector2 pos, float width)
+    {
+        var start = pos;
+
+        if (job.CullingStrategy != LivestockCullingStrategy.Butcher)
+        {
+            var disabledLabelRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
+            disabledLabelRect.xMin += Margin;
+            IlyvionWidgets.Label(
+                disabledLabelRect,
+                LanguageData.Livestock.DisabledBecauseNotButchering,
+                TextAnchor.MiddleLeft,
+                color: Color.grey
+            );
+            pos.y += ListEntryHeight;
+            return pos.y - start.y;
+        }
+
+        foreach (var meatMode in Enum.GetValues<LivestockMeatMode>())
+        {
+            DrawToggle(
+                ref pos,
+                width,
+                LanguageData.Livestock.MeatMode.Self(meatMode),
+                LanguageData.Livestock.MeatMode.Tip(meatMode),
+                job.MeatMode == meatMode,
+                () => job.MeatMode = meatMode,
+                () => { }
+            );
+        }
+
+        if (job.MeatMode != LivestockMeatMode.Off)
+        {
+            var storedMeat = job.MeatThreshold.CurrentCountLabel;
+            _ = job.MeatInCorpsesCache.DoUpdateIfNeeded();
+            var meatInCorpses = job.MeatInCorpsesCache.CountLabel();
+            _ = job.MeatInSlaughterDesignationsCache.DoUpdateIfNeeded();
+            var meatInDesignations = job.MeatInSlaughterDesignationsCache.CountLabel();
+            var targetLabel = job.MeatThreshold.TargetLabel;
+
+            job.MeatThreshold.DrawTriggerConfig(
+                ref pos,
+                width,
+                ListEntryHeight,
+                LanguageData.Livestock.MeatTarget(
+                    storedMeat,
+                    meatInCorpses,
+                    meatInDesignations,
+                    targetLabel
+                ),
+                LanguageData.Livestock.MeatTargetTooltip(
+                    storedMeat,
+                    meatInCorpses,
+                    meatInDesignations,
+                    targetLabel
+                ),
+                []
+            );
+        }
+
+        if (job.MeatMode == LivestockMeatMode.AlsoSlaughterForMeat)
+        {
+            var labelRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
+            labelRect.xMin += Margin;
+            IlyvionWidgets.Label(
+                labelRect,
+                LanguageData.Livestock.MinimumCounts.Self,
+                LanguageData.Livestock.MinimumCounts.Tip,
+                TextAnchor.MiddleLeft
+            );
+            pos.y += ListEntryHeight;
+
+            pos.y += DrawAgeSexCountGrid(
+                pos,
+                width,
+                (rect, ageSex) =>
+                    DoCountField(
+                        job.MinimumCounts,
+                        _newMinimumCounts,
+                        rect,
+                        ageSex,
+                        $"{job.GetUniqueLoadID()}_MinimumCount"
+                    )
+            );
+        }
+
+        return pos.y - start.y;
+    }
+
+    internal static float DrawAgeSexCountGrid(
+        Vector2 pos,
+        float width,
+        Action<Rect, AgeAndSex> drawField
+    )
     {
         // counts table
         var fifth = width / 5;
@@ -1405,10 +1529,10 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
         );
 
         // fields
-        DoCountField(job, countRects[1, 1], AgeAndSex.AdultFemale);
-        DoCountField(job, countRects[1, 2], AgeAndSex.AdultMale);
-        DoCountField(job, countRects[2, 1], AgeAndSex.JuvenileFemale);
-        DoCountField(job, countRects[2, 2], AgeAndSex.JuvenileMale);
+        drawField(countRects[1, 1], AgeAndSex.AdultFemale);
+        drawField(countRects[1, 2], AgeAndSex.AdultMale);
+        drawField(countRects[2, 1], AgeAndSex.JuvenileFemale);
+        drawField(countRects[2, 2], AgeAndSex.JuvenileMale);
 
         return 3 * ListEntryHeight;
     }

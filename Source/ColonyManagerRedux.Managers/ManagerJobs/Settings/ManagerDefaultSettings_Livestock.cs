@@ -30,6 +30,16 @@ internal sealed class PawnKindSettings : IExposable
     public float DefaultAvoidCullingShearableThreshold = 0.7f;
     public bool DefaultAvoidCullingNamed;
 
+    public LivestockMeatMode DefaultMeatMode;
+
+    /// <summary>
+    /// Whether a new job's meat target is <see cref="DefaultMeatTargetCount"/> instead of the
+    /// global default threshold target.
+    /// </summary>
+    public bool DefaultOverrideMeatTarget;
+    public int DefaultMeatTargetCount = 500;
+    public int[] DefaultMinimumCounts = [.. ManagerJob_Livestock.DefaultMinimumCounts];
+
     public bool DefaultUnassignTraining;
     public bool DefaultTrainYoung;
 
@@ -44,6 +54,10 @@ internal sealed class PawnKindSettings : IExposable
     public HashSet<TrainableDef> EnabledTrainingTargets = [];
 
     private string[] _newCounts = [.. Utilities_Livestock.AgeSexArray.Select(_ => "5")];
+    private string[] _newMinimumCounts = CountBuffers(ManagerJob_Livestock.DefaultMinimumCounts);
+
+    private static string[] CountBuffers(int[] counts) =>
+        [.. counts.Select(v => v.ToString(CultureInfo.InvariantCulture))];
 
 #pragma warning disable CS8618 // Set by ManagerDefaultSettings_Livestock/scribe
     public PawnKindSettings() { }
@@ -65,6 +79,14 @@ internal sealed class PawnKindSettings : IExposable
         DefaultAvoidCullingShearable = copyFrom.DefaultAvoidCullingShearable;
         DefaultAvoidCullingShearableThreshold = copyFrom.DefaultAvoidCullingShearableThreshold;
         DefaultAvoidCullingNamed = copyFrom.DefaultAvoidCullingNamed;
+        DefaultMeatMode = copyFrom.DefaultMeatMode;
+        DefaultOverrideMeatTarget = copyFrom.DefaultOverrideMeatTarget;
+        DefaultMeatTargetCount = copyFrom.DefaultMeatTargetCount;
+        Array.Copy(
+            copyFrom.DefaultMinimumCounts,
+            DefaultMinimumCounts,
+            DefaultMinimumCounts.Length
+        );
         DefaultUnassignTraining = copyFrom.DefaultUnassignTraining;
         DefaultTrainYoung = copyFrom.DefaultTrainYoung;
         DefaultMasterMode = copyFrom.DefaultMasterMode;
@@ -77,7 +99,8 @@ internal sealed class PawnKindSettings : IExposable
 
         EnabledTrainingTargets = [.. copyFrom.EnabledTrainingTargets];
 
-        _newCounts = [.. DefaultCountTargets.Select(v => v.ToString(CultureInfo.InvariantCulture))];
+        _newCounts = CountBuffers(DefaultCountTargets);
+        _newMinimumCounts = CountBuffers(DefaultMinimumCounts);
     }
 
     /// <summary>
@@ -112,7 +135,7 @@ internal sealed class PawnKindSettings : IExposable
 
         EnabledTrainingTargets = [.. old.EnabledTrainingTargets];
 
-        _newCounts = [.. DefaultCountTargets.Select(v => v.ToString(CultureInfo.InvariantCulture))];
+        _newCounts = CountBuffers(DefaultCountTargets);
     }
 
     public void DoSettingPanelContents(Rect panelRect)
@@ -140,6 +163,12 @@ internal sealed class PawnKindSettings : IExposable
             width,
             DrawCullingSection,
             LanguageData.Livestock.ManagerSettings.DefaultCullingHeader
+        );
+        Widgets_Section.Section(
+            ref position,
+            width,
+            DrawMeatSection,
+            LanguageData.Livestock.ManagerSettings.DefaultMeatHeader
         );
         Widgets_Section.Section(
             ref position,
@@ -182,88 +211,102 @@ internal sealed class PawnKindSettings : IExposable
         return ListEntryHeight;
     }
 
-    private float DrawTargetCounts(Vector2 pos, float width)
+    private float DrawTargetCounts(Vector2 pos, float width) =>
+        DrawAgeSexCountGrid(
+            pos,
+            width,
+            (rect, ageSex) =>
+                DoCountField(
+                    DefaultCountTargets,
+                    _newCounts,
+                    rect,
+                    ageSex,
+                    $"DefaultCount_{_def?.defName}"
+                )
+        );
+
+    private float DrawMeatSection(Vector2 pos, float width)
     {
-        // counts table
-        const int cols = 3;
-        const int rows = 3;
+        var start = pos;
 
-        var fifth = width / 5;
-        float[] widths = [fifth, fifth * 2, fifth * 2];
-        float[] heights = [ListEntryHeight * 2 / 3, ListEntryHeight, ListEntryHeight];
-
-        // set up a 3x3 table of rects
-#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
-        var countRects = new Rect[rows, cols];
-#pragma warning restore CA1814 // Prefer jagged arrays over multidimensional
-        for (var x = 0; x < cols; x++)
+        if (DefaultCullingStrategy != LivestockCullingStrategy.Butcher)
         {
-            for (var y = 0; y < rows; y++)
+            var disabledLabelRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
+            disabledLabelRect.xMin += Margin;
+            IlyvionWidgets.Label(
+                disabledLabelRect,
+                LanguageData.Livestock.DisabledBecauseNotButchering,
+                TextAnchor.MiddleLeft,
+                color: Color.grey
+            );
+            pos.y += ListEntryHeight;
+            return pos.y - start.y;
+        }
+
+        foreach (var meatMode in Enum.GetValues<LivestockMeatMode>())
+        {
+            Utilities.DrawToggle(
+                ref pos,
+                width,
+                LanguageData.Livestock.MeatMode.Self(meatMode),
+                LanguageData.Livestock.MeatMode.Tip(meatMode),
+                DefaultMeatMode == meatMode,
+                () => DefaultMeatMode = meatMode,
+                () => { }
+            );
+        }
+
+        if (DefaultMeatMode != LivestockMeatMode.Off)
+        {
+            Utilities.DrawToggle(
+                ref pos,
+                width,
+                LanguageData.Livestock.ManagerSettings.OverrideMeatTarget.Self,
+                LanguageData.Livestock.ManagerSettings.OverrideMeatTarget.Tip,
+                ref DefaultOverrideMeatTarget
+            );
+
+            if (DefaultOverrideMeatTarget)
             {
-                // kindof overkill for a 3x3 table, but ok.
-                countRects[y, x] = new Rect(
-                    pos.x + widths.Take(x).Sum(),
-                    pos.y + heights.Take(y).Sum(),
-                    widths[x],
-                    heights[y]
+                Settings.DrawIntSliderConfig(
+                    DefaultMeatTargetCount,
+                    v => DefaultMeatTargetCount = v,
+                    DefaultMaxUpperThreshold,
+                    ref pos,
+                    width,
+                    SliderHeight,
+                    LanguageData.Livestock.ManagerSettings.DefaultMeatTarget(DefaultMeatTargetCount)
                 );
             }
         }
 
-        // headers
-        IlyvionWidgets.Label(
-            countRects[0, 1],
-            Gender.Female.ToString(),
-            TextAnchor.LowerCenter,
-            GameFont.Tiny
-        );
-        IlyvionWidgets.Label(
-            countRects[0, 2],
-            Gender.Male.ToString(),
-            TextAnchor.LowerCenter,
-            GameFont.Tiny
-        );
-        IlyvionWidgets.Label(
-            countRects[1, 0],
-            LanguageData.Livestock.Adult + " ",
-            TextAnchor.MiddleRight,
-            GameFont.Tiny
-        );
-        IlyvionWidgets.Label(
-            countRects[2, 0],
-            LanguageData.Livestock.Juvenile + " ",
-            TextAnchor.MiddleRight,
-            GameFont.Tiny
-        );
-
-        // fields
-        DoCountField(countRects[1, 1], AgeAndSex.AdultFemale);
-        DoCountField(countRects[1, 2], AgeAndSex.AdultMale);
-        DoCountField(countRects[2, 1], AgeAndSex.JuvenileFemale);
-        DoCountField(countRects[2, 2], AgeAndSex.JuvenileMale);
-
-        return 3 * ListEntryHeight;
-    }
-
-    private void DoCountField(Rect rect, AgeAndSex ageSex)
-    {
-        var ageSexIndex = (int)ageSex;
-
-        if (int.TryParse(_newCounts[ageSexIndex], out var value))
+        if (DefaultMeatMode == LivestockMeatMode.AlsoSlaughterForMeat)
         {
-            DefaultCountTargets[ageSexIndex] = value;
-        }
-        else
-        {
-            GUI.color = Color.red;
+            var labelRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
+            labelRect.xMin += Margin;
+            IlyvionWidgets.Label(
+                labelRect,
+                LanguageData.Livestock.MinimumCounts.Self,
+                LanguageData.Livestock.MinimumCounts.Tip,
+                TextAnchor.MiddleLeft
+            );
+            pos.y += ListEntryHeight;
+
+            pos.y += DrawAgeSexCountGrid(
+                pos,
+                width,
+                (rect, ageSex) =>
+                    DoCountField(
+                        DefaultMinimumCounts,
+                        _newMinimumCounts,
+                        rect,
+                        ageSex,
+                        $"DefaultMinimumCount_{_def?.defName}"
+                    )
+            );
         }
 
-        _newCounts[ageSexIndex] = Widgets_TextField.TextField(
-            rect.ContractedBy(1f),
-            _newCounts[ageSexIndex],
-            $"DefaultCount_{_def?.defName}_{ageSexIndex}"
-        );
-        GUI.color = Color.white;
+        return pos.y - start.y;
     }
 
     private float DrawTamingSection(Vector2 pos, float width)
@@ -771,6 +814,18 @@ internal sealed class PawnKindSettings : IExposable
         );
         Scribe_Values.Look(ref DefaultAvoidCullingNamed, "defaultAvoidCullingNamed", false);
 
+        Scribe_Values.Look(ref DefaultMeatMode, "defaultMeatMode", LivestockMeatMode.Off);
+        Scribe_Values.Look(ref DefaultOverrideMeatTarget, "defaultOverrideMeatTarget", false);
+        Scribe_Values.Look(ref DefaultMeatTargetCount, "defaultMeatTargetCount", 500);
+        foreach (var ageAndSex in Utilities_Livestock.AgeSexArray)
+        {
+            Scribe_Values.Look(
+                ref DefaultMinimumCounts[(int)ageAndSex],
+                $"{ageAndSex.ToString().UncapitalizeFirst()}DefaultMinimumCount",
+                ManagerJob_Livestock.DefaultMinimumCounts[(int)ageAndSex]
+            );
+        }
+
         Scribe_Collections.Look(ref EnabledTrainingTargets, "enabledTrainingTargets", LookMode.Def);
         Scribe_Values.Look(ref DefaultUnassignTraining, "defaultUnassignTraining", false);
         Scribe_Values.Look(ref DefaultTrainYoung, "defaultTrainYoung", false);
@@ -785,10 +840,8 @@ internal sealed class PawnKindSettings : IExposable
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
-            _newCounts =
-            [
-                .. DefaultCountTargets.Select(v => v.ToString(CultureInfo.InvariantCulture)),
-            ];
+            _newCounts = CountBuffers(DefaultCountTargets);
+            _newMinimumCounts = CountBuffers(DefaultMinimumCounts);
 
             EnabledTrainingTargets ??= [];
         }

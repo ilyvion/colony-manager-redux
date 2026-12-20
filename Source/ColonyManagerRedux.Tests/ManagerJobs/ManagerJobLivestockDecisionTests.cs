@@ -233,4 +233,172 @@ internal sealed class ManagerJobLivestockDecisionTests
     [Test]
     public static void UntrainingIgnoresTheLimit() =>
         Expect.IsTrue(ShouldSetTraining(true, true, false, true, false));
+
+    // Meat target
+
+    private static (List<(string Item, int CountAfter)> Culls, int MeatCount) Plan(
+        LivestockMeatMode mode,
+        int animalCount,
+        int target,
+        int minimum = 0,
+        int alreadyCulling = 0,
+        int meatCount = 0,
+        int meatTarget = 0,
+        int meatEach = 10
+    ) =>
+        PlanCulls(
+            ["a", "b", "c", "d", "e", "f"],
+            animalCount,
+            alreadyCulling,
+            target,
+            minimum,
+            mode,
+            meatCount,
+            meatTarget,
+            _ => meatEach
+        );
+
+    [Test]
+    public static void OffCullsDownToTheTargetWhateverTheMeat()
+    {
+        var (culls, meat) = Plan(LivestockMeatMode.Off, 5, 2, meatCount: 1000, meatTarget: 0);
+
+        Expect.That(() => culls.SequenceEqual([("a", 4), ("b", 3), ("c", 2)]));
+        Expect.AreEqual(1000, meat);
+    }
+
+    [Test]
+    public static void OffNeverReadsTheMeatYield()
+    {
+        var reads = 0;
+        _ = PlanCulls(
+            ["a", "b"],
+            5,
+            0,
+            2,
+            0,
+            LivestockMeatMode.Off,
+            0,
+            100,
+            _ =>
+            {
+                reads++;
+                return 1;
+            }
+        );
+
+        Expect.AreEqual(0, reads);
+    }
+
+    [Test]
+    public static void OnlyWhenLowOnMeatCullsNothingWithEnoughMeat() =>
+        Expect.IsEmpty(
+            Plan(LivestockMeatMode.OnlyWhenLowOnMeat, 5, 2, meatCount: 50, meatTarget: 50).Culls
+        );
+
+    [Test]
+    public static void OnlyWhenLowOnMeatCullsOnlyUntilTheMeatTargetIsReached()
+    {
+        var (culls, meat) = Plan(
+            LivestockMeatMode.OnlyWhenLowOnMeat,
+            5,
+            2,
+            meatCount: 0,
+            meatTarget: 15
+        );
+
+        Expect.That(() => culls.SequenceEqual([("a", 4), ("b", 3)]));
+        Expect.AreEqual(20, meat);
+    }
+
+    [Test]
+    public static void OnlyWhenLowOnMeatNeverCullsBelowTheTarget() =>
+        Expect.AreEqual(
+            3,
+            Plan(
+                LivestockMeatMode.OnlyWhenLowOnMeat,
+                5,
+                2,
+                meatCount: 0,
+                meatTarget: 1000
+            ).Culls.Count
+        );
+
+    [Test]
+    public static void AlsoSlaughterForMeatCullsDownToTheMinimumWhileLowOnMeat()
+    {
+        var (culls, _) = Plan(
+            LivestockMeatMode.AlsoSlaughterForMeat,
+            5,
+            4,
+            minimum: 2,
+            meatCount: 0,
+            meatTarget: 1000
+        );
+
+        Expect.That(() => culls.SequenceEqual([("a", 4), ("b", 3), ("c", 2)]));
+    }
+
+    [Test]
+    public static void AlsoSlaughterForMeatStillCullsDownToTheTargetWithEnoughMeat() =>
+        Expect.AreEqual(
+            2,
+            Plan(
+                LivestockMeatMode.AlsoSlaughterForMeat,
+                5,
+                3,
+                minimum: 1,
+                meatCount: 1000,
+                meatTarget: 10
+            ).Culls.Count
+        );
+
+    [Test]
+    public static void AlsoSlaughterForMeatCountsTheMeatOfTheExcessTowardsTheTarget() =>
+        // Culling the one excess animal brings in all the meat that's needed.
+        Expect.AreEqual(
+            1,
+            Plan(
+                LivestockMeatMode.AlsoSlaughterForMeat,
+                4,
+                3,
+                minimum: 0,
+                meatCount: 0,
+                meatTarget: 10
+            ).Culls.Count
+        );
+
+    [Test]
+    public static void AlreadyCullingAnimalsCountAsGone() =>
+        // 5 animals with 2 already being culled leaves 3; down to a minimum of 1 is 2 more.
+        Expect.AreEqual(
+            2,
+            Plan(
+                LivestockMeatMode.AlsoSlaughterForMeat,
+                5,
+                4,
+                minimum: 1,
+                alreadyCulling: 2,
+                meatCount: 0,
+                meatTarget: 1000
+            ).Culls.Count
+        );
+
+    [Test]
+    public static void CullingStopsAtTheTargetWithoutAlsoSlaughterForMeat()
+    {
+        Expect.AreEqual(5, CullingStopBound(5, 2, LivestockMeatMode.Off, true));
+        Expect.AreEqual(5, CullingStopBound(5, 2, LivestockMeatMode.OnlyWhenLowOnMeat, true));
+    }
+
+    [Test]
+    public static void AlsoSlaughterForMeatStopsCullingAtTheMinimumOnlyWhileStoredMeatIsLow()
+    {
+        Expect.AreEqual(2, CullingStopBound(5, 2, LivestockMeatMode.AlsoSlaughterForMeat, true));
+        Expect.AreEqual(5, CullingStopBound(5, 2, LivestockMeatMode.AlsoSlaughterForMeat, false));
+    }
+
+    [Test]
+    public static void AMinimumAboveTheTargetStopsCullingAtTheTarget() =>
+        Expect.AreEqual(3, CullingStopBound(3, 5, LivestockMeatMode.AlsoSlaughterForMeat, true));
 }

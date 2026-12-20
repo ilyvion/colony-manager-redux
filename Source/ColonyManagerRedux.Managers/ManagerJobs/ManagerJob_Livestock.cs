@@ -165,11 +165,33 @@ internal sealed partial class ManagerJob_Livestock
         Sterilize,
     }
 
+    /// <summary>How stored meat affects butchering, see <see cref="MeatMode"/>.</summary>
+    public enum LivestockMeatMode
+    {
+        /// <summary>Stored meat doesn't affect butchering.</summary>
+        Off,
+
+        /// <summary>Animals above the target counts are only butchered while meat is low.</summary>
+        OnlyWhenLowOnMeat,
+
+        /// <summary>
+        /// While meat is low, animals are also butchered below the target counts, down to
+        /// <see cref="MinimumCounts"/>.
+        /// </summary>
+        AlsoSlaughterForMeat,
+    }
+
     public enum TrainingPriority
     {
         Oldest,
         Youngest,
     }
+
+    /// <summary>
+    /// The <see cref="MinimumCounts"/> a new job starts with, and that a save without them loads
+    /// with.
+    /// </summary>
+    internal static readonly int[] DefaultMinimumCounts = [2, 1, 0, 0];
 
     public bool CullTrained;
     public bool CullPregnant;
@@ -218,6 +240,35 @@ internal sealed partial class ManagerJob_Livestock
     }
     public bool CullExcess => CullingStrategy != LivestockCullingStrategy.None;
 
+    /// <summary>
+    /// How stored meat affects butchering; only used with the
+    /// <see cref="LivestockCullingStrategy.Butcher"/> strategy.
+    /// </summary>
+    public LivestockMeatMode MeatMode;
+
+    /// <summary>The meat that counts towards <see cref="MeatMode"/>, and its target.</summary>
+    public Trigger_Threshold MeatThreshold;
+
+    /// <summary>
+    /// The fewest animals per <see cref="AgeAndSex"/> that
+    /// <see cref="LivestockMeatMode.AlsoSlaughterForMeat"/> leaves.
+    /// </summary>
+    public int[] MinimumCounts = [.. DefaultMinimumCounts];
+
+    /// <summary>The meat mode culling uses, which is off unless butchering.</summary>
+    public LivestockMeatMode EffectiveMeatMode =>
+        CullingStrategy == LivestockCullingStrategy.Butcher ? MeatMode : LivestockMeatMode.Off;
+
+    /// <summary>
+    /// Estimated meat in corpses of this job's animals that the meat threshold counts.
+    /// </summary>
+    public MultiTickCachedValue<int> MeatInCorpsesCache { get; }
+
+    /// <summary>
+    /// Estimated meat in this job's animals marked for slaughter that the meat threshold counts.
+    /// </summary>
+    public MultiTickCachedValue<int> MeatInSlaughterDesignationsCache { get; }
+
     // Rebuilt on read whenever _cullingStrategy no longer matches the strategy it was built for,
     // since the field is also assigned directly (defaults, loading).
     private LivestockCullingStrategy _cullingStrategyActionStrategy;
@@ -263,6 +314,11 @@ internal sealed partial class ManagerJob_Livestock
 
         // set up the trigger, set all target counts to 5
         Trigger = new Trigger_PawnKind(this);
+
+        MeatThreshold = CreateMeatThreshold();
+        ConfigureMeatThreshold();
+        MeatInCorpsesCache = new(0, GetMeatInCorpsesCoroutine);
+        MeatInSlaughterDesignationsCache = new(0, GetMeatInSlaughterDesignationsCoroutine);
 
         // set all training to false
         Training = new TrainingTracker();
@@ -345,6 +401,12 @@ internal sealed partial class ManagerJob_Livestock
         CullBonded = pawnKindSettings.DefaultCullBonded;
         AvoidCullingNamed = pawnKindSettings.DefaultAvoidCullingNamed;
         _cullingStrategy = pawnKindSettings.DefaultCullingStrategy;
+        MeatMode = pawnKindSettings.DefaultMeatMode;
+        if (pawnKindSettings.DefaultOverrideMeatTarget)
+        {
+            MeatThreshold.TargetCount = pawnKindSettings.DefaultMeatTargetCount;
+        }
+        Array.Copy(pawnKindSettings.DefaultMinimumCounts, MinimumCounts, MinimumCounts.Length);
 
         foreach (var def in TrainingTracker.TrainableDefs)
         {
@@ -867,6 +929,22 @@ internal sealed partial class ManagerJob_Livestock
             0.7f
         );
         Scribe_Values.Look(ref AvoidCullingNamed, "avoidCullingNamed");
+        Scribe_Values.Look(ref MeatMode, "meatMode", LivestockMeatMode.Off);
+        Scribe_Deep.Look(ref MeatThreshold, "meatThreshold", this);
+        foreach (var ageAndSex in Utilities_Livestock.AgeSexArray)
+        {
+            Scribe_Values.Look(
+                ref MinimumCounts[(int)ageAndSex],
+                $"{ageAndSex.ToString().UncapitalizeFirst()}MinimumCount",
+                DefaultMinimumCounts[(int)ageAndSex]
+            );
+        }
+        if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            // A save from before the meat target has no meatThreshold, which leaves it null.
+            MeatThreshold ??= CreateMeatThreshold();
+            ConfigureMeatThreshold();
+        }
 
         Scribe_Values.Look(ref RestrictToArea, "restrictToArea");
         Scribe_Values.Look(ref SendToCullingArea, "sendToSlaughterArea");
@@ -1682,10 +1760,124 @@ internal sealed partial class ManagerJob_Livestock
         }
     }
 
+    private static readonly IReadOnlyList<Trigger_Threshold.Ops> MeatThresholdOps =
+    [
+        Trigger_Threshold.Ops.LowerThan,
+    ];
+
+    /// <summary>A meat threshold counting all raw meat except humanlike meat.</summary>
+    private Trigger_Threshold CreateMeatThreshold()
+    {
+        var threshold = new Trigger_Threshold(this, MeatThresholdOps);
+        threshold.ThresholdFilter.SetAllow(ThingCategoryDefOf.MeatRaw, true);
+        foreach (var def in ManagerJob_Hunting.HumanLikeMeatDefs)
+        {
+            threshold.ThresholdFilter.SetAllow(def, false);
+        }
+        return threshold;
+    }
+
+    // Neither the supported ops nor the parent filter are saved.
+    private void ConfigureMeatThreshold()
+    {
+        MeatThreshold.RestrictSupportedOps(MeatThresholdOps);
+        MeatThreshold.AllowAnyThresholdChanged = ConfigureMeatThresholdParentFilter;
+        ConfigureMeatThresholdParentFilter();
+    }
+
+    private void ConfigureMeatThresholdParentFilter()
+    {
+        if (!MeatThreshold.AllowAnyThreshold)
+        {
+            MeatThreshold.ParentFilter.SetDisallowAll();
+            MeatThreshold.ParentFilter.SetAllow(ThingCategoryDefOf.MeatRaw, true);
+        }
+    }
+
+    private bool MeatThresholdCountsMeatOf(PawnKindDef? pawnKind) =>
+        pawnKind?.RaceProps.meatDef is { } meatDef && MeatThreshold.ThresholdFilter.Allows(meatDef);
+
+    [CoroutineSettingsMethod]
+    private Coroutine GetMeatInCorpsesCoroutine(AnyBoxed<int> count)
+    {
+        var pawnKind = TriggerPawnKind.pawnKind;
+        if (!MeatThresholdCountsMeatOf(pawnKind))
+        {
+            yield break;
+        }
+
+        var operationsPerTick = ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(
+            GetMeatInCorpsesCoroutine
+        );
+        var ticksBetweenOperations =
+            ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(
+                GetMeatInCorpsesCoroutine
+            );
+
+        var corpses = Manager
+            .map.listerThings.ThingsInGroup(ThingRequestGroup.Corpse)
+            .ConvertAll(thing => (Corpse)thing);
+        for (var i = 0; i < corpses.Count; i++)
+        {
+            if (i > 0 && i % operationsPerTick == 0)
+            {
+                yield return new ResumeAfterTicks(ticksBetweenOperations);
+            }
+
+            // A buried corpse is inside its grave, not spawned.
+            var corpse = corpses[i];
+            if (
+                corpse is { Destroyed: false, Spawned: true }
+                && corpse.InnerPawn?.kindDef == pawnKind
+                && !corpse.IsForbidden(Faction.OfPlayer)
+                && !corpse.IsNotFresh()
+                && Manager.map.reachability.CanReachColony(corpse.Position)
+            )
+            {
+                count.Value += corpse.EstimatedMeatCount();
+            }
+        }
+    }
+
+    [CoroutineSettingsMethod]
+    private Coroutine GetMeatInSlaughterDesignationsCoroutine(AnyBoxed<int> count)
+    {
+        if (!MeatThresholdCountsMeatOf(TriggerPawnKind.pawnKind))
+        {
+            yield break;
+        }
+
+        var operationsPerTick = ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(
+            GetMeatInSlaughterDesignationsCoroutine
+        );
+        var ticksBetweenOperations =
+            ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(
+                GetMeatInSlaughterDesignationsCoroutine
+            );
+
+        var designations = Designations;
+        for (var i = 0; i < designations.Count; i++)
+        {
+            if (i > 0 && i % operationsPerTick == 0)
+            {
+                yield return new ResumeAfterTicks(ticksBetweenOperations);
+            }
+
+            var designation = designations[i];
+            if (
+                designation.def == DesignationDefOf.Slaughter
+                && designation.target.Thing is Pawn { Dead: false, Destroyed: false } animal
+            )
+            {
+                count.Value += animal.EstimatedMeatCount();
+            }
+        }
+    }
+
     private readonly List<Designation> _tmpDesignations = [];
 
     [CoroutineSettingsMethod(HasOperationsPerTickSetting = false)]
-    private Coroutine PlanCullingJobs(
+    internal Coroutine PlanCullingJobs(
         ManagerLog jobLog,
         CullingAction cullingAction,
         LivestockWorkData data
@@ -1699,6 +1891,34 @@ internal sealed partial class ManagerJob_Livestock
         var ticksBetweenOperations =
             ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(PlanCullingJobs);
 
+        var meatMode = EffectiveMeatMode;
+        var meatCount = 0;
+        var storedMeatBelowTarget = false;
+        if (meatMode != LivestockMeatMode.Off)
+        {
+            yield return MeatInCorpsesCache.ForceUpdate().ResumeWhenOtherCoroutineSucceeds();
+            yield return new ResumeAfterTicks(ticksBetweenOperations);
+            yield return MeatInSlaughterDesignationsCache
+                .ForceUpdate()
+                .ResumeWhenOtherCoroutineSucceeds();
+            yield return new ResumeAfterTicks(ticksBetweenOperations);
+
+            var storedMeat = MeatThreshold.GetCurrentCount();
+            var meatInCorpses = MeatInCorpsesCache.Value;
+            var meatInDesignations = MeatInSlaughterDesignationsCache.Value;
+            storedMeatBelowTarget = !MeatThreshold.DoesCountMeetTarget(storedMeat + meatInCorpses);
+            meatCount = storedMeat + meatInCorpses + meatInDesignations;
+
+            jobLog.AddDetail(
+                LanguageData.Livestock.Logs.MeatCount(
+                    storedMeat,
+                    meatInCorpses,
+                    meatInDesignations,
+                    MeatThreshold.TargetLabel
+                )
+            );
+        }
+
         foreach (var ageSex in Utilities_Livestock.AgeSexArray)
         {
             // too many animals?
@@ -1707,10 +1927,16 @@ internal sealed partial class ManagerJob_Livestock
                 - cullingAction.GetAlreadyCulledForAgeSex(ageSex);
             var alreadyCulling = cullingAction.GetAlreadyCullingCountForAgeSex(ageSex);
             var target = TriggerPawnKind.CountTargets[(int)ageSex];
+            var minimum = MinimumCounts[(int)ageSex];
             var targetDifference = CalculateCullingTargetDifference(
                 animalCount,
                 alreadyCulling,
                 target
+            );
+            var stopDifference = CalculateCullingTargetDifference(
+                animalCount,
+                alreadyCulling,
+                CullingStopBound(target, minimum, meatMode, storedMeatBelowTarget)
             );
 
             jobLog.AddDetail(
@@ -1728,7 +1954,16 @@ internal sealed partial class ManagerJob_Livestock
                 )
             );
 
-            if (targetDifference > 0)
+            if (
+                ShouldCullAnother(
+                    animalCount - alreadyCulling,
+                    target,
+                    minimum,
+                    meatMode,
+                    meatCount,
+                    MeatThreshold.TargetCount
+                )
+            )
             {
                 // get list of animals in correct sort order.
                 var animalsUnsorted = TriggerPawnKind
@@ -1755,14 +1990,19 @@ internal sealed partial class ManagerJob_Livestock
                     );
                 var animals = CullingPawnSorter(ageSex, animalsUnsorted);
 
-                foreach (
-                    var (animal, countAfter) in Utilities_Planning.WalkRunningCount(
-                        animalCount,
-                        -1,
-                        targetDifference,
-                        animals
-                    )
-                )
+                List<(Pawn Animal, int CountAfter)> culls;
+                (culls, meatCount) = PlanCulls(
+                    animals,
+                    animalCount,
+                    alreadyCulling,
+                    target,
+                    minimum,
+                    meatMode,
+                    meatCount,
+                    MeatThreshold.TargetCount,
+                    p => p.EstimatedMeatCount()
+                );
+                foreach (var (animal, countAfter) in culls)
                 {
                     data.AnimalsToCull.Add((animal, ageSex, countAfter, target));
                 }
@@ -1770,14 +2010,14 @@ internal sealed partial class ManagerJob_Livestock
             }
 
             // plan removing extra designations
-            if (targetDifference < 0)
+            if (stopDifference < 0)
             {
                 foreach (
                     var (animal, countAfter) in Utilities_Planning.WalkRunningCount(
                         animalCount,
                         1,
                         null,
-                        cullingAction.PeekCullingToStop(ageSex, -targetDifference)
+                        cullingAction.PeekCullingToStop(ageSex, -stopDifference)
                     )
                 )
                 {
@@ -2114,6 +2354,86 @@ internal sealed partial class ManagerJob_Livestock
         int alreadyCulling,
         int target
     ) => animalCount - alreadyCulling - target;
+
+    /// <summary>
+    /// Whether another animal of an age/sex group should be culled, given how many are left
+    /// once the ones already being culled are gone (<paramref name="remaining"/>) and the meat
+    /// counted so far.
+    /// </summary>
+    internal static bool ShouldCullAnother(
+        int remaining,
+        int target,
+        int minimum,
+        LivestockMeatMode meatMode,
+        int meatCount,
+        int meatTarget
+    )
+    {
+        var lowOnMeat = meatCount < meatTarget;
+        return meatMode switch
+        {
+            LivestockMeatMode.OnlyWhenLowOnMeat => remaining > target && lowOnMeat,
+            LivestockMeatMode.AlsoSlaughterForMeat => remaining > target
+                || (remaining > minimum && lowOnMeat),
+            LivestockMeatMode.Off => remaining > target,
+            _ => throw new NotImplementedException($"{meatMode} not handled"),
+        };
+    }
+
+    /// <summary>
+    /// Picks the animals of one age/sex group to cull from <paramref name="candidates"/>, in
+    /// order, while <see cref="ShouldCullAnother"/> holds. Each pick adds its
+    /// <paramref name="meatYield"/> to the meat count (not read with
+    /// <see cref="LivestockMeatMode.Off"/>).
+    /// </summary>
+    /// <returns>
+    /// The picks, each with the group's count after it (counting down from
+    /// <paramref name="animalCount"/>), and the meat count after all of them.
+    /// </returns>
+    internal static (List<(T Item, int CountAfter)> Culls, int MeatCount) PlanCulls<T>(
+        IEnumerable<T> candidates,
+        int animalCount,
+        int alreadyCulling,
+        int target,
+        int minimum,
+        LivestockMeatMode meatMode,
+        int meatCount,
+        int meatTarget,
+        Func<T, int> meatYield
+    )
+    {
+        List<(T Item, int CountAfter)> culls = [];
+        var remaining = animalCount - alreadyCulling;
+        foreach (var candidate in candidates)
+        {
+            if (!ShouldCullAnother(remaining, target, minimum, meatMode, meatCount, meatTarget))
+            {
+                break;
+            }
+            remaining--;
+            if (meatMode != LivestockMeatMode.Off)
+            {
+                meatCount += meatYield(candidate);
+            }
+            culls.Add((candidate, animalCount - culls.Count - 1));
+        }
+        return (culls, meatCount);
+    }
+
+    /// <summary>
+    /// The count of an age/sex group below which culling already under way is stopped: its
+    /// minimum while <see cref="LivestockMeatMode.AlsoSlaughterForMeat"/> is short of meat
+    /// without counting the animals already marked for slaughter, its target otherwise.
+    /// </summary>
+    internal static int CullingStopBound(
+        int target,
+        int minimum,
+        LivestockMeatMode meatMode,
+        bool storedMeatBelowTarget
+    ) =>
+        meatMode == LivestockMeatMode.AlsoSlaughterForMeat && storedMeatBelowTarget
+            ? Math.Min(target, minimum)
+            : target;
 
     // Positive means we need to tame more animals to reach the target.
     internal static int CalculateTamingTargetDifference(

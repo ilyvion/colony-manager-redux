@@ -72,6 +72,49 @@ internal sealed class ManagerDefaultSettingsLivestockTests
     }
 
     [Test]
+    public static void CopyConstructorCopiesMinimumCountsByValueAndSeedsTheirTextBuffers()
+    {
+        var source = new PawnKindSettings();
+        source.DefaultMinimumCounts = [.. source.DefaultMinimumCounts.Select((_, i) => i + 10)];
+
+        var copy = Copy(source);
+        Expect.AreEqual("10,11,12,13", string.Join(",", copy._newMinimumCounts));
+        copy.DefaultMinimumCounts[0] = 999;
+
+        Expect.AreEqual(10, source.DefaultMinimumCounts[0]);
+    }
+
+    [Test]
+    public static void FreshMeatDefaultsMatchANewJobsOwnDefaults()
+    {
+        var settings = new PawnKindSettings();
+
+        Expect.AreEqual(ManagerJob_Livestock.LivestockMeatMode.Off, settings.DefaultMeatMode);
+        Expect.IsFalse(settings.DefaultOverrideMeatTarget);
+        Expect.AreEqual(
+            string.Join(",", ManagerJob_Livestock.DefaultMinimumCounts),
+            string.Join(",", settings.DefaultMinimumCounts)
+        );
+        Expect.AreEqual(
+            string.Join(",", settings.DefaultMinimumCounts),
+            string.Join(",", settings._newMinimumCounts)
+        );
+    }
+
+    [Test]
+    public static void FreshMinimumCountsDontShareTheJobDefaultsArray()
+    {
+        var settings = new PawnKindSettings();
+        var original = ManagerJob_Livestock.DefaultMinimumCounts[0];
+
+        settings.DefaultMinimumCounts[0] = original + 50;
+        var shared = ManagerJob_Livestock.DefaultMinimumCounts[0];
+        ManagerJob_Livestock.DefaultMinimumCounts[0] = original;
+
+        Expect.AreEqual(original, shared);
+    }
+
+    [Test]
     public static void CountTargetsAndTextBuffersHaveOneEntryPerAgeSex()
     {
         var settings = new PawnKindSettings();

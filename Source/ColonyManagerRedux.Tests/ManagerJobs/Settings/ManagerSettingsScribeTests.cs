@@ -218,6 +218,29 @@ internal sealed class ManagerSettingsScribeTests
         ExpectSettingsRoundTrip<ManagerSettings_Production>();
 
     [Test]
+    public static void LivestockPawnKindSettingsRoundTrip() =>
+        ExpectSettingsRoundTrip<PawnKindSettings>();
+
+    [Test]
+    public static void LivestockPawnKindSettingsLoadFreshMeatDefaultsWhenNodesAreMissing()
+    {
+        var fresh = new PawnKindSettings();
+        var loaded = LoadWithNoSettingNodes<PawnKindSettings>();
+
+        Expect.AreEqual(fresh.DefaultMeatMode, loaded.DefaultMeatMode);
+        Expect.AreEqual(fresh.DefaultOverrideMeatTarget, loaded.DefaultOverrideMeatTarget);
+        Expect.AreEqual(fresh.DefaultMeatTargetCount, loaded.DefaultMeatTargetCount);
+        Expect.AreEqual(
+            string.Join(",", fresh.DefaultMinimumCounts),
+            string.Join(",", loaded.DefaultMinimumCounts)
+        );
+        Expect.AreEqual(
+            string.Join(",", loaded.DefaultMinimumCounts),
+            string.Join(",", loaded._newMinimumCounts)
+        );
+    }
+
+    [Test]
     public static void ForagingSettingsLoadFreshDefaultsWhenNodesAreMissing() =>
         ExpectMissingNodesLoadFreshDefaults<ManagerDefaultSettings_Foraging>();
 

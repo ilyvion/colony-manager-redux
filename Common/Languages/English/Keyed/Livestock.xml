@@ -19,6 +19,21 @@
     <ColonyManagerRedux.Livestock.CullingStrategy.Release.Tip>Cull excess animals by designating them for release into the wild</ColonyManagerRedux.Livestock.CullingStrategy.Release.Tip>
     <ColonyManagerRedux.Livestock.CullingStrategy.Sterilize>Sterilize</ColonyManagerRedux.Livestock.CullingStrategy.Sterilize>
     <ColonyManagerRedux.Livestock.CullingStrategy.Sterilize.Tip>Cull excess animals by designating them for sterilization. When this mode is active, animals already sterilized will not count towards culling needs, i.e. the target number changes from "keep how many animals" to "keep how many unsterilized animals".</ColonyManagerRedux.Livestock.CullingStrategy.Sterilize.Tip>
+    <!-- group: ColonyManagerRedux.Livestock.MeatMode.{mode: ManagerJob_Livestock.LivestockMeatMode} -->
+    <ColonyManagerRedux.Livestock.MeatMode.Off>Ignore stored meat</ColonyManagerRedux.Livestock.MeatMode.Off>
+    <!-- group: ColonyManagerRedux.Livestock.MeatMode.{mode: ManagerJob_Livestock.LivestockMeatMode}.Tip -->
+    <ColonyManagerRedux.Livestock.MeatMode.Off.Tip>Butcher animals above the target counts, however much meat is stored</ColonyManagerRedux.Livestock.MeatMode.Off.Tip>
+    <ColonyManagerRedux.Livestock.MeatMode.OnlyWhenLowOnMeat>Only butcher when low on meat</ColonyManagerRedux.Livestock.MeatMode.OnlyWhenLowOnMeat>
+    <ColonyManagerRedux.Livestock.MeatMode.OnlyWhenLowOnMeat.Tip>Only butcher animals above the target counts while there's less meat than the meat target, and only as many as it takes to reach it. While there's enough meat, the herd can grow past its targets.</ColonyManagerRedux.Livestock.MeatMode.OnlyWhenLowOnMeat.Tip>
+    <ColonyManagerRedux.Livestock.MeatMode.AlsoSlaughterForMeat>Also butcher for meat</ColonyManagerRedux.Livestock.MeatMode.AlsoSlaughterForMeat>
+    <ColonyManagerRedux.Livestock.MeatMode.AlsoSlaughterForMeat.Tip>Butcher animals above the target counts as usual, and while there's less meat than the meat target, also butcher animals below the target counts, down to the minimum counts.</ColonyManagerRedux.Livestock.MeatMode.AlsoSlaughterForMeat.Tip>
+    <!-- params: {0}: storedMeat, {1}: corpseMeat, {2}: designatedMeat, {3}: target -->
+    <ColonyManagerRedux.Livestock.MeatTarget>Meat target: {0} {3} (+{1}+{2} expected)</ColonyManagerRedux.Livestock.MeatTarget>
+    <!-- params: {0}: storedMeat, {1}: corpseMeat, {2}: designatedMeat, {3}: target -->
+    <ColonyManagerRedux.Livestock.MeatTargetTooltip>{0} meat in storage\nButchering for meat while the total is {3}\n{1} expected from corpses of these animals\n{2} expected from these animals marked for slaughter\n\nClick to choose which meat counts.</ColonyManagerRedux.Livestock.MeatTargetTooltip>
+    <ColonyManagerRedux.Livestock.MinimumCounts>Minimum counts</ColonyManagerRedux.Livestock.MinimumCounts>
+    <ColonyManagerRedux.Livestock.MinimumCounts.Tip>Butchering for meat never takes a group below these counts.</ColonyManagerRedux.Livestock.MinimumCounts.Tip>
+    <ColonyManagerRedux.Livestock.DisabledBecauseNotButchering>Only available when culling by butchering.</ColonyManagerRedux.Livestock.DisabledBecauseNotButchering>
     <ColonyManagerRedux.Livestock.WhetherAnimalIsCulledBy>Whether an animal is culled by {0}</ColonyManagerRedux.Livestock.WhetherAnimalIsCulledBy>
     <ColonyManagerRedux.Livestock.AnimalIsCulling>Animal is currently being culled by {0}</ColonyManagerRedux.Livestock.AnimalIsCulling>
     <ColonyManagerRedux.Livestock.AnimalIsCulled>Animal has already been culled by {0} and is not counting towards target</ColonyManagerRedux.Livestock.AnimalIsCulled>
@@ -88,6 +103,7 @@
     <ColonyManagerRedux.Livestock.TrainingHeader>Training</ColonyManagerRedux.Livestock.TrainingHeader>
     <ColonyManagerRedux.Livestock.CullingHeader>Culling</ColonyManagerRedux.Livestock.CullingHeader>
     <ColonyManagerRedux.Livestock.CullingExceptionsHeader>Culling exceptions</ColonyManagerRedux.Livestock.CullingExceptionsHeader>
+    <ColonyManagerRedux.Livestock.MeatTargetHeader>Meat</ColonyManagerRedux.Livestock.MeatTargetHeader>
     <ColonyManagerRedux.Livestock.TamingHeader>Taming</ColonyManagerRedux.Livestock.TamingHeader>
     <ColonyManagerRedux.Livestock.AnimalIsDesignatedFor>The animal is designated for {0}</ColonyManagerRedux.Livestock.AnimalIsDesignatedFor>
     <ColonyManagerRedux.Livestock.Tame>tame</ColonyManagerRedux.Livestock.Tame>
@@ -149,6 +165,11 @@
     <ColonyManagerRedux.Livestock.ManagerSettings.DefaultTargetCountsHeader>Default target counts</ColonyManagerRedux.Livestock.ManagerSettings.DefaultTargetCountsHeader>
     <ColonyManagerRedux.Livestock.ManagerSettings.DefaultTamingHeader>Default taming</ColonyManagerRedux.Livestock.ManagerSettings.DefaultTamingHeader>
     <ColonyManagerRedux.Livestock.ManagerSettings.DefaultCullingHeader>Default culling</ColonyManagerRedux.Livestock.ManagerSettings.DefaultCullingHeader>
+    <ColonyManagerRedux.Livestock.ManagerSettings.DefaultMeatHeader>Default meat</ColonyManagerRedux.Livestock.ManagerSettings.DefaultMeatHeader>
+    <ColonyManagerRedux.Livestock.ManagerSettings.OverrideMeatTarget>Set the meat target</ColonyManagerRedux.Livestock.ManagerSettings.OverrideMeatTarget>
+    <ColonyManagerRedux.Livestock.ManagerSettings.OverrideMeatTarget.Tip>Start new jobs with the meat target below. Otherwise they start with the default threshold target from the general settings.</ColonyManagerRedux.Livestock.ManagerSettings.OverrideMeatTarget.Tip>
+    <!-- params: {0}: target -->
+    <ColonyManagerRedux.Livestock.ManagerSettings.DefaultMeatTarget>Meat target: &lt; {0}</ColonyManagerRedux.Livestock.ManagerSettings.DefaultMeatTarget>
     <ColonyManagerRedux.Livestock.ManagerSettings.DefaultCullingExceptionsHeader>Default culling exceptions</ColonyManagerRedux.Livestock.ManagerSettings.DefaultCullingExceptionsHeader>
     <ColonyManagerRedux.Livestock.ManagerSettings.DefaultTrainingHeader>Default training</ColonyManagerRedux.Livestock.ManagerSettings.DefaultTrainingHeader>
     <ColonyManagerRedux.Livestock.ManagerSettings.DefaultFollowHeader>Default following</ColonyManagerRedux.Livestock.ManagerSettings.DefaultFollowHeader>
@@ -163,6 +184,8 @@
     <ColonyManagerRedux.Livestock.Logs.Drafted>drafted</ColonyManagerRedux.Livestock.Logs.Drafted>
     <ColonyManagerRedux.Livestock.Logs.FieldWork>field work</ColonyManagerRedux.Livestock.Logs.FieldWork>
     <ColonyManagerRedux.Livestock.Logs.CurrentCountCulling>Checking if we should {0} any {1} {2}: count / target is {3} / {4} with {5} already being marked for {6}, leaving us with {7}</ColonyManagerRedux.Livestock.Logs.CurrentCountCulling>
+    <!-- params: {0}: storedMeat, {1}: corpseMeat, {2}: designatedMeat, {3}: target -->
+    <ColonyManagerRedux.Livestock.Logs.MeatCount>Counting meat: {0} in storage, {1} expected from corpses and {2} expected from animals already marked for slaughter; butchering for meat while the total is {3}</ColonyManagerRedux.Livestock.Logs.MeatCount>
     <ColonyManagerRedux.Livestock.Logs.Slaughter>butcher</ColonyManagerRedux.Livestock.Logs.Slaughter>
     <ColonyManagerRedux.Livestock.Logs.Slaughter.Action>slaughter</ColonyManagerRedux.Livestock.Logs.Slaughter.Action>
     <ColonyManagerRedux.Livestock.Logs.ReleaseAnimalToWild>release</ColonyManagerRedux.Livestock.Logs.ReleaseAnimalToWild>
