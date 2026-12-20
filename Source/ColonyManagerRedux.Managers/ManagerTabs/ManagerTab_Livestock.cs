@@ -70,6 +70,9 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
 
     protected override bool ShouldHaveNewJobButton => false;
 
+    // A map has only one livestock job per animal kind.
+    protected override bool AllowJobCopy => false;
+
     public override (string label, Vector2 labelSize) GetFullLabel(
         ManagerJob job,
         float labelWidth,

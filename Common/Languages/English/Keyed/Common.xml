@@ -27,6 +27,9 @@
     <ColonyManagerRedux.Common.Delete>Delete</ColonyManagerRedux.Common.Delete>
     <ColonyManagerRedux.Common.Delete.Tip>Stop managing this job and delete it, cancelling any work it has ordered that hasn't been done yet.\n\nShift-click to delete without being asked for confirmation.</ColonyManagerRedux.Common.Delete.Tip>
     <ColonyManagerRedux.Common.Delete.Confirm>Are you sure you want to delete this {0} job? This cannot be undone.</ColonyManagerRedux.Common.Delete.Confirm>
+    <ColonyManagerRedux.Common.Copy>Copy</ColonyManagerRedux.Common.Copy>
+    <ColonyManagerRedux.Common.Copy.Tip>Start a new job with this job's settings. Change what you need, then click 'Manage!' to have your managers start managing it.</ColonyManagerRedux.Common.Copy.Tip>
+    <ColonyManagerRedux.Common.Copy.Failed>This job could not be copied. See the log for the error.</ColonyManagerRedux.Common.Copy.Failed>
     <ColonyManagerRedux.Common.None>None</ColonyManagerRedux.Common.None>
     <ColonyManagerRedux.Common.Expensive.Tip>Enabling this setting may decrease performance, particularly on large maps, mountainous maps, jobs with many potential targets, and colonies with high numbers of colonists.</ColonyManagerRedux.Common.Expensive.Tip>
     <!-- params: {0}: jobName -->

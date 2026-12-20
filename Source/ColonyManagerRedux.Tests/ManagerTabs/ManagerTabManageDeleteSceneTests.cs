@@ -136,6 +136,105 @@ internal sealed class ManagerTabManageDeleteSceneTests
     }
 
     [Test]
+    public static void CopySelectsAnUnmanagedJobWithTheSameSettings()
+    {
+        using var scene = new ManagerScene();
+        var tab = TabOf<ManagerTab_Hunting>(scene);
+        var original = tab.Selected;
+        var area = scene.AddArea("CMR copy test area");
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        job.TriggerThreshold.TargetCount = 1234;
+        job.HuntingGrounds = area;
+        job.InvertHuntingGrounds = true;
+        job.Priority = 7;
+        var jobCount = scene.Manager.JobTracker.JobsOfType<ManagerJob>().Count();
+        try
+        {
+            tab.Selected = job;
+
+            var copy = tab.CopyJob(job);
+
+            Expect.IsNotNull(copy, "the job was copied");
+            Expect.ReferencesAreEqual(copy, tab.Selected, "the copy is selected");
+            Expect.ReferencesAreNotEqual(job, copy);
+            Expect.IsFalse(copy!.IsManaged, "the copy is not managed");
+            Expect.IsFalse(IsTracked(scene, copy), "the copy is not tracked");
+            Expect.AreEqual(
+                jobCount,
+                scene.Manager.JobTracker.JobsOfType<ManagerJob>().Count(),
+                "no job was added"
+            );
+            Expect.AreEqual(1234, copy.TriggerThreshold.TargetCount);
+            Expect.ReferencesAreEqual(area, copy.HuntingGrounds, "the area is kept");
+            Expect.IsTrue(copy.InvertHuntingGrounds);
+            Expect.AreEqual(0, copy.Priority, "same-game data isn't copied");
+            Expect.ReferencesAreEqual(
+                copy,
+                copy.TriggerThreshold.Job,
+                "the copy's trigger belongs to the copy"
+            );
+            Expect.IsTrue(job.IsManaged, "the original is still managed");
+            Expect.AreEqual(1234, job.TriggerThreshold.TargetCount);
+        }
+        finally
+        {
+            tab.Selected = original;
+        }
+    }
+
+    [Test]
+    public static void ManagingACopyAddsItNextToTheOriginal()
+    {
+        using var scene = new ManagerScene();
+        var tab = TabOf<ManagerTab_Hunting>(scene);
+        var original = tab.Selected;
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        ManagerJob_Hunting? copy = null;
+        try
+        {
+            tab.Selected = job;
+            copy = tab.CopyJob(job)!;
+
+            tab.ManageJob(copy);
+
+            Expect.IsTrue(copy.IsManaged, "the copy is managed");
+            Expect.IsTrue(IsTracked(scene, copy), "the copy is tracked");
+            Expect.IsTrue(IsTracked(scene, job), "the original is still tracked");
+            Expect.AreNotEqual(job.LoadID, copy.LoadID, "the copy has its own load ID");
+        }
+        finally
+        {
+            if (copy != null)
+            {
+                scene.Manager.JobTracker.Delete(copy);
+            }
+            tab.Selected = original;
+        }
+    }
+
+    [Test]
+    public static void OnlyManagedJobsCanBeCopied()
+    {
+        using var scene = new ManagerScene();
+        var tab = TabOf<ManagerTab_Hunting>(scene);
+        var managed = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        var unmanaged = (ManagerJob_Hunting)tab.MakeNewJob()!;
+
+        Expect.IsTrue(tab.CanCopyJob(managed), "a managed job can be copied");
+        Expect.IsFalse(tab.CanCopyJob(unmanaged), "an unmanaged job can't be copied");
+    }
+
+    [Test]
+    public static void LivestockJobsCannotBeCopied()
+    {
+        using var scene = new ManagerScene();
+        var tab = TabOf<ManagerTab_Livestock>(scene);
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+
+        Expect.IsFalse(tab.CanCopyJob(job));
+    }
+
+    [Test]
     public static void DeletingTheSelectedProductionJobClearsTheSelection()
     {
         using var scene = new ManagerScene();
@@ -194,4 +293,8 @@ internal sealed class ManagerTabManageDeleteTranslationTests
     [Test]
     public static void DeleteConfirmIsTranslated() =>
         Expect.IsTrue(ManagerTab<ManagerJob>.DeleteConfirmKey.CanTranslate());
+
+    [Test]
+    public static void CopyTipIsTranslated() =>
+        Expect.IsTrue(ManagerTab<ManagerJob>.CopyTipKey.CanTranslate());
 }

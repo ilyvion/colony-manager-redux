@@ -721,7 +721,7 @@ internal sealed partial class ManagerTab_Mining(Manager manager)
             ButtonSize.y - Margin
         );
         var debugButtonRect = new Rect(buttonRect);
-        debugButtonRect.x -= ButtonSize.x + Margin;
+        debugButtonRect.x -= 2 * ButtonSize.x;
 
         // options
         Widgets_Section.BeginSectionColumn(

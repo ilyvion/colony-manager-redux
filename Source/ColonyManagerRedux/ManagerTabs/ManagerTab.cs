@@ -50,10 +50,18 @@ public abstract class ManagerTab<T>(Manager manager) : ManagerTab(manager)
     internal const string ManageTipKey = LanguageData.Keys.Common.Manage.Tip;
     internal const string DeleteTipKey = LanguageData.Keys.Common.Delete.Tip;
     internal const string DeleteConfirmKey = LanguageData.Keys.Common.Delete.Confirm;
+    internal const string CopyTipKey = LanguageData.Keys.Common.Copy.Tip;
+
+    /// <summary>
+    /// Gets a value indicating whether the Copy button is shown next to the Delete button of a
+    /// managed job.
+    /// </summary>
+    protected virtual bool AllowJobCopy => true;
 
     /// <summary>
     /// Draws the Manage button when the selected job is not managed yet, or the Delete button when
-    /// it is. Delete asks for confirmation first, unless Shift is held.
+    /// it is. Delete asks for confirmation first, unless Shift is held. Next to Delete, to its
+    /// left, it draws the Copy button, unless <see cref="AllowJobCopy"/> is false.
     /// </summary>
     /// <param name="rect">The rectangle in which to draw the button.</param>
     protected void DrawManageDeleteButton(Rect rect)
@@ -69,6 +77,16 @@ public abstract class ManagerTab<T>(Manager manager) : ManagerTab(manager)
         }
         else
         {
+            if (CanCopyJob(job))
+            {
+                var copyRect = new Rect(rect) { x = rect.x - ButtonSize.x };
+                if (Widgets.ButtonText(copyRect, LanguageData.Common.Copy.Self))
+                {
+                    _ = CopyJob(job);
+                }
+                TooltipHandler.TipRegionByKey(copyRect, CopyTipKey);
+            }
+
             if (
                 Widgets.ButtonText(rect, LanguageData.Common.Delete.Self)
                 && RequestDeleteJob(job, skipConfirmation: Event.current.shift) is { } dialog
@@ -78,6 +96,36 @@ public abstract class ManagerTab<T>(Manager manager) : ManagerTab(manager)
             }
             TooltipHandler.TipRegionByKey(rect, DeleteTipKey);
         }
+    }
+
+    internal bool CanCopyJob(T job) => AllowJobCopy && job.IsManaged;
+
+    /// <summary>
+    /// Selects a new, unmanaged job with <paramref name="job"/>'s settings. Logs the error and
+    /// tells the player when the job can't be copied.
+    /// </summary>
+    /// <returns>The copy, or null if the job could not be copied.</returns>
+    internal T? CopyJob(T job)
+    {
+        T copy;
+        try
+        {
+            copy = ManagerJobCopy.Copy(job);
+        }
+        catch (Exception ex)
+        {
+            ColonyManagerReduxMod.Instance.LogException($"Failed to copy {job}", ex);
+            Messages.Message(
+                LanguageData.Common.Copy.Failed,
+                MessageTypeDefOf.RejectInput,
+                historical: false
+            );
+            return null;
+        }
+
+        Selected = copy;
+        Refresh();
+        return copy;
     }
 
     internal void ManageJob(T job)
