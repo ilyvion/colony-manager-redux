@@ -24,6 +24,11 @@ internal sealed class Dialog_GravshipJobConflict(
 
     public override Vector2 InitialSize => new(660f, 220f);
 
+    internal int LocalJobCount => localJobCount;
+    internal int GravshipJobCount => gravshipJobCount;
+    internal Action KeepBothJobsAction => keepBothJobs;
+    internal Action ChooseIndividuallyAction => chooseIndividually;
+
     public override void PreOpen()
     {
         base.PreOpen();

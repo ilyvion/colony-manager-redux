@@ -120,8 +120,7 @@ internal static class Verse_WorldComponent_GravshipController_LandingEnded
         switch (action)
         {
             case GravshipLandingAction.Import:
-                DeleteJobs(manager, AutoCreatedJobsReplacedBy(localJobs, gravshipJobs));
-                ImportJobs(manager, gravshipJobs);
+                MergeJobs(manager, localJobs, gravshipJobs);
                 break;
             case GravshipLandingAction.KeepLocalOnly:
                 Messages.Message(
@@ -151,29 +150,72 @@ internal static class Verse_WorldComponent_GravshipController_LandingEnded
     ) =>
         Find.WindowStack.Add(
             new Dialog_GravshipJobConflict(
-                localJobs.Count,
-                jobList.Count,
+                ConflictingJobCount(localJobs),
+                ConflictingJobCount(jobList),
                 keepLocalJobs: () => { },
                 keepGravshipJobs: () =>
                 {
                     DeleteJobs(manager, localJobs);
                     ImportJobs(manager, jobList);
                 },
-                keepBothJobs: () => ImportJobs(manager, jobList),
+                keepBothJobs: () => MergeJobs(manager, localJobs, jobList),
                 chooseIndividually: () =>
                     Find.WindowStack.Add(
                         new Dialog_GravshipJobPicker(
-                            localJobs,
-                            jobList,
+                            ConflictingJobs(localJobs),
+                            ConflictingJobs(jobList),
                             onConfirm: (keptLocalJobs, keptGravshipJobs) =>
-                            {
-                                DeleteJobs(manager, [.. localJobs.Except(keptLocalJobs)]);
-                                ImportJobs(manager, keptGravshipJobs);
-                            }
+                                ApplyPickedJobs(
+                                    manager,
+                                    localJobs,
+                                    jobList,
+                                    keptLocalJobs,
+                                    keptGravshipJobs
+                                )
                         )
                     )
             )
         );
+
+    /// <summary>
+    /// Applies the player's picks from <see cref="Dialog_GravshipJobPicker"/>, which lists only
+    /// the conflicting jobs: the gravship's unused auto-created jobs are imported with the picked
+    /// ones, and the map's are kept unless an imported job replaces them.
+    /// </summary>
+    private static void ApplyPickedJobs(
+        Manager manager,
+        List<ManagerJob> localJobs,
+        List<ManagerJob> gravshipJobs,
+        List<ManagerJob> keptLocalJobs,
+        List<ManagerJob> keptGravshipJobs
+    )
+    {
+        List<ManagerJob> importedJobs =
+        [
+            .. gravshipJobs.Where(job =>
+                job.IsUnusedAutoCreatedJob || keptGravshipJobs.Contains(job)
+            ),
+        ];
+        DeleteJobs(manager, [.. ConflictingJobs(localJobs).Except(keptLocalJobs)]);
+        MergeJobs(manager, localJobs, importedJobs);
+    }
+
+    /// <summary>
+    /// Imports <paramref name="gravshipJobs"/> next to the map's <paramref name="localJobs"/>,
+    /// deleting the unused auto-created local jobs they replace.
+    /// </summary>
+    private static void MergeJobs(
+        Manager manager,
+        List<ManagerJob> localJobs,
+        List<ManagerJob> gravshipJobs
+    )
+    {
+        DeleteJobs(manager, AutoCreatedJobsReplacedBy(localJobs, gravshipJobs));
+        ImportJobs(manager, gravshipJobs);
+    }
+
+    private static List<ManagerJob> ConflictingJobs(IEnumerable<ManagerJob> jobs) =>
+        [.. jobs.Where(job => !job.IsUnusedAutoCreatedJob)];
 
     /// <summary>
     /// The number of <paramref name="jobs"/>, either the map's or a landing gravship's, that

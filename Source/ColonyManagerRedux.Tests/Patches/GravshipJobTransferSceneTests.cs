@@ -718,6 +718,131 @@ internal sealed class GravshipJobTransferSceneTests
         Expect.IsTrue(scene.Manager.JobTracker.HasJob(gravship));
     }
 
+    // Conflict dialogs
+
+    private static T TakeWindow<T>()
+        where T : Window
+    {
+        var window =
+            Find.WindowStack.Windows.OfType<T>().LastOrDefault()
+            ?? throw new InvalidOperationException($"{typeof(T).Name} was not opened.");
+        _ = Find.WindowStack.TryRemove(window, doCloseSound: false);
+        return window;
+    }
+
+    private static Dialog_GravshipJobConflict AskPlayer(
+        ManagerScene scene,
+        List<ManagerJob> local,
+        List<ManagerJob> gravship
+    )
+    {
+        Verse_WorldComponent_GravshipController_LandingEnded.AskPlayer(
+            scene.Manager,
+            local,
+            gravship
+        );
+        return TakeWindow<Dialog_GravshipJobConflict>();
+    }
+
+    private static Dialog_GravshipJobPicker OpenPicker(
+        ManagerScene scene,
+        List<ManagerJob> local,
+        List<ManagerJob> gravship
+    )
+    {
+        AskPlayer(scene, local, gravship).ChooseIndividuallyAction();
+        return TakeWindow<Dialog_GravshipJobPicker>();
+    }
+
+    private static TestTransferJob UnusedAutoCreated(TestTransferJob job)
+    {
+        job.UnusedAutoCreated = true;
+        return job;
+    }
+
+    [Test]
+    public static void ConflictDialogCountsOnlyConflictingJobs()
+    {
+        using var scene = new ManagerScene();
+        var localAutoCreated = UnusedAutoCreated(AddJob(scene));
+        var local = AddJob(scene);
+        var gravship = NewJob(scene);
+        var gravshipAutoCreated = UnusedAutoCreated(NewJob(scene));
+
+        var dialog = AskPlayer(scene, [localAutoCreated, local], [gravship, gravshipAutoCreated]);
+
+        Expect.AreEqual(1, dialog.LocalJobCount, "local job count");
+        Expect.AreEqual(1, dialog.GravshipJobCount, "gravship job count");
+    }
+
+    [Test]
+    public static void KeepBothReplacesAnUnusedAutoCreatedLocalJobOfTheSameType()
+    {
+        using var scene = new ManagerScene();
+        var localAutoCreated = UnusedAutoCreated(AddJob(scene));
+        var local = AddJob(scene);
+        var gravship = NewJob(scene);
+
+        AskPlayer(scene, [localAutoCreated, local], [gravship]).KeepBothJobsAction();
+
+        Expect.IsFalse(scene.Manager.JobTracker.HasJob(localAutoCreated));
+        Expect.IsTrue(scene.Manager.JobTracker.HasJob(local));
+        Expect.IsTrue(scene.Manager.JobTracker.HasJob(gravship));
+    }
+
+    [Test]
+    public static void PickerLeavesOutUnusedAutoCreatedJobs()
+    {
+        using var scene = new ManagerScene();
+        var localAutoCreated = UnusedAutoCreated(AddJob(scene));
+        var local = AddJob(scene);
+        var gravship = NewJob(scene);
+        var gravshipAutoCreated = UnusedAutoCreated(NewJob(scene));
+
+        var picker = OpenPicker(scene, [localAutoCreated, local], [gravship, gravshipAutoCreated]);
+
+        Expect.IsTrue(picker.LocalJobs.SequenceEqual([local]), "local jobs listed");
+        Expect.IsTrue(picker.GravshipJobs.SequenceEqual([gravship]), "gravship jobs listed");
+    }
+
+    [Test]
+    public static void PickerImportsHiddenGravshipJobsAndReplacesHiddenLocalOnes()
+    {
+        using var scene = new ManagerScene();
+        var localAutoCreated = UnusedAutoCreated(AddJob(scene));
+        var local = AddJob(scene);
+        var gravship = NewJob(scene);
+        var gravshipAutoCreated = UnusedAutoCreated(NewJob(scene));
+
+        var picker = OpenPicker(scene, [localAutoCreated, local], [gravship, gravshipAutoCreated]);
+        picker.OnConfirm([], [gravship]);
+
+        Expect.IsFalse(scene.Manager.JobTracker.HasJob(localAutoCreated), "local auto-created");
+        Expect.IsFalse(scene.Manager.JobTracker.HasJob(local), "unpicked local");
+        Expect.IsTrue(scene.Manager.JobTracker.HasJob(gravship), "picked gravship");
+        Expect.IsTrue(
+            scene.Manager.JobTracker.HasJob(gravshipAutoCreated),
+            "gravship auto-created"
+        );
+    }
+
+    [Test]
+    public static void PickerKeepsAHiddenLocalJobWithNoImportedJobOfItsType()
+    {
+        using var scene = new ManagerScene();
+        var localAutoCreated = scene.AddJob<ManagerJob_Power>("CM_PowerManager");
+        localAutoCreated.AutoCreated = true;
+        var local = AddJob(scene);
+        var gravship = NewJob(scene);
+
+        var picker = OpenPicker(scene, [localAutoCreated, local], [gravship]);
+        picker.OnConfirm([local], [gravship]);
+
+        Expect.IsTrue(scene.Manager.JobTracker.HasJob(localAutoCreated), "local auto-created");
+        Expect.IsTrue(scene.Manager.JobTracker.HasJob(local), "picked local");
+        Expect.IsTrue(scene.Manager.JobTracker.HasJob(gravship), "picked gravship");
+    }
+
     // Trading jobs
 
     private static ManagerJob_Trading NewTradingJob(

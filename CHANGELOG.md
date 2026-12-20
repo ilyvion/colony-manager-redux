@@ -51,6 +51,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - After removing a mod that adds a manager feature of its own, the game no longer logs errors about that feature's mod settings every time it starts.
 - With Allowed Area Automatic Adapter (AAAA), a job from another mod whose number of areas changed during danger mode (for example after loading a save made during danger mode with a newer version of that mod) no longer causes an error and keeps some of its safe areas when danger mode ends. The areas it still has are put back, and a warning is logged.
 - A gravship carrying only the Power job the mod created automatically, which hadn't run yet, could still ask which jobs to keep when it landed on a map with manager jobs, or, with the conflict setting on 'keep the gravship's jobs', delete the map's jobs.
+- When a landing gravship's manager jobs conflict with the map's, the dialog now counts only the jobs that conflict, and its job picker no longer lists unused automatically created jobs such as an untouched Power job.
+- Choosing 'Keep both' when a gravship lands now replaces an unused automatically created job on the map with the gravship's job of the same type, as the 'Merge jobs' setting already did, instead of leaving you with two.
 
 ## [0.26.1] - 2026-12-17
 

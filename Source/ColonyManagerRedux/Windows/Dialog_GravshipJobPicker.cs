@@ -34,6 +34,10 @@ internal sealed class Dialog_GravshipJobPicker(
 
     public override Vector2 InitialSize => new(760f, 560f);
 
+    internal IReadOnlyList<ManagerJob> LocalJobs => localJobs;
+    internal IReadOnlyList<ManagerJob> GravshipJobs => gravshipJobs;
+    internal Action<List<ManagerJob>, List<ManagerJob>> OnConfirm => onConfirm;
+
     public override void PreOpen()
     {
         base.PreOpen();
