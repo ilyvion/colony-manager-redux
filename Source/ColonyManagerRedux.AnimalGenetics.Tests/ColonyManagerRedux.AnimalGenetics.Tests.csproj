@@ -53,6 +53,10 @@
         />
         <Compile Include="..\ColonyManagerRedux.Tests\Scene\PathData.cs" Link="PathData.cs" />
         <Compile
+            Include="..\ColonyManagerRedux.Tests\Scene\AnimalFreeMapGenerator.cs"
+            Link="AnimalFreeMapGenerator.cs"
+        />
+        <Compile
             Include="..\ColonyManagerRedux.Tests\Scene\ScribeRoundTrip.cs"
             Link="ScribeRoundTrip.cs"
         />

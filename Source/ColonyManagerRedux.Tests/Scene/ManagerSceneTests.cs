@@ -273,4 +273,24 @@ internal sealed class ManagerSceneTests
         Expect.IsTrue(path.Found, "The earlier scene's door should no longer block the doorway.");
         path.ReleaseToPool();
     }
+
+    [Test]
+    public static void ExtraMapIsGeneratedWithoutWildAnimals()
+    {
+        var genSteps = MapGeneratorDefOf.Encounter.genSteps;
+        var genStepsBefore = genSteps.ToList();
+
+        using var scene = new ManagerScene();
+        var map = scene.AddExtraMap();
+
+        Expect.IsFalse(
+            map.mapPawns.AllPawnsSpawned.Any(p => p.RaceProps.Animal),
+            "The extra map spawned wild animals."
+        );
+        Expect.IsTrue(
+            ReferenceEquals(genSteps, MapGeneratorDefOf.Encounter.genSteps)
+                && genSteps.SequenceEqual(genStepsBefore),
+            "The Encounter map generator's gen steps weren't brought back."
+        );
+    }
 }

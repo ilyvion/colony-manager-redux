@@ -57,6 +57,10 @@
             Link="ManagerScene.cs"
         />
         <Compile Include="..\ColonyManagerRedux.Tests\Scene\PathData.cs" Link="PathData.cs" />
+        <Compile
+            Include="..\ColonyManagerRedux.Tests\Scene\AnimalFreeMapGenerator.cs"
+            Link="AnimalFreeMapGenerator.cs"
+        />
         <Publicize Include="Assembly-CSharp:Verse.FogGrid.fogGrid" />
         <Publicize Include="Assembly-CSharp:Verse.PathFinderMapData.lastGatherTick" />
         <Publicize Include="Assembly-CSharp:Verse.PathFinder.cachedTick" />

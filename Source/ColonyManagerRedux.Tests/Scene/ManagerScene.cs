@@ -316,7 +316,8 @@ internal sealed class ManagerScene : TestScene
     }
 
     /// <summary>
-    /// Generates a small extra player map on its own world tile and removes it again on dispose.
+    /// Generates a small extra player map without wild animals on its own world tile and removes it
+    /// again on dispose.
     /// The map is a player home (a settlement named <paramref name="settlementName"/>) when that
     /// is given, otherwise a camp, which isn't one.
     /// </summary>
@@ -355,11 +356,7 @@ internal sealed class ManagerScene : TestScene
         parent.Tile = tile;
         parent.SetFaction(Faction.OfPlayer);
         Find.WorldObjects.Add(parent);
-        var map = MapGenerator.GenerateMap(
-            new IntVec3(50, 1, 50),
-            parent,
-            MapGeneratorDefOf.Encounter
-        );
+        var map = AnimalFreeMapGenerator.Generate(new IntVec3(50, 1, 50), parent);
         _extraMaps.Add((map, parent));
         return map;
     }
