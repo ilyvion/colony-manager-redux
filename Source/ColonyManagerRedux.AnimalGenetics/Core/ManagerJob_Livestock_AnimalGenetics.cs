@@ -125,22 +125,38 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
         )
         {
             Widgets_Section.Section(
+                this,
                 ref position,
                 width,
-                (pos, w) => DrawOverrides(pos, w, ref _useForTaming, ref _useForCulling),
-                LanguageData.Livestock.AnimalGenetics.Use
+                DrawOverrides,
+                LanguageData.Livestock.AnimalGenetics.Use,
+                HashCode.Combine(nameof(DrawOverrides), Parent.Def)
             );
             if (_useForTaming || _useForCulling)
             {
                 Widgets_Section.Section(
+                    this,
                     ref position,
                     width,
-                    (pos, w) => DrawGeneBias(pos, w, ref _values),
-                    LanguageData.Livestock.AnimalGenetics.GeneBias
+                    DrawGeneBias,
+                    LanguageData.Livestock.AnimalGenetics.GeneBias,
+                    HashCode.Combine(nameof(DrawGeneBias), Parent.Def)
                 );
             }
         }
     }
+
+    private static float DrawOverrides(
+        ManagerJob_Livestock_AnimalGenetics comp,
+        Vector2 position,
+        float width
+    ) => DrawOverrides(position, width, ref comp._useForTaming, ref comp._useForCulling);
+
+    private static float DrawGeneBias(
+        ManagerJob_Livestock_AnimalGenetics comp,
+        Vector2 position,
+        float width
+    ) => DrawGeneBias(position, width, ref comp._values);
 
     /// <summary>
     /// Draws a slider and percentage for each gene's weight, rebalancing the others on a change,

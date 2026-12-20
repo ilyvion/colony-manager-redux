@@ -13,9 +13,6 @@ namespace ColonyManagerRedux.Tests;
 [TestFixture(TestType.Playing)]
 internal sealed class ManagerTabUiSmokeSceneTests
 {
-    private static MainButtonDef ManagerButton =>
-        DefDatabase<MainButtonDef>.GetNamed("ColonyManagerRedux_Manager");
-
     private static ThingDef Stove => DefDatabase<ThingDef>.GetNamed("ElectricStove");
 
     private static RecipeDef CookSimpleMeal => DefDatabase<RecipeDef>.GetNamed("CookMealSimple");
@@ -23,17 +20,7 @@ internal sealed class ManagerTabUiSmokeSceneTests
     private static ManagerScene NewScene()
     {
         var scene = new ManagerScene();
-
-        // Which tabs the window shows depends on the managers disabled in the mod settings.
-        var disabled = ColonyManagerReduxMod.Settings.DisabledManagers;
-        HashSet<ManagerDef> before = [.. disabled];
-        scene.OnDispose(() =>
-        {
-            disabled.Clear();
-            disabled.UnionWith(before);
-        });
-        disabled.Clear();
-
+        UiSmoke.EnableAllManagers(scene);
         return scene;
     }
 
@@ -43,40 +30,12 @@ internal sealed class ManagerTabUiSmokeSceneTests
     private static IntVec3 Cell(ManagerScene scene, int index) =>
         scene.Cells(1, 1, offsetX: -12, offsetZ: (index * 3) - 12).First();
 
-    /// <summary>
-    /// Opens the manager window through its main button on <paramref name="tab"/>, with
-    /// <paramref name="selected"/> selected if given, and lets it draw a few frames.
-    /// </summary>
     private static IEnumerator DrawTab(
         ManagerScene scene,
         ManagerTab tab,
         ManagerJob? selected,
         string what
-    )
-    {
-        scene.Set(
-            () => MainTabWindow_Manager.CurrentTab,
-            v => MainTabWindow_Manager.CurrentTab = v,
-            tab
-        );
-        if (selected != null)
-        {
-            scene.Set(() => tab.Selected, v => tab.Selected = v, selected);
-        }
-
-        var button = ManagerButton;
-        yield return UiSmoke.DrawWindow(
-            button.TabWindow,
-            () => Find.MainTabsRoot.SetCurrentTab(button, playSound: false),
-            what
-        );
-
-        Expect.ReferencesAreEqual(
-            tab,
-            MainTabWindow_Manager.CurrentTab,
-            $"The window stayed on {what} instead of moving to another tab."
-        );
-    }
+    ) => UiSmoke.DrawManagerTab(scene, tab, selected, what);
 
     [Test]
     public static IEnumerator OverviewTabDraws()

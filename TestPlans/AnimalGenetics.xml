@@ -3,7 +3,7 @@
     <jobs>
         <li>
             <name>Animal Genetics integration</name>
-            <commandLineArgs>--test --where "class == ManagerJobLivestockAnimalGeneticsTests || class == ManagerJobLivestockAnimalGeneticsScribeTests || class == ManagerJobLivestockAnimalGeneticsSceneTests || class == ManagerJobLivestockAnimalGeneticsDefaultSettingsSceneTests || class == AnimalGeneticsIntegrationStatusTests"</commandLineArgs>
+            <commandLineArgs>--test --where "class == ManagerJobLivestockAnimalGeneticsTests || class == ManagerJobLivestockAnimalGeneticsScribeTests || class == ManagerJobLivestockAnimalGeneticsSceneTests || class == ManagerJobLivestockAnimalGeneticsDefaultSettingsSceneTests || class == AnimalGeneticsIntegrationStatusTests || class == AnimalGeneticsUiSmokeSceneTests"</commandLineArgs>
             <loadWithMods>
                 <li>brrainz.harmony</li>
                 <li>ludeon.rimworld</li>

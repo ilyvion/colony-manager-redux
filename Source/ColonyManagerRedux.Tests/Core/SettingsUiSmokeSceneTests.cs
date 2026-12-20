@@ -17,34 +17,13 @@ internal sealed class SettingsUiSmokeSceneTests
     private static ManagerScene NewScene()
     {
         var scene = new ManagerScene();
-        var settings = ColonyManagerReduxMod.Settings;
-
-        var disabled = settings.DisabledManagers;
-        HashSet<ManagerDef> before = [.. disabled];
-        scene.OnDispose(() =>
-        {
-            disabled.Clear();
-            disabled.UnionWith(before);
-        });
-        disabled.Clear();
-
-        // Rebuilt from the scene's manager settings on first use, and put back on dispose.
-        scene.Set(() => settings.TabList, v => settings.TabList = v, null);
-        var current = settings.TabList[0].CurrentTab;
-        var previous = current();
-        scene.OnDispose(() => current() = previous);
-
+        UiSmoke.EnableAllManagers(scene);
+        UiSmoke.IsolateSettingsTabs(scene);
         return scene;
     }
 
-    private static IEnumerator DrawSettingsTab(ilyvion.Laboratory.UI.TabRecord record)
-    {
-        record.CurrentTab() = record.Tab;
-        yield return UiSmoke.Draw(
-            ColonyManagerReduxMod.Settings.DoSettingsWindowContents,
-            $"the {record.Tab.Title} settings tab"
-        );
-    }
+    private static IEnumerator DrawSettingsTab(ilyvion.Laboratory.UI.TabRecord record) =>
+        UiSmoke.DrawSettingsTab(record);
 
     [Test]
     public static IEnumerator EachSettingsTabDraws()

@@ -65,6 +65,7 @@
             Include="..\ColonyManagerRedux.Tests\Scene\ScribeRoundTrip.cs"
             Link="ScribeRoundTrip.cs"
         />
+        <Compile Include="..\ColonyManagerRedux.Tests\Scene\UiSmoke.cs" Link="UiSmoke.cs" />
         <Publicize Include="Assembly-CSharp:Verse.CrossRefHandler.loadedObjectDirectory" />
         <Publicize Include="Assembly-CSharp:Verse.FogGrid.fogGrid" />
         <Publicize Include="Assembly-CSharp:Verse.PathFinderMapData.lastGatherTick" />
@@ -72,6 +73,7 @@
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._managerDefaultSettings" />
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._managerSettings" />
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings._maxDesignationsPerJob" />
+        <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings.TabList" />
         <Publicize Include="AAAA:seekiworks_AllowedAreaAutomaticAdapter.Watcher.AllowedAreaChangeDangerMode" />
         <Publicize Include="AAAA:seekiworks_AllowedAreaAutomaticAdapter.Watcher.AllowedAreaChangeNormalMode" />
         <Publicize Include="AAAA:seekiworks_AllowedAreaAutomaticAdapter.Utility.GetSuffix" />
