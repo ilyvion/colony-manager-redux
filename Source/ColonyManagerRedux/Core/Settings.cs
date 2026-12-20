@@ -570,6 +570,12 @@ public class Settings : ModSettings
                 LanguageData.ManagerSettings.GravshipSettings
             );
 #endif // !v1_5
+            Widgets_Section.Section(
+                ref position,
+                width,
+                DrawIntegrations,
+                LanguageData.ManagerSettings.Integrations.Self
+            );
             if (Current.ProgramState == ProgramState.Playing)
             {
                 Widgets_Section.Section(
@@ -926,6 +932,86 @@ public class Settings : ModSettings
         }
 
         return pos.y - start.y;
+    }
+
+    private static float DrawIntegrations(Vector2 pos, float width)
+    {
+        var start = pos;
+
+        string text = LanguageData.ManagerSettings.Integrations.Explanation;
+        var textHeight = Text.CalcHeight(text, width - (2 * Margin));
+        Widgets.Label(new Rect(pos.x + Margin, pos.y, width - (2 * Margin), textHeight), text);
+        pos.y += textHeight + Margin;
+
+        for (var i = 0; i < ModIntegrations.All.Count; i++)
+        {
+            var integration = ModIntegrations.All[i];
+            var status = integration.Status;
+            var rect = new Rect(pos.x + Margin, pos.y, width - (2 * Margin), ListEntryHeight);
+            pos.y += ListEntryHeight;
+
+            if (i % 2 == 0)
+            {
+                Widgets.DrawLightHighlight(rect);
+            }
+            Widgets.DrawHighlightIfMouseover(rect);
+
+            var steamRect = new Rect(
+                rect.x + Margin,
+                rect.y + ((rect.height - SteamIconSize) / 2),
+                SteamIconSize,
+                SteamIconSize
+            );
+            TooltipHandler.TipRegion(
+                steamRect,
+                LanguageData.ManagerSettings.Integrations.OpenWorkshopPage
+            );
+            if (Widgets.ButtonImage(steamRect, Resources.Steam))
+            {
+                SteamUtility.OpenUrl(integration.WorkshopUrl);
+            }
+
+            IlyvionWidgets.Label(
+                rect.TrimLeft(steamRect.xMax - rect.x + Margin),
+                integration.Label,
+                TextAnchor.MiddleLeft
+            );
+            IlyvionWidgets.Label(
+                rect.TrimRight(Margin),
+                LanguageData.ManagerSettings.Integrations.Status.Self(status),
+                TextAnchor.MiddleRight,
+                color: IntegrationStatusColor(status)
+            );
+
+            TooltipHandler.TipRegion(rect, IntegrationStatusTip(integration, status));
+        }
+
+        return pos.y - start.y;
+    }
+
+    private static Color IntegrationStatusColor(ModIntegrationStatus status) =>
+        status switch
+        {
+            ModIntegrationStatus.Active => Color.green,
+            ModIntegrationStatus.NotLoaded => ColorLibrary.RedReadable,
+            ModIntegrationStatus.Failed => Color.yellow,
+            ModIntegrationStatus.NotInstalled => NotInstalledColor,
+            ModIntegrationStatus.Inactive or _ => Color.grey,
+        };
+
+    private const float SteamIconSize = 18f;
+
+    private static readonly Color NotInstalledColor = new(0.4f, 0.4f, 0.4f);
+
+    private static string IntegrationStatusTip(
+        ModIntegration integration,
+        ModIntegrationStatus status
+    )
+    {
+        string tip = LanguageData.ManagerSettings.Integrations.Status.Tip(status);
+        return status == ModIntegrationStatus.Failed
+            ? tip + "\n\n" + integration.Problems.ToLineList("- ")
+            : tip;
     }
 
     private float DrawThreshold(Vector2 pos, float width)

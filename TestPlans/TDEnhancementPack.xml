@@ -3,7 +3,7 @@
     <jobs>
         <li>
             <name>TD Enhancement Pack integration</name>
-            <commandLineArgs>--test --where "class == TDEnhancementPackAreaFilterSceneTests"</commandLineArgs>
+            <commandLineArgs>--test --where "class == TDEnhancementPackAreaFilterSceneTests || class == TDEnhancementPackIntegrationStatusTests"</commandLineArgs>
             <loadWithMods>
                 <li>brrainz.harmony</li>
                 <li>ludeon.rimworld</li>

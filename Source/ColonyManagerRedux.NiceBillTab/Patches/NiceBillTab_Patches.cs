@@ -14,11 +14,11 @@ internal static class NiceBillTab_Patches
     static NiceBillTab_Patches()
     {
         var harmony = new Harmony($"{ColonyManagerReduxMod.PackageId}.NiceBillTab");
-        harmony.PatchAll(Assembly.GetExecutingAssembly());
+        ModIntegrations.NiceBillTab.PatchAll(harmony, Assembly.GetExecutingAssembly());
     }
 
-    internal static void LogMissingTarget(string method, string target) =>
-        ColonyManagerReduxMod.Instance.LogError(
+    internal static void ReportMissingTarget(string method, string target) =>
+        ModIntegrations.NiceBillTab.ReportProblem(
             $"Could not patch Nice Bill Tab's TabBillsDrawer.{method} to suppress managed-bill controls, "
                 + $"the expected {target} was not found."
         );
@@ -153,21 +153,21 @@ internal static class NiceBillTab_TabBillsDrawer_DrawBillQueue
 
         if (!foundDrawBillPreview)
         {
-            NiceBillTab_Patches.LogMissingTarget(
+            NiceBillTab_Patches.ReportMissingTarget(
                 nameof(TabBillsDrawer.DrawBillQueue),
                 "TabBillsDrawer.DrawBillPreview call"
             );
         }
         if (!foundAny)
         {
-            NiceBillTab_Patches.LogMissingTarget(
+            NiceBillTab_Patches.ReportMissingTarget(
                 nameof(TabBillsDrawer.DrawBillQueue),
                 "Enumerable.Any<FloatMenuOption> call"
             );
         }
         if (!foundCanPasteInto)
         {
-            NiceBillTab_Patches.LogMissingTarget(
+            NiceBillTab_Patches.ReportMissingTarget(
                 nameof(TabBillsDrawer.DrawBillQueue),
                 "BetterWorkbenchesIntegration.CanPasteInto(Bill_Production) call"
             );
@@ -215,7 +215,7 @@ internal static class NiceBillTab_TabBillsDrawer_DrawIngredients
 
         if (!found)
         {
-            NiceBillTab_Patches.LogMissingTarget(
+            NiceBillTab_Patches.ReportMissingTarget(
                 nameof(TabBillsDrawer.DrawIngredients),
                 "RecipeSelection.SelectedBill load"
             );
@@ -267,7 +267,7 @@ internal static class NiceBillTab_TabBillsDrawer_DrawRecipeInfo
 
         if (!found)
         {
-            NiceBillTab_Patches.LogMissingTarget(
+            NiceBillTab_Patches.ReportMissingTarget(
                 nameof(TabBillsDrawer.DrawRecipeInfo),
                 "ThingDef.MadeFromStuff call"
             );

@@ -3,6 +3,9 @@
 
 [assembly: InternalsVisibleTo("ColonyManagerRedux.Tests")]
 [assembly: InternalsVisibleTo("ColonyManagerRedux.BridgeTools")]
+[assembly: InternalsVisibleTo("ColonyManagerRedux.AAAA")]
+[assembly: InternalsVisibleTo("ColonyManagerRedux.EndlessGrowth")]
+[assembly: InternalsVisibleTo("ColonyManagerRedux.NiceBillTab")]
 [assembly: InternalsVisibleTo("ColonyManagerRedux.AAAA.Tests")]
 [assembly: InternalsVisibleTo("ColonyManagerRedux.AnimalGenetics.Tests")]
 [assembly: InternalsVisibleTo("ColonyManagerRedux.EndlessGrowth.Tests")]

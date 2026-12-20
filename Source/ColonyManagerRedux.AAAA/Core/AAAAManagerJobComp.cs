@@ -13,7 +13,7 @@ internal sealed class AAAAManagerJobComp : ManagerJobComp
     private new CompProperties_AAAAManagerJob Props => (CompProperties_AAAAManagerJob)base.Props;
     private readonly List<AAAAManagerJobCompField> Fields = [];
 
-    protected override void Initialize()
+    protected internal override void Initialize()
     {
         foreach (var fieldProps in Props.fields)
         {
@@ -23,7 +23,7 @@ internal sealed class AAAAManagerJobComp : ManagerJobComp
         }
     }
 
-    protected override void PostMake()
+    protected internal override void PostMake()
     {
         if (DefaultSettings is not AAAAManagerJobCompDefaultSettings defaultSettings)
         {
@@ -52,7 +52,7 @@ internal sealed class AAAAManagerJobComp : ManagerJobComp
         }
     }
 
-    protected override void PostRenderSection(
+    protected internal override void PostRenderSection(
         string sectionColumn,
         string section,
         ref Vector2 position,
@@ -92,7 +92,7 @@ internal sealed class AAAAManagerJobComp : ManagerJobComp
         return Constants.ListEntryHeight;
     }
 
-    protected override float RenderSectionPostfix(
+    protected internal override float RenderSectionPostfix(
         string sectionColumn,
         string section,
         ManagerJob job,
@@ -108,7 +108,7 @@ internal sealed class AAAAManagerJobComp : ManagerJobComp
         return pos.y - start.y;
     }
 
-    protected override void PostExposeData()
+    protected internal override void PostExposeData()
     {
         foreach (var field in Fields)
         {
@@ -155,7 +155,7 @@ internal sealed class AAAAManagerJobComp : ManagerJobComp
         }
     }
 
-    protected override void Notify_AreaRemoved(Area area)
+    protected internal override void Notify_AreaRemoved(Area area)
     {
         foreach (var field in Fields)
         {

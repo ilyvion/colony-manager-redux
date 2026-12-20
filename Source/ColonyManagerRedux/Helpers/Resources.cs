@@ -43,6 +43,7 @@ internal static class Resources
         BarShader = ContentFinder<Texture2D>.Get("UI/Misc/CMR_BarShader"),
         Stopwatch = ContentFinder<Texture2D>.Get("UI/Icons/CMR_stopwatch"),
         Warning = ContentFinder<Texture2D>.Get("UI/Icons/CMR_warning"),
+        Steam = ContentFinder<Texture2D>.Get("UI/Icons/CMR_Steam"),
         // livestock header icons
         StageC = ContentFinder<Texture2D>.Get("UI/Icons/CMR_stage-3"),
         StageB = ContentFinder<Texture2D>.Get("UI/Icons/CMR_stage-2"),

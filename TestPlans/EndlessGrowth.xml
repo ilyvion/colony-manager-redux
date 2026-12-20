@@ -3,7 +3,7 @@
     <jobs>
         <li>
             <name>Endless Growth integration</name>
-            <commandLineArgs>--test --where "class == EndlessGrowthPatchesTests || class == EndlessGrowthProductionSceneTests || class == HarmonyPatchClassTests"</commandLineArgs>
+            <commandLineArgs>--test --where "class == EndlessGrowthPatchesTests || class == EndlessGrowthProductionSceneTests || class == HarmonyPatchClassTests || class == EndlessGrowthIntegrationStatusTests"</commandLineArgs>
             <loadWithMods>
                 <li>brrainz.harmony</li>
                 <li>ludeon.rimworld</li>

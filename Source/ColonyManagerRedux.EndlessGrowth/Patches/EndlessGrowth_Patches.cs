@@ -14,7 +14,7 @@ internal static class EndlessGrowth_Patches
         UseEndlessGrowthMaxLevel();
 
         var harmony = new Harmony($"{ColonyManagerReduxMod.PackageId}.EndlessGrowth");
-        harmony.PatchAll(Assembly.GetExecutingAssembly());
+        ModIntegrations.EndlessGrowth.PatchAll(harmony, Assembly.GetExecutingAssembly());
     }
 
     private static void UseEndlessGrowthMaxLevel() =>

@@ -12,7 +12,7 @@ internal static class AAAA_Patches
     static AAAA_Patches()
     {
         var harmony = new Harmony($"{ColonyManagerReduxMod.PackageId}.AAAA");
-        harmony.PatchAll(Assembly.GetExecutingAssembly());
+        ModIntegrations.AAAA.PatchAll(harmony, Assembly.GetExecutingAssembly());
     }
 }
 
