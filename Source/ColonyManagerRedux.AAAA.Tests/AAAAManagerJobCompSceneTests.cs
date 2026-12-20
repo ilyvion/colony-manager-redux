@@ -460,7 +460,7 @@ internal sealed class AAAAManagerJobCompSceneTests
         var backing = job.TestAreas.ToList();
         job.TestAreas = new FlakyCollection<Area?>(backing, failAfter: 1, failOnce: true);
 
-        var errors = CaptureErrors(field.AllowedAreaChangeNormalMode);
+        var errors = CaptureErrors(() => field.AllowedAreaChangeNormalMode());
         return (field, job, backing, homeA, homeB, safeA, errors);
     }
 
@@ -821,6 +821,213 @@ internal sealed class AAAAManagerJobCompSceneTests
 
         Expect.IsNull(job.RestrictArea[0]);
         Expect.ReferencesAreEqual(survivor, job.RestrictArea[1]);
+    }
+
+    // Job log
+
+    private static List<string> DangerModeDetails(AAAAManagerJobCompField field)
+    {
+        List<string> details = [];
+        field.AllowedAreaChangeDangerMode(details);
+        return details;
+    }
+
+    private static List<string> NormalModeDetails(AAAAManagerJobCompField field)
+    {
+        List<string> details = [];
+        field.AllowedAreaChangeNormalMode(details);
+        return details;
+    }
+
+    private static string Unrestricted => "NoAreaAllowed".Translate();
+
+    private static void ExpectLines(IEnumerable<string> expected, IEnumerable<string> actual)
+    {
+        List<string> expectedLines = [.. expected];
+        List<string> actualLines = [.. actual];
+        Expect.IsTrue(
+            expectedLines.SequenceEqual(actualLines),
+            $"Expected:\n{string.Join("\n", expectedLines)}\nActual:\n{string.Join("\n", actualLines)}"
+        );
+    }
+
+    private static void ExpectHasLine(List<string> lines, string line) =>
+        Expect.IsTrue(lines.Contains(line), $"'{line}' missing from:\n{string.Join("\n", lines)}");
+
+    [Test]
+    public static void SingleAreaSwapAndRestoreAreLogged()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        var home = scene.AddArea("CMRTest-LogSingle");
+        var safe = AddSafeArea(scene, "CMRTest-LogSingle");
+        job.HuntingGrounds = home;
+        var field = Field(job, nameof(ManagerJob_Hunting.HuntingGrounds));
+
+        ExpectLines(
+            [LanguageData.AAAA.Logs.MovedToSafeArea(home.Label, safe.Label).ToString()],
+            DangerModeDetails(field)
+        );
+        ExpectLines(
+            [LanguageData.AAAA.Logs.MovedBack(safe.Label, home.Label).ToString()],
+            NormalModeDetails(field)
+        );
+    }
+
+    [Test]
+    public static void MissingSafeAreaIsLoggedAndItsRestoreIsNot()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        var home = scene.AddArea("CMRTest-LogNoSafe");
+        job.HuntingGrounds = home;
+        var field = Field(job, nameof(ManagerJob_Hunting.HuntingGrounds));
+
+        ExpectLines(
+            [LanguageData.AAAA.Logs.NoSafeArea(home.Label).ToString()],
+            DangerModeDetails(field)
+        );
+        Expect.IsEmpty(NormalModeDetails(field));
+    }
+
+    [Test]
+    public static void UnrestrictedSingleAreaIsLoggedByTheUnrestrictedLabel()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        job.HuntingGrounds = null;
+        var field = Field(job, nameof(ManagerJob_Hunting.HuntingGrounds));
+
+        ExpectLines(
+            [LanguageData.AAAA.Logs.NoSafeArea(Unrestricted).ToString()],
+            DangerModeDetails(field)
+        );
+    }
+
+    [Test]
+    public static void CollectionSwapAndRestoreAreLoggedPerArea()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
+        var homeA = scene.AddArea("CMRTest-LogA");
+        var homeB = scene.AddArea("CMRTest-LogB");
+        var safeA = AddSafeArea(scene, "CMRTest-LogA");
+        _ = job.ClearAreas.Add(homeA);
+        _ = job.ClearAreas.Add(homeB);
+        var field = Field(job, nameof(ManagerJob_Forestry.ClearAreas));
+
+        var dangerDetails = DangerModeDetails(field);
+        Expect.AreEqual(2, dangerDetails.Count, string.Join("\n", dangerDetails));
+        ExpectHasLine(
+            dangerDetails,
+            LanguageData.AAAA.Logs.MovedToSafeArea(homeA.Label, safeA.Label).ToString()
+        );
+        ExpectHasLine(dangerDetails, LanguageData.AAAA.Logs.NoSafeArea(homeB.Label).ToString());
+
+        ExpectLines(
+            [LanguageData.AAAA.Logs.Restored(homeA.Label).ToString()],
+            NormalModeDetails(field)
+        );
+    }
+
+    [Test]
+    public static void ArraySwapAndRestoreAreLoggedPerPosition()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<TestAreaArrayJob>();
+        var home = scene.AddArea("CMRTest-LogPen");
+        var safe = AddSafeArea(scene, "CMRTest-LogPen");
+        job.TestAreas[0] = home;
+        var field = Field(job, nameof(TestAreaArrayJob.TestAreas));
+
+        ExpectLines(
+            [LanguageData.AAAA.Logs.MovedToSafeArea(home.Label, safe.Label).ToString()],
+            DangerModeDetails(field)
+        );
+        ExpectLines(
+            [LanguageData.AAAA.Logs.MovedBack(safe.Label, home.Label).ToString()],
+            NormalModeDetails(field)
+        );
+    }
+
+    [Test]
+    public static void DisabledOrAlreadySwappedFieldLogsNothing()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        var home = scene.AddArea("CMRTest-LogQuiet");
+        _ = AddSafeArea(scene, "CMRTest-LogQuiet");
+        job.HuntingGrounds = home;
+
+        var disabled = Field(job, nameof(ManagerJob_Hunting.HuntingGrounds), enabled: false);
+        Expect.IsEmpty(DangerModeDetails(disabled));
+        Expect.IsEmpty(NormalModeDetails(disabled));
+
+        var enabled = Field(job, nameof(ManagerJob_Hunting.HuntingGrounds));
+        _ = DangerModeDetails(enabled);
+        Expect.IsEmpty(DangerModeDetails(enabled));
+    }
+
+    [Test]
+    public static void ModeChangesAddOneJobLogEntryPerAffectedJob()
+    {
+        using var scene = new ManagerScene();
+        var hunting = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
+        var forestry = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
+        var home = scene.AddArea("CMRTest-LogWatched");
+        var safe = AddSafeArea(scene, "CMRTest-LogWatched");
+        hunting.HuntingGrounds = home;
+        forestry.LoggingArea = home;
+        EnableEvacuation(hunting);
+        foreach (var field in forestry.CompsOfType<AAAAManagerJobComp>().SelectMany(c => c.Fields))
+        {
+            field._useAAAAEvacuation = false;
+        }
+
+        DangerMode(scene);
+        var dangerLogs = scene.NewLogs.ToList();
+        Expect.AreEqual(1, dangerLogs.Count, "Only the job with evacuation turned on logs.");
+        Expect.IsTrue(dangerLogs[0].IsForJob(hunting));
+        Expect.AreEqual(
+            LanguageData.AAAA.Logs.DangerMode(hunting.Label).ToString().CapitalizeFirst(),
+            dangerLogs[0].JobLabelCap
+        );
+        ExpectLines(
+            [LanguageData.AAAA.Logs.MovedToSafeArea(home.Label, safe.Label).ToString()],
+            dangerLogs[0].Details.Select(d => d.Text)
+        );
+
+        NormalMode(scene);
+        var normalLogs = scene.NewLogs.Except(dangerLogs).ToList();
+        Expect.AreEqual(1, normalLogs.Count);
+        Expect.IsTrue(normalLogs[0].IsForJob(hunting));
+        Expect.AreEqual(
+            LanguageData.AAAA.Logs.NormalMode(hunting.Label).ToString().CapitalizeFirst(),
+            normalLogs[0].JobLabelCap
+        );
+        ExpectLines(
+            [LanguageData.AAAA.Logs.MovedBack(safe.Label, home.Label).ToString()],
+            normalLogs[0].Details.Select(d => d.Text)
+        );
+    }
+
+    [Test]
+    public static void RepeatedJobLogLinesAreMerged()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        for (var i = 0; i < job.RestrictArea.Length; i++)
+        {
+            job.RestrictArea[i] = null;
+        }
+        EnableEvacuation(job);
+
+        DangerMode(scene);
+
+        var log = scene.NewLogs.Single(l => l.IsForJob(job));
+        var details = log.Details.Select(d => d.Text).ToList();
+        ExpectLines(details.Distinct(), details);
+        ExpectHasLine(details, LanguageData.AAAA.Logs.NoSafeArea(Unrestricted).ToString());
     }
 
     // Saving and loading during danger mode

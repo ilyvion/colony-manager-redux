@@ -14,4 +14,16 @@
     <ColonyManagerRedux.AAAA.UseEvacuation.Livestock.TrainingArea.Tip>If this setting is enabled, evacuation protocols from the AAAA mod will be used on the training area configured above.</ColonyManagerRedux.AAAA.UseEvacuation.Livestock.TrainingArea.Tip>
     <ColonyManagerRedux.AAAA.UseEvacuation.Livestock.TrainedArea>Use AAAA evacuation for trained area</ColonyManagerRedux.AAAA.UseEvacuation.Livestock.TrainedArea>
     <ColonyManagerRedux.AAAA.UseEvacuation.Livestock.TrainedArea.Tip>If this setting is enabled, evacuation protocols from the AAAA mod will be used on the trained area configured above.</ColonyManagerRedux.AAAA.UseEvacuation.Livestock.TrainedArea.Tip>
+    <!-- params: {0}: jobLabel -->
+    <ColonyManagerRedux.AAAA.Logs.DangerMode>{0}: AAAA danger mode started</ColonyManagerRedux.AAAA.Logs.DangerMode>
+    <!-- params: {0}: jobLabel -->
+    <ColonyManagerRedux.AAAA.Logs.NormalMode>{0}: AAAA danger mode ended</ColonyManagerRedux.AAAA.Logs.NormalMode>
+    <!-- params: {0}: area, {1}: safeArea -->
+    <ColonyManagerRedux.AAAA.Logs.MovedToSafeArea>Moved from {0} to its safe area {1}.</ColonyManagerRedux.AAAA.Logs.MovedToSafeArea>
+    <!-- params: {0}: area -->
+    <ColonyManagerRedux.AAAA.Logs.NoSafeArea>No safe area found for {0}; it was left as it is.</ColonyManagerRedux.AAAA.Logs.NoSafeArea>
+    <!-- params: {0}: safeArea, {1}: area -->
+    <ColonyManagerRedux.AAAA.Logs.MovedBack>Moved from {0} back to {1}.</ColonyManagerRedux.AAAA.Logs.MovedBack>
+    <!-- params: {0}: area -->
+    <ColonyManagerRedux.AAAA.Logs.Restored>Moved back to {0}.</ColonyManagerRedux.AAAA.Logs.Restored>
 </LanguageData>

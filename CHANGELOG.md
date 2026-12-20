@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A 'Copy as CSV' option in the history graph's options menu, which copies the values of the period shown to the clipboard for use in a spreadsheet. The Power tab's graphs have it too, in a menu of their own; the consumption and production graphs copy only the buildings they show.
 - A 'Purge manager history' button at the bottom of the Logs tab clears the history graphs of every job on the map at once, after asking for confirmation.
 - A 'Copy' button next to 'Delete' on the Hunting, Forestry, Foraging, Mining and Production tabs starts a new job with the selected job's settings. Change what you need, then click 'Manage!' to make it an active job. Areas are kept, but the job's history, priority and designations aren't.
+- With AAAA evacuation turned on, a job now adds an entry to its log when AAAA danger mode starts and ends, listing the areas it moved to their safe versions and back, and any area that has no safe version and was left as it is.
 
 ### Fixed
 

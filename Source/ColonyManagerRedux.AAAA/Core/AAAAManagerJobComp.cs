@@ -48,17 +48,40 @@ internal sealed class AAAAManagerJobComp : ManagerJobComp
 
     public void AllowedAreaChangeDangerMode()
     {
+        List<string> logDetails = [];
         foreach (var field in Fields)
         {
-            field.AllowedAreaChangeDangerMode();
+            field.AllowedAreaChangeDangerMode(logDetails);
         }
+        AddJobLog(LanguageData.AAAA.Logs.DangerMode(Parent.Label), logDetails);
     }
 
     public void AllowedAreaChangeNormalMode()
     {
+        List<string> logDetails = [];
         foreach (var field in Fields)
         {
-            field.AllowedAreaChangeNormalMode();
+            field.AllowedAreaChangeNormalMode(logDetails);
+        }
+        AddJobLog(LanguageData.AAAA.Logs.NormalMode(Parent.Label), logDetails);
+    }
+
+    // One entry per mode change, and none when no field changed or missed an area.
+    private void AddJobLog(string label, List<string> logDetails)
+    {
+        if (logDetails.Count == 0)
+        {
+            return;
+        }
+
+        var log = new ManagerLog(Parent) { LogLabel = label };
+        foreach (var detail in logDetails.Distinct())
+        {
+            log.AddDetail(detail);
+        }
+        foreach (var jobLogger in Parent.Manager.CompsOfType<IJobLogger>())
+        {
+            jobLogger.AddLog(log);
         }
     }
 
@@ -152,7 +175,12 @@ internal sealed class AAAAManagerJobCompField(
         }
     }
 
-    public void AllowedAreaChangeDangerMode()
+    private static string AreaLabel(Area? area) =>
+        area?.Label ?? "NoAreaAllowed".Translate().ToString();
+
+    /// <param name="logDetails">Receives a job-log line for each area moved or left without a
+    /// safe counterpart.</param>
+    public void AllowedAreaChangeDangerMode(List<string>? logDetails = null)
     {
         if (!_useAAAAEvacuation)
         {
@@ -191,6 +219,7 @@ internal sealed class AAAAManagerJobCompField(
                     $"[AAAAManagerJobComp] Could not find safe area for job '{parent.Def.defName}'"
                 );
             }
+            logDetails?.Add(SafeAreaLogDetail(previousArea, safeArea));
 
             _previousAreas.Add(previousArea);
         }
@@ -208,15 +237,13 @@ internal sealed class AAAAManagerJobCompField(
 
             _previousAreas.AddRange(jobAreaCollection);
 
-            var safeAreas = jobAreaCollection
-                .Select(originalArea =>
-                {
-                    Area? safeArea = GetSafeAreaFor(originalArea);
-                    safeArea ??= originalArea; // if we can't find a safe area, use the original area
-                    return safeArea;
-                })
+            var swaps = jobAreaCollection
+                .Select(originalArea => (originalArea, safeArea: GetSafeAreaFor(originalArea)))
                 .ToList();
+            // if we can't find a safe area, use the original area
+            var safeAreas = swaps.Select(swap => swap.safeArea ?? swap.originalArea).ToList();
 
+            bool swapped;
             if (jobAreaCollection is Area?[] array)
             {
                 // We can't clear an array, so we have to special-case it
@@ -224,10 +251,11 @@ internal sealed class AAAAManagerJobCompField(
                 {
                     array[i] = safeAreas[i];
                 }
+                swapped = true;
             }
             else
             {
-                _ = TrySwapCollectionContents(
+                swapped = TrySwapCollectionContents(
                     jobAreaCollection,
                     safeAreas,
                     ex =>
@@ -242,12 +270,25 @@ internal sealed class AAAAManagerJobCompField(
                         )
                 );
             }
+
+            if (swapped && logDetails != null)
+            {
+                logDetails.AddRange(
+                    swaps.Select(swap => SafeAreaLogDetail(swap.originalArea, swap.safeArea))
+                );
+            }
         }
     }
 
+    private static string SafeAreaLogDetail(Area? area, Area? safeArea) =>
+        safeArea == null
+            ? LanguageData.AAAA.Logs.NoSafeArea(AreaLabel(area))
+            : LanguageData.AAAA.Logs.MovedToSafeArea(AreaLabel(area), safeArea.Label);
+
     // Restores regardless of the toggle, so turning it off during danger mode can't strand the
     // job on its safe areas.
-    public void AllowedAreaChangeNormalMode()
+    /// <param name="logDetails">Receives a job-log line for each area moved back.</param>
+    public void AllowedAreaChangeNormalMode(List<string>? logDetails = null)
     {
         if (_previousAreas.Count == 0)
         {
@@ -262,8 +303,19 @@ internal sealed class AAAAManagerJobCompField(
 
         if (jobAreaField.FieldType == typeof(Area))
         {
-            jobAreaField.SetValue(parent, _previousAreas[0]);
+            var currentArea = (Area?)jobAreaField.GetValue(parent);
+            var previousArea = _previousAreas[0];
+            jobAreaField.SetValue(parent, previousArea);
             _previousAreas.Clear();
+            if (currentArea != previousArea)
+            {
+                logDetails?.Add(
+                    LanguageData.AAAA.Logs.MovedBack(
+                        AreaLabel(currentArea),
+                        AreaLabel(previousArea)
+                    )
+                );
+            }
         }
         else if (typeof(ICollection<Area>).IsAssignableFrom(jobAreaField.FieldType))
         {
@@ -293,11 +345,21 @@ internal sealed class AAAAManagerJobCompField(
                 var sharedLength = Math.Min(array.Length, _previousAreas.Count);
                 for (var i = 0; i < sharedLength; i++)
                 {
+                    if (array[i] != _previousAreas[i])
+                    {
+                        logDetails?.Add(
+                            LanguageData.AAAA.Logs.MovedBack(
+                                AreaLabel(array[i]),
+                                AreaLabel(_previousAreas[i])
+                            )
+                        );
+                    }
                     array[i] = _previousAreas[i];
                 }
             }
             else
             {
+                var currentAreas = jobAreaCollection.ToList();
                 var restored = TrySwapCollectionContents(
                     jobAreaCollection,
                     [.. _previousAreas.Where(area => area != null)],
@@ -317,6 +379,11 @@ internal sealed class AAAAManagerJobCompField(
                 {
                     return;
                 }
+                logDetails?.AddRange(
+                    _previousAreas
+                        .Where(area => area != null && !currentAreas.Contains(area))
+                        .Select(area => LanguageData.AAAA.Logs.Restored(AreaLabel(area)).ToString())
+                );
             }
             _previousAreas.Clear();
         }
