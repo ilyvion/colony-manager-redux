@@ -188,6 +188,7 @@ internal sealed class ManagerTab_Forestry(Manager manager)
             width,
             ref job.LoggingArea,
             ref job.InvertLoggingArea,
+            AreaPurpose.Colonists,
             5,
             Manager
         );
@@ -196,7 +197,12 @@ internal sealed class ManagerTab_Forestry(Manager manager)
     {
         var start = pos;
         var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
-        AreaAllowedGUI.DoAllowedAreaSelectorsMC(rowRect, ref job.ClearAreas, Manager);
+        AreaAllowedGUI.DoAllowedAreaSelectorsMC(
+            rowRect,
+            ref job.ClearAreas,
+            AreaPurpose.Colonists,
+            Manager
+        );
         pos.y += ListEntryHeight;
 
         return pos.y - start.y;

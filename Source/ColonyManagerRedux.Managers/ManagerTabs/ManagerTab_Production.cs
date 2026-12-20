@@ -1829,6 +1829,7 @@ internal sealed class ManagerTab_Production(Manager manager)
                     ref pos,
                     width,
                     ref job.WorkbenchArea,
+                    AreaPurpose.Colonists,
                     5,
                     job.Manager
                 );

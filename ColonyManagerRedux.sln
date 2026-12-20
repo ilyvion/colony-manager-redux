@@ -33,6 +33,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ColonyManagerRedux.Realisti
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ColonyManagerRedux.BridgeTools", "Source\ColonyManagerRedux.BridgeTools\ColonyManagerRedux.BridgeTools.csproj", "{B7B1CCE6-5E30-4101-8026-D224970BC59E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ColonyManagerRedux.TDEnhancementPack", "Source\ColonyManagerRedux.TDEnhancementPack\ColonyManagerRedux.TDEnhancementPack.csproj", "{4D612C9C-7074-4BCC-AE81-57852A30D71F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ColonyManagerRedux.TDEnhancementPack.Tests", "Source\ColonyManagerRedux.TDEnhancementPack.Tests\ColonyManagerRedux.TDEnhancementPack.Tests.csproj", "{0CE06EB8-8A81-427B-B735-C8C535493037}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -88,6 +92,13 @@ Global
 		{B7B1CCE6-5E30-4101-8026-D224970BC59E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{B7B1CCE6-5E30-4101-8026-D224970BC59E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B7B1CCE6-5E30-4101-8026-D224970BC59E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4D612C9C-7074-4BCC-AE81-57852A30D71F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4D612C9C-7074-4BCC-AE81-57852A30D71F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4D612C9C-7074-4BCC-AE81-57852A30D71F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4D612C9C-7074-4BCC-AE81-57852A30D71F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0CE06EB8-8A81-427B-B735-C8C535493037}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0CE06EB8-8A81-427B-B735-C8C535493037}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0CE06EB8-8A81-427B-B735-C8C535493037}.Release|Any CPU.ActiveCfg = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

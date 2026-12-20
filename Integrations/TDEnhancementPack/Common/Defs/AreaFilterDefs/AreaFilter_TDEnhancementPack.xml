@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+    <ColonyManagerRedux.AreaFilterDef>
+        <defName>CMR_AreaFilter_TDEnhancementPack</defName>
+        <filterClass>ColonyManagerRedux.TDEnhancementPack.AreaFilter_TDEnhancementPack</filterClass>
+    </ColonyManagerRedux.AreaFilterDef>
+</Defs>

@@ -10,6 +10,8 @@
         <li IfModActive="SlimeSenpai.EndlessGrowth">Integrations/EndlessGrowth/1.5</li>
         <li IfModActive="Andromeda.NiceBillTab">Integrations/NiceBillTab/1.5</li>
         <li IfModActive="ilyvion.RealisticOrbitalTrade">Integrations/RealisticOrbitalTrade/1.5</li>
+        <li IfModActive="MemeGoddess.TDPack">Integrations/TDEnhancementPack/1.5</li>
+        <li IfModActive="MemeGoddess.TDPack">Integrations/TDEnhancementPack/Common</li>
     </v1.5>
     <v1.6>
         <li>Common</li>
@@ -23,6 +25,8 @@
         <li IfModActive="SlimeSenpai.EndlessGrowth">Integrations/EndlessGrowth/1.6</li>
         <li IfModActive="Andromeda.NiceBillTab">Integrations/NiceBillTab/1.6</li>
         <li IfModActive="ilyvion.RealisticOrbitalTrade">Integrations/RealisticOrbitalTrade/1.6</li>
+        <li IfModActive="MemeGoddess.TDPack">Integrations/TDEnhancementPack/1.6</li>
+        <li IfModActive="MemeGoddess.TDPack">Integrations/TDEnhancementPack/Common</li>
     </v1.6>
     <v1.7>
         <li>Common</li>
@@ -36,5 +40,7 @@
         <li IfModActive="SlimeSenpai.EndlessGrowth">Integrations/EndlessGrowth/1.7</li>
         <li IfModActive="Andromeda.NiceBillTab">Integrations/NiceBillTab/1.7</li>
         <li IfModActive="ilyvion.RealisticOrbitalTrade">Integrations/RealisticOrbitalTrade/1.7</li>
+        <li IfModActive="MemeGoddess.TDPack">Integrations/TDEnhancementPack/1.7</li>
+        <li IfModActive="MemeGoddess.TDPack">Integrations/TDEnhancementPack/Common</li>
     </v1.7>
 </loadFolders>

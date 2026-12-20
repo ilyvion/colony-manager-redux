@@ -1,0 +1,17 @@
+<TestPlan>
+    <name>TDEnhancementPack</name>
+    <jobs>
+        <li>
+            <name>TD Enhancement Pack integration</name>
+            <commandLineArgs>--test --where "class == TDEnhancementPackAreaFilterSceneTests"</commandLineArgs>
+            <loadWithMods>
+                <li>brrainz.harmony</li>
+                <li>ludeon.rimworld</li>
+                <li>ilyvion.laboratory</li>
+                <li>memegoddess.tdpack</li>
+                <li>ilyvion.colonymanagerredux</li>
+            </loadWithMods>
+            <timeOut>600</timeOut>
+        </li>
+    </jobs>
+</TestPlan>

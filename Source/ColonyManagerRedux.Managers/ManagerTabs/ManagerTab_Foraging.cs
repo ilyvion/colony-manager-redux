@@ -106,6 +106,7 @@ internal sealed class ManagerTab_Foraging(Manager manager)
             width,
             ref job.ForagingArea,
             ref job.InvertForagingArea,
+            AreaPurpose.Colonists,
             5,
             Manager
         );

@@ -534,7 +534,14 @@ internal sealed partial class ManagerTab_Mining(Manager manager)
     public float DrawMiningArea(ManagerJob_Mining job, Vector2 pos, float width)
     {
         var start = pos;
-        AreaAllowedGUI.DoAllowedAreaSelectors(ref pos, width, ref job.MiningArea, 5, Manager);
+        AreaAllowedGUI.DoAllowedAreaSelectors(
+            ref pos,
+            width,
+            ref job.MiningArea,
+            AreaPurpose.Colonists,
+            5,
+            Manager
+        );
         Utilities.DrawToggle(
             ref pos,
             width,

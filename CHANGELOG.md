@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Integration with TD Enhancement Pack - Continued: areas it marks as 'not for colonists' or 'not for animals' are hidden from the manager's matching area pickers while its 'area for types' setting is on. A job's current area stays visible even if it's hidden.
+- For mod authors: area filters (AreaFilterDef) can hide areas from the manager's area pickers, depending on who the area is for. See the wiki's AreaFilter page.
+
 ### Fixed
 
 - After loading a save, the Power job could show too few (or 0) producers, consumers and batteries until its next run. Saves already affected show the right counts again once loaded.

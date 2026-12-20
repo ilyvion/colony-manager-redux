@@ -12,3 +12,4 @@
 [assembly: InternalsVisibleTo("ColonyManagerRedux.AAAA.Tests")]
 [assembly: InternalsVisibleTo("ColonyManagerRedux.RealisticOrbitalTrade")]
 [assembly: InternalsVisibleTo("ColonyManagerRedux.RealisticOrbitalTrade.Tests")]
+[assembly: InternalsVisibleTo("ColonyManagerRedux.TDEnhancementPack.Tests")]

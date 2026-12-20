@@ -381,6 +381,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
             job.RestrictArea[0] = AreaAllowedGUI.DoAllowedAreaSelectors(
                 ref areaRects[1, 1],
                 job.RestrictArea[0],
+                AreaPurpose.Animals,
                 2,
                 Manager,
                 0
@@ -388,6 +389,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
             job.RestrictArea[1] = AreaAllowedGUI.DoAllowedAreaSelectors(
                 ref areaRects[1, 2],
                 job.RestrictArea[1],
+                AreaPurpose.Animals,
                 2,
                 Manager,
                 0
@@ -408,6 +410,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
             job.RestrictArea[2] = AreaAllowedGUI.DoAllowedAreaSelectors(
                 ref areaRects[2, 1],
                 job.RestrictArea[2],
+                AreaPurpose.Animals,
                 2,
                 Manager,
                 0
@@ -415,6 +418,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
             job.RestrictArea[3] = AreaAllowedGUI.DoAllowedAreaSelectors(
                 ref areaRects[2, 2],
                 job.RestrictArea[3],
+                AreaPurpose.Animals,
                 2,
                 Manager,
                 0
@@ -456,6 +460,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
                 AreaAllowedGUI.DoAllowedAreaSelectors(
                     ref slaughterAreaRect,
                     ref job.CullingArea,
+                    AreaPurpose.Animals,
                     5,
                     Manager
                 );
@@ -491,6 +496,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
                 AreaAllowedGUI.DoAllowedAreaSelectors(
                     ref milkingAreaRect,
                     ref job.MilkArea,
+                    AreaPurpose.Animals,
                     5,
                     Manager
                 );
@@ -515,6 +521,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
                 AreaAllowedGUI.DoAllowedAreaSelectors(
                     ref shearingAreaRect,
                     ref job.ShearArea,
+                    AreaPurpose.Animals,
                     5,
                     Manager
                 );
@@ -539,6 +546,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
                 AreaAllowedGUI.DoAllowedAreaSelectors(
                     ref trainingAreaRect,
                     ref job.TrainingArea,
+                    AreaPurpose.Animals,
                     5,
                     Manager
                 );
@@ -559,6 +567,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
                 AreaAllowedGUI.DoAllowedAreaSelectors(
                     ref trainedAreaRect,
                     ref job.TrainedArea,
+                    AreaPurpose.Animals,
                     5,
                     Manager
                 );
@@ -1323,7 +1332,14 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
 
         if (job.TryTameMore)
         {
-            AreaAllowedGUI.DoAllowedAreaSelectors(ref pos, width, ref job.TameArea, 5, Manager);
+            AreaAllowedGUI.DoAllowedAreaSelectors(
+                ref pos,
+                width,
+                ref job.TameArea,
+                AreaPurpose.Any,
+                5,
+                Manager
+            );
             DrawToggle(
                 ref pos,
                 width,

@@ -962,6 +962,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             ref pos,
             width,
             ref SelectedJob.StockArea,
+            AreaPurpose.Any,
             5,
             Manager
         );

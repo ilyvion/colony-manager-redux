@@ -431,6 +431,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             width,
             ref job.HuntingGrounds,
             ref job.InvertHuntingGrounds,
+            AreaPurpose.Colonists,
             5,
             Manager
         );

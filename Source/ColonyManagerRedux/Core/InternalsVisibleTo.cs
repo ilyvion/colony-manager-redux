@@ -8,3 +8,4 @@
 [assembly: InternalsVisibleTo("ColonyManagerRedux.EndlessGrowth.Tests")]
 [assembly: InternalsVisibleTo("ColonyManagerRedux.NiceBillTab.Tests")]
 [assembly: InternalsVisibleTo("ColonyManagerRedux.RealisticOrbitalTrade.Tests")]
+[assembly: InternalsVisibleTo("ColonyManagerRedux.TDEnhancementPack.Tests")]

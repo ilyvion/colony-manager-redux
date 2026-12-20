@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <UseLaboratory>true</UseLaboratory>
+        <RootNamespace>ColonyManagerRedux.TDEnhancementPack</RootNamespace>
+        <AssemblyName>ColonyManagerRedux.TDEnhancementPack</AssemblyName>
+        <OutputPath>../../Integrations/TDEnhancementPack/$(RimWorldVersion)/Assemblies</OutputPath>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\ColonyManagerRedux\ColonyManagerRedux.csproj">
+            <CopyLocal>False</CopyLocal>
+            <Private>false</Private>
+        </ProjectReference>
+        <Reference Include="TD_Enhancement_Pack">
+            <HintPath>$(RimWorldSteamWorkshopFolderPath)\3525414162\$(RimWorldVersion)\Assemblies\TD_Enhancement_Pack.dll</HintPath>
+            <CopyLocal>False</CopyLocal>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+</Project>
