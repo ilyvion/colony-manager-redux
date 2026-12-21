@@ -483,6 +483,35 @@ internal sealed class ManagerJobLivestockSceneTests
         Expect.AreEqual(2, action.GetAlreadyCullingCountForAgeSex(TestAgeSex));
     }
 
+    [Test]
+    public static void SterilizeStopCullingKeepsABillTheJobDidNotAdd()
+    {
+        using var scene = new ManagerScene();
+        var job = NewJob(scene, LivestockCullingStrategy.Sterilize);
+        var animal = Tame(scene, 0);
+        animal.health.surgeryBills.AddBill(new Bill_Medical(RecipeDefOf.Sterilize, null));
+
+        job.CullingStrategyAction.StopCulling(animal);
+
+        Expect.AreEqual(1, animal.health.surgeryBills.Bills.Count);
+    }
+
+    [Test]
+    public static void SterilizePeekSkipsAnimalsWhoseBillTheJobDidNotAdd()
+    {
+        using var scene = new ManagerScene();
+        var job = NewJob(scene, LivestockCullingStrategy.Sterilize);
+        var external = Tame(scene, 0);
+        var own = Tame(scene, 1);
+        external.health.surgeryBills.AddBill(new Bill_Medical(RecipeDefOf.Sterilize, null));
+        job.CullingStrategyAction.Cull(own);
+        InvalidateCaches(scene.Manager);
+
+        var peeked = job.CullingStrategyAction.PeekCullingToStop(TestAgeSex, 5);
+
+        Expect.ReferencesAreEqual(own, peeked.Single());
+    }
+
     // AddRelevantGameDesignations
 
     [Test]

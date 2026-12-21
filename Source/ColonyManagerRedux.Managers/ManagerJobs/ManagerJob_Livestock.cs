@@ -40,6 +40,7 @@ internal sealed partial class ManagerJob_Livestock
 
         // marks left by a culling strategy the job no longer uses
         public List<Designation> OutdatedCullingMarks = [];
+        public List<Bill_Medical> OutdatedSterilizeBills = [];
 
         // training
         public List<(Pawn Animal, TrainableDef Def, bool Wanted)> TrainingsToSet = [];
@@ -341,6 +342,12 @@ internal sealed partial class ManagerJob_Livestock
 
     private readonly CachedValue<string> _cachedLabel;
     private List<Designation> _designations;
+
+    /// <summary>
+    /// The sterilization surgeries this job queued. A sterilization surgery that isn't in this
+    /// list is never cancelled by the job.
+    /// </summary>
+    private List<Bill_Medical> _sterilizeBills = [];
 
     public Trigger_PawnKind TriggerPawnKind => (Trigger_PawnKind)Trigger!;
 
@@ -1056,6 +1063,28 @@ internal sealed partial class ManagerJob_Livestock
 
             Utilities.Scribe_Designations(ref _designations, Manager);
 
+            if (Scribe.mode == LoadSaveMode.Saving)
+            {
+                // A finished or cancelled bill isn't saved with any animal, so a reference to it
+                // couldn't be resolved on load.
+                var queuedSterilizeBills = _sterilizeBills.Where(IsStillQueued).ToList();
+                Scribe_Collections.Look(
+                    ref queuedSterilizeBills,
+                    "sterilizeBills",
+                    LookMode.Reference
+                );
+            }
+            else
+            {
+                Scribe_Collections.Look(ref _sterilizeBills, "sterilizeBills", LookMode.Reference);
+            }
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                // Null when the save has no sterilizeBills.
+                _sterilizeBills ??= [];
+                _ = _sterilizeBills.RemoveAll(b => b == null);
+            }
+
             // our current designations
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
@@ -1282,6 +1311,7 @@ internal sealed partial class ManagerJob_Livestock
         // already exist in the game unbeknownst to us; this doesn't change anything in the
         // game itself, so it's safe to do while gathering.
         CleanDeadDesignations(_designations, null, jobLog);
+        _ = _sterilizeBills.RemoveAll(b => !IsStillQueued(b));
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         yield return AddRelevantGameDesignations(jobLog).ResumeWhenOtherCoroutineSucceeds();
@@ -1290,6 +1320,10 @@ internal sealed partial class ManagerJob_Livestock
         var workData = new LivestockWorkData();
 
         workData.OutdatedCullingMarks.AddRange(_designations.Where(IsOutdatedCullingMark));
+        if (CullingStrategy != LivestockCullingStrategy.Sterilize)
+        {
+            workData.OutdatedSterilizeBills.AddRange(_sterilizeBills);
+        }
 
         // handle culling
         if (CullExcess)
@@ -2114,6 +2148,24 @@ internal sealed partial class ManagerJob_Livestock
         designation.def != DesignationDefOf.Tame
         && designation.def != (CullingStrategyAction as DesignationCullingAction)?.DesignationDef;
 
+    /// <summary>
+    /// Whether <paramref name="bill"/> is still waiting to be performed on a living animal.
+    /// </summary>
+    private static bool IsStillQueued(Bill_Medical bill) =>
+        !bill.DeletedOrDereferenced
+        && bill.billStack.billGiver is Pawn { Dead: false }
+        && bill.billStack.Bills.Contains(bill);
+
+    /// <summary>The sterilization surgery this job has queued on <paramref name="animal"/>.</summary>
+    private Bill_Medical? QueuedSterilizeBillOn(Pawn animal) =>
+        _sterilizeBills.Find(b => b.billStack.billGiver == animal && IsStillQueued(b));
+
+    private void RemoveSterilizeBill(Bill_Medical bill)
+    {
+        bill.billStack.Delete(bill);
+        _ = _sterilizeBills.Remove(bill);
+    }
+
     [CoroutineSettingsMethod]
     private Coroutine ExecuteRemoveOutdatedCullingMarks(
         ManagerLog jobLog,
@@ -2144,6 +2196,30 @@ internal sealed partial class ManagerJob_Livestock
                 jobLog.AddDetail(
                     LanguageData.Livestock.Logs.RemoveOutdatedDesignation(
                         DesignationCullingAction.ActionTextFor(designation.def),
+                        animal.Label
+                    ),
+                    animal
+                );
+                workDone.Value = true;
+            }
+
+            i++;
+            if (i % operationsPerTick == 0)
+            {
+                yield return new ResumeAfterTicks(ticksBetweenOperations);
+            }
+        }
+
+        foreach (var bill in data.OutdatedSterilizeBills)
+        {
+            // The strategy may have been changed back, or the surgery finished, since gather.
+            if (CullingStrategy != LivestockCullingStrategy.Sterilize && IsStillQueued(bill))
+            {
+                var animal = bill.GiverPawn;
+                RemoveSterilizeBill(bill);
+                jobLog.AddDetail(
+                    LanguageData.Livestock.Logs.RemoveOutdatedDesignation(
+                        bill.recipe.label,
                         animal.Label
                     ),
                     animal

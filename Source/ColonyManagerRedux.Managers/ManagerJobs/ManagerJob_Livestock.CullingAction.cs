@@ -113,7 +113,9 @@ internal partial class ManagerJob_Livestock
         public override bool CullingRemovesAnimals => false;
 
         public override void Cull(Pawn p) =>
-            HealthCardUtility.CreateSurgeryBill(p, RecipeDefOf.Sterilize, null);
+            ManagerJob._sterilizeBills.Add(
+                HealthCardUtility.CreateSurgeryBill(p, RecipeDefOf.Sterilize, null)
+            );
 
         public override int GetAlreadyCullingCountForAgeSex(AgeAndSex ageSex) =>
             ManagerJob
@@ -127,6 +129,9 @@ internal partial class ManagerJob_Livestock
                 .Count(IsAlreadyCulled)
             ?? 0;
 
+        /// <summary>
+        /// Whether <paramref name="p"/> has a sterilization surgery queued, by this job or not.
+        /// </summary>
         public override bool IsAlreadyCulling(Pawn p) =>
             p.health.surgeryBills.Bills.Any(b =>
                 b is Bill_Medical bm && bm.recipe == RecipeDefOf.Sterilize
@@ -142,22 +147,21 @@ internal partial class ManagerJob_Livestock
                 [
                     .. ManagerJob
                         .TriggerPawnKind.pawnKind.GetTame(ManagerJob.Manager, ageSex)
-                        .Where(IsAlreadyCulling)
+                        .Where(p => ManagerJob.QueuedSterilizeBillOn(p) != null)
                         .Take(count),
                 ];
 
+        /// <summary>
+        /// Cancels the sterilization surgery this job queued on <paramref name="animal"/>.
+        /// </summary>
         public override void StopCulling(Pawn animal)
         {
-            // Re-validate: the execute phase runs well after gather, so the surgery bill may
-            // already have been cancelled or resolved by something else in the interim.
-            if (!IsAlreadyCulling(animal))
+            // The execute phase runs well after gather, so the surgery bill may already have been
+            // cancelled or resolved by something else in the interim.
+            if (ManagerJob.QueuedSterilizeBillOn(animal) is { } bill)
             {
-                return;
+                ManagerJob.RemoveSterilizeBill(bill);
             }
-
-            _ = animal.health.surgeryBills.Bills.RemoveAll(b =>
-                b is Bill_Medical bm && bm.recipe == RecipeDefOf.Sterilize
-            );
         }
     }
 }
