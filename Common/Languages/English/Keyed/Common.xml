@@ -5,12 +5,20 @@
     <ColonyManagerRedux.Common.TabDisabledBecause>(disabled: {0})</ColonyManagerRedux.Common.TabDisabledBecause>
     <ColonyManagerRedux.Common.NoTabsAvailable>No manager tabs are available. Turn on at least one manager under 'Active managers' in the mod settings.</ColonyManagerRedux.Common.NoTabsAvailable>
     <!-- Alert messages -->
-    <ColonyManagerRedux.Alerts.NoTableLabel>Need manager workspace or AI manager</ColonyManagerRedux.Alerts.NoTableLabel>
-    <ColonyManagerRedux.Alerts.NoTable>Manager jobs exist, but no manager workspace or AI manager has been constructed.</ColonyManagerRedux.Alerts.NoTable>
+    <!-- params: {0}: buildings -->
+    <ColonyManagerRedux.Alerts.NoTableLabel>Need {0}</ColonyManagerRedux.Alerts.NoTableLabel>
+    <!-- params: {0}: buildings -->
+    <ColonyManagerRedux.Alerts.NoTable>Manager jobs exist, but no {0} has been built.</ColonyManagerRedux.Alerts.NoTable>
+    <ColonyManagerRedux.Alerts.NoTable.Workspace>manager workspace</ColonyManagerRedux.Alerts.NoTable.Workspace>
+    <!-- params: {0}: workspace, {1}: aiManager -->
+    <ColonyManagerRedux.Alerts.NoTable.WorkspaceOrAIManager>{0} or {1}</ColonyManagerRedux.Alerts.NoTable.WorkspaceOrAIManager>
     <ColonyManagerRedux.Alerts.NoTable.ClickToBuild>(Click to build {0})</ColonyManagerRedux.Alerts.NoTable.ClickToBuild>
     <ColonyManagerRedux.Alerts.NoTable.NoTableResearched>(None have been researched yet. Click to open research.)</ColonyManagerRedux.Alerts.NoTable.NoTableResearched>
     <ColonyManagerRedux.Alerts.NoManagerLabel>Need manager</ColonyManagerRedux.Alerts.NoManagerLabel>
-    <ColonyManagerRedux.Alerts.NoManager>Manager jobs exist, but no pawn has the managing job enabled, nor has an AI manager been constructed.{0}\n\n(Click to open work window)</ColonyManagerRedux.Alerts.NoManager>
+    <!-- params: {0}: affectedMaps -->
+    <ColonyManagerRedux.Alerts.NoManager>Manager jobs exist, but no pawn has the managing job enabled.{0}\n\n(Click to open work window)</ColonyManagerRedux.Alerts.NoManager>
+    <!-- params: {0}: affectedMaps -->
+    <ColonyManagerRedux.Alerts.NoManagerOrAIManager>Manager jobs exist, but no pawn has the managing job enabled, nor has an AI manager been constructed.{0}\n\n(Click to open work window)</ColonyManagerRedux.Alerts.NoManagerOrAIManager>
     <ColonyManagerRedux.Alerts.ManagerDeskAndAIManagerLabel>Manager workspace is superfluous</ColonyManagerRedux.Alerts.ManagerDeskAndAIManagerLabel>
     <ColonyManagerRedux.Alerts.ManagerDeskAndAIManager>Because you have an AI manager that autonomously runs manager jobs, having a manager workspace is superfluous and it will not be used by colonists.</ColonyManagerRedux.Alerts.ManagerDeskAndAIManager>
     <ColonyManagerRedux.Alerts.AutoslaughterOverlapLabel>Auto-slaughter animal overlap</ColonyManagerRedux.Alerts.AutoslaughterOverlapLabel>

@@ -198,36 +198,43 @@ internal sealed class AlertsTests
         // - easily confused with "off" if the sentinel check were ever changed to `<= 0`.
         Expect.IsTrue(Alert_AutoslaughterOverlap.IsAutoSlaughterConfigActive(0, 0, 0, 0, 0));
 
-    private static string? Pick(bool advanced, bool software, bool desk, bool spot) =>
-        Alert_NoTable.PickBestBuilding(
-            advanced,
-            software,
-            desk,
-            spot,
-            "ai",
-            "station",
-            "desk",
-            "spot"
-        );
+    private static string? PickWorkspace(bool software, bool desk, bool spot) =>
+        Alert_NoTable.PickBestWorkspace(software, desk, spot, "station", "desk", "spot");
 
     [Test]
-    public static void BestBuildingIsNullWhenNothingIsResearched() =>
-        Expect.IsNull(Pick(false, false, false, false));
+    public static void BestWorkspaceIsNullWhenNothingIsResearched() =>
+        Expect.IsNull(PickWorkspace(false, false, false));
 
     [Test]
-    public static void EachResearchTierAloneSuggestsItsBuilding()
+    public static void EachResearchTierAloneSuggestsItsWorkspace()
     {
-        Expect.AreEqual("ai", Pick(true, false, false, false));
-        Expect.AreEqual("station", Pick(false, true, false, false));
-        Expect.AreEqual("desk", Pick(false, false, true, false));
-        Expect.AreEqual("spot", Pick(false, false, false, true));
+        Expect.AreEqual("station", PickWorkspace(true, false, false));
+        Expect.AreEqual("desk", PickWorkspace(false, true, false));
+        Expect.AreEqual("spot", PickWorkspace(false, false, true));
     }
 
     [Test]
     public static void HigherResearchTierWinsOverLowerOnes()
     {
-        Expect.AreEqual("ai", Pick(true, true, true, true));
-        Expect.AreEqual("station", Pick(false, true, true, true));
-        Expect.AreEqual("desk", Pick(false, false, true, true));
+        Expect.AreEqual("station", PickWorkspace(true, true, true));
+        Expect.AreEqual("desk", PickWorkspace(false, true, true));
+    }
+
+    [Test]
+    public static void AIManagerIsPlacedOnlyWithAPersonaCoreWhenAWorkspaceIsResearched()
+    {
+        Expect.AreEqual("ai", Alert_NoTable.PickBuildingToPlace("station", "ai", true));
+        Expect.AreEqual("station", Alert_NoTable.PickBuildingToPlace("station", "ai", false));
+    }
+
+    [Test]
+    public static void AIManagerIsPlacedWithoutAPersonaCoreWhenNoWorkspaceIsResearched() =>
+        Expect.AreEqual("ai", Alert_NoTable.PickBuildingToPlace(null, "ai", false));
+
+    [Test]
+    public static void APersonaCoreDoesNotMatterBeforeTheAIManagerIsResearched()
+    {
+        Expect.AreEqual("station", Alert_NoTable.PickBuildingToPlace("station", null, true));
+        Expect.IsNull(Alert_NoTable.PickBuildingToPlace<string>(null, null, true));
     }
 }

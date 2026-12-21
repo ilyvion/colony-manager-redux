@@ -30,8 +30,13 @@ internal sealed class Alert_NoManager : Alert, IJobStateAlert
     public override AlertReport GetReport() =>
         ColonyManagerReduxMod.Settings.ShowNoManagerAlert && _affectedMaps.Value.Count > 0;
 
-    public override TaggedString GetExplanation() =>
-        LanguageData.Alerts.NoManager(ManagerAlertMaps.AffectedMapsText(_affectedMaps.Value));
+    public override TaggedString GetExplanation()
+    {
+        var affectedMapsText = ManagerAlertMaps.AffectedMapsText(_affectedMaps.Value);
+        return ManagerResearchProjectDefOf.AdvancedManagingSoftware.IsFinished
+            ? LanguageData.Alerts.NoManagerOrAIManager(affectedMapsText)
+            : LanguageData.Alerts.NoManager(affectedMapsText);
+    }
 
     /// <summary>
     /// Whether <paramref name="map"/> has manager jobs to work on, but nobody to work on them.
@@ -286,8 +291,6 @@ internal sealed class Alert_NoTable : Alert
 
     public Alert_NoTable()
     {
-        defaultLabel = LanguageData.Alerts.NoTableLabel;
-
         _affectedMaps = new(() => [.. ManagerAlertMaps.HomeMaps.Where(NeedsTable)]);
     }
 
@@ -301,17 +304,37 @@ internal sealed class Alert_NoTable : Alert
     public override AlertReport GetReport() =>
         ColonyManagerReduxMod.Settings.ShowNoTableAlert && _affectedMaps.Value.Count > 0;
 
-    public override TaggedString GetExplanation() =>
-        LanguageData.Alerts.NoTable.Self
-        + ManagerAlertMaps.AffectedMapsText(_affectedMaps.Value)
-        + "\n\n"
-        + (
-            BestBuildingResearchedThatCanBeBuilt == null
-                ? LanguageData.Alerts.NoTable.NoTableResearched
-                : LanguageData.Alerts.NoTable.ClickToBuild(
-                    BestBuildingResearchedThatCanBeBuilt.label
-                )
-        );
+    public override string GetLabel() =>
+        LanguageData.Alerts.NoTableLabel(ResearchedBuildingsText()).Resolve();
+
+    public override TaggedString GetExplanation()
+    {
+        var nextMapToShow = _nextMapToShow;
+        var map = ManagerAlertMaps.Next(_affectedMaps.Value, ref nextMapToShow);
+        return LanguageData.Alerts.NoTable.Self(ResearchedBuildingsText())
+            + ManagerAlertMaps.AffectedMapsText(_affectedMaps.Value)
+            + "\n\n"
+            + (
+                BuildingToPlace(map) is { } building
+                    ? LanguageData.Alerts.NoTable.ClickToBuild(building.label)
+                    : LanguageData.Alerts.NoTable.NoTableResearched
+            );
+    }
+
+    /// <summary>
+    /// The researched buildings that would resolve the alert: the best workspace and the AI
+    /// manager, or a generic term when nothing is researched.
+    /// </summary>
+    private static string ResearchedBuildingsText() =>
+        (BestResearchedWorkspace?.label, ResearchedAIManager?.label) switch
+        {
+            ({ } workspace, { } aiManager) => LanguageData
+                .Alerts.NoTable.WorkspaceOrAIManager(workspace, aiManager)
+                .Resolve(),
+            ({ } workspace, null) => workspace,
+            (null, { } aiManager) => aiManager,
+            _ => LanguageData.Alerts.NoTable.Workspace.Resolve(),
+        };
 
     private static bool AnyManagerWorkspace(Map map)
     {
@@ -322,11 +345,12 @@ internal sealed class Alert_NoTable : Alert
 
     protected override void OnClick()
     {
-        var bestBuildingDef = BestBuildingResearchedThatCanBeBuilt;
+        var map = ManagerAlertMaps.Next(_affectedMaps.Value, ref _nextMapToShow);
+        var buildingDef = BuildingToPlace(map);
 
-        if (bestBuildingDef != null)
+        if (buildingDef != null)
         {
-            if (ManagerAlertMaps.Next(_affectedMaps.Value, ref _nextMapToShow) is { } map)
+            if (map != null)
             {
                 ManagerAlertMaps.ShowMap(map);
             }
@@ -339,7 +363,7 @@ internal sealed class Alert_NoTable : Alert
             );
             architectTabWindow.forceActivatedCommand =
                 DesignationCategoryDefOf.Production.AllResolvedDesignators.SingleOrDefault(d =>
-                    d is Designator_Build build && build.PlacingDef == bestBuildingDef
+                    d is Designator_Build build && build.PlacingDef == buildingDef
                 );
         }
         else
@@ -350,37 +374,56 @@ internal sealed class Alert_NoTable : Alert
         }
     }
 
-    private static ThingDef? BestBuildingResearchedThatCanBeBuilt =>
-        PickBestBuilding(
-            ManagerResearchProjectDefOf.AdvancedManagingSoftware.IsFinished,
+    private static ThingDef? ResearchedAIManager =>
+        ManagerResearchProjectDefOf.AdvancedManagingSoftware.IsFinished
+            ? ManagerThingDefOf.CM_AIManager
+            : null;
+
+    private static ThingDef? BestResearchedWorkspace =>
+        PickBestWorkspace(
             ManagerResearchProjectDefOf.ManagingSoftware.IsFinished,
             ManagerResearchProjectDefOf.CMR_ManagingDesk.IsFinished,
             ManagerResearchProjectDefOf.CMR_ManagingSpot.IsFinished,
-            ManagerThingDefOf.CM_AIManager,
             ManagerThingDefOf.CM_ManagerStation,
             ManagerThingDefOf.CM_BasicManagerStation,
             ManagerThingDefOf.CMR_ManagingSpot
         );
 
+    /// <summary>The building that clicking the alert selects for placing on that map.</summary>
+    private static ThingDef? BuildingToPlace(Map? map) =>
+        PickBuildingToPlace(
+            BestResearchedWorkspace,
+            ResearchedAIManager,
+            map != null && HasVisiblePersonaCore(map)
+        );
+
+    private static bool HasVisiblePersonaCore(Map map) =>
+        map.listerThings.ThingsOfDef(ThingDefOf.AIPersonaCore).Any(core => !core.Fogged());
+
     /// <summary>
-    /// The building of the highest finished research tier, or null when no tier is finished.
+    /// The workspace of the highest finished research tier, or null when no tier is finished.
     /// </summary>
-    internal static T? PickBestBuilding<T>(
-        bool advancedManagingSoftware,
+    internal static T? PickBestWorkspace<T>(
         bool managingSoftware,
         bool managingDesk,
         bool managingSpot,
-        T aiManager,
         T managerStation,
         T basicManagerStation,
         T managingSpotBuilding
     )
         where T : class =>
-        advancedManagingSoftware ? aiManager
-        : managingSoftware ? managerStation
+        managingSoftware ? managerStation
         : managingDesk ? basicManagerStation
         : managingSpot ? managingSpotBuilding
         : null;
+
+    /// <summary>
+    /// The AI manager when it's researched and there is a persona core to build it with or no
+    /// workspace to build in its place, otherwise the workspace.
+    /// </summary>
+    internal static T? PickBuildingToPlace<T>(T? workspace, T? aiManager, bool hasPersonaCore)
+        where T : class =>
+        aiManager != null && (hasPersonaCore || workspace == null) ? aiManager : workspace;
 }
 
 internal sealed class Alert_TableAndAI : Alert
