@@ -804,6 +804,47 @@ internal sealed class ManagerJobGatheringSceneTests
     }
 
     [Test]
+    public static void ClearCutPausesPerAllowedPlantRatherThanPerCellOfTheArea()
+    {
+        using var scene = new ManagerScene();
+        var (job, allowed, _, _, _, _, _) = ClearCutScene(scene);
+        var area = scene.AddArea("CMRTest-clear-map", scene.Map.AllCells);
+        var allowedPlants = scene.Map.listerThings.ThingsOfDef(Oak).Count;
+        var operationsPerTick = ColonyManagerReduxMod.Settings.OperationsPerTick;
+        var data = new ManagerJob_Forestry.ForestryWorkData();
+
+        var pauses = job.PlanClearAreaDesignations(ManagerScene.NewLog(job), area, data).Count();
+
+        Expect.IsTrue(
+            pauses <= allowedPlants / operationsPerTick,
+            $"Paused {pauses} times for {allowedPlants} allowed plants in {area.TrueCount} cells."
+        );
+        Expect.IsTrue(data.ClearAreaDesignationsToAdd.Any(d => d.Target == allowed));
+    }
+
+    [Test]
+    public static void ClearCutSkipsPlantsDestroyedWhileThePlanIsPaused()
+    {
+        using var scene = new ManagerScene();
+        var settings = ColonyManagerReduxMod.Settings;
+        scene.Set(() => settings.OperationsPerTick, v => settings.OperationsPerTick = v, 1);
+        var job = NewForestry(scene);
+        var trees = new[] { Grown(scene, Oak, 0, 3), Grown(scene, Oak, 1, 3) };
+        var area = scene.AddArea("CMRTest-clear-destroyed", trees.Select(t => t.Position));
+        var data = new ManagerJob_Forestry.ForestryWorkData();
+
+        using var planning = job.PlanClearAreaDesignations(ManagerScene.NewLog(job), area, data)
+            .GetEnumerator();
+        Expect.IsTrue(planning.MoveNext(), "The plan finished without pausing.");
+        var planned = data.ClearAreaDesignationsToAdd.Single().Target;
+        trees.Single(t => t != planned).Destroy();
+        while (planning.MoveNext()) { }
+
+        Expect.AreEqual(1, data.ClearAreaDesignationsToAdd.Count);
+        Expect.ReferencesAreEqual(planned, data.ClearAreaDesignationsToAdd[0].Target);
+    }
+
+    [Test]
     public static void ClearCutPassDesignatesTheTreeForCutting()
     {
         using var scene = new ManagerScene();

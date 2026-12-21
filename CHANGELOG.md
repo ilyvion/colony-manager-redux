@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For mod authors: a manager tab can have a learning helper lesson of its own, set with ManagerDef's managerTabConceptDef. See the wiki's Learning-helper-lessons page.
 - Hunting jobs can mark their animals for [Kill For Me](https://steamcommunity.com/sharedfiles/filedetails/?id=1629854111)'s animal packs instead of for your hunters, with the new 'Use Kill For Me' setting shown when that mod is active. Each job has its own setting, so one job can have dangerous animals hunted while another sends your packs after the harmless ones. The default for new jobs is on the Hunting page of the 'Job Defaults' settings tab. Implements [#7](https://github.com/ilyvion/colony-manager-redux/issues/7).
 
+### Fixed
+
+- Forestry jobs set to clear areas no longer take a very long time to finish when the area is large, such as the whole home area. The time now depends on how many of the plants you've allowed are in the area, not on the area's size. Fixes [#23](https://github.com/ilyvion/colony-manager-redux/issues/23).
+
 ## [0.28.1] - 2026-12-21
 
 ### Fixed

@@ -631,7 +631,7 @@ internal sealed class ManagerJob_Forestry
     }
 
     /// <summary>
-    /// A cell is cut only when it has a plant with no designation, whose def is allowed, and that
+    /// A plant is cut only when it is still there, has no designation, its def is allowed, and it
     /// is neither in a plant-growing zone nor in a plant grower. The checks are lazy, in that order.
     /// </summary>
     internal static bool ShouldPlanClearCut(
@@ -656,8 +656,19 @@ internal sealed class ManagerJob_Forestry
         var map = Manager.map;
         var designationManager = map.designationManager;
 
+        // Only allowed plants inside the area count as operations, so the time this takes doesn't
+        // depend on the size of the area. The list is a snapshot because the map's plants can
+        // change while this coroutine is paused.
+        List<Plant> plants =
+        [
+            .. AllowedTrees
+                .SelectMany(map.listerThings.ThingsOfDef)
+                .OfType<Plant>()
+                .Where(p => area[p.Position]),
+        ];
+
         var designationsPlanned = false;
-        foreach (var (cell, i) in area.ActiveCells.Select((c, i) => (c, i)))
+        for (var i = 0; i < plants.Count; i++)
         {
             // This is at the start so that it also includes loops that were `continue`d.
             if (i > 0 && i % operationsPerTick == 0)
@@ -665,12 +676,13 @@ internal sealed class ManagerJob_Forestry
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
             }
 
-            var plant = cell.GetPlant(map);
+            var plant = plants[i];
+            var cell = plant.Position;
             if (
                 !ShouldPlanClearCut(
-                    plant != null,
-                    () => designationManager.AllDesignationsOn(plant!).Any(),
-                    () => AllowedTrees.Contains(plant!.def),
+                    plant.Spawned,
+                    () => designationManager.AllDesignationsOn(plant).Any(),
+                    () => AllowedTrees.Contains(plant.def),
                     // we don't cut stuff in growing zones
                     () => map.zoneManager.ZoneAt(cell) is IPlantToGrowSettable,
                     // nor in plant pots (or hydroponics)
@@ -682,7 +694,7 @@ internal sealed class ManagerJob_Forestry
             }
 
             // there's no reason not to cut it down, so plan to cut it down.
-            data.ClearAreaDesignationsToAdd.Add((plant!, area));
+            data.ClearAreaDesignationsToAdd.Add((plant, area));
             designationsPlanned = true;
         }
 
