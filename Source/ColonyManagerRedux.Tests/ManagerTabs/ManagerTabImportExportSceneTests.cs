@@ -157,6 +157,115 @@ internal sealed class ManagerTabImportExportSceneTests
         }
     }
 
+    private static ManagerJob_Trading AddConfiguredTradingJob(ManagerScene scene)
+    {
+        var job = scene.AddJob<ManagerJob_Trading>("CM_TradingManager");
+        job.SellEntries.Add(new(ThingDefOf.Steel, TradeDirection.Sell) { Count = 50 });
+        job.BuyEntries.Add(new(ThingDefOf.MedicineIndustrial, TradeDirection.Buy) { Count = 20 });
+        job.Mode = TradeMode.AutoTrade;
+        job.ReserveSilver = 123;
+        job.ExcludeImpairedPawns = false;
+        job.SendAutoTradeLetter = true;
+        return job;
+    }
+
+    /// <summary>
+    /// Expects the map's only Trading job to be another one than <paramref name="exported"/>,
+    /// set up as <see cref="AddConfiguredTradingJob"/> does.
+    /// </summary>
+    private static void ExpectImportedTradingJob(ManagerScene scene, ManagerJob_Trading exported)
+    {
+        var jobs = scene.Manager.JobTracker.JobsOfType<ManagerJob_Trading>().ToList();
+        Expect.AreEqual(1, jobs.Count);
+        if (jobs.Count != 1)
+        {
+            return;
+        }
+        var job = jobs[0];
+        Expect.IsFalse(ReferenceEquals(exported, job));
+        Expect.IsTrue(job.IsManaged);
+        Expect.IsTrue(
+            job.AllEntries.Select(e => (e.Thing, e.Direction, e.Count))
+                .SequenceEqual([
+                    (ThingDefOf.Steel, TradeDirection.Sell, 50),
+                    (ThingDefOf.MedicineIndustrial, TradeDirection.Buy, 20),
+                ])
+        );
+        Expect.AreEqual(TradeMode.AutoTrade, job.Mode);
+        Expect.AreEqual(123, job.ReserveSilver);
+        Expect.IsFalse(job.ExcludeImpairedPawns);
+        Expect.IsTrue(job.SendAutoTradeLetter);
+    }
+
+    [Test]
+    [WarningsAllowed("during LoadingVars")]
+    public static void TradingJobExportedAsAJobSaveIsImportedWithItsEntriesAndSettings()
+    {
+        using var scene = new ManagerScene();
+        var job = AddConfiguredTradingJob(scene);
+        var name = NewSaveName();
+        var path = Path.Combine(JobSaveFolder, name + SaveExtension);
+        var tab = new ManagerTab_ImportExport(scene.Manager);
+        tab.PreOpen();
+        var windowsBefore = Find.WindowStack.Windows.ToHashSet();
+        try
+        {
+            Expect.IsTrue(tab._jobs.Contains(job), "The Trading job is offered for export");
+            tab._selectedJobs = [.. tab._jobs.Select(_ => MultiCheckboxState.On)];
+            tab.DoExport(name);
+            scene.Manager.JobTracker.Delete(job);
+
+            tab.DoImport(new SaveFileInfo(new FileInfo(path)));
+            Find.WindowStack.Windows.OfType<Dialog_ImportJobs>()
+                .Single(w => !windowsBefore.Contains(w))
+                .OnAccept();
+
+            ExpectImportedTradingJob(scene, job);
+        }
+        finally
+        {
+            foreach (
+                var window in Find
+                    .WindowStack.Windows.Where(w => !windowsBefore.Contains(w))
+                    .ToList()
+            )
+            {
+                _ = Find.WindowStack.TryRemove(window, doCloseSound: false);
+            }
+            tab.PostClose();
+            Messages.Clear();
+            File.Delete(path);
+        }
+    }
+
+    [Test]
+    [WarningsAllowed("during LoadingVars")]
+    public static void TradingJobSavedInATemplateIsAppliedWithItsEntriesAndSettings()
+    {
+        using var scene = new ManagerScene();
+        var job = AddConfiguredTradingJob(scene);
+        var name = scene.NewTemplateName();
+        var tab = new ManagerTab_ImportExport(scene.Manager);
+        tab.PreOpen();
+        try
+        {
+            tab.SetMode(true);
+            Expect.IsTrue(tab._jobs.Contains(job), "The Trading job is offered for templates");
+            tab._selectedJobs = [.. tab._jobs.Select(_ => MultiCheckboxState.On)];
+            tab.DoExport(name);
+            scene.Manager.JobTracker.Delete(job);
+
+            ManagerJobTemplates.ApplyTemplate(scene.Manager, name, _ => { });
+
+            ExpectImportedTradingJob(scene, job);
+        }
+        finally
+        {
+            tab.PostClose();
+            Messages.Clear();
+        }
+    }
+
     [Test]
     [ErrorsAllowed(".*")]
     [WarningsAllowed(".*")]

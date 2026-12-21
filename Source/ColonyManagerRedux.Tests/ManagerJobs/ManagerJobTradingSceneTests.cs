@@ -489,6 +489,48 @@ internal sealed class ManagerJobTradingSceneTests
     }
 
     [Test]
+    [WarningsAllowed("during LoadingVars")]
+    public static void ExportingLeavesTheColonysStockHistoryBehind()
+    {
+        using var scene = new TradeScene();
+        _ = scene.WantToSell(ThingDefOf.Steel, 50);
+        var history = scene.Job.tradeVolumeHistory;
+        history.UpdateThingDefs([ThingDefOf.Steel], removalsExpected: true);
+        history.UpdateThingCountAndMax([(ThingDefOf.Steel, 75, 0)]);
+
+        var loadedHistory = (
+            (ManagerJob_Trading)
+                ScribeRoundTrip.RoundTripJobsAsTemplate(scene.Scene.Manager, [scene.Job]).Single()
+        ).tradeVolumeHistory;
+
+        Expect.AreEqual(75, history._chapters.Single().ThingDefCount.count);
+        Expect.AreEqual(1, loadedHistory.ChapterCount);
+        Expect.ReferencesAreEqual(
+            ThingDefOf.Steel,
+            loadedHistory._chapters[0].ThingDefCount.thingDef
+        );
+        Expect.AreEqual(0, loadedHistory._chapters[0].ThingDefCount.count);
+        Expect.IsFalse(loadedHistory.DrawInlineLegend);
+        Expect.IsFalse(loadedHistory.AllowTogglingLegend);
+        Expect.IsFalse(loadedHistory.DrawTargetLine);
+    }
+
+    [Test]
+    public static void ImportingDropsEntriesWhoseTargetDoesNotExistInThisGame()
+    {
+        using var scene = new TradeScene();
+        var steel = scene.WantToSell(ThingDefOf.Steel, 50);
+        var wood = scene.WantToBuy(ThingDefOf.WoodLog, 200);
+        scene.Job.SellEntries.Add(new TradeEntry());
+        scene.Job.BuyEntries.Add(new TradeEntry());
+
+        scene.Job.PostImport();
+
+        Expect.IsTrue(scene.Job.SellEntries.SequenceEqual([steel]));
+        Expect.IsTrue(scene.Job.BuyEntries.SequenceEqual([wood]));
+    }
+
+    [Test]
     public static void OpportunityExistsWhenSalesCanPayForPurchasesWithoutAnySilver()
     {
         using var scene = new TradeScene();

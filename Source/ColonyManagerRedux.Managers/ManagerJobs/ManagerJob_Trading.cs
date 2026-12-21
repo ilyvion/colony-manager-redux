@@ -301,7 +301,14 @@ internal sealed class ManagerJob_Trading
     /// </summary>
     internal History tradeVolumeHistory;
 
-    public override bool IsTransferable => Manager.ScribeSameGameData;
+    private static History NewTradeVolumeHistory() =>
+        new(Array.Empty<ThingDefCount>())
+        {
+            DrawOptions = true,
+            DrawInlineLegend = false,
+            AllowTogglingLegend = false,
+            DrawTargetLine = false,
+        };
 
     /// <summary>
     /// Whether this job has nothing to trade: it has no entries, and none of its map's Livestock
@@ -338,16 +345,7 @@ internal sealed class ManagerJob_Trading
         : base(manager)
     {
         _cachedTradeOpportunity = new(HasAnyCurrentTradeOpportunity, TradeOpportunityCacheTicks);
-        tradeVolumeHistory =
-            Scribe.mode == LoadSaveMode.Inactive
-                ? new History(Array.Empty<ThingDefCount>())
-                {
-                    DrawOptions = true,
-                    DrawInlineLegend = false,
-                    AllowTogglingLegend = false,
-                    DrawTargetLine = false,
-                }
-                : null!;
+        tradeVolumeHistory = NewTradeVolumeHistory();
     }
 
     internal static readonly DefaultSeeds<
@@ -1236,6 +1234,10 @@ internal sealed class ManagerJob_Trading
     {
         base.PostImport();
 
+        // The file can come from a game with mods this one doesn't have.
+        _ = _sellEntries.RemoveAll(e => !e.HasTarget);
+        _ = _buyEntries.RemoveAll(e => !e.HasTarget);
+
         // A map has only one trading job. One that's already there and has entries stays, and
         // takes over this job's entries for targets it doesn't cover.
         var otherJobs = Manager
@@ -1323,7 +1325,10 @@ internal sealed class ManagerJob_Trading
             );
         }
 
-        Scribe_Deep.Look(ref tradeVolumeHistory, "tradeVolumeHistory");
+        if (Manager.ScribeSameGameData)
+        {
+            Scribe_Deep.Look(ref tradeVolumeHistory, "tradeVolumeHistory");
+        }
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {

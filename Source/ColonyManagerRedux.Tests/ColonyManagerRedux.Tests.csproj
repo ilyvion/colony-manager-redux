@@ -134,6 +134,9 @@
         <Publicize Include="ColonyManagerRedux:ColonyManagerRedux.Settings.TabList" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_Trading.TabList" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_ImportExport._templateMode" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_ImportExport._jobs" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_ImportExport._selectedJobs" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.Dialog_ImportJobs.OnAccept" />
         <ProjectReference
             Include="$(ProjectDependenciesBasePath)\Third-Party\DevTools\DevTools\DevTools.csproj"
             AdditionalProperties="RimWorldVersion=$(RimWorldVersion);OutDir=$(MSBuildThisFileDirectory)..\..\$(RimWorldVersion)\Assemblies\"

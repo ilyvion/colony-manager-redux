@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The threshold tooltip of a Production job that maintains stock no longer says to click for threshold details, which aren't available for those jobs.
 - Switching a Production job from maintaining stock to consuming surplus now makes its existing bills repeat forever. They kept their old repeat count and stopped once it ran out.
+- Trading jobs can now be exported and saved in templates, so your sell and buy entries and other trading settings can be brought to other saves. If the map you import into already has trade entries, they're kept, and only entries for things or categories it doesn't trade yet are added.
 
 ## [0.28.0] - 2026-12-21
 
