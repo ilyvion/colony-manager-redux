@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-21
+
 ### Added
 
 - Integration with TD Enhancement Pack - Continued: areas it marks as 'not for colonists' or 'not for animals' are hidden from the manager's matching area pickers while its 'area for types' setting is on.- For mod authors: area filters (AreaFilterDef) can hide areas from the manager's area pickers, depending on who the area is for. See the wiki's AreaFilter page.
@@ -951,7 +953,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Various caches used game-specific values that would persist between saves/loads and even different games that led to various odd/hard to understand bugs. These caches have been made to be per-game instance instead.
 - Properly handle areas that are in use being deleted by setting them to null/unrestricted.
 
-[Unreleased]: https://github.com/ilyvion/colony-manager-redux/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/ilyvion/colony-manager-redux/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/ilyvion/colony-manager-redux/compare/v0.27.0..v0.28.0
 [0.27.0]: https://github.com/ilyvion/colony-manager-redux/compare/v0.26.1..v0.27.0
 [0.26.1]: https://github.com/ilyvion/colony-manager-redux/compare/v0.26.0..v0.26.1
 [0.26.0]: https://github.com/ilyvion/colony-manager-redux/compare/v0.25.0..v0.26.0
