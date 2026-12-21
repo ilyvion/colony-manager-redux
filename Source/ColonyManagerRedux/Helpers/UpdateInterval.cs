@@ -209,6 +209,7 @@ public class UpdateInterval
         if (!exporting)
         {
             Widgets.DrawHighlightIfMouseover(canvas);
+            UIHighlighter.HighlightOpportunity(canvas, ManagerHighlightTags.UpdateInterval);
             if (Widgets.ButtonInvisible(canvas))
             {
                 var options = new List<FloatMenuOption>();

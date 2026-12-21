@@ -6,6 +6,7 @@
         <managerJobClass>ColonyManagerRedux.Managers.ManagerJob_Hunting</managerJobClass>
         <managerDefaultSettingsClass>ColonyManagerRedux.Managers.ManagerDefaultSettings_Hunting</managerDefaultSettingsClass>
         <managerTabClass>ColonyManagerRedux.Managers.ManagerTab_Hunting</managerTabClass>
+        <managerTabConceptDef>CMR_Tab_Hunting</managerTabConceptDef>
         <iconPath>UI/Icons/CMR_Hunting</iconPath>
         <label>hunting</label>
         <jobComps>
@@ -19,4 +20,17 @@
             </li>
         </jobComps>
     </ColonyManagerRedux.ManagerDef>
+
+    <ConceptDef ParentName="CMR_TabLessonBase">
+        <defName>CMR_Tab_Hunting</defName>
+        <label>Manager tab: Hunting</label>
+        <helpText>A hunting job keeps your colony stocked with meat or leather by marking animals for hunting.\n\nChoose what you're after and how much of it to keep, then which animals may be hunted. You can also limit hunting to an area, to keep your hunters close to home.\n\nThe hunting is done by colonists assigned to hunt.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-Tab-CM_HuntingManager-NotCurrent</li>
+            <li>ColonyManagerRedux-Section-TargetResource</li>
+            <li>ColonyManagerRedux-Section-Threshold</li>
+            <li>ColonyManagerRedux-Section-HuntingGrounds</li>
+        </highlightTags>
+    </ConceptDef>
 </Defs>

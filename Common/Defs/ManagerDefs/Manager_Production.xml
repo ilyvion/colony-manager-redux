@@ -6,6 +6,20 @@
         <managerJobClass>ColonyManagerRedux.Managers.ManagerJob_Production</managerJobClass>
         <managerSettingsClass>ColonyManagerRedux.Managers.ManagerSettings_Production</managerSettingsClass>
         <managerTabClass>ColonyManagerRedux.Managers.ManagerTab_Production</managerTabClass>
+        <managerTabConceptDef>CMR_Tab_Production</managerTabConceptDef>
         <label>production</label>
     </ColonyManagerRedux.ManagerDef>
+
+    <ConceptDef ParentName="CMR_TabLessonBase">
+        <defName>CMR_Tab_Production</defName>
+        <label>Manager tab: Production</label>
+        <helpText>A production job manages the bills at your workbenches for you. Pick a recipe under AVAILABLE to start.\n\n- Maintain stock makes more whenever you have too little of the product.\n- Consume surplus uses up a resource when you have a lot of it.\n\nThe ingredient and linked job settings are optional. Linked jobs let one job make what another one needs.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-Tab-CM_ProductionManager-NotCurrent</li>
+            <li>ColonyManagerRedux-Section-Mode</li>
+            <li>ColonyManagerRedux-Section-Threshold</li>
+            <li>ColonyManagerRedux-Section-WorkbenchScope</li>
+        </highlightTags>
+    </ConceptDef>
 </Defs>

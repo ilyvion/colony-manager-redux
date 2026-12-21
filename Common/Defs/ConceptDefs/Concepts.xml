@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+    <!-- The learning helper offers this one by itself when it has nothing more pressing to teach. -->
+    <ConceptDef>
+        <defName>CMR_ManagerWindow</defName>
+        <label>Colony Manager</label>
+        <priority>12</priority>
+        <helpText>Tired of picking out every animal to hunt and every tree to chop yourself? In the MANAGER tab at the bottom of the screen, you can set up jobs that do it for you.\n\nYou say what you want and how much of it, such as keeping 300 meat in stock, and the manager gives the orders needed to make it happen.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+        </highlightTags>
+    </ConceptDef>
+
+    <!-- The base of lessons that are only offered when the mod says they're relevant. -->
+    <ConceptDef Abstract="True" Name="CMR_LessonBase">
+        <priority>50</priority>
+        <needsOpportunity>true</needsOpportunity>
+    </ConceptDef>
+
+    <!-- The base of lessons about one of the manager window's tabs. -->
+    <ConceptDef Abstract="True" Name="CMR_TabLessonBase" ParentName="CMR_LessonBase">
+        <priority>45</priority>
+    </ConceptDef>
+
+    <ConceptDef ParentName="CMR_LessonBase">
+        <defName>CMR_ManagerTabs</defName>
+        <label>Finding your way in the manager window</label>
+        <helpText>The icons at the top of the manager window are its tabs. Hover over an icon to see its name.\n\nThe tabs in the middle each handle one kind of work, such as hunting or production. The tabs on the left show how all your jobs are doing, and the one on the right moves jobs between colonies.\n\nYou don't need to use them all. Start with one job, such as hunting or forestry, and add more when you want them.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-Tabs-Left</li>
+            <li>ColonyManagerRedux-Tabs-Middle</li>
+            <li>ColonyManagerRedux-Tabs-Right</li>
+        </highlightTags>
+    </ConceptDef>
+
+    <ConceptDef ParentName="CMR_LessonBase">
+        <defName>CMR_JobSetup</defName>
+        <label>Setting up a manager job</label>
+        <priority>55</priority>
+        <helpText>A new job does nothing until you click MANAGE! in the bottom right corner. Set the job up first, or keep the default settings and change them later.\n\nThe jobs you have made are listed on the left. Click one to see or change its settings.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-JobList</li>
+            <li>ColonyManagerRedux-NewJobButton</li>
+            <li>ColonyManagerRedux-ManageButton</li>
+        </highlightTags>
+    </ConceptDef>
+
+    <ConceptDef ParentName="CMR_LessonBase">
+        <defName>CMR_ManagingWork</defName>
+        <label>Getting manager jobs done</label>
+        <priority>60</priority>
+        <helpText>Your jobs need a manager. For that you need:\n\n- Somewhere to manage from. Research and place a managing spot, or a manager desk for faster work.\n- A colonist with the MANAGE work type turned on in the Work tab.\n\nThe manager only gives the orders. Hunting, chopping and so on is still done by the colonists assigned to that work.\n\nEach job is looked at again once in a while. Click the clock or calendar next to a job to change how often.</helpText>
+        <highlightTags>
+            <li>MainTab-Work-Closed</li>
+            <li>MainTab-Architect-Closed</li>
+            <li>DesignationCategoryButton-Production-Closed</li>
+            <li>Designator-Build-CMR_ManagingSpot</li>
+            <li>ColonyManagerRedux-UpdateInterval</li>
+        </highlightTags>
+    </ConceptDef>
+
+    <ConceptDef ParentName="CMR_LessonBase">
+        <defName>CMR_Thresholds</defName>
+        <label>Manager job thresholds</label>
+        <helpText>A job's threshold is how much you want to have in stock. The manager orders more work while you have less than that, and stops when you have enough.\n\nDrag the slider to set the amount. On most tabs, you can click the line above the slider to choose which items count, or to keep the job active no matter how much you have.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-Section-Threshold</li>
+        </highlightTags>
+    </ConceptDef>
+
+    <ConceptDef ParentName="CMR_LessonBase">
+        <defName>CMR_JobPriorities</defName>
+        <label>Manager job priorities</label>
+        <helpText>When several jobs are due, the manager starts with the one highest in the list. Use the arrows next to a job to move it up or down.\n\nThe Overview tab lists the jobs of every tab in this order.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-JobOrder</li>
+        </highlightTags>
+    </ConceptDef>
+</Defs>

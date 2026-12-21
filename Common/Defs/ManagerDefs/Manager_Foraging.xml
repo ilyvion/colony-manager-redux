@@ -6,6 +6,7 @@
         <managerJobClass>ColonyManagerRedux.Managers.ManagerJob_Foraging</managerJobClass>
         <managerDefaultSettingsClass>ColonyManagerRedux.Managers.ManagerDefaultSettings_Foraging</managerDefaultSettingsClass>
         <managerTabClass>ColonyManagerRedux.Managers.ManagerTab_Foraging</managerTabClass>
+        <managerTabConceptDef>CMR_Tab_Foraging</managerTabConceptDef>
         <iconPath>UI/Icons/CMR_Foraging</iconPath>
         <label>foraging</label>
         <jobComps>
@@ -18,4 +19,16 @@
             </li>
         </jobComps>
     </ColonyManagerRedux.ManagerDef>
+
+    <ConceptDef ParentName="CMR_TabLessonBase">
+        <defName>CMR_Tab_Foraging</defName>
+        <label>Manager tab: Foraging</label>
+        <helpText>A foraging job sends colonists out to gather wild plants, such as berries and healroot.\n\nChoose how much to keep in stock and which plants may be gathered. You can also limit foraging to an area.\n\nThe gathering is done by colonists assigned to cut plants.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-Tab-CM_ForagingManager-NotCurrent</li>
+            <li>ColonyManagerRedux-Section-Threshold</li>
+            <li>ColonyManagerRedux-Section-ForagingArea</li>
+        </highlightTags>
+    </ConceptDef>
 </Defs>

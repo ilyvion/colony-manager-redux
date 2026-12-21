@@ -11,7 +11,8 @@ namespace ColonyManagerRedux.Tests;
 /// removed again on dispose, since all <c>Playing</c> fixtures share one map. For the scene's
 /// lifetime, every manager's settings and default job settings are freshly made instances, the
 /// global settings jobs read hold a freshly made <see cref="Settings"/>' values, and no manager is
-/// disabled, so tests don't depend on the settings saved in the mod's config. The scene draws
+/// disabled, so tests don't depend on the settings saved in the mod's config. The learning helper
+/// is off and nothing it teaches has been learned. The scene draws
 /// random numbers from its own state, seeded per run and test (<see cref="TestScene.UseOwnRand()"/>),
 /// so colonists and animals differ between runs and a failure repeats with the same run seed.
 /// </summary>
@@ -41,6 +42,7 @@ internal sealed class ManagerScene : TestScene
 #pragma warning restore CA2000
         OnDispose(pins.Dispose);
         PinSettings(pins);
+        LearningHelperPins.PinOff(pins);
 
         PathData.MarkStale(Map);
         // The counts otherwise still include what the previous test had in storage.
@@ -152,7 +154,7 @@ internal sealed class ManagerScene : TestScene
     }
 
     /// <summary>
-    /// The scene's own default settings for <paramref name="managerDefName"/>'s jobs, which a
+    /// The scene's own default settings for<paramref name="managerDefName"/>'s jobs, which a
     /// test can change freely: they are thrown away on dispose.
     /// </summary>
     public static T DefaultSettings<T>(string managerDefName)

@@ -6,6 +6,7 @@
         <managerJobClass>ColonyManagerRedux.Managers.ManagerJob_Power</managerJobClass>
         <managerSettingsClass>ColonyManagerRedux.Managers.ManagerSettings_Power</managerSettingsClass>
         <managerTabClass>ColonyManagerRedux.Managers.ManagerTab_Power</managerTabClass>
+        <managerTabConceptDef>CMR_Tab_Power</managerTabConceptDef>
         <iconPath>UI/Icons/CMR_Power</iconPath>
         <label>power</label>
         <jobComps>
@@ -20,4 +21,14 @@
             </li>
         </jobComps>
     </ColonyManagerRedux.ManagerDef>
+
+    <ConceptDef ParentName="CMR_TabLessonBase">
+        <defName>CMR_Tab_Power</defName>
+        <label>Manager tab: Power</label>
+        <helpText>This tab shows your colony's power production, consumption and stored energy over time, so you can tell if you need more generators or batteries.\n\nThere is nothing to set up here. The tab opens once power management is researched and you have a powered manager desk or AI manager.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-Tab-CM_PowerManager-NotCurrent</li>
+        </highlightTags>
+    </ConceptDef>
 </Defs>

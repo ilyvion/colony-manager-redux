@@ -6,6 +6,7 @@
         <managerJobClass>ColonyManagerRedux.Managers.ManagerJob_Forestry</managerJobClass>
         <managerDefaultSettingsClass>ColonyManagerRedux.Managers.ManagerDefaultSettings_Forestry</managerDefaultSettingsClass>
         <managerTabClass>ColonyManagerRedux.Managers.ManagerTab_Forestry</managerTabClass>
+        <managerTabConceptDef>CMR_Tab_Forestry</managerTabConceptDef>
         <iconPath>UI/Icons/CMR_Tree</iconPath>
         <label>forestry</label>
         <jobComps>
@@ -21,4 +22,17 @@
             </li>
         </jobComps>
     </ColonyManagerRedux.ManagerDef>
+
+    <ConceptDef ParentName="CMR_TabLessonBase">
+        <defName>CMR_Tab_Forestry</defName>
+        <label>Manager tab: Forestry</label>
+        <helpText>There are two types of forestry jobs:\n\n- Logging keeps your colony stocked with wood by marking trees to be chopped. Choose how much to keep and which trees may be chopped.\n- Clearing keeps areas free of trees and other plants, such as around wind turbines.\n\nBoth are done by colonists assigned to cut plants.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-Tab-CM_ForestryManager-NotCurrent</li>
+            <li>ColonyManagerRedux-Section-JobType</li>
+            <li>ColonyManagerRedux-Section-Threshold</li>
+            <li>ColonyManagerRedux-Section-LoggingArea</li>
+        </highlightTags>
+    </ConceptDef>
 </Defs>

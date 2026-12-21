@@ -74,6 +74,8 @@ public abstract class ManagerTab<T>(Manager manager) : ManagerTab(manager)
                 ManageJob(job);
             }
             TooltipHandler.TipRegionByKey(rect, ManageTipKey);
+            UIHighlighter.HighlightOpportunity(rect, ManagerHighlightTags.ManageButton);
+            ManagerLessons.Notify_ManageButtonShown();
         }
         else
         {
@@ -134,6 +136,7 @@ public abstract class ManagerTab<T>(Manager manager) : ManagerTab(manager)
         Manager.JobTracker.Add(job);
         PostManageJob(job);
         Refresh();
+        ManagerLessons.Notify_JobManaged(job);
     }
 
     /// <returns>
@@ -274,6 +277,10 @@ public abstract class ManagerTab<T>(Manager manager) : ManagerTab(manager)
         SelectedJob.ForAllCompsOfType<ManagerJobComp>(c =>
             c.PostRenderSection(sectionColumn, section, ref localPosition, width)
         );
+        UIHighlighter.HighlightOpportunity(
+            new Rect(position.x, position.y, width, localPosition.y - position.y - Margin),
+            ManagerHighlightTags.Section(section)
+        );
         position = localPosition;
     }
 }
@@ -405,10 +412,12 @@ public abstract class ManagerTab(Manager manager)
             leftRow.yMin += ButtonSize.y + Margin;
             var newJobButtonRect = new Rect(leftRow) { y = 0f, height = ButtonSize.y };
             DrawNewJobButton(newJobButtonRect);
+            UIHighlighter.HighlightOpportunity(newJobButtonRect, ManagerHighlightTags.NewJobButton);
         }
 
         // draw overview row
         DoJobList(leftRow);
+        UIHighlighter.HighlightOpportunity(leftRow, ManagerHighlightTags.JobList);
 
         // draw job interface if something is selected.
         if (Selected != null)
@@ -1255,7 +1264,12 @@ public abstract class ManagerTab(Manager manager)
             bottom,
             () => BottomPriority(jobTracker, job)
         );
+        UIHighlighter.HighlightOpportunity(rect, ManagerHighlightTags.JobOrder);
 
+        if (reOrdered)
+        {
+            ManagerLessons.Notify_JobsReordered();
+        }
         return reOrdered;
     }
 

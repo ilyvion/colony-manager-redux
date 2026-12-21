@@ -62,6 +62,18 @@ public class ManagerDef : Def
     [NoTranslate]
     public string iconPath = "UI/Icons/CMR_Hammer";
 
+    /// <summary>
+    /// The learning helper lesson about this manager's tab, shown when the player opens the tab
+    /// until they know it.
+    /// </summary>
+    public ConceptDef? managerTabConceptDef;
+
+    /// <summary>
+    /// How important <see cref="managerTabConceptDef"/> is. The learning helper holds back
+    /// <see cref="OpportunityType.GoodToKnow"/> lessons while it already shows several others.
+    /// </summary>
+    public OpportunityType managerTabConceptOpportunityType = OpportunityType.GoodToKnow;
+
     /// <inheritdoc/>
     public override void PostLoad()
     {

@@ -186,5 +186,6 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
     {
         base.PreOpen();
         _input = _trigger.TargetCount.ToString(CultureInfo.InvariantCulture);
+        ManagerLessons.Notify_ThresholdDetailsOpened();
     }
 }

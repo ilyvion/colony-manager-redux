@@ -4,6 +4,7 @@
         <defName>CM_LogsManager</defName>
         <order>5</order>
         <managerTabClass>ColonyManagerRedux.Managers.ManagerTab_Logs</managerTabClass>
+        <managerTabConceptDef>CMR_Tab_Logs</managerTabConceptDef>
         <managerSettingsClass>ColonyManagerRedux.Managers.ManagerSettings_Logs</managerSettingsClass>
         <iconArea>Left</iconArea>
         <iconPath>UI/Icons/CMR_Logs</iconPath>
@@ -14,4 +15,14 @@
             </li>
         </managerComps>
     </ColonyManagerRedux.ManagerDef>
+
+    <ConceptDef ParentName="CMR_TabLessonBase">
+        <defName>CMR_Tab_Logs</defName>
+        <label>Manager tab: Logs</label>
+        <helpText>If a job isn't doing what you expect, look here first. This tab lists what the managers did for each job, and when.\n\nClick a log entry to see its details. Select a job in the list on the left to only see that job's entries.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-Tab-CM_LogsManager-NotCurrent</li>
+        </highlightTags>
+    </ConceptDef>
 </Defs>

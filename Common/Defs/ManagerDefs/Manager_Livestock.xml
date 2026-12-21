@@ -6,6 +6,7 @@
         <managerJobClass>ColonyManagerRedux.Managers.ManagerJob_Livestock</managerJobClass>
         <managerDefaultSettingsClass>ColonyManagerRedux.Managers.ManagerDefaultSettings_Livestock</managerDefaultSettingsClass>
         <managerTabClass>ColonyManagerRedux.Managers.ManagerTab_Livestock</managerTabClass>
+        <managerTabConceptDef>CMR_Tab_Livestock</managerTabConceptDef>
         <iconPath>UI/Icons/CMR_Livestock</iconPath>
         <label>livestock</label>
         <jobComps>
@@ -25,4 +26,17 @@
             </li>
         </managerComps>
     </ColonyManagerRedux.ManagerDef>
+
+    <ConceptDef ParentName="CMR_TabLessonBase">
+        <defName>CMR_Tab_Livestock</defName>
+        <label>Manager tab: Livestock</label>
+        <helpText>A livestock job keeps a herd at the size you want. There is one job per kind of animal: pick a kind under AVAILABLE to start.\n\nSet how many males and females, adults and young, you want. Then choose whether wild animals should be tamed when you have too few, and what to do with the animals you have too many of. Unless you change it, they are SLAUGHTERED, so check this before you click Manage!\n\nThe other settings, such as training and areas, are optional.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-Tab-CM_LivestockManager-NotCurrent</li>
+            <li>ColonyManagerRedux-Section-TargetCounts</li>
+            <li>ColonyManagerRedux-Section-Taming</li>
+            <li>ColonyManagerRedux-Section-Culling</li>
+        </highlightTags>
+    </ConceptDef>
 </Defs>

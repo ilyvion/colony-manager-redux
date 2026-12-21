@@ -71,7 +71,9 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
         Widgets.DrawMenuSection(saveRect);
 
         DrawLoadSection(loadRect);
+        UIHighlighter.HighlightOpportunity(loadRect, "ColonyManagerRedux-ImportExport-Import");
         DrawSaveSection(saveRect);
+        UIHighlighter.HighlightOpportunity(saveRect, "ColonyManagerRedux-ImportExport-Export");
     }
 
     private void DrawModeBar(Rect rect)
@@ -101,6 +103,7 @@ internal sealed partial class ManagerTab_ImportExport(Manager manager) : Manager
         }
 
         Widgets.DrawBox(_templateMode ? templatesRect : jobSavesRect, 2);
+        UIHighlighter.HighlightOpportunity(rect, "ColonyManagerRedux-ImportExport-Mode");
     }
 
     private void SetMode(bool templateMode)

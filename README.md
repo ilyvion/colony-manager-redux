@@ -26,6 +26,7 @@ Manager jobs and tabs are Def-based, so third party mods can add their own; see 
 
 Beyond the jobs themselves, the mod includes:
 
+-   **Lessons** for the game's learning helper, which explain how the mod works and what each manager tab is for as you start using them.
 -   A dedicated **Job Defaults** settings tab to configure the defaults new jobs start with, plus extensive per-job settings and performance settings to control how much work the mod does per tick.
 -   **Import/export** for individual jobs, plus reusable **templates** you can save and automatically apply to future colonies.
 -   **Activity logging** and **history graphs** for each job, so you can see what the mod's been doing and how your stockpiles have trended over time.

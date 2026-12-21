@@ -112,6 +112,7 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
         // draw the listing of current jobs.
         Widgets.DrawMenuSection(overviewRect);
         DrawOverview(overviewRect);
+        UIHighlighter.HighlightOpportunity(overviewRect, "ColonyManagerRedux-Overview-Jobs");
 
         // draw the selected job's details
         Widgets.DrawMenuSection(sideRectUpper);
@@ -134,12 +135,14 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
             GUI.color = Color.white;
             Text.Anchor = TextAnchor.LowerLeft;
         }
+        UIHighlighter.HighlightOpportunity(sideRectUpper, "ColonyManagerRedux-Overview-Details");
 
         // overview of managers & pawns (capable of) doing this job.
         Widgets.DrawMenuSection(sideRectLower);
         GUI.BeginGroup(sideRectLower);
         DrawPawnOverview(sideRectLower.AtZero());
         GUI.EndGroup();
+        UIHighlighter.HighlightOpportunity(sideRectLower, "ColonyManagerRedux-Overview-Workers");
     }
 
     /// <summary>

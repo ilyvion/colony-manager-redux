@@ -4,6 +4,7 @@
         <defName>CM_ImportExportManager</defName>
         <order>1000</order>
         <managerTabClass>ColonyManagerRedux.Managers.ManagerTab_ImportExport</managerTabClass>
+        <managerTabConceptDef>CMR_Tab_ImportExport</managerTabConceptDef>
         <iconArea>Right</iconArea>
         <iconPath>UI/Icons/CMR_ImportExport</iconPath>
         <label>Import &amp; Export</label>
@@ -13,4 +14,17 @@
             </li>
         </managerComps>
     </ColonyManagerRedux.ManagerDef>
+
+    <ConceptDef ParentName="CMR_TabLessonBase">
+        <defName>CMR_Tab_ImportExport</defName>
+        <label>Manager tab: Import &amp; Export</label>
+        <helpText>Here, you can save your manager jobs and use them again in another colony.\n\nTo save, check the jobs you want on the right, give them a name and export them. To use them again, import them from the list on the left.\n\nTemplates are job saves that can be set up automatically in new colonies.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-Tab-CM_ImportExportManager-NotCurrent</li>
+            <li>ColonyManagerRedux-ImportExport-Mode</li>
+            <li>ColonyManagerRedux-ImportExport-Import</li>
+            <li>ColonyManagerRedux-ImportExport-Export</li>
+        </highlightTags>
+    </ConceptDef>
 </Defs>

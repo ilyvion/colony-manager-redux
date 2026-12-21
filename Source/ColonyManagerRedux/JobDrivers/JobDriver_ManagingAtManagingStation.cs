@@ -268,6 +268,7 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
                     ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                         $"Pawn {pawn.Name} toiling with managing at {station.Label} having managing speed {managingSpeed} took {tickCount} ticks to complete"
                     );
+                    ManagerLessons.Notify_ManagingWorkDone();
 
                     FinishInstantly();
                 }

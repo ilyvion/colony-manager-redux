@@ -274,6 +274,42 @@ internal sealed class ManagerSceneTests
     }
 
     [Test]
+    public static void SceneStartsWithNothingLearnedAndTheLearningHelperOff()
+    {
+        var lesson = ManagerConceptDefOf.CMR_JobSetup;
+        var readout = Find.Tutor.learningReadout;
+        using var restorer = new StateRestorer();
+        restorer.Set(
+            () => PlayerKnowledgeDatabase.data,
+            v => PlayerKnowledgeDatabase.data = v,
+            new PlayerKnowledgeDatabase.ConceptKnowledge()
+        );
+        restorer.Set(
+            () => Prefs.data.adaptiveTrainingEnabled,
+            v => Prefs.data.adaptiveTrainingEnabled = v,
+            true
+        );
+        restorer.Set(() => readout.activeConcepts, v => readout.activeConcepts = v, [lesson]);
+        PlayerKnowledgeDatabase.SetKnowledge(lesson, 0.5f);
+
+        using (new ManagerScene())
+        {
+            Expect.AreEqual(0f, PlayerKnowledgeDatabase.GetKnowledge(lesson));
+            Expect.IsFalse(Prefs.AdaptiveTrainingEnabled);
+            Expect.IsEmpty(readout.activeConcepts);
+
+            PlayerKnowledgeDatabase.KnowledgeDemonstrated(lesson, KnowledgeAmount.Total);
+        }
+
+        Expect.AreEqual(0.5f, PlayerKnowledgeDatabase.GetKnowledge(lesson));
+        Expect.IsTrue(Prefs.AdaptiveTrainingEnabled);
+        Expect.IsTrue(
+            readout.activeConcepts.SequenceEqual([lesson]),
+            "The lessons that were showing weren't brought back."
+        );
+    }
+
+    [Test]
     public static void SceneFindsPathsThroughADoorwayWhereAnEarlierSceneOfTheSameTickHadADoor()
     {
         IntVec3 roomA,

@@ -995,6 +995,8 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         Widgets.DrawMenuSection(sideRect);
 
         DrawEntriesPanel(entriesRect);
+        UIHighlighter.HighlightOpportunity(entriesRect, "ColonyManagerRedux-Trading-Entries");
         DrawSidePanel(sideRect);
+        UIHighlighter.HighlightOpportunity(sideRect, "ColonyManagerRedux-Trading-Settings");
     }
 }

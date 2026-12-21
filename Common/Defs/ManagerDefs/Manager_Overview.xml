@@ -4,8 +4,22 @@
         <defName>CM_OverviewManager</defName>
         <order>0</order>
         <managerTabClass>ColonyManagerRedux.Managers.ManagerTab_Overview</managerTabClass>
+        <managerTabConceptDef>CMR_Tab_Overview</managerTabConceptDef>
         <iconArea>Left</iconArea>
         <iconPath>UI/Icons/CMR_Overview</iconPath>
         <label>Overview</label>
     </ColonyManagerRedux.ManagerDef>
+
+    <ConceptDef ParentName="CMR_TabLessonBase">
+        <defName>CMR_Tab_Overview</defName>
+        <label>Manager tab: Overview</label>
+        <helpText>This tab shows how all your manager jobs are doing.\n\nOn the left are the jobs from every tab, in the order the manager handles them. Click one to select it.\n\nOn the right, the upper part shows the selected job's history. The lower part shows the colonists who can do its work, and what they are doing right now. With no job selected, it shows your managers.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-Tab-CM_OverviewManager-NotCurrent</li>
+            <li>ColonyManagerRedux-Overview-Jobs</li>
+            <li>ColonyManagerRedux-Overview-Details</li>
+            <li>ColonyManagerRedux-Overview-Workers</li>
+        </highlightTags>
+    </ConceptDef>
 </Defs>

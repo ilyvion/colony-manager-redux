@@ -6,6 +6,7 @@
         <managerJobClass>ColonyManagerRedux.Managers.ManagerJob_Mining</managerJobClass>
         <managerDefaultSettingsClass>ColonyManagerRedux.Managers.ManagerDefaultSettings_Mining</managerDefaultSettingsClass>
         <managerTabClass>ColonyManagerRedux.Managers.ManagerTab_Mining</managerTabClass>
+        <managerTabConceptDef>CMR_Tab_Mining</managerTabConceptDef>
         <iconPath>UI/Icons/CMR_Mining</iconPath>
         <label>resource gathering</label>
         <jobComps>
@@ -24,4 +25,18 @@
             </li>
         </managerComps>
     </ColonyManagerRedux.ManagerDef>
+
+    <ConceptDef ParentName="CMR_TabLessonBase">
+        <defName>CMR_Tab_Mining</defName>
+        <label>Manager tab: Resource gathering</label>
+        <helpText>A resource gathering job keeps your colony stocked with resources such as steel or stone.\n\nChoose how much to keep and which resources to go for. The job can mine them, haul chunks to be processed, and deconstruct old buildings. Turn on the ones you want.\n\nMost of these jobs only need the resources and the threshold set. The safety settings help prevent cave-ins, and can be left as they are.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-Tab-CM_MiningManager-NotCurrent</li>
+            <li>ColonyManagerRedux-Section-Threshold</li>
+            <li>ColonyManagerRedux-Section-Mining</li>
+            <li>ColonyManagerRedux-Section-Chunks</li>
+            <li>ColonyManagerRedux-Section-DeconstructBuildings</li>
+        </highlightTags>
+    </ConceptDef>
 </Defs>

@@ -7,6 +7,7 @@
         <managerSettingsClass>ColonyManagerRedux.Managers.ManagerSettings_Trading</managerSettingsClass>
         <managerDefaultSettingsClass>ColonyManagerRedux.Managers.ManagerDefaultSettings_Trading</managerDefaultSettingsClass>
         <managerTabClass>ColonyManagerRedux.Managers.ManagerTab_Trading</managerTabClass>
+        <managerTabConceptDef>CMR_Tab_Trading</managerTabConceptDef>
         <iconPath>UI/Icons/CMR_Trading</iconPath>
         <label>trading</label>
         <jobComps>
@@ -18,4 +19,16 @@
             </li>
         </jobComps>
     </ColonyManagerRedux.ManagerDef>
+
+    <ConceptDef ParentName="CMR_TabLessonBase">
+        <defName>CMR_Tab_Trading</defName>
+        <label>Manager tab: Trading</label>
+        <helpText>Here, you set what your colony sells to and buys from visiting caravans and orbital traders. There is only one trading job, and it has no Manage button.\n\nAdd what you want to trade to the SELL or BUY list, and set how much of it to keep.\n\nWhen there's something to trade, a colonist with the TRADE work type goes to do it. With Pre-trade, you get to check each trade before it's made. With Auto-trade, it's made without asking you.</helpText>
+        <highlightTags>
+            <li>MainTab-ColonyManagerRedux_Manager-Closed</li>
+            <li>ColonyManagerRedux-Tab-CM_TradingManager-NotCurrent</li>
+            <li>ColonyManagerRedux-Trading-Entries</li>
+            <li>ColonyManagerRedux-Trading-Settings</li>
+        </highlightTags>
+    </ConceptDef>
 </Defs>
