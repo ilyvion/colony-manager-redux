@@ -1458,7 +1458,8 @@ public static class Utilities
                 {
                     continue;
                 }
-                designations[i] = designationManager.DesignationOn(thing) ?? designations[i];
+                designations[i] =
+                    designationManager.DesignationOn(thing, designations[i].def) ?? designations[i];
             }
         }
     }

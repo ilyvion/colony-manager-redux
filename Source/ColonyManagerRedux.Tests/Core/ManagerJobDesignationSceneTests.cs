@@ -272,6 +272,29 @@ internal sealed class ManagerJobDesignationSceneTests
     }
 
     [Test]
+    public static void LoadedDesignationsKeepTheirDefWhenTheThingHasSeveral()
+    {
+        using var scene = new ManagerScene();
+        var target = SpawnTarget(scene, 0);
+        var haul = Designate(scene, target, DesignationDefOf.Haul);
+        var uninstall = Designate(scene, target, DesignationDefOf.Uninstall);
+        var things = new List<Thing> { target };
+        var haulProbe = new DesignationsProbe(scene.Map, things) { Designations = [haul] };
+        var uninstallProbe = new DesignationsProbe(scene.Map, things)
+        {
+            Designations = [uninstall],
+        };
+
+        var loadedHaul = RoundTrip(scene, haulProbe, things);
+        var loadedUninstall = RoundTrip(scene, uninstallProbe, things);
+
+        Expect.AreEqual(1, loadedHaul.Designations.Count);
+        Expect.ReferencesAreEqual(haul, loadedHaul.Designations[0]);
+        Expect.AreEqual(1, loadedUninstall.Designations.Count);
+        Expect.ReferencesAreEqual(uninstall, loadedUninstall.Designations[0]);
+    }
+
+    [Test]
     public static void CellDesignationsAreLeftAsLoaded()
     {
         using var scene = new ManagerScene();
