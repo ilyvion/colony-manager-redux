@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For mod authors: jobs using Trigger_Threshold's AllOps or AccumulationOnlyOps now also offer 'No threshold'. See the wiki's ManagerJob page.
 - Colony Manager now explains itself through the game's learning helper. New lessons cover what the mod does, setting up a job, getting it managed, thresholds, job priorities and each of the manager tabs. They show up when they become relevant and highlight the parts of the screen they talk about. You can also read them at any time from the learning helper's full list, and turning off the learning helper turns them off too.
 - For mod authors: a manager tab can have a learning helper lesson of its own, set with ManagerDef's managerTabConceptDef. See the wiki's Learning-helper-lessons page.
+- Hunting jobs can mark their animals for [Kill For Me](https://steamcommunity.com/sharedfiles/filedetails/?id=1629854111)'s animal packs instead of for your hunters, with the new 'Use Kill For Me' setting shown when that mod is active. Each job has its own setting, so one job can have dangerous animals hunted while another sends your packs after the harmless ones. The default for new jobs is on the Hunting page of the 'Job Defaults' settings tab. Implements [#7](https://github.com/ilyvion/colony-manager-redux/issues/7).
 
 ## [0.28.1] - 2026-12-21
 

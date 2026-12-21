@@ -186,6 +186,56 @@ internal sealed class ManagerJobGatheringSceneTests
     }
 
     [Test]
+    public static void HuntingMarksForHuntersWhenKillForMeIsSetButNotActive()
+    {
+        using var scene = new ManagerScene();
+        scene.Set(
+            () => ManagerDesignationDefOf.KFM_Kill,
+            v => ManagerDesignationDefOf.KFM_Kill = v,
+            null
+        );
+        var job = NewHunting(scene);
+        job.UseKillForMe = true;
+        var animal = WildPrey(scene, 0);
+
+        scene.RunJob(job);
+
+        Expect.IsNotNull(scene.Map.designationManager.DesignationOn(animal, DesignationDefOf.Hunt));
+
+        job.UseKillForMe = false;
+
+        Expect.IsNotNull(
+            scene.Map.designationManager.DesignationOn(animal, DesignationDefOf.Hunt),
+            "The mark stays, since the setting has no effect"
+        );
+        Expect.AreEqual(1, job.Designations.Count);
+    }
+
+    [Test]
+    public static void HuntingDoesNotMarkAnAnimalGivenAnotherDesignationSinceItWasPlanned()
+    {
+        using var scene = new ManagerScene();
+        var job = NewHunting(scene);
+        var tamed = WildPrey(scene, 0);
+        var untouched = WildPrey(scene, 1);
+        var data = new ManagerJob_Hunting.HuntingWorkData
+        {
+            Kind = ManagerJob_Hunting.HuntingWorkKind.AddDesignations,
+            DesignationsToAdd = [(tamed, 1, 1), (untouched, 1, 2)],
+        };
+        _ = Designate(scene, tamed, DesignationDefOf.Tame);
+
+        ManagerScene.RunToCompletion(
+            job.ExecuteAddDesignations(ManagerScene.NewLog(job), data, new Boxed<bool>(false))
+        );
+
+        Expect.IsNull(scene.Map.designationManager.DesignationOn(tamed, DesignationDefOf.Hunt));
+        Expect.IsNotNull(
+            scene.Map.designationManager.DesignationOn(untouched, DesignationDefOf.Hunt)
+        );
+    }
+
+    [Test]
     public static void HuntingLeavesUnsuitableAnimalsAlone()
     {
         using var scene = new ManagerScene();

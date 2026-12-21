@@ -84,6 +84,7 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
         job.UnforbidCorpses = false;
         job.UnforbidAllCorpses = false;
         job.UnforbidHumanCorpses = true;
+        job.UseKillForMe = true;
         job.HuntingGrounds = huntingGrounds;
         job.InvertHuntingGrounds = true;
         ChangeThreshold(job.TriggerThreshold);
@@ -102,6 +103,7 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
         Expect.IsFalse(actual.UnforbidCorpses);
         Expect.IsFalse(actual.UnforbidAllCorpses);
         Expect.IsTrue(actual.UnforbidHumanCorpses);
+        Expect.IsTrue(actual.UseKillForMe);
         Expect.ReferencesAreEqual(expected.HuntingGrounds, actual.HuntingGrounds);
         Expect.IsTrue(actual.InvertHuntingGrounds);
         ExpectSameThreshold(expected.TriggerThreshold, actual.TriggerThreshold);

@@ -1,0 +1,17 @@
+<TestPlan>
+    <name>KillForMe</name>
+    <jobs>
+        <li>
+            <name>Kill For Me integration</name>
+            <commandLineArgs>--test --where "class == ManagerJobHuntingKillForMeSceneTests"</commandLineArgs>
+            <loadWithMods>
+                <li>brrainz.harmony</li>
+                <li>ludeon.rimworld</li>
+                <li>arandomkiwi.killforme</li>
+                <li>ilyvion.laboratory</li>
+                <li>ilyvion.colonymanagerredux</li>
+            </loadWithMods>
+            <timeOut>600</timeOut>
+        </li>
+    </jobs>
+</TestPlan>

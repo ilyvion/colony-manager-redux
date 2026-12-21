@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+    <!-- The action I18n.ActionText names for Kill For Me's KFM_Kill designation. -->
+    <DesignatorKFM_Kill>Kill</DesignatorKFM_Kill>
+</LanguageData>

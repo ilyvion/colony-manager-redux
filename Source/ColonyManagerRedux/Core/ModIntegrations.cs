@@ -42,8 +42,8 @@ internal enum ModIntegrationStatus
 /// <param name="packageId">The other mod's package id.</param>
 /// <param name="workshopId">The other mod's Steam Workshop id.</param>
 /// <param name="assemblyName">
-/// The name of the integration's assembly, or <see langword="null"/> for an integration made of
-/// only defs and patches.
+/// The name of the integration's assembly, or <see langword="null"/> for an integration without
+/// one.
 /// </param>
 internal sealed class ModIntegration(
     string label,
@@ -139,6 +139,13 @@ internal static class ModIntegrations
         "ColonyManagerRedux.EndlessGrowth"
     );
 
+    internal static readonly ModIntegration KillForMe = new(
+        "Kill For Me",
+        "aRandomKiwi.KillForMe",
+        1629854111,
+        null
+    );
+
     internal static readonly ModIntegration NiceBillTab = new(
         "Nice Bill Tab",
         "Andromeda.NiceBillTab",
@@ -166,6 +173,7 @@ internal static class ModIntegrations
         AnimalGenetics,
         EasyUpgrades,
         EndlessGrowth,
+        KillForMe,
         NiceBillTab,
         RealisticOrbitalTrade,
         TDEnhancementPack,

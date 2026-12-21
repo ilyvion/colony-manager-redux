@@ -118,6 +118,9 @@ internal static class ManagerDesignationDefOf
 {
     public static DesignationDef CMR_TradeAnimal;
 
+    [MayRequire("aRandomKiwi.KillForMe")]
+    public static DesignationDef? KFM_Kill;
+
     static ManagerDesignationDefOf()
     {
         DefOfHelper.EnsureInitializedInCtor(typeof(ManagerDesignationDefOf));

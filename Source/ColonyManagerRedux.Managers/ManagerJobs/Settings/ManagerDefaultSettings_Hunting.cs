@@ -18,6 +18,7 @@ internal sealed class ManagerDefaultSettings_Hunting : ManagerDefaultSettings
     public bool DefaultUnforbidCorpses = true;
     public bool DefaultUnforbidAllCorpses = true;
     public bool DefaultUnforbidHumanCorpses;
+    public bool DefaultUseKillForMe;
 
     public override void DoTabContents(Rect rect)
     {
@@ -41,6 +42,10 @@ internal sealed class ManagerDefaultSettings_Hunting : ManagerDefaultSettings
             DrawThresholdSettings,
             LanguageData.ManagerSettings.DefaultThresholdSettings
         );
+        if (ManagerJob_Hunting.KillForMeAvailable)
+        {
+            Widgets_Section.Section(ref position, width, DrawUseKillForMe);
+        }
         Widgets_Section.Section(ref position, width, DrawUnforbidCorpses);
         DoCompDefaultSettings(ref position, width);
         Widgets_Section.EndSectionColumn("Hunting.Settings", position);
@@ -118,6 +123,19 @@ internal sealed class ManagerDefaultSettings_Hunting : ManagerDefaultSettings
         return pos.y - start.y;
     }
 
+    public float DrawUseKillForMe(Vector2 pos, float width)
+    {
+        var start = pos;
+        Utilities.DrawToggle(
+            ref pos,
+            width,
+            LanguageData.Hunting.UseKillForMe.Self,
+            LanguageData.Hunting.UseKillForMe.Tip,
+            ref DefaultUseKillForMe
+        );
+        return pos.y - start.y;
+    }
+
     public float DrawUnforbidCorpses(Vector2 pos, float width)
     {
         var start = pos;
@@ -167,6 +185,7 @@ internal sealed class ManagerDefaultSettings_Hunting : ManagerDefaultSettings
         Scribe_Values.Look(ref DefaultUnforbidCorpses, "defaultUnforbidCorpses", true);
         Scribe_Values.Look(ref DefaultUnforbidAllCorpses, "defaultUnforbidAllCorpses", true);
         Scribe_Values.Look(ref DefaultUnforbidHumanCorpses, "defaultUnforbidHumanCorpses", false);
+        Scribe_Values.Look(ref DefaultUseKillForMe, "defaultUseKillForMe", false);
     }
 
     public override bool MigrateFrom(ManagerSettings legacy)

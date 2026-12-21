@@ -40,6 +40,7 @@ internal sealed class ManagerJobPostMakeSceneTests
         defaults.DefaultUnforbidCorpses = false;
         defaults.DefaultUnforbidAllCorpses = false;
         defaults.DefaultUnforbidHumanCorpses = true;
+        defaults.DefaultUseKillForMe = true;
 
         var job = NewJob<ManagerJob_Hunting>(scene, "CM_HuntingManager");
 
@@ -48,6 +49,7 @@ internal sealed class ManagerJobPostMakeSceneTests
         Expect.IsFalse(job.UnforbidCorpses);
         Expect.IsFalse(job.UnforbidAllCorpses);
         Expect.IsTrue(job.UnforbidHumanCorpses);
+        Expect.IsTrue(job.UseKillForMe);
     }
 
     [Test]

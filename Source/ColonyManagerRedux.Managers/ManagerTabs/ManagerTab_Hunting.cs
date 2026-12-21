@@ -66,6 +66,10 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             DrawThresholdSettings,
             LanguageData.Threshold.Self
         );
+        if (KillForMeAvailable)
+        {
+            DrawSection(HuntingOptions, "UseKillForMe", ref position, width, DrawUseKillForMe);
+        }
         DrawSection(HuntingOptions, "UnforbidCorpses", ref position, width, DrawUnforbidCorpses);
         DrawSection(
             HuntingOptions,
@@ -554,6 +558,21 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
             }
         }
 
+        return pos.y - start.y;
+    }
+
+    public float DrawUseKillForMe(ManagerJob_Hunting job, Vector2 pos, float width)
+    {
+        var start = pos;
+        Utilities.DrawToggle(
+            ref pos,
+            width,
+            LanguageData.Hunting.UseKillForMe.Self,
+            LanguageData.Hunting.UseKillForMe.Tip,
+            job.UseKillForMe,
+            () => job.UseKillForMe = true,
+            () => job.UseKillForMe = false
+        );
         return pos.y - start.y;
     }
 

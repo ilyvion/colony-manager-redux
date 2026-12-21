@@ -146,7 +146,39 @@ internal sealed class ManagerJob_Hunting
     private bool _unforbidHumanCorpses;
     public ref bool UnforbidHumanCorpses => ref _unforbidHumanCorpses;
 
-    protected override DesignationDef DesignationDef => DesignationDefOf.Hunt;
+    /// <summary>Whether Kill For Me is active, so jobs can use its kill designation.</summary>
+    internal static bool KillForMeAvailable => ManagerDesignationDefOf.KFM_Kill != null;
+
+    private bool _useKillForMe;
+
+    /// <summary>
+    /// Whether the job marks animals for Kill For Me's animal packs instead of for hunters. Has
+    /// no effect while <see cref="KillForMeAvailable"/> is false.
+    /// </summary>
+    public bool UseKillForMe
+    {
+        get => _useKillForMe;
+        set
+        {
+            if (_useKillForMe == value)
+            {
+                return;
+            }
+
+            // The job only tracks designations of its current def, so the ones it already
+            // placed have to go while that def is still theirs.
+            if (KillForMeAvailable)
+            {
+                CleanUp(null);
+            }
+            _useKillForMe = value;
+        }
+    }
+
+    protected override DesignationDef DesignationDef =>
+        _useKillForMe && ManagerDesignationDefOf.KFM_Kill is { } kill
+            ? kill
+            : DesignationDefOf.Hunt;
     protected override Area? DesignationArea => HuntingGrounds;
     protected override bool InvertDesignationArea => InvertHuntingGrounds;
     protected override string DesignationTargetLabel => LanguageData.Hunting.Logs.Animal;
@@ -216,6 +248,7 @@ internal sealed class ManagerJob_Hunting
         .Seed(s => s.DefaultUnforbidCorpses, (j, v) => j._unforbidCorpses = v)
         .Seed(s => s.DefaultUnforbidAllCorpses, (j, v) => j._unforbidAllCorpses = v)
         .Seed(s => s.DefaultUnforbidHumanCorpses, (j, v) => j._unforbidHumanCorpses = v)
+        .Seed(s => s.DefaultUseKillForMe, (j, v) => j._useKillForMe = v)
         .Seed(s => s.DefaultSyncFilterAndAllowed, (j, v) => j.SyncFilterAndAllowed = v)
         .Seed(
             s => s.DefaultAllowHumanLikeMeat,
@@ -424,6 +457,7 @@ internal sealed class ManagerJob_Hunting
         Scribe_Values.Look(ref _unforbidCorpses, "unforbidCorpses", true);
         Scribe_Values.Look(ref _unforbidAllCorpses, "unforbidAllCorpses", true);
         Scribe_Values.Look(ref _unforbidHumanCorpses, "unforbidHumanCorpses", false);
+        Scribe_Values.Look(ref _useKillForMe, "useKillForMe", false);
         Scribe_Values.Look(
             ref _animalsLockedToMap,
             "animalsLockedToMap",
@@ -920,8 +954,12 @@ internal sealed class ManagerJob_Hunting
             workDone
         );
 
+    // Another hunting job may have marked the animal with the other designation since it was
+    // planned; an animal must not be marked for both hunters and packs.
     protected override bool CanStillDesignate(Pawn target) =>
-        !target.Dead && base.CanStillDesignate(target);
+        !target.Dead
+        && base.CanStillDesignate(target)
+        && Manager.map.designationManager.DesignationOn(target) == null;
 
     protected override bool IsValidUndesignatedTarget(Pawn target) =>
         target.RaceProps.Animal
