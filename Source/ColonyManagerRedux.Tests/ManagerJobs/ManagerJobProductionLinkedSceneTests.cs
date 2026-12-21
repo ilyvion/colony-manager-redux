@@ -440,6 +440,27 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         Expect.AreEqual(1, BillsOn(stove).Count());
     }
 
+    [Test]
+    public static void SwitchingToConsumeSurplusMakesTheExistingBillRunForever()
+    {
+        using var scene = new ManagerScene();
+        var stove = AddTable(scene, Stove, 0);
+        var stockpile = scene.AddStockpile(scene.Cells(3, 3, offsetX: 20));
+        _ = scene.SpawnThing(MuffaloMeat, stockpile.Cells.First(), 40);
+        var job = AddReservingMealJob(scene);
+        scene.RunJob(job);
+        var bill = BillsOn(stove).Single();
+        Expect.AreEqual(BillRepeatModeDefOf.RepeatCount, bill.repeatMode);
+
+        job.Mode = ProductionMode.ConsumeSurplus;
+        job.TriggerThreshold.TargetCount = 10;
+        scene.RunJob(job);
+
+        Expect.ReferencesAreEqual(bill, BillsOn(stove).Single());
+        Expect.AreEqual(BillRepeatModeDefOf.Forever, bill.repeatMode);
+        Expect.IsFalse(bill.suspended);
+    }
+
     // Specific workbenches
 
     [Test]

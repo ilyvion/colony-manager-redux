@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The threshold tooltip of a Production job that maintains stock no longer says to click for threshold details, which aren't available for those jobs.
+- Switching a Production job from maintaining stock to consuming surplus now makes its existing bills repeat forever. They kept their old repeat count and stopped once it ran out.
 
 ## [0.28.0] - 2026-12-21
 

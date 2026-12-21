@@ -34,6 +34,8 @@
     <ColonyManagerRedux.Production.Logs.BillAdded>Added a {0} bill to {1}.</ColonyManagerRedux.Production.Logs.BillAdded>
     <ColonyManagerRedux.Production.Logs.BillRemoved>Removed the {0} bill from {1}, which is no longer one of the job's workbenches.</ColonyManagerRedux.Production.Logs.BillRemoved>
     <ColonyManagerRedux.Production.Logs.BillRepeatCountSet>Set the {0} bill on {1} to repeat {2} times.</ColonyManagerRedux.Production.Logs.BillRepeatCountSet>
+    <!-- params: {0}: recipe, {1}: workTable -->
+    <ColonyManagerRedux.Production.Logs.BillRepeatForeverSet>Set the {0} bill on {1} to repeat forever.</ColonyManagerRedux.Production.Logs.BillRepeatForeverSet>
     <ColonyManagerRedux.Production.Logs.BillResumed>Resumed the {0} bill on {1}.</ColonyManagerRedux.Production.Logs.BillResumed>
     <ColonyManagerRedux.Production.Logs.BillSuspended>Suspended the {0} bill on {1}.</ColonyManagerRedux.Production.Logs.BillSuspended>
     <ColonyManagerRedux.Production.Logs.BillSkillRangeSet>Set the allowed skill range of the {0} bill on {1} to {2}.</ColonyManagerRedux.Production.Logs.BillSkillRangeSet>

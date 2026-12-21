@@ -291,6 +291,7 @@ internal sealed class ManagerJob_Production
         public List<Bill_Production> BillsNeedingIngredientFilterUpdate = [];
         public Dictionary<Building_WorkTable, int> MaintainStockTablesNeedingNewBill = [];
         public List<(Bill_Production Bill, int RepeatCount)> BillsNeedingRepeatCountUpdate = [];
+        public List<Bill_Production> BillsNeedingForeverMode = [];
     }
 
     private List<Bill_Production> _managedBills = [];
@@ -1724,6 +1725,11 @@ internal sealed class ManagerJob_Production
             {
                 var managedBill = liveManagedBills.Find(b => b.billStack == workTable.billStack);
 
+                if (managedBill != null && managedBill.repeatMode != BillRepeatModeDefOf.Forever)
+                {
+                    workData.BillsNeedingForeverMode.Add(managedBill);
+                }
+
                 switch (
                     DecideBillAction(
                         managedBill != null,
@@ -1826,6 +1832,13 @@ internal sealed class ManagerJob_Production
             // (e.g. by an earlier version's Forever+suspend mechanism) is unsuspended so
             // RepeatCount mode can take over.
             bill.suspended = false;
+            workDone.Value = true;
+        }
+
+        foreach (var bill in data.BillsNeedingForeverMode.Where(b => !b.DeletedOrDereferenced))
+        {
+            AddBillDetail(jobLog, "BillRepeatForeverSet", bill);
+            bill.repeatMode = BillRepeatModeDefOf.Forever;
             workDone.Value = true;
         }
 
