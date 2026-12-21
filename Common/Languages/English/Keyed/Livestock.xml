@@ -209,6 +209,8 @@
     <ColonyManagerRedux.Livestock.Logs.RemoveDesignation>Removed excess {0} designation for {1} {2}, bringing expected count / target to {3} / {4}</ColonyManagerRedux.Livestock.Logs.RemoveDesignation>
     <!-- params: {0}: action, {1}: animal -->
     <ColonyManagerRedux.Livestock.Logs.RemoveOutdatedDesignation>Removed {0} designation for {1}, because the job's culling strategy was changed</ColonyManagerRedux.Livestock.Logs.RemoveOutdatedDesignation>
+    <!-- params: {0}: action, {1}: animal -->
+    <ColonyManagerRedux.Livestock.Logs.RemoveOutdatedTamingDesignation>Removed {0} designation for {1}, because the job no longer tames animals</ColonyManagerRedux.Livestock.Logs.RemoveOutdatedTamingDesignation>
     <ColonyManagerRedux.Livestock.Logs.AddTraining>Set {1} to train {0}</ColonyManagerRedux.Livestock.Logs.AddTraining>
     <ColonyManagerRedux.Livestock.Logs.RemoveTraining>Set {1} to no longer train {0}</ColonyManagerRedux.Livestock.Logs.RemoveTraining>
     <ColonyManagerRedux.Livestock.Logs.AssigningToArea>Assigning {0} to area {1}</ColonyManagerRedux.Livestock.Logs.AssigningToArea>

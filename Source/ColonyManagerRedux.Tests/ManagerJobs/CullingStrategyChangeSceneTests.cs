@@ -20,7 +20,7 @@ internal sealed class CullingStrategyChangeSceneTests
     /// A job that culls every one of the <paramref name="count"/> animals by
     /// <paramref name="strategy"/> and has already marked them all.
     /// </summary>
-    private static (ManagerJob_Livestock Job, Pawn[] Animals) JobWithMarks(
+    internal static (ManagerJob_Livestock Job, Pawn[] Animals) JobWithMarks(
         ManagerScene scene,
         LivestockCullingStrategy strategy,
         int count = 2
@@ -44,8 +44,21 @@ internal sealed class CullingStrategyChangeSceneTests
         return (job, animals);
     }
 
-    private static int CountMarked(ManagerScene scene, Pawn[] animals, DesignationDef def) =>
+    internal static int CountMarked(ManagerScene scene, Pawn[] animals, DesignationDef def) =>
         animals.Count(a => scene.Map.designationManager.DesignationOn(a, def) != null);
+
+    /// <summary>
+    /// Has <paramref name="job"/> tame all of <paramref name="animals"/> and no other animals.
+    /// </summary>
+    internal static void TameOnly(ManagerScene scene, ManagerJob_Livestock job, Pawn[] animals)
+    {
+        // The shared map may have no colonists to reach the animals.
+        job.ShouldCheckReachable = false;
+        job.TryTameMore = true;
+        job.TamePastTargets = true;
+        job.TameArea = scene.AddArea("CMRTest taming", animals.Select(a => a.Position));
+        job.InvertTameArea = false;
+    }
 
     private static void ExpectSwitchingToNoneRemovesTheMarks(LivestockCullingStrategy strategy)
     {
@@ -136,14 +149,14 @@ internal sealed class CullingStrategyChangeSceneTests
 
     // Sterilization surgeries
 
-    private static Bill_Medical[] SterilizeBillsOn(Pawn animal) =>
+    internal static Bill_Medical[] SterilizeBillsOn(Pawn animal) =>
         [
             .. animal
                 .health.surgeryBills.Bills.OfType<Bill_Medical>()
                 .Where(b => b.recipe == RecipeDefOf.Sterilize),
         ];
 
-    private static Bill_Medical AddPlayersSterilizeBill(Pawn animal)
+    internal static Bill_Medical AddPlayersSterilizeBill(Pawn animal)
     {
         var bill = new Bill_Medical(RecipeDefOf.Sterilize, null);
         animal.health.surgeryBills.AddBill(bill);
@@ -319,12 +332,18 @@ internal sealed class CullingStrategyChangeSceneTests
         using var scene = new ManagerScene();
         var (job, _) = JobWithMarks(scene, LivestockCullingStrategy.Butcher);
         var wild = Wild(scene, 0);
-        _ = Designate(scene, wild, DesignationDefOf.Tame);
+        var mark = Designate(scene, wild, DesignationDefOf.Tame);
+        TameOnly(scene, job, [wild]);
+        InvalidateCaches(scene.Manager);
 
         job.CullingStrategy = LivestockCullingStrategy.None;
         scene.RunJob(job);
 
-        Expect.AreEqual(1, CountMarked(scene, [wild], DesignationDefOf.Tame));
+        Expect.ReferencesAreEqual(
+            mark,
+            scene.Map.designationManager.DesignationOn(wild, DesignationDefOf.Tame)
+        );
+        Expect.IsTrue(job.Designations.Contains(mark));
     }
 
     [Test]

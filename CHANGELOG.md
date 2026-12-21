@@ -46,6 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A job that was suspended because of an error still shows that error after saving and loading the game, including in the alert for jobs suspended by an error. Before, it looked like a job you had suspended yourself.
 - Changing a Livestock job's culling strategy left the animals it had already marked to still be slaughtered or released. Marks from the previous strategy are now removed the next time a manager works the job, and excess animals are marked for the new strategy if there is one.
 - Changing a Livestock job's culling strategy from 'Sterilize' to something else now cancels the sterilization surgeries the job had queued. The job no longer cancels sterilization surgeries you queued yourself. Surgeries queued before this update count as your own, so cancel those by hand if you don't want them.
+- Turning off 'Auto-designate animals to be tamed' on a Livestock job left the animals it had already marked to still be tamed. Those marks are now removed the next time a manager works the job, and taming marks you place yourself while the option is off are left alone. In existing saves, jobs that have the option off remove the taming marks already on their kind of animal once, including any you placed yourself; place those again if you want to keep them.
+- Deleting a Livestock job that sterilizes its excess animals now cancels the sterilization surgeries it had queued. Surgeries you queued yourself are kept.
 
 ## [0.27.0] - 2026-12-20
 

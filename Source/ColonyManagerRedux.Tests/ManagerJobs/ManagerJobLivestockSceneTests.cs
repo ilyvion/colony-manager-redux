@@ -41,8 +41,10 @@ internal sealed class ManagerJobLivestockSceneTests
             caches.AllSexedCache.Invalidate((Kind, mapId, ageSex));
             caches.TameSexedCache.Invalidate((Kind, mapId, ageSex, true));
             caches.TameSexedCache.Invalidate((Kind, mapId, ageSex, false));
+            caches.WildSexedCache.Invalidate((Kind, mapId, ageSex));
         }
         caches.AllCache.Invalidate((Kind, mapId));
+        caches.WildCache.Invalidate((Kind, mapId));
         caches.TameCache.Invalidate((Kind, mapId, true));
         caches.TameCache.Invalidate((Kind, mapId, false));
     }
@@ -519,6 +521,7 @@ internal sealed class ManagerJobLivestockSceneTests
     {
         using var scene = new ManagerScene();
         var job = NewJob(scene);
+        job.TryTameMore = true;
         var slaughtered = Tame(scene, 0);
         var wild = Wild(scene, 0);
         var otherKind = scene.SpawnAnimal(
@@ -573,6 +576,20 @@ internal sealed class ManagerJobLivestockSceneTests
         using var scene = new ManagerScene();
         var job = NewJob(scene, LivestockCullingStrategy.None);
         _ = Designate(scene, Tame(scene, 0), DesignationDefOf.Slaughter);
+        var log = ManagerScene.NewLog(job);
+
+        ManagerScene.RunToCompletion(job.AddRelevantGameDesignations(log));
+
+        Expect.IsEmpty(job.Designations);
+    }
+
+    [Test]
+    public static void AddRelevantGameDesignationsSkipsTheTamingDesignationWhenNotTaming()
+    {
+        using var scene = new ManagerScene();
+        var job = NewJob(scene);
+        job.TryTameMore = false;
+        _ = Designate(scene, Wild(scene, 0), DesignationDefOf.Tame);
         var log = ManagerScene.NewLog(job);
 
         ManagerScene.RunToCompletion(job.AddRelevantGameDesignations(log));

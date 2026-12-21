@@ -42,6 +42,9 @@ internal sealed partial class ManagerJob_Livestock
         public List<Designation> OutdatedCullingMarks = [];
         public List<Bill_Medical> OutdatedSterilizeBills = [];
 
+        // taming marks left from when the job still tamed animals
+        public List<Designation> OutdatedTamingMarks = [];
+
         // training
         public List<(Pawn Animal, TrainableDef Def, bool Wanted)> TrainingsToSet = [];
 
@@ -716,6 +719,12 @@ internal sealed partial class ManagerJob_Livestock
     {
         CleanDeadDesignations(_designations, null, jobLog);
         CleanUpDesignations(_designations, jobLog);
+
+        foreach (var bill in _sterilizeBills.Where(IsStillQueued))
+        {
+            bill.billStack.Delete(bill);
+        }
+        _sterilizeBills.Clear();
     }
 
     public void DesignationsOfOn(DesignationDef def, AgeAndSex ageSex, List<Designation> workList)
@@ -1129,11 +1138,16 @@ internal sealed partial class ManagerJob_Livestock
                             )
                     );
                 }
-                _designations.AddRange(
-                    Manager
-                        .map.designationManager.SpawnedDesignationsOfDef(DesignationDefOf.Tame)
-                        .Where(des => ((Pawn)des.target.Thing).kindDef == TriggerPawnKind.pawnKind)
-                );
+                if (TryTameMore)
+                {
+                    _designations.AddRange(
+                        Manager
+                            .map.designationManager.SpawnedDesignationsOfDef(DesignationDefOf.Tame)
+                            .Where(des =>
+                                ((Pawn)des.target.Thing).kindDef == TriggerPawnKind.pawnKind
+                            )
+                    );
+                }
 
                 // We no longer mark livestock jobs as complete, so set them all back to active
                 JobState = ManagerJobState.Active;
@@ -1324,6 +1338,7 @@ internal sealed partial class ManagerJob_Livestock
         {
             workData.OutdatedSterilizeBills.AddRange(_sterilizeBills);
         }
+        workData.OutdatedTamingMarks.AddRange(_designations.Where(IsOutdatedTamingMark));
 
         // handle culling
         if (CullExcess)
@@ -1380,6 +1395,10 @@ internal sealed partial class ManagerJob_Livestock
             .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
+        yield return ExecuteRemoveOutdatedTamingMarks(jobLog, data, workDone)
+            .ResumeWhenOtherCoroutineSucceeds();
+        yield return new ResumeAfterTicks(ticksBetweenOperations);
+
         if (CullExcess)
         {
             yield return ExecuteCullingJobs(jobLog, CullingStrategyAction, data, workDone)
@@ -1433,16 +1452,19 @@ internal sealed partial class ManagerJob_Livestock
             }
         }
         yield return new ResumeAfterTicks(ticksBetweenOperations);
-        foreach (
-            var des in Manager
-                .map.designationManager.SpawnedDesignationsOfDef(DesignationDefOf.Tame)
-                .Except(_designations)
-                .Where(des => des.target.Pawn.kindDef == TriggerPawnKind.pawnKind)
-        )
+        if (TryTameMore)
         {
-            addedCount++;
-            AddDesignation(des, false);
-            newTargets.Add(des.target);
+            foreach (
+                var des in Manager
+                    .map.designationManager.SpawnedDesignationsOfDef(DesignationDefOf.Tame)
+                    .Except(_designations)
+                    .Where(des => des.target.Pawn.kindDef == TriggerPawnKind.pawnKind)
+            )
+            {
+                addedCount++;
+                AddDesignation(des, false);
+                newTargets.Add(des.target);
+            }
         }
         if (addedCount > 0)
         {
@@ -2149,6 +2171,13 @@ internal sealed partial class ManagerJob_Livestock
         && designation.def != (CullingStrategyAction as DesignationCullingAction)?.DesignationDef;
 
     /// <summary>
+    /// Whether <paramref name="designation"/>, one of this job's own, marks an animal for taming
+    /// while the job doesn't tame.
+    /// </summary>
+    private bool IsOutdatedTamingMark(Designation designation) =>
+        !TryTameMore && designation.def == DesignationDefOf.Tame;
+
+    /// <summary>
     /// Whether <paramref name="bill"/> is still waiting to be performed on a living animal.
     /// </summary>
     private static bool IsStillQueued(Bill_Medical bill) =>
@@ -2220,6 +2249,51 @@ internal sealed partial class ManagerJob_Livestock
                 jobLog.AddDetail(
                     LanguageData.Livestock.Logs.RemoveOutdatedDesignation(
                         bill.recipe.label,
+                        animal.Label
+                    ),
+                    animal
+                );
+                workDone.Value = true;
+            }
+
+            i++;
+            if (i % operationsPerTick == 0)
+            {
+                yield return new ResumeAfterTicks(ticksBetweenOperations);
+            }
+        }
+    }
+
+    [CoroutineSettingsMethod]
+    private Coroutine ExecuteRemoveOutdatedTamingMarks(
+        ManagerLog jobLog,
+        LivestockWorkData data,
+        Boxed<bool> workDone
+    )
+    {
+        var operationsPerTick = ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(
+            ExecuteRemoveOutdatedTamingMarks
+        );
+        var ticksBetweenOperations =
+            ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(
+                ExecuteRemoveOutdatedTamingMarks
+            );
+
+        var i = 0;
+        foreach (var designation in data.OutdatedTamingMarks)
+        {
+            // Taming may have been turned back on, or the mark removed, since gather.
+            if (
+                IsOutdatedTamingMark(designation)
+                && designation.target.Thing is Pawn animal
+                && Manager.map.designationManager.DesignationOn(animal, designation.def)
+                    == designation
+            )
+            {
+                RemoveDesignationOn(animal, designation.def);
+                jobLog.AddDetail(
+                    LanguageData.Livestock.Logs.RemoveOutdatedTamingDesignation(
+                        designation.def.ActionText(),
                         animal.Label
                     ),
                     animal
