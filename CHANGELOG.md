@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The gravship's manager database now takes up a single cell instead of 2x2, and has a new graphic. Databases you've already built shrink to one cell, leaving the other three free.
 - The 'simple managing desk' research, which unlocks the basic manager desk, is now medieval instead of industrial, so it fits medieval modlists. Tribal colonies that haven't finished it yet also research it faster. Research you've already done in existing saves is unaffected.
 - The silver balance graph on the Trading tab no longer adds 'silver' after every number.
+- The tooltips of the arrows that reorder entries on the Trading tab's Sell and Buy lists now say that they change selling or buying priority, and explain what that does: when there isn't enough silver for everything, entries higher in the list are traded first.
 
 ### Fixed
 

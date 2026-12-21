@@ -528,14 +528,14 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
         _ = Utilities.DrawReorderButton(
             upRect,
             Resources.ArrowUp,
-            LanguageData.Task.IncreasePriority,
+            LanguageData.Trading.IncreasePriority(entry.Direction),
             index == 0,
             () => requestSwap(index, index - 1)
         );
         _ = Utilities.DrawReorderButton(
             downRect,
             Resources.ArrowDown,
-            LanguageData.Task.DecreasePriority,
+            LanguageData.Trading.DecreasePriority(entry.Direction),
             index == count - 1,
             () => requestSwap(index, index + 1)
         );

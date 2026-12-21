@@ -51,6 +51,12 @@
     <ColonyManagerRedux.Trading.Presence.HitPoints.OnlyWithout>Only items without hit points</ColonyManagerRedux.Trading.Presence.HitPoints.OnlyWithout>
     <ColonyManagerRedux.Trading.Presence.HitPoints.Tip>Whether this entry covers the items in its category that have hit points, the ones that don't, or both.</ColonyManagerRedux.Trading.Presence.HitPoints.Tip>
     <ColonyManagerRedux.Trading.DuplicateEntry>Add another entry for the same target, with the same settings. Give each entry its own quality and hit points ranges to treat those items differently, e.g. to sell low quality items regardless of hit points, and better ones only when worn.</ColonyManagerRedux.Trading.DuplicateEntry>
+    <!-- group: ColonyManagerRedux.Trading.IncreasePriority.{direction: TradeDirection} -->
+    <ColonyManagerRedux.Trading.IncreasePriority.Sell>Increase selling priority\n\nWhen a trader can't pay for everything the colony wants to sell, entries higher in the list are sold first.</ColonyManagerRedux.Trading.IncreasePriority.Sell>
+    <ColonyManagerRedux.Trading.IncreasePriority.Buy>Increase buying priority\n\nWhen the colony can't afford everything it wants to buy, entries higher in the list are bought first.</ColonyManagerRedux.Trading.IncreasePriority.Buy>
+    <!-- group: ColonyManagerRedux.Trading.DecreasePriority.{direction: TradeDirection} -->
+    <ColonyManagerRedux.Trading.DecreasePriority.Sell>Decrease selling priority\n\nWhen a trader can't pay for everything the colony wants to sell, entries higher in the list are sold first.</ColonyManagerRedux.Trading.DecreasePriority.Sell>
+    <ColonyManagerRedux.Trading.DecreasePriority.Buy>Decrease buying priority\n\nWhen the colony can't afford everything it wants to buy, entries higher in the list are bought first.</ColonyManagerRedux.Trading.DecreasePriority.Buy>
     <ColonyManagerRedux.Trading.SubLabel.TradePending>trader present, trade pending</ColonyManagerRedux.Trading.SubLabel.TradePending>
     <ColonyManagerRedux.Trading.SubLabel.Idle>{0} entries</ColonyManagerRedux.Trading.SubLabel.Idle>
     <ColonyManagerRedux.Trading.CategoryLabel>Category: {0}</ColonyManagerRedux.Trading.CategoryLabel>

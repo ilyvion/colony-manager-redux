@@ -201,6 +201,51 @@ internal sealed class ManagerTabUiSmokeSceneTests
         }
     }
 
+    private static readonly HashSet<string> _reorderTooltips = [];
+
+    private static void RecordReorderTooltip(TipSignal tooltip) =>
+        _reorderTooltips.Add(tooltip.text);
+
+    [Test]
+    public static IEnumerator TradingTabReorderTooltipsNameTheListsOwnPriority()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Trading>("CM_TradingManager");
+        var tab = Tab<ManagerTab_Trading>(scene);
+        using var hook = new ScopedMethodHook(
+            AccessTools.Method(typeof(Utilities), nameof(Utilities.DrawReorderButton)),
+            prefix: new HarmonyMethod(
+                typeof(ManagerTabUiSmokeSceneTests),
+                nameof(RecordReorderTooltip)
+            )
+        );
+
+        foreach (var direction in Enum.GetValues<TradeDirection>())
+        {
+            job.EntriesFor(direction).Add(new TradeEntry(ThingDefOf.Steel, direction));
+            job.EntriesFor(direction).Add(new TradeEntry(ThingDefOf.WoodLog, direction));
+
+            var record = tab.TabList.Single(r =>
+                r.Tab.Title == $"ColonyManagerRedux.Trading.{direction}".Translate()
+            );
+            var previous = record.CurrentTab();
+            scene.OnDispose(() => record.CurrentTab() = previous);
+            record.CurrentTab() = record.Tab;
+            _reorderTooltips.Clear();
+            yield return DrawTab(scene, tab, job, $"the Trading tab ({direction})");
+
+            foreach (var change in new[] { "Increase", "Decrease" })
+            {
+                var key = $"ColonyManagerRedux.Trading.{change}Priority.{direction}";
+                Expect.IsTrue(key.CanTranslate(), key);
+                Expect.IsTrue(
+                    _reorderTooltips.Contains(new TipSignal(key.Translate()).text),
+                    $"{key} is among: {string.Join(" | ", _reorderTooltips)}"
+                );
+            }
+        }
+    }
+
     [Test]
     public static IEnumerator ImportExportTabDrawsBothModes()
     {
