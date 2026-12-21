@@ -19,7 +19,7 @@
         <label>simple managing desk</label>
         <description>Allows building a simple managing desk for a more efficient management experience than the managing spot offers.</description>
         <baseCost>500</baseCost>
-        <techLevel>Industrial</techLevel>
+        <techLevel>Medieval</techLevel>
         <tags>
             <li>ClassicStart</li>
         </tags>
