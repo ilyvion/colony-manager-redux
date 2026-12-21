@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Manager database</title>
+
+  <defs>
+    <!-- Deck plate silhouette: square with chamfered corners. -->
+    <path id="plate-shape" d="M16 4 H112 L124 16 V116 L116 124 H12 L4 116 V16 Z"/>
+    <clipPath id="plate-clip">
+      <use href="#plate-shape"/>
+    </clipPath>
+    <!-- One drive sled, 76x16, origin at its top-left corner. -->
+    <g id="sled">
+      <rect width="76" height="16" fill="#8E9092"/>
+      <rect width="76" height="4" fill="#B5B6B5"/>
+      <rect y="13" width="76" height="3" fill="#6B6A6B"/>
+      <rect x="6" y="6" width="34" height="5" fill="#363636"/>
+    </g>
+  </defs>
+
+  <!-- Mounting plate: light top plane, darker front face along the bottom. -->
+  <g id="plate" clip-path="url(#plate-clip)">
+    <rect id="plate-top" x="0" y="0" width="128" height="128" fill="#9C9C9C"/>
+    <rect id="plate-front" x="0" y="108" width="128" height="20" fill="#6B6A6B"/>
+    <rect id="plate-front-edge" x="0" y="106" width="128" height="2" fill="#848384"/>
+    <g id="plate-seams" fill="#6F716F">
+      <rect x="4" y="40" width="12" height="3"/>
+      <rect x="112" y="40" width="12" height="3"/>
+      <rect x="4" y="74" width="12" height="3"/>
+      <rect x="112" y="74" width="12" height="3"/>
+    </g>
+    <g id="plate-front-seams" fill="#848384">
+      <rect x="36" y="108" width="3" height="16"/>
+      <rect x="89" y="108" width="3" height="16"/>
+    </g>
+  </g>
+
+  <!-- Cabinet housing: dark top plane with a darker front face. -->
+  <g id="cabinet">
+    <path id="cabinet-front" d="M14 86 H114 V94 L106 102 H22 L14 94 Z" fill="#3F4142"/>
+    <path id="cabinet-top" d="M24 10 H104 L114 20 V90 H14 V20 Z" fill="#525557"/>
+    <rect id="cabinet-top-highlight" x="24" y="10" width="80" height="3" fill="#636365"/>
+    <g id="cabinet-vents" fill="#2C2E2F">
+      <rect x="30" y="93" width="16" height="3"/>
+      <rect x="82" y="93" width="16" height="3"/>
+    </g>
+  </g>
+
+  <!-- Drive bay: dark recess holding three drive sleds. -->
+  <g id="drive-bay">
+    <rect id="bay-recess" x="22" y="18" width="84" height="62" fill="#363636"/>
+    <use href="#sled" x="26" y="21"/>
+    <use href="#sled" x="26" y="41"/>
+    <use href="#sled" x="26" y="61"/>
+    <g id="status-lights">
+      <rect x="86" y="26" width="10" height="7" fill="#6F9A4C"/>
+      <rect x="86" y="46" width="10" height="7" fill="#6F9A4C"/>
+      <rect x="86" y="66" width="10" height="7" fill="#C08F3E"/>
+    </g>
+  </g>
+
+  <!-- Silhouette outline. -->
+  <use id="outline" href="#plate-shape" fill="none" stroke="#000000" stroke-width="4" stroke-linejoin="miter"/>
+</svg>

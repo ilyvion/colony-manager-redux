@@ -10,9 +10,9 @@
         <label>manager database</label>
         <description>A database that takes your colony's management jobs along when switching maps using a gravship.</description>
         <graphicData>
-            <graphicClass>Graphic_Multi</graphicClass>
+            <graphicClass>Graphic_Single</graphicClass>
             <texPath>Buildings/ManagerDatabase</texPath>
-            <drawSize>(2, 2)</drawSize>
+            <drawSize>(1, 1)</drawSize>
         </graphicData>
         <rotatable>false</rotatable>
         <statBases>
@@ -22,7 +22,7 @@
             <WorkToBuild>3000</WorkToBuild>
             <Mass>35</Mass>
         </statBases>
-        <size>(2, 2)</size>
+        <size>(1, 1)</size>
         <constructionSkillPrerequisite>5</constructionSkillPrerequisite>
         <resourcesFractionWhenDeconstructed>1</resourcesFractionWhenDeconstructed>
         <fillPercent>0.6</fillPercent>
