@@ -403,6 +403,7 @@ internal sealed class ManagerJob_Production
                 Trigger_Threshold.Ops.LowerThan,
                 Trigger_Threshold.Ops.Equals,
                 Trigger_Threshold.Ops.NotEquals,
+                Trigger_Threshold.Ops.NoThreshold,
             ];
 
     public WorkbenchAssignmentMode AssignmentMode = WorkbenchAssignmentMode.All;
@@ -538,7 +539,11 @@ internal sealed class ManagerJob_Production
 
     private bool IsTriggerActive()
     {
-        if (_mode != ProductionMode.ConsumeSurplus || !ConsumeSurplusPerIngredient)
+        if (
+            _mode != ProductionMode.ConsumeSurplus
+            || !ConsumeSurplusPerIngredient
+            || !TriggerThreshold.HasThreshold
+        )
         {
             return TriggerThreshold.State;
         }
@@ -1074,6 +1079,19 @@ internal sealed class ManagerJob_Production
         Math.Min(bufferCount, targetCount);
 
     /// <summary>
+    /// How many of this job's own product its linked producers should keep ingredient stock for:
+    /// <see cref="LinkedDemandBufferCount"/>, limited to the target count if there is a
+    /// threshold.
+    /// </summary>
+    public int LinkedDemandCount =>
+        TriggerThreshold.HasThreshold
+            ? EffectiveLinkedDemandBufferCount(
+                LinkedDemandBufferCount,
+                TriggerThreshold.TargetCount
+            )
+            : LinkedDemandBufferCount;
+
+    /// <summary>
     /// How many raw items are needed per iteration of <paramref name="recipe"/> to satisfy every
     /// ingredient slot that any def in <paramref name="candidateIngredients"/> could fill,
     /// summed across slots (mirrors <see cref="AllRecipeIngredientOptions"/>'s union-across-slots
@@ -1604,10 +1622,7 @@ internal sealed class ManagerJob_Production
                     .Select(consumer =>
                         ComputeIngredientDemand(
                             consumer.Recipe!,
-                            EffectiveLinkedDemandBufferCount(
-                                consumer.LinkedDemandBufferCount,
-                                consumer.TriggerThreshold.TargetCount
-                            ),
+                            consumer.LinkedDemandCount,
                             consumer.AllowedIngredients.Where(myOutputs.Contains)
                         )
                     );
@@ -1660,11 +1675,16 @@ internal sealed class ManagerJob_Production
         jobLog.AddDetail(
             LanguageData.Production.Logs.CurrentCount(
                 TriggerThreshold.GetCurrentCount(),
-                TriggerThreshold.TargetCount
+                TriggerThreshold.TargetCountLabel
             )
         );
 
-        if (Mode == ProductionMode.MaintainStock)
+        // Without a threshold there is no shortfall to schedule, so bills run forever, unless a
+        // reserve limits how many iterations may run.
+        if (
+            Mode == ProductionMode.MaintainStock
+            && (TriggerThreshold.HasThreshold || reserveCappedIterations < int.MaxValue)
+        )
         {
             // Exact-fill scheduling: split the shortfall across every in-scope table and push
             // each table's share to its bill as a RepeatCount, rather than letting every table
@@ -1673,10 +1693,9 @@ internal sealed class ManagerJob_Production
             // polls. Recomputed from fresh stock counts every pass, so both an uneven starting
             // point and a variable-yield recipe's inexact YieldPerIteration estimate
             // self-correct over successive passes instead of compounding.
-            var shortfall = Math.Max(
-                0,
-                TriggerThreshold.TargetCount - TriggerThreshold.GetCurrentCount()
-            );
+            var shortfall = TriggerThreshold.HasThreshold
+                ? Math.Max(0, TriggerThreshold.TargetCount - TriggerThreshold.GetCurrentCount())
+                : int.MaxValue;
             var yieldPerIteration = YieldPerIteration(Recipe);
 
             // Never schedule more than ReservedStock (global or per-job, see

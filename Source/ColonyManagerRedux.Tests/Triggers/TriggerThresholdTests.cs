@@ -140,6 +140,22 @@ internal sealed class TriggerThresholdTests
         );
 
     [Test]
+    public static void NoThresholdIsNeverMetAndAlwaysIncreases()
+    {
+        foreach (var count in new[] { 0, 9, 10, 11 })
+        {
+            Expect.AreEqual(
+                false,
+                Trigger_Threshold.Evaluate(Trigger_Threshold.Ops.NoThreshold, count, 10)
+            );
+            Expect.AreEqual(
+                Trigger_Threshold.Directive.Increase,
+                Trigger_Threshold.EvaluateDirective(Trigger_Threshold.Ops.NoThreshold, count, 10)
+            );
+        }
+    }
+
+    [Test]
     public static void UnrecognizedOperatorDirectiveReturnsNull() =>
         Expect.IsTrue(
             Trigger_Threshold.EvaluateDirective((Trigger_Threshold.Ops)999, 10, 10) == null

@@ -218,6 +218,58 @@ internal sealed class TriggerThresholdSceneTests
     }
 
     [Test]
+    public static void NoThresholdIsActiveWhateverTheTargetWithoutCounting()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out _);
+        var synchronousCounts = CountSynchronously(trigger, 42);
+        trigger.TargetCount = 0;
+        trigger.Op = Trigger_Threshold.Ops.NoThreshold;
+
+        Expect.IsFalse(trigger.HasThreshold);
+        Expect.IsTrue(trigger.State);
+        Expect.AreEqual(0, synchronousCounts());
+    }
+
+    [Test]
+    public static void NoThresholdShowsNoTargetAndRemembersIt()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out var job);
+        _ = CountSynchronously(trigger, 42);
+        trigger.TargetCount = 987;
+        Expect.AreEqual(987, trigger.EffectiveTargetCount);
+
+        trigger.Op = Trigger_Threshold.Ops.NoThreshold;
+
+        Expect.AreEqual(0, trigger.EffectiveTargetCount);
+        foreach (var expected in new[] { 0, 5 })
+        {
+            job.ExpectedCount = expected;
+            Expect.IsTrue(trigger.StatusTooltip.Contains("42", StringComparison.Ordinal));
+            Expect.IsFalse(trigger.StatusTooltip.Contains("987", StringComparison.Ordinal));
+        }
+        Expect.IsFalse(trigger.TargetLabel.Contains("987", StringComparison.Ordinal));
+        Expect.IsFalse(trigger.TargetCountLabel.Contains("987", StringComparison.Ordinal));
+
+        trigger.Op = Trigger_Threshold.Ops.LowerThan;
+        Expect.AreEqual(987, trigger.EffectiveTargetCount);
+    }
+
+    [Test]
+    public static void NoThresholdIsSavedAndLoaded()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out var job);
+        trigger.Op = Trigger_Threshold.Ops.NoThreshold;
+
+        var (xml, _) = SaveTriggerJob(scene, trigger, job);
+        var loaded = LoadTrigger(scene, xml);
+
+        Expect.AreEqual(Trigger_Threshold.Ops.NoThreshold, loaded!.Op);
+    }
+
+    [Test]
     public static void NewTriggerCountsOnItsFirstCachedRead()
     {
         using var scene = new ManagerScene();

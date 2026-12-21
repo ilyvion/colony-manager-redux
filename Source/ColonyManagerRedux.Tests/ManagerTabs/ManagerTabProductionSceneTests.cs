@@ -42,10 +42,19 @@ internal sealed class ManagerTabProductionSceneTests
             return true;
         };
 
-        var tooltip = ManagerTab_Production.ReadOnlyThresholdTooltip(trigger);
+        foreach (
+            var op in new[] { Trigger_Threshold.Ops.LowerThan, Trigger_Threshold.Ops.NoThreshold }
+        )
+        {
+            trigger.Op = op;
+            var tooltip = ManagerTab_Production.ReadOnlyThresholdTooltip(trigger);
 
-        Expect.IsFalse(tooltip.Contains("click", StringComparison.OrdinalIgnoreCase));
-        Expect.IsTrue(tooltip.Contains("42", StringComparison.Ordinal));
-        Expect.IsTrue(tooltip.Contains("987", StringComparison.Ordinal));
+            Expect.IsFalse(tooltip.Contains("click", StringComparison.OrdinalIgnoreCase));
+            if (trigger.HasThreshold)
+            {
+                Expect.IsTrue(tooltip.Contains("42", StringComparison.Ordinal));
+                Expect.IsTrue(tooltip.Contains("987", StringComparison.Ordinal));
+            }
+        }
     }
 }

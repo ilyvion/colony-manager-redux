@@ -77,6 +77,8 @@ internal sealed class JobHistoryWorkerChapterSceneTests
         job.TriggerThreshold.TargetCount = 123;
 
         ExpectChaptersResolve(job, 123);
+        job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+        ExpectChaptersResolve(job, 0);
         ExpectCountThrowsForForeignChapter(job);
     }
 
@@ -88,6 +90,8 @@ internal sealed class JobHistoryWorkerChapterSceneTests
         job.TriggerThreshold.TargetCount = 123;
 
         ExpectChaptersResolve(job, 123);
+        job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+        ExpectChaptersResolve(job, 0);
         ExpectCountThrowsForForeignChapter(job);
     }
 
@@ -116,6 +120,8 @@ internal sealed class JobHistoryWorkerChapterSceneTests
         job.TriggerThreshold.TargetCount = 123;
 
         ExpectChaptersResolve(job, 123);
+        job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+        ExpectChaptersResolve(job, 0);
         ExpectCountThrowsForForeignChapter(job);
     }
 
@@ -127,6 +133,8 @@ internal sealed class JobHistoryWorkerChapterSceneTests
         job.TriggerThreshold.TargetCount = 123;
 
         ExpectChaptersResolve(job, 123);
+        job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+        ExpectChaptersResolve(job, 0);
         ExpectCountThrowsForForeignChapter(job);
     }
 

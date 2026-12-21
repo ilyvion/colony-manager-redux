@@ -91,6 +91,9 @@
     <ColonyManagerRedux.Threshold.NotEqualTo.Tip>The job will be active as long as the count of selected items is not equal to {0}.</ColonyManagerRedux.Threshold.NotEqualTo.Tip>
     <ColonyManagerRedux.Threshold.GreaterThan>Greater than</ColonyManagerRedux.Threshold.GreaterThan>
     <ColonyManagerRedux.Threshold.GreaterThan.Tip>The job will be active as long as the count of selected items is greater than {0}.</ColonyManagerRedux.Threshold.GreaterThan.Tip>
+    <ColonyManagerRedux.Threshold.NoThreshold>No threshold</ColonyManagerRedux.Threshold.NoThreshold>
+    <ColonyManagerRedux.Threshold.NoThreshold.Tip>The job will always be active, no matter how many of the selected items there are, unless it's suspended.</ColonyManagerRedux.Threshold.NoThreshold.Tip>
+    <ColonyManagerRedux.Threshold.NoThreshold.Inline>no threshold</ColonyManagerRedux.Threshold.NoThreshold.Inline>
     <ColonyManagerRedux.SyncFilterAndAllowed>Synchronize threshold</ColonyManagerRedux.SyncFilterAndAllowed>
     <ColonyManagerRedux.AnyStockpile>Any stockpile</ColonyManagerRedux.AnyStockpile>
     <ColonyManagerRedux.InvertArea>Invert area</ColonyManagerRedux.InvertArea>
@@ -108,6 +111,12 @@
     <!-- params: {0}: currentCount, {1}: target -->
     <ColonyManagerRedux.Thresholds.ThresholdCountReadOnlyTooltip>Target: {1}\nCurrent: {0}</ColonyManagerRedux.Thresholds.ThresholdCountReadOnlyTooltip>
     <ColonyManagerRedux.Thresholds.ThresholdCountWithExpected>Active if: {0} {2} (+ {1} expected)</ColonyManagerRedux.Thresholds.ThresholdCountWithExpected>
+    <!-- params: {0}: currentCount -->
+    <ColonyManagerRedux.Thresholds.AlwaysActive>Always active (current: {0})</ColonyManagerRedux.Thresholds.AlwaysActive>
+    <!-- params: {0}: currentCount -->
+    <ColonyManagerRedux.Thresholds.AlwaysActiveTooltip>Click to open threshold details.\n\nTarget: none, the job is always active\nCurrent: {0}</ColonyManagerRedux.Thresholds.AlwaysActiveTooltip>
+    <!-- params: {0}: currentCount, {1}: expectedCount -->
+    <ColonyManagerRedux.Thresholds.AlwaysActiveWithExpected>Always active (current: {0}, + {1} expected)</ColonyManagerRedux.Thresholds.AlwaysActiveWithExpected>
     <ColonyManagerRedux.Thresholds.CountFailed>Counting failed for the counts marked with a red '?', so they show the last count that worked. See the log for the error.</ColonyManagerRedux.Thresholds.CountFailed>
     <!-- Tab headers -->
     <ColonyManagerRedux.Thresholds.Current>Current</ColonyManagerRedux.Thresholds.Current>

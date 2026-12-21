@@ -13,17 +13,21 @@ namespace ColonyManagerRedux.Tests;
 internal sealed class WindowTriggerThresholdDetailsUiSmokeSceneTests
 {
     [Test]
-    public static IEnumerator DetailsWindowDraws()
+    public static IEnumerator DetailsWindowDrawsForEachOperator()
     {
         using var scene = new ManagerScene();
         _ = scene.AddStockpile(scene.Cells(3, 3));
         var job = scene.AddMiningJob();
-        var window = job.TriggerThreshold.DetailsWindow;
 
-        yield return UiSmoke.DrawWindow(
-            window,
-            () => Find.WindowStack.Add(window),
-            "the threshold details window"
-        );
+        foreach (var op in job.TriggerThreshold.SupportedOps)
+        {
+            job.TriggerThreshold.Op = op;
+            var window = job.TriggerThreshold.DetailsWindow;
+            yield return UiSmoke.DrawWindow(
+                window,
+                () => Find.WindowStack.Add(window),
+                $"the threshold details window ({op})"
+            );
+        }
     }
 }

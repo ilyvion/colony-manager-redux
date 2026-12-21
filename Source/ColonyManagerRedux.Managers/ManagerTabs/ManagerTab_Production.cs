@@ -93,14 +93,13 @@ internal sealed class ManagerTab_Production(Manager manager)
     {
         var productionJob = (ManagerJob_Production)job;
         var subLabel = base.GetSubLabel(job);
-        subLabel +=
-            $" | {LanguageData.Production.Mode.Of(productionJob.Mode)}"
-            + (
-                productionJob.Mode == ManagerJob_Production.ProductionMode.MaintainStock
-                    ? $" ({productionJob.TriggerThreshold.TargetCount})"
-                    : $" ({productionJob.TriggerThreshold.OpString} {productionJob.TriggerThreshold.TargetCount})"
-            );
-        return subLabel;
+        var trigger = productionJob.TriggerThreshold;
+        var target =
+            productionJob.Mode == ManagerJob_Production.ProductionMode.MaintainStock
+            || !trigger.HasThreshold
+                ? trigger.TargetCountLabel
+                : trigger.TargetLabel;
+        return $"{subLabel} | {LanguageData.Production.Mode.Of(productionJob.Mode)} ({target})";
     }
 
     protected override void PostSelect()
@@ -686,10 +685,12 @@ internal sealed class ManagerTab_Production(Manager manager)
     /// </summary>
     internal static string ReadOnlyThresholdTooltip(Trigger_Threshold trigger) =>
         trigger.WithCountFailureNote(
-            LanguageData.Thresholds.ThresholdCountReadOnlyTooltip(
-                trigger.CurrentCountLabel,
-                trigger.TargetLabel
-            )
+            trigger.HasThreshold
+                ? LanguageData.Thresholds.ThresholdCountReadOnlyTooltip(
+                    trigger.CurrentCountLabel,
+                    trigger.TargetLabel
+                )
+                : LanguageData.Threshold.NoThreshold.Tip
         );
 
     // MaintainStock mode auto-derives the trigger filter from the recipe (see
@@ -697,7 +698,8 @@ internal sealed class ManagerTab_Production(Manager manager)
     // ConsumeSurplus mode, this doesn't expose the cog icon that would let a player override
     // that auto-derived filter directly, nor the now-irrelevant "allow any threshold" toggle —
     // only the parts that stay meaningful when trigger == output: the current/target readout,
-    // the target-count slider plus an exact-value text field, and the count-all-on-map toggle.
+    // the target-count slider plus an exact-value text field, and the no-threshold and
+    // count-all-on-map toggles.
     private void DrawThresholdReadOnly(ManagerJob_Production job, ref Vector2 pos, float width)
     {
         var trigger = job.TriggerThreshold;
@@ -738,7 +740,11 @@ internal sealed class ManagerTab_Production(Manager manager)
         // text field are hidden rather than left editable-but-overwritten, since a player
         // typing a value only to see it silently reverted a moment later reads as broken, not
         // as "this field is computed."
-        if (job.AutoTargetFromLinks)
+        if (!trigger.HasThreshold)
+        {
+            // There is no target to show or edit.
+        }
+        else if (job.AutoTargetFromLinks)
         {
             var computedRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
             IlyvionWidgets.Label(
@@ -786,6 +792,20 @@ internal sealed class ManagerTab_Production(Manager manager)
                 TargetCountControlName
             );
             GUI.color = oldColor;
+        }
+
+        var hadThreshold = trigger.HasThreshold;
+        var noThreshold = !hadThreshold;
+        Utilities.DrawToggle(
+            ref pos,
+            width,
+            LanguageData.Threshold.NoThreshold.Self,
+            LanguageData.Threshold.NoThreshold.Tip,
+            ref noThreshold
+        );
+        if (noThreshold == hadThreshold)
+        {
+            trigger.Op = noThreshold ? Trigger_Threshold.Ops.NoThreshold : trigger.DefaultOp;
         }
 
         var countAllOnMapRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
@@ -872,16 +892,20 @@ internal sealed class ManagerTab_Production(Manager manager)
 
     // How many of this job's own product a linked producer should keep enough ingredient stock
     // to build from empty (ManagerJob_Production.LinkedDemandBufferCount) — clamped to
-    // [1, TargetCount] here purely for slider bounds; the field itself is clamped at read time
-    // instead (see that field's own doc comment), so this doesn't need to write back a clamped
-    // value on every frame.
+    // [1, TargetCount], or [1, MaxUpperThreshold] without a threshold, here purely for slider
+    // bounds; the field itself is clamped at read time instead (see that field's own doc
+    // comment), so this doesn't need to write back a clamped value on every frame.
     private static void DrawLinkedDemandBufferCount(
         ManagerJob_Production job,
         ref Vector2 pos,
         float width
     )
     {
-        var maxCount = Math.Max(1, job.TriggerThreshold.TargetCount);
+        var trigger = job.TriggerThreshold;
+        var maxCount = Math.Max(
+            1,
+            trigger.HasThreshold ? trigger.TargetCount : trigger.MaxUpperThreshold
+        );
         var bufferCount = Math.Min(Math.Max(1, job.LinkedDemandBufferCount), maxCount);
 
         var labelRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
@@ -1255,10 +1279,7 @@ internal sealed class ManagerTab_Production(Manager manager)
                 && consumer.Recipe != null
                     ? ManagerJob_Production.ComputeIngredientDemand(
                         consumer.Recipe,
-                        ManagerJob_Production.EffectiveLinkedDemandBufferCount(
-                            consumer.LinkedDemandBufferCount,
-                            consumer.TriggerThreshold.TargetCount
-                        ),
+                        consumer.LinkedDemandCount,
                         covered
                     )
                     : 0;

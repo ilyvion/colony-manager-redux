@@ -47,6 +47,96 @@ internal sealed class ManagerJobGatheringSceneTests
         Expect.AreEqual(adopted.target, detail.Targets[0]);
     }
 
+    // No threshold: a target of 0 is always met, so these only designate if it is ignored.
+
+    private static void ExpectAlwaysDesignates(
+        ManagerScene scene,
+        ManagerJob job,
+        Trigger_Threshold trigger,
+        Thing target,
+        DesignationDef def
+    )
+    {
+        trigger.TargetCount = 0;
+        scene.RunJob(job);
+        Expect.IsNull(scene.Map.designationManager.DesignationOn(target, def));
+
+        trigger.Op = Trigger_Threshold.Ops.NoThreshold;
+        scene.RunJob(job);
+        Expect.AreEqual(ManagerJobState.Active, job.JobState);
+        Expect.IsNotNull(scene.Map.designationManager.DesignationOn(target, def));
+
+        scene.RunJob(job);
+        Expect.AreEqual(ManagerJobState.Active, job.JobState);
+        Expect.IsNotNull(
+            scene.Map.designationManager.DesignationOn(target, def),
+            "The next pass keeps the designation"
+        );
+    }
+
+    [Test]
+    public static void HuntingWithoutAThresholdAlwaysDesignates()
+    {
+        using var scene = new ManagerScene();
+        var job = NewHunting(scene);
+        var animal = WildPrey(scene, 0);
+
+        ExpectAlwaysDesignates(scene, job, job.TriggerThreshold, animal, DesignationDefOf.Hunt);
+    }
+
+    [Test]
+    public static void ForagingWithoutAThresholdAlwaysDesignates()
+    {
+        using var scene = new ManagerScene();
+        var job = NewForaging(scene);
+        var plant = Grown(scene, Bush, 0, 1);
+
+        ExpectAlwaysDesignates(
+            scene,
+            job,
+            job.TriggerThreshold,
+            plant,
+            DesignationDefOf.HarvestPlant
+        );
+    }
+
+    [Test]
+    public static void ForestryWithoutAThresholdAlwaysDesignates()
+    {
+        using var scene = new ManagerScene();
+        var job = NewForestry(scene);
+        var tree = Grown(scene, Oak, 0, 2);
+
+        ExpectAlwaysDesignates(
+            scene,
+            job,
+            job.TriggerThreshold,
+            tree,
+            DesignationDefOf.HarvestPlant
+        );
+    }
+
+    [Test]
+    public static void MiningWithoutAThresholdAlwaysDesignates()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddMiningJob();
+        job.AllowMining = true;
+        var vein = scene.SpawnThing(SceneJobs.SteelVein, Slot(scene, 0));
+        var designations = scene.Map.designationManager;
+
+        job.TriggerThreshold.TargetCount = 0;
+        scene.RunJob(job);
+        Expect.IsNull(designations.DesignationAt(vein.Position, DesignationDefOf.Mine));
+
+        job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+        scene.RunJob(job);
+        scene.RunJob(job);
+
+        Expect.AreEqual(ManagerJobState.Active, job.JobState);
+        Expect.IsNotNull(designations.DesignationAt(vein.Position, DesignationDefOf.Mine));
+    }
+
     // Hunting
 
     private static readonly PawnKindDef Prey = PawnKindDefOf.Muffalo;

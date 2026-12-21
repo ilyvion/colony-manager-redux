@@ -100,7 +100,7 @@ internal sealed class ManagerJob_Foraging
         {
             target.Value =
                 chapterDef == ManagerJobHistoryChapterDefOf.CM_HistoryStock
-                    ? managerJob.TriggerThreshold.TargetCount
+                    ? managerJob.TriggerThreshold.EffectiveTargetCount
                     : 0;
             yield break;
         }
@@ -451,7 +451,9 @@ internal sealed class ManagerJob_Foraging
 
         workData.Kind = ForagingWorkKind.AddDesignations;
 
-        jobLog.AddDetail(LanguageData.Logs.CurrentCount(count.Value, TriggerThreshold.TargetCount));
+        jobLog.AddDetail(
+            LanguageData.Logs.CurrentCount(count.Value, TriggerThreshold.TargetCountLabel)
+        );
 
         yield return PlanAddDesignationsCore(
                 jobLog,

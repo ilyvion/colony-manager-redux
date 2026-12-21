@@ -39,6 +39,12 @@ public sealed class Trigger_Threshold : Trigger
         /// The current count is not equal to the target count.
         /// </summary>
         NotEquals,
+
+        /// <summary>
+        /// There is no threshold: the job is always active, whatever the current count is, and
+        /// the target count is ignored.
+        /// </summary>
+        NoThreshold,
     }
 
     /// <summary>
@@ -73,6 +79,7 @@ public sealed class Trigger_Threshold : Trigger
         Ops.Equals,
         Ops.HigherThan,
         Ops.NotEquals,
+        Ops.NoThreshold,
     ];
 
     /// <summary>
@@ -86,6 +93,7 @@ public sealed class Trigger_Threshold : Trigger
         Ops.LowerThan,
         Ops.Equals,
         Ops.NotEquals,
+        Ops.NoThreshold,
     ];
 
     private IReadOnlyList<Ops> _supportedOps;
@@ -207,6 +215,12 @@ public sealed class Trigger_Threshold : Trigger
     }
 
     /// <summary>
+    /// Gets whether the job's activity depends on the count, i.e. whether <see cref="Op"/> is
+    /// anything but <see cref="Ops.NoThreshold"/>.
+    /// </summary>
+    public bool HasThreshold => op != Ops.NoThreshold;
+
+    /// <summary>
     /// Gets the parent filter used for allowed things.
     /// </summary>
     public ThingFilter ParentFilter { get; private set; }
@@ -252,6 +266,12 @@ public sealed class Trigger_Threshold : Trigger
         set => targetCount = ClampTargetCount(value);
     }
 
+    /// <summary>
+    /// Gets <see cref="TargetCount"/>, or 0 when there is no threshold. Use it where a target is
+    /// recorded or drawn, such as a history chapter's target line.
+    /// </summary>
+    public int EffectiveTargetCount => HasThreshold ? targetCount : 0;
+
     // Turning AllowAnyThreshold on resets the parent filter to everything storable; turning it
     // off restricts the threshold filter to what the parent filter allows.
     internal static (
@@ -278,9 +298,19 @@ public sealed class Trigger_Threshold : Trigger
     }
 
     /// <summary>
-    /// Gets a label representing the operation and target count.
+    /// Gets a label representing the operation and target count, or saying that there is no
+    /// threshold.
     /// </summary>
-    public string TargetLabel => $"{OpString} {targetCount}";
+    public string TargetLabel =>
+        HasThreshold ? $"{OpString} {targetCount}" : $"({TargetCountLabel})";
+
+    /// <summary>
+    /// Gets a label for the target count alone, or one saying that there is no threshold.
+    /// </summary>
+    public string TargetCountLabel =>
+        HasThreshold
+            ? targetCount.ToString(CultureInfo.InvariantCulture)
+            : LanguageData.Threshold.NoThreshold.Inline;
 
     private ThingFilter thresholdFilter;
 
@@ -556,6 +586,7 @@ public sealed class Trigger_Threshold : Trigger
             Ops.Equals => "=",
             Ops.HigherThan => ">",
             Ops.NotEquals => "!=",
+            Ops.NoThreshold => LanguageData.Threshold.NoThreshold.Self,
             _ => "?",
         };
 
@@ -565,20 +596,32 @@ public sealed class Trigger_Threshold : Trigger
     /// <summary>
     /// Gets the current state of the trigger (whether the job should be active).
     /// </summary>
-    public override bool State => !DoesCountMeetTarget(GetCurrentCount());
+    public override bool State => !HasThreshold || !DoesCountMeetTarget(GetCurrentCount());
 
     /// <inheritdoc/>
-    public override string StatusTooltip =>
-        Job.ExpectedAdditionalCount > 0 || Job.ExpectedAdditionalCountFailed
-            ? LanguageData.Thresholds.ThresholdCountWithExpected(
-                CurrentCountLabel,
-                Utilities.CountLabel(
+    public override string StatusTooltip
+    {
+        get
+        {
+            if (Job.ExpectedAdditionalCount > 0 || Job.ExpectedAdditionalCountFailed)
+            {
+                var expected = Utilities.CountLabel(
                     Job.ExpectedAdditionalCount,
                     Job.ExpectedAdditionalCountFailed
-                ),
-                TargetLabel
-            )
-            : LanguageData.Thresholds.ThresholdCount(CurrentCountLabel, TargetLabel);
+                );
+                return HasThreshold
+                    ? LanguageData.Thresholds.ThresholdCountWithExpected(
+                        CurrentCountLabel,
+                        expected,
+                        TargetLabel
+                    )
+                    : LanguageData.Thresholds.AlwaysActiveWithExpected(CurrentCountLabel, expected);
+            }
+            return HasThreshold
+                ? LanguageData.Thresholds.ThresholdCount(CurrentCountLabel, TargetLabel)
+                : LanguageData.Thresholds.AlwaysActive(CurrentCountLabel);
+        }
+    }
 
     /// <inheritdoc/>
     public override void DrawVerticalProgressBars(Rect progressRect, bool active)
@@ -587,7 +630,7 @@ public sealed class Trigger_Threshold : Trigger
         DrawVerticalProgressBar(
             progressRect,
             GetCurrentCountForDisplay(),
-            targetCount,
+            EffectiveTargetCount,
             WithCountFailureNote(StatusTooltip),
             active,
             Resources.BarBackgroundActiveTexture,
@@ -602,7 +645,7 @@ public sealed class Trigger_Threshold : Trigger
         DrawHorizontalProgressBar(
             progressRect,
             GetCurrentCountForDisplay(),
-            targetCount,
+            EffectiveTargetCount,
             WithCountFailureNote(StatusTooltip),
             active,
             Resources.BarBackgroundActiveTexture,
@@ -648,9 +691,19 @@ public sealed class Trigger_Threshold : Trigger
         cur.y += entryHeight;
 
         var thresholdRect = new Rect(cur.x, cur.y, width, SliderHeight);
-        cur.y += SliderHeight;
+        if (HasThreshold)
+        {
+            cur.y += SliderHeight;
+        }
 
         Widgets.DrawHighlightIfMouseover(thresholdLabelRect);
+        if (!HasThreshold)
+        {
+            // The caller's label and tooltip describe a target.
+            label = StatusTooltip;
+            tooltip = LanguageData.Thresholds.AlwaysActiveTooltip(CurrentCountLabel);
+        }
+
         if (label.NullOrEmpty())
         {
             label = LanguageData.Thresholds.ThresholdCount(CurrentCountLabel, TargetLabel) + ":";
@@ -806,8 +859,11 @@ public sealed class Trigger_Threshold : Trigger
         {
             InvalidateCount();
         }
-        targetCount = (int)
-            Widgets.HorizontalSlider(thresholdRect, targetCount, 0, maxUpperThreshold);
+        if (HasThreshold)
+        {
+            targetCount = (int)
+                Widgets.HorizontalSlider(thresholdRect, targetCount, 0, maxUpperThreshold);
+        }
     }
 
     /// <inheritdoc />
@@ -873,6 +929,7 @@ public sealed class Trigger_Threshold : Trigger
             Ops.Equals => count == targetCount,
             Ops.HigherThan => count <= targetCount,
             Ops.NotEquals => count != targetCount,
+            Ops.NoThreshold => false,
             _ => null,
         };
 
@@ -922,6 +979,7 @@ public sealed class Trigger_Threshold : Trigger
             // count == targetCount must move away from target but direction is arbitrary;
             // default to Increase, mirroring LowerThan's bias toward accumulation.
             Ops.NotEquals => count == targetCount ? Directive.Increase : Directive.Hold,
+            Ops.NoThreshold => Directive.Increase,
             _ => null,
         };
 

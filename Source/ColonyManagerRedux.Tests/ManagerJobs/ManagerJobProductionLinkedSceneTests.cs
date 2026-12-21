@@ -461,6 +461,103 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         Expect.IsFalse(bill.suspended);
     }
 
+    // No threshold
+
+    [Test]
+    public static void MaintainStockWithoutAThresholdRunsTheBillForever()
+    {
+        using var scene = new ManagerScene();
+        var stove = AddTable(scene, Stove, 0);
+        var job = AddReservingMealJob(scene);
+        job.TriggerThreshold.TargetCount = 0;
+        job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+
+        scene.RunJob(job);
+
+        Expect.AreEqual(ManagerJobState.Active, job.JobState);
+        var bill = BillsOn(stove).Single();
+        Expect.AreEqual(BillRepeatModeDefOf.Forever, bill.repeatMode);
+        Expect.IsFalse(bill.suspended);
+    }
+
+    [Test]
+    public static void TogglingNoThresholdConvertsTheExistingBill()
+    {
+        using var scene = new ManagerScene();
+        var stove = AddTable(scene, Stove, 0);
+        var job = AddReservingMealJob(scene);
+        scene.RunJob(job);
+        var bill = BillsOn(stove).Single();
+
+        job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+        scene.RunJob(job);
+        Expect.ReferencesAreEqual(bill, BillsOn(stove).Single());
+        Expect.AreEqual(BillRepeatModeDefOf.Forever, bill.repeatMode);
+
+        job.TriggerThreshold.Op = Trigger_Threshold.Ops.LowerThan;
+        scene.RunJob(job);
+        Expect.ReferencesAreEqual(bill, BillsOn(stove).Single());
+        Expect.AreEqual(BillRepeatModeDefOf.RepeatCount, bill.repeatMode);
+        Expect.AreEqual(ConsumerTarget, bill.repeatCount);
+    }
+
+    [Test]
+    public static void ReserveStillCapsAJobWithoutAThreshold()
+    {
+        using var scene = new ManagerScene();
+        var stove = AddTable(scene, Stove, 0);
+        var perMeal = MuffaloMeatPerMeal();
+        var job = AddReservingMealJob(scene);
+        job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+        var baseline = MuffaloMeatOnMap(scene);
+        StockMuffaloMeat(scene, perMeal * 8);
+        job.ReservedStockOverrides[MuffaloMeat] = baseline + (perMeal * 5);
+
+        scene.RunJob(job);
+
+        var bill = BillsOn(stove).Single();
+        Expect.AreEqual(BillRepeatModeDefOf.RepeatCount, bill.repeatMode);
+        Expect.AreEqual(3, bill.repeatCount);
+    }
+
+    [Test]
+    public static void SurplusWithoutAThresholdRunsWithoutAnySurplus()
+    {
+        using var scene = new ManagerScene();
+        var stove = AddTable(scene, Stove, 0);
+        var job = AddSurplusJob(scene);
+        job.ConsumeSurplusPerIngredient = true;
+        job.TriggerThreshold.TargetCount = SceneJobs.FarTarget;
+        scene.RunJob(job);
+        Expect.AreEqual(0, BillsOn(stove).Count(), "Precondition: there is no surplus");
+
+        job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+        scene.RunJob(job);
+
+        var bill = BillsOn(stove).Single();
+        Expect.AreEqual(BillRepeatModeDefOf.Forever, bill.repeatMode);
+        Expect.IsFalse(bill.suspended);
+    }
+
+    [Test]
+    public static void ConsumerWithoutAThresholdDemandsItsWholeBuffer()
+    {
+        using var scene = new ManagerScene();
+        var producer = AddProducer(scene);
+        producer.AutoTargetFromLinks = true;
+        var consumer = AddConsumer(scene, producer, MuffaloMeat);
+        consumer.LinkedDemandBufferCount = 5;
+        consumer.TriggerThreshold.TargetCount = 0;
+        consumer.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+
+        scene.RunJob(producer);
+
+        Expect.AreEqual(
+            ComputeIngredientDemand(MealRecipe, 5, [MuffaloMeat]),
+            producer.TriggerThreshold.TargetCount
+        );
+    }
+
     // Specific workbenches
 
     [Test]

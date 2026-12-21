@@ -137,7 +137,7 @@ internal sealed class ManagerJob_Mining
         {
             target.Value =
                 chapterDef == ManagerJobHistoryChapterDefOf.CM_HistoryStock
-                    ? managerJob.TriggerThreshold.TargetCount
+                    ? managerJob.TriggerThreshold.EffectiveTargetCount
                     : 0;
             yield break;
         }
@@ -1559,7 +1559,9 @@ internal sealed class ManagerJob_Mining
             yield break;
         }
 
-        jobLog.AddDetail(LanguageData.Logs.CurrentCount(count.Value, TriggerThreshold.TargetCount));
+        jobLog.AddDetail(
+            LanguageData.Logs.CurrentCount(count.Value, TriggerThreshold.TargetCountLabel)
+        );
 
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 

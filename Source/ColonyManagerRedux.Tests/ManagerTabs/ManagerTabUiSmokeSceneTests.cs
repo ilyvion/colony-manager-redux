@@ -105,6 +105,33 @@ internal sealed class ManagerTabUiSmokeSceneTests
         var job = scene.AddMiningJob();
 
         yield return DrawTab(scene, Tab<ManagerTab_Mining>(scene), job, "the Mining tab");
+
+        job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+        yield return DrawTab(
+            scene,
+            Tab<ManagerTab_Mining>(scene),
+            job,
+            "the Mining tab without a threshold"
+        );
+    }
+
+    [Test]
+    public static void ProductionSubLabelShowsTheTargetOnlyWithAThreshold()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<ManagerJob_Production>("CM_ProductionManager");
+        job.Recipe = CookSimpleMeal;
+        var tab = Tab<ManagerTab_Production>(scene);
+
+        foreach (var mode in Enum.GetValues<ManagerJob_Production.ProductionMode>())
+        {
+            job.Mode = mode;
+            job.TriggerThreshold.TargetCount = 987;
+            Expect.IsTrue(tab.GetSubLabel(job).Contains("987", StringComparison.Ordinal));
+
+            job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+            Expect.IsFalse(tab.GetSubLabel(job).Contains("987", StringComparison.Ordinal));
+        }
     }
 
     [Test]
@@ -141,6 +168,14 @@ internal sealed class ManagerTabUiSmokeSceneTests
         {
             job.Mode = mode;
             yield return DrawTab(scene, tab, job, $"the Production tab ({mode})");
+
+            job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+            yield return DrawTab(
+                scene,
+                tab,
+                job,
+                $"the Production tab ({mode}) without a threshold"
+            );
         }
 
         tab.Tabs.ShowAvailable();

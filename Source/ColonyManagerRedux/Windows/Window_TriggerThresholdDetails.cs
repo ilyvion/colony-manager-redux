@@ -39,7 +39,7 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
         var buttonRect = new Rect(
             filterRect.xMin,
             zoneRect.yMax + Margin,
-            (filterRect.width - Margin) / 2f,
+            _trigger.HasThreshold ? (filterRect.width - Margin) / 2f : filterRect.width,
             Constants.ListEntryHeight
         );
 
@@ -108,6 +108,15 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
                     )
                 );
             }
+            if (_trigger.SupportsOp(Trigger_Threshold.Ops.NoThreshold))
+            {
+                list.Add(
+                    new(
+                        LanguageData.Threshold.NoThreshold.Self,
+                        () => _trigger.Op = Trigger_Threshold.Ops.NoThreshold
+                    )
+                );
+            }
             Find.WindowStack.Add(new FloatMenu(list));
         }
         string? opTooltip = null;
@@ -121,13 +130,28 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
                 LanguageData.Threshold.NotEqualTo.Tip(_trigger.TargetCount),
             Trigger_Threshold.Ops.HigherThan => (string)
                 LanguageData.Threshold.GreaterThan.Tip(_trigger.TargetCount),
+            Trigger_Threshold.Ops.NoThreshold => (string)LanguageData.Threshold.NoThreshold.Tip,
             _ => "Unknown operator",
         };
         TooltipHandler.TipRegion(buttonRect, opTooltip);
 
-        // move operator button canvas for count input
-        buttonRect.x = buttonRect.xMax + Margin;
+        if (_trigger.HasThreshold)
+        {
+            // move operator button canvas for count input
+            buttonRect.x = buttonRect.xMax + Margin;
+            DrawTargetCountInput(buttonRect, opTooltip);
+        }
 
+        // close on enter
+        if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Return)
+        {
+            Event.current.Use();
+            _ = Find.WindowStack.TryRemove(this);
+        }
+    }
+
+    private void DrawTargetCountInput(Rect rect, string tooltip)
+    {
         // if the field isn't being edited, re-sync it from the trigger so it picks up
         // changes made elsewhere (e.g. the slider drawn on the main tab) instead of
         // silently overwriting them with a stale cached value below
@@ -152,16 +176,9 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
         }
 
         // draw the input field
-        _input = Widgets_TextField.TextField(buttonRect, _input, TargetCountControlName);
-        TooltipHandler.TipRegion(buttonRect, opTooltip);
+        _input = Widgets_TextField.TextField(rect, _input, TargetCountControlName);
+        TooltipHandler.TipRegion(rect, tooltip);
         GUI.color = oldColor;
-
-        // close on enter
-        if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Return)
-        {
-            Event.current.Use();
-            _ = Find.WindowStack.TryRemove(this);
-        }
     }
 
     /// <inheritdoc/>

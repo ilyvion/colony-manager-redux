@@ -43,6 +43,8 @@ internal sealed class ManagerScene : TestScene
         PinSettings(pins);
 
         PathData.MarkStale(Map);
+        // The counts otherwise still include what the previous test had in storage.
+        Map.resourceCounter.UpdateResourceCounts();
         UseOwnRand();
     }
 

@@ -110,7 +110,7 @@ internal sealed class ManagerJob_Hunting
         {
             target.Value =
                 chapterDef == ManagerJobHistoryChapterDefOf.CM_HistoryStock
-                    ? managerJob.TriggerThreshold.TargetCount
+                    ? managerJob.TriggerThreshold.EffectiveTargetCount
                     : 0;
             yield break;
         }
@@ -693,7 +693,9 @@ internal sealed class ManagerJob_Hunting
 
         workData.Kind = HuntingWorkKind.AddDesignations;
 
-        jobLog.AddDetail(LanguageData.Logs.CurrentCount(count.Value, TriggerThreshold.TargetCount));
+        jobLog.AddDetail(
+            LanguageData.Logs.CurrentCount(count.Value, TriggerThreshold.TargetCountLabel)
+        );
 
         // plan unforbidding corpses if allowed
         if (_unforbidCorpses)
@@ -889,7 +891,7 @@ internal sealed class ManagerJob_Hunting
                     corpse.Label,
                     yieldAmount,
                     countAfter,
-                    TriggerThreshold.TargetCount
+                    TriggerThreshold.TargetCountLabel
                 ),
                 corpse
             );
