@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Integration with TD Enhancement Pack - Continued: areas it marks as 'not for colonists' or 'not for animals' are hidden from the manager's matching area pickers while its 'area for types' setting is on.- For mod authors: area filters (AreaFilterDef) can hide areas from the manager's area pickers, depending on who the area is for. See the wiki's AreaFilter page.
+- Integration with TD Enhancement Pack - Continued: areas it marks as 'not for colonists' or 'not for animals' are hidden from the manager's matching area pickers while its 'area for types' setting is on.
+- For mod authors: area filters (AreaFilterDef) can hide areas from the manager's area pickers, depending on who the area is for. See the wiki's AreaFilter page.
 - For mod authors: UpdateInterval can take a function for its label, called each time the label is read, so a translated label follows the player's language. See the wiki's ManagerJob page.
 - Livestock jobs that butcher their excess animals have a new 'Meat' section with a meat target, counting stored meat (you choose which kinds) plus the meat expected from their corpses and from animals marked for slaughter. 'Only butcher when low on meat' lets the herd grow past its target counts while there's enough meat; 'Also butcher for meat' also butchers animals below the target counts while meat is low, down to per-age/sex minimum counts. The Livestock manager settings have matching defaults for new jobs, for all animals or per animal.
 - A 'Copy as CSV' option in the history graph's options menu, which copies the values of the period shown to the clipboard for use in a spreadsheet. The Power tab's graphs have it too.
@@ -19,7 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A 'Copy' button next to 'Delete' on the Hunting, Forestry, Foraging, Mining and Production tabs starts a new job with the selected job's settings. Areas are kept, but the job's history, priority and designations aren't.
 - With AAAA evacuation turned on, a job now logs when AAAA danger mode starts and ends, listing the areas it moved and any left as they are for lack of a safe version.
 - AAAA integration: the Job Defaults tab now has an 'AAAA evacuation' section for each job type with area settings, setting which areas new jobs use AAAA evacuation for.
-- AAAA integration: Forestry and Livestock jobs get a 'Use AAAA evacuation for all areas' toggle that turns evacuation on or off at once for every area the job currently shows a toggle for.- For mod authors: job comps can have default settings of their own, shown in the Job Defaults tab and applied to new jobs. See the wiki's ManagerJobCompDefaultSettings page.
+- AAAA integration: Forestry and Livestock jobs get a 'Use AAAA evacuation for all areas' toggle that turns evacuation on or off at once for every area the job currently shows a toggle for.
+- For mod authors: job comps can have default settings of their own, shown in the Job Defaults tab and applied to new jobs. See the wiki's ManagerJobCompDefaultSettings page.
 - For mod authors: the AAAA integration's job comp fields have showIfFieldWithName and showIfFieldValue settings, showing an area's evacuation toggle only while a job field has a given value, such as a job type. See the wiki's AAAA integration page.
 - For mod authors: the AAAA integration's hideIfFieldWithNameIsFalse and hideIfFieldWithNameIsTrue settings can also name a bool property of the job. See the wiki's AAAA integration page.
 - Animal Genetics integration: the Livestock page of the Job Defaults tab can set whether new Livestock jobs use Animal Genetics for taming and culling, and the gene bias they start with.
@@ -30,7 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - AAAA integration: each Forestry area and the Livestock taming area now have their own evacuation toggle label, naming the area they're for.
-- AAAA integration: danger mode no longer moves the areas of settings a job currently doesn't use, such as a Livestock job's milking area while 'Send to milking area' is off, or the restriction areas of animals that can't be restricted.- The gravship's manager database now takes up a single cell instead of 2x2, and has a new graphic. Databases you've already built shrink to one cell.
+- AAAA integration: danger mode no longer moves the areas of settings a job currently doesn't use, such as a Livestock job's milking area while 'Send to milking area' is off, or the restriction areas of animals that can't be restricted.
+- The gravship's manager database now takes up a single cell instead of 2x2, and has a new graphic. Databases you've already built shrink to one cell.
 - The 'simple managing desk' research, which unlocks the basic manager desk, is now medieval instead of industrial, so it fits medieval modlists. Tribal colonies that haven't finished it yet also research it faster. Research you've already done in existing saves is unaffected.
 - The silver balance graph on the Trading tab no longer adds 'silver' after every number.
 - The tooltips of the reorder arrows on the Trading tab's Sell and Buy lists now explain that entries higher in the list are traded first when there isn't enough silver for everything.
@@ -38,13 +41,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- After loading a save, the Power job could show too few (or 0) producers, consumers and batteries until its next run.- The Production tab no longer shows an empty Ingredients section for recipes whose ingredients are all fixed, such as 'Make component'; it shows a short note instead.
+- After loading a save, the Power job could show too few (or 0) producers, consumers and batteries until its next run.
+- The Production tab no longer shows an empty Ingredients section for recipes whose ingredients are all fixed, such as 'Make component'; it shows a short note instead.
 - The Livestock tab's 'Culling exceptions' section is no longer an empty box while culling is set to 'None'; it now says why the exceptions are disabled.
 - Update interval labels now follow a change of language in the game's options without a restart.
 - New Livestock jobs now start with the milkable and shearable culling exceptions set in the Livestock manager's default settings.
 - On a new install, the Livestock job defaults use 'Butcher' as their culling strategy, as they do for existing settings, instead of 'None'.
 - AAAA integration: Livestock jobs for animals that can't be restricted to an area, like cows, no longer show AAAA evacuation toggles for their area restrictions.
-- A job that was suspended because of an error still shows that error after saving and loading the game, including in the alert for jobs suspended by an error.- Changing a Livestock job's culling strategy left the animals it had already marked to still be slaughtered or released. Marks from the previous strategy are now removed the next time a manager works the job, and excess animals are marked for the new strategy if there is one.
+- A job that was suspended because of an error still shows that error after saving and loading the game, including in the alert for jobs suspended by an error.
+- Changing a Livestock job's culling strategy left the animals it had already marked to still be slaughtered or released. Marks from the previous strategy are now removed the next time a manager works the job, and excess animals are marked for the new strategy if there is one.
 - Changing a Livestock job's culling strategy from 'Sterilize' to something else now cancels the sterilization surgeries the job had queued. The job no longer cancels sterilization surgeries you queued yourself. Surgeries queued before this update count as your own, so cancel those by hand if you don't want them.
 - Turning off 'Auto-designate animals to be tamed' on a Livestock job left the animals it had already marked to still be tamed. Those marks are now removed the next time a manager works the job, and taming marks you place yourself while the option is off are left alone. In existing saves, jobs with the option off remove all taming marks on their kind of animal once, including your own; place those again if needed.
 - Deleting a Livestock job that sterilizes its excess animals now cancels the sterilization surgeries it had queued. Surgeries you queued yourself are kept.
