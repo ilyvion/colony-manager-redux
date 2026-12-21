@@ -914,6 +914,13 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
         }
     }
 
+    /// <summary>
+    /// The rows needed for <paramref name="strategyCount"/> strategies, the first of which has a
+    /// row of its own.
+    /// </summary>
+    internal static int CullingStrategyRows(int strategyCount) =>
+        1 + Mathf.CeilToInt((strategyCount - 1) / (float)EntriesPerRow);
+
     private float DrawCullingSection(ManagerJob_Livestock job, Vector2 pos, float width)
     {
         var start = pos;
@@ -945,7 +952,21 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
                 () => { }
             );
         }
-        pos.y += ListEntryHeight * ((cullingStrategies.Length / EntriesPerRow) + 1);
+        pos.y += ListEntryHeight * CullingStrategyRows(cullingStrategies.Length);
+
+        if (job.CurrentTradeCullingBlocker is { } blocker)
+        {
+            var noteRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
+            noteRect.xMin += Margin;
+            IlyvionWidgets.Label(
+                noteRect,
+                LanguageData.Livestock.TradeCullingBlocker.Self(blocker),
+                LanguageData.Livestock.TradeCullingBlocker.Tip(blocker),
+                TextAnchor.MiddleLeft,
+                color: Resources.Orange
+            );
+            pos.y += ListEntryHeight;
+        }
 
         return pos.y - start.y;
     }

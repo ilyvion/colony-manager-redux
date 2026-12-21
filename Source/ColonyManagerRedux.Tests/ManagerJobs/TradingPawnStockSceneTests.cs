@@ -62,6 +62,7 @@ internal sealed class TradingPawnStockSceneTests
         MakeQuestGuest(SpawnPawn(scene, Muffalo, 4, Faction.OfPlayer));
 
         Expect.AreEqual(2, scene.Job.ComputeColonyStock(Muffalo.race));
+        ManagerJobLivestockSceneTests.InvalidateCaches(scene.Scene.Manager);
         Expect.AreEqual(
             Muffalo.GetTame(scene.Map, includeGuests: false).Count(),
             scene.Job.ComputeColonyStock(Muffalo.race),

@@ -116,7 +116,12 @@ internal sealed class ManagerTabUiSmokeSceneTests
         var tab = Tab<ManagerTab_Livestock>(scene);
         var job = scene.Register((ManagerJob_Livestock)tab.MakeNewJob(PawnKindDefOf.Muffalo)!);
 
-        yield return DrawTab(scene, tab, job, "the Livestock tab (Current)");
+        ManagerJob_Trading.GetOrCreateFor(scene.Manager).IsSuspended = true;
+        foreach (var strategy in Enum.GetValues<ManagerJob_Livestock.LivestockCullingStrategy>())
+        {
+            job.CullingStrategy = strategy;
+            yield return DrawTab(scene, tab, job, $"the Livestock tab (Current, {strategy})");
+        }
 
         tab.Tabs.ShowAvailable();
         yield return DrawTab(scene, tab, null, "the Livestock tab (Available)");

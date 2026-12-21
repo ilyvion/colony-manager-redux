@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Animal Genetics integration: the Livestock page of the Job Defaults tab can set whether new Livestock jobs use Animal Genetics for taming and culling, and the gene bias they start with.
 - A 'Mod integrations' section in the mod settings' Shared tab lists each supported mod, with a button that opens its Steam Workshop page, and whether it's not installed, not active, or active, and whether its integration failed to load or couldn't be fully set up, with the reasons in its tooltip.
 - The Animal Genetics gene bias sliders show each gene's weight as a percentage, and a 'Reset to equal weights' button sets every gene back to the same weight.
+- Livestock jobs have a new 'Trade' culling strategy. It marks excess animals for trade, and the Trading manager sells exactly those to any visiting or orbital trader that buys them, wherever they are on the map and without needing a sell entry. The map's Trading job is created if it doesn't exist yet, and the Livestock tab says so if marked animals can't be sold because the Trading job is suspended or the Trading manager is disabled.
 
 ### Changed
 

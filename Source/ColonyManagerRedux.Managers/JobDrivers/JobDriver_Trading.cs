@@ -231,16 +231,16 @@ internal sealed class JobDriver_Trading : JobDriver
         var touched = new List<Tradeable>();
         // ForceTo doesn't clamp, and the deal can hold less of a def than desired (e.g. colony
         // stock outside trade beacon range) or split it across several tradeables.
-        foreach (var ((def, filter), signedCount) in desired)
+        foreach (var (good, signedCount) in desired)
         {
             var selling = signedCount > 0;
             var tradeables = deal
-                .AllTradeables.Where(t => ManagerJob_Trading.TradedDefOf(t) == def)
+                .AllTradeables.Where(t => ManagerJob_Trading.TradedDefOf(t) == good.Def)
                 .ToList();
             ManagerJob_Trading.ClaimUnits(
                 tradeables
                     .SelectMany(t => HeldThings(t, selling))
-                    .Where(t => filter.Allows(t) && (!selling || tradingJob.IsAvailableStock(t))),
+                    .Where(t => selling ? tradingJob.MaySellAs(good, t) : good.Filter.Allows(t)),
                 claims,
                 Math.Abs(signedCount),
                 pending

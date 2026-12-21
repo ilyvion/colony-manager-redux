@@ -169,6 +169,19 @@ internal sealed class ManagerTabHelperTests
     [Test]
     public static void NoLogsGivesAnEmptyList() => Expect.AreEqual("", Logs([]));
 
+    // Livestock: culling strategy layout
+
+    [Test]
+    public static void CullingStrategiesGetARowForEveryThreeAfterTheFirst()
+    {
+        Expect.AreEqual(1, ManagerTab_Livestock.CullingStrategyRows(1));
+        Expect.AreEqual(2, ManagerTab_Livestock.CullingStrategyRows(2));
+        Expect.AreEqual(2, ManagerTab_Livestock.CullingStrategyRows(4));
+        Expect.AreEqual(3, ManagerTab_Livestock.CullingStrategyRows(5));
+        Expect.AreEqual(3, ManagerTab_Livestock.CullingStrategyRows(7));
+        Expect.AreEqual(4, ManagerTab_Livestock.CullingStrategyRows(8));
+    }
+
     // Livestock: milk and wool fullness ordering
 
     [Test]

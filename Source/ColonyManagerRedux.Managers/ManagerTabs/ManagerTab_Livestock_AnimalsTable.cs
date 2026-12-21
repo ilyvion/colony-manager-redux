@@ -235,6 +235,7 @@ internal partial class ManagerTab_Livestock
                 LivestockCullingStrategy.Butcher => Resources.Slaughter,
                 LivestockCullingStrategy.Release => Resources.ReleaseToTheWild,
                 LivestockCullingStrategy.Sterilize => Resources.Sterile,
+                LivestockCullingStrategy.Trade => Resources.Trade,
                 _ => throw new NotImplementedException(),
             };
 

@@ -19,6 +19,15 @@
     <ColonyManagerRedux.Livestock.CullingStrategy.Release.Tip>Cull excess animals by designating them for release into the wild</ColonyManagerRedux.Livestock.CullingStrategy.Release.Tip>
     <ColonyManagerRedux.Livestock.CullingStrategy.Sterilize>Sterilize</ColonyManagerRedux.Livestock.CullingStrategy.Sterilize>
     <ColonyManagerRedux.Livestock.CullingStrategy.Sterilize.Tip>Cull excess animals by designating them for sterilization. When this mode is active, animals already sterilized will not count towards culling needs, i.e. the target number changes from "keep how many animals" to "keep how many unsterilized animals".</ColonyManagerRedux.Livestock.CullingStrategy.Sterilize.Tip>
+    <ColonyManagerRedux.Livestock.CullingStrategy.Trade>Trade</ColonyManagerRedux.Livestock.CullingStrategy.Trade>
+    <ColonyManagerRedux.Livestock.CullingStrategy.Trade.Tip>Cull excess animals by marking them for trade. The Trading manager sells marked animals to any trader that buys them, wherever they are on the map, without needing a sell entry for them.</ColonyManagerRedux.Livestock.CullingStrategy.Trade.Tip>
+    <ColonyManagerRedux.Livestock.MarkedForTrade>Marked for trade by the Colony Manager's Livestock job</ColonyManagerRedux.Livestock.MarkedForTrade>
+    <!-- group: ColonyManagerRedux.Livestock.TradeCullingBlocker.{blocker: ManagerJob_Livestock.TradeCullingBlocker} -->
+    <ColonyManagerRedux.Livestock.TradeCullingBlocker.TradingJobSuspended>Not selling: the Trading job is suspended</ColonyManagerRedux.Livestock.TradeCullingBlocker.TradingJobSuspended>
+    <!-- group: ColonyManagerRedux.Livestock.TradeCullingBlocker.{blocker: ManagerJob_Livestock.TradeCullingBlocker}.Tip -->
+    <ColonyManagerRedux.Livestock.TradeCullingBlocker.TradingJobSuspended.Tip>Animals marked for trade aren't sold while this map's Trading job is suspended.</ColonyManagerRedux.Livestock.TradeCullingBlocker.TradingJobSuspended.Tip>
+    <ColonyManagerRedux.Livestock.TradeCullingBlocker.TradingManagerDisabled>Not selling: the Trading manager is disabled</ColonyManagerRedux.Livestock.TradeCullingBlocker.TradingManagerDisabled>
+    <ColonyManagerRedux.Livestock.TradeCullingBlocker.TradingManagerDisabled.Tip>This map has no Trading job to sell animals marked for trade, and none is created while the Trading manager is disabled in the mod settings.</ColonyManagerRedux.Livestock.TradeCullingBlocker.TradingManagerDisabled.Tip>
     <!-- group: ColonyManagerRedux.Livestock.MeatMode.{mode: ManagerJob_Livestock.LivestockMeatMode} -->
     <ColonyManagerRedux.Livestock.MeatMode.Off>Ignore stored meat</ColonyManagerRedux.Livestock.MeatMode.Off>
     <!-- group: ColonyManagerRedux.Livestock.MeatMode.{mode: ManagerJob_Livestock.LivestockMeatMode}.Tip -->
@@ -194,6 +203,8 @@
     <ColonyManagerRedux.Livestock.Logs.Sterilize>sterilize</ColonyManagerRedux.Livestock.Logs.Sterilize>
     <ColonyManagerRedux.Livestock.Logs.Sterilize.Action>sterilization</ColonyManagerRedux.Livestock.Logs.Sterilize.Action>
     <ColonyManagerRedux.Livestock.Logs.Sterilize.Culled>sterilization</ColonyManagerRedux.Livestock.Logs.Sterilize.Culled>
+    <ColonyManagerRedux.Livestock.Logs.Trade>trade away</ColonyManagerRedux.Livestock.Logs.Trade>
+    <ColonyManagerRedux.Livestock.Logs.Trade.Action>trade</ColonyManagerRedux.Livestock.Logs.Trade.Action>
     <ColonyManagerRedux.Livestock.Logs.AddDesignation>Added new {0} designation for {1} {2}, bringing expected count / target to {3} / {4}</ColonyManagerRedux.Livestock.Logs.AddDesignation>
     <ColonyManagerRedux.Livestock.Logs.RemoveDesignation>Removed excess {0} designation for {1} {2}, bringing expected count / target to {3} / {4}</ColonyManagerRedux.Livestock.Logs.RemoveDesignation>
     <ColonyManagerRedux.Livestock.Logs.AddTraining>Set {1} to train {0}</ColonyManagerRedux.Livestock.Logs.AddTraining>

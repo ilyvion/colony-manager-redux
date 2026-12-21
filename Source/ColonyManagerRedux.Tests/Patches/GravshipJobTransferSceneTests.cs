@@ -967,6 +967,20 @@ internal sealed class GravshipJobTransferSceneTests
     }
 
     [Test]
+    public static void EmptyGravshipTradingJobDoesNotReplaceALocalOneThatSellsCulledLivestock()
+    {
+        using var scene = new ManagerScene();
+        var livestock = scene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
+        livestock.TriggerPawnKind.pawnKind = PawnKindDefOf.Muffalo;
+        livestock.CullingStrategy = ManagerJob_Livestock.LivestockCullingStrategy.Trade;
+        var local = scene.Register(NewTradingJob(scene));
+
+        Apply(GravshipLandingAction.Import, scene, [livestock, local], [NewTradingJob(scene)]);
+
+        ExpectOnlyTradingJob(scene, local);
+    }
+
+    [Test]
     public static void GravshipTradingJobReplacesAnEmptyLocalOne()
     {
         using var scene = new ManagerScene();

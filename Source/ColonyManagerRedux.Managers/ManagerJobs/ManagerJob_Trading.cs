@@ -304,10 +304,35 @@ internal sealed class ManagerJob_Trading
     public override bool IsTransferable => Manager.ScribeSameGameData;
 
     /// <summary>
-    /// Whether this job has no entries. Opening the Trading tab creates the job, and without
-    /// entries it trades nothing.
+    /// Whether this job has nothing to trade: it has no entries, and none of its map's Livestock
+    /// jobs mark animals for it to sell. Opening the Trading tab creates the job.
     /// </summary>
-    public override bool IsUnusedAutoCreatedJob => !AllEntries.Any();
+    public override bool IsUnusedAutoCreatedJob =>
+        !AllEntries.Any()
+        && !Manager
+            .JobTracker.JobsOfType<ManagerJob_Livestock>()
+            .Any(j => j.CullingStrategy == ManagerJob_Livestock.LivestockCullingStrategy.Trade);
+
+    /// <summary>The trading job of <paramref name="manager"/>'s map, if it has one.</summary>
+    internal static ManagerJob_Trading? For(Manager manager) =>
+        manager.JobTracker.JobsOfType<ManagerJob_Trading>().FirstOrDefault();
+
+    /// <summary>
+    /// The trading job of <paramref name="manager"/>'s map, created with the default settings if
+    /// it has none.
+    /// </summary>
+    internal static ManagerJob_Trading GetOrCreateFor(Manager manager)
+    {
+        if (For(manager) is { } existing)
+        {
+            return existing;
+        }
+
+        var job = manager.NewJob<ManagerJob_Trading>(ManagerDefOf.CM_TradingManager);
+        manager.JobTracker.Add(job);
+        job.IsManaged = true;
+        return job;
+    }
 
     public ManagerJob_Trading(Manager manager)
         : base(manager)
@@ -436,6 +461,38 @@ internal sealed class ManagerJob_Trading
             ? pawn.IsVisibleAnimal(Manager.map) && pawn.IsTame(includeGuests: false)
             : (pawn.IsPrisonerOfColony && pawn.guest.PrisonerIsSecure)
                 || (pawn.IsSlaveOfColony && pawn.guest.SlaveIsSecure);
+
+    /// <summary>
+    /// Whether <paramref name="thing"/> is a colony animal that a Livestock job marked for trade
+    /// and that can leave the map. <see cref="StockArea"/> doesn't apply to these.
+    /// </summary>
+    internal bool IsMarkedForTrade(Thing thing) =>
+        thing is Pawn { Spawned: true, RaceProps.Animal: true } pawn
+        && Manager.map.designationManager.DesignationOn(
+            pawn,
+            ManagerDesignationDefOf.CMR_TradeAnimal
+        ) != null
+        && IsColonyStock(pawn)
+        && !pawn.IsFormingCaravan();
+
+    private IEnumerable<ThingDef> MarkedForTradeDefs =>
+        Manager
+            .map.designationManager.SpawnedDesignationsOfDef(
+                ManagerDesignationDefOf.CMR_TradeAnimal
+            )
+            .Select(d => d.target.Thing)
+            .Where(IsMarkedForTrade)
+            .Select(t => t.def)
+            .Distinct();
+
+    /// <summary>
+    /// Whether <paramref name="thing"/>, which the colony holds, may be sold as
+    /// <paramref name="good"/>.
+    /// </summary>
+    internal bool MaySellAs(TradeGood good, Thing thing) =>
+        good.MarkedForTrade
+            ? IsMarkedForTrade(thing)
+            : good.Filter.Allows(thing) && IsAvailableStock(thing);
 
     /// <summary>
     /// The def <paramref name="thing"/> is traded as: the building's own for a packed building,
@@ -835,15 +892,17 @@ internal sealed class ManagerJob_Trading
     private readonly Dictionary<TraderKindDef, bool> _dealsInWantedGoods = [];
 
     /// <summary>
-    /// Whether traders of <paramref name="kind"/> deal in anything this job's entries cover: they
-    /// buy something a sell entry covers, or can sell something a buy entry covers. Says nothing
-    /// about what a particular trader has in stock. Cached per kind until what the entries cover
-    /// changes.
+    /// Whether traders of <paramref name="kind"/> deal in anything this job wants to trade: they
+    /// buy something a sell entry covers or an animal marked for trade, or can sell something a
+    /// buy entry covers. Says nothing about what a particular trader has in stock. Cached per
+    /// kind until what the entries cover or which kinds of animals are marked changes.
     /// </summary>
     internal bool DealsInWantedGoods(TraderKindDef kind)
     {
+        var markedDefs = MarkedForTradeDefs.OrderBy(d => d.shortHash).ToList();
         List<EntryTarget> targets =
         [
+            .. markedDefs.Select(d => new EntryTarget(true, d, null, TradeEntry.AllTraits)),
             .. SellEntries.Select(e => new EntryTarget(true, e.Thing, e.Category, e.AllowedTraits)),
             .. BuyEntries.Select(e => new EntryTarget(false, e.Thing, e.Category, e.AllowedTraits)),
         ];
@@ -859,6 +918,7 @@ internal sealed class ManagerJob_Trading
                 SellEntries
                     .Where(e => e.HasTarget)
                     .SelectMany(e => e.ResolvedThingDefs)
+                    .Concat(markedDefs)
                     .Any(d => d.tradeability.PlayerCanSell() && TraderBuysKind(kind, d))
                 || BuyEntries
                     .Where(e => e.HasTarget)
@@ -871,15 +931,21 @@ internal sealed class ManagerJob_Trading
 
     /// <summary>
     /// The items of a <see cref="ThingDef"/> that pass an entry's sell or buy
-    /// <see cref="TradeItemFilter"/>.
+    /// <see cref="TradeItemFilter"/>, or only the animals marked for trade if
+    /// <see cref="MarkedForTrade"/>.
     /// </summary>
-    internal readonly record struct TradeGood(ThingDef Def, TradeItemFilter Filter);
+    internal readonly record struct TradeGood(
+        ThingDef Def,
+        TradeItemFilter Filter,
+        bool MarkedForTrade = false
+    );
 
     /// <summary>
     /// Computes what this job wants to buy/sell against <paramref name="trader"/> right now:
     /// one entry per <see cref="ThingDef"/> and filter, positive count meaning "sell this many",
-    /// negative meaning "buy this many". Each entry counts only the items that pass its own
-    /// filter (see <see cref="ComputeStockFor"/>), less those earlier sell entries sell, or plus
+    /// negative meaning "buy this many". Animals marked for trade come first, whatever the
+    /// entries say. Each entry counts only the items that pass its own
+    /// filter (see <see cref="ComputeStockFor"/>), less those already being sold, or plus
     /// those earlier buy entries buy.
     /// Synchronous, and scans the colony's stock of everything the entries resolve to, so anything
     /// that asks often must use <see cref="CachedHasAnyCurrentTradeOpportunity"/>.
@@ -896,11 +962,16 @@ internal sealed class ManagerJob_Trading
         var traderGoods = trader
             .Goods.GroupBy(TradedDefOf)
             .ToDictionary(g => g.Key, g => g.ToList());
-        var colonyGoods = trader
+        var sellable = trader
             .ColonyThingsWillingToBuy(negotiator)
-            .Where(t => IsAvailableStock(t) && pending.OwedOf(t) < t.stackCount)
+            .Where(t =>
+                pending.OwedOf(t) < t.stackCount
+                && TraderBuysKind(trader.TraderKind, TradedDefOf(t))
+            )
+            .ToList();
+        var colonyGoods = sellable
+            .Where(IsAvailableStock)
             .GroupBy(TradedDefOf)
-            .Where(g => TraderBuysKind(trader.TraderKind, g.Key))
             .ToDictionary(g => g.Key, g => g.ToList());
 
         var sellClaims = new Dictionary<Thing, int>();
@@ -915,7 +986,16 @@ internal sealed class ManagerJob_Trading
 
         int StockAfterSells(TradeEntry entry, ThingDef def)
         {
-            return ComputeStockFor(entry, def, pending) - Claimed(sellClaims, def, entry.Filter);
+            // Animals marked for trade can be claimed outside the stock area, where they don't
+            // count as the entry's stock.
+            return ComputeStockFor(entry, def, pending)
+                - sellClaims
+                    .Where(c =>
+                        TradedDefOf(c.Key) == def
+                        && entry.Filter.Allows(c.Key)
+                        && IsAvailableStock(c.Key)
+                    )
+                    .Sum(c => c.Value);
         }
 
         int StockAfterBuys(TradeEntry entry, ThingDef def)
@@ -932,6 +1012,19 @@ internal sealed class ManagerJob_Trading
 
         var sellPlan = new List<(TradeGood Good, int Count)>();
         var buyRequests = new List<(TradeGood Good, int Desired, float UnitValue)>();
+
+        foreach (
+            var marked in sellable
+                .Where(t => IsMarkedForTrade(t) && TradeUtility.PlayerSellableNow(t, trader))
+                .GroupBy(t => t.def)
+        )
+        {
+            var count = marked.Count();
+            sellPlan.Add(
+                (new TradeGood(marked.Key, TradeItemFilter.All, MarkedForTrade: true), count)
+            );
+            ClaimUnits(marked, sellClaims, count, pending);
+        }
 
         foreach (var entry in SellEntries)
         {
@@ -1149,7 +1242,10 @@ internal sealed class ManagerJob_Trading
             .JobTracker.JobsOfType<ManagerJob_Trading>()
             .Where(j => j != this)
             .ToList();
-        var remainingJob = otherJobs.FirstOrDefault(j => j.AllEntries.Any()) ?? this;
+        var remainingJob =
+            otherJobs.FirstOrDefault(j => j.AllEntries.Any())
+            ?? (AllEntries.Any() ? this : otherJobs.FirstOrDefault(j => !j.IsUnusedAutoCreatedJob))
+            ?? this;
         foreach (var extraJob in otherJobs.Append(this).Where(j => j != remainingJob))
         {
             remainingJob.AddEntriesForNewTargets(extraJob);

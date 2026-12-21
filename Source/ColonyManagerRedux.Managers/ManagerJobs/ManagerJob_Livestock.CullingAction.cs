@@ -90,6 +90,17 @@ internal partial class ManagerJob_Livestock
             ManagerJob.RemoveDesignationOn(animal, designationDef);
     }
 
+    /// <summary>
+    /// Marks animals for the map's <see cref="ManagerJob_Trading"/> to sell.
+    /// </summary>
+    public sealed class TradeCullingAction(ManagerJob_Livestock managerJob)
+        : DesignationCullingAction(managerJob, ManagerDesignationDefOf.CMR_TradeAnimal)
+    {
+        public override string TranslationKey => "Trade";
+
+        public override string ActionText => LanguageData.Livestock.Logs.Trade.Action;
+    }
+
     public class SterilizeCullingAction(ManagerJob_Livestock managerJob) : CullingAction(managerJob)
     {
         public override string TranslationKey => nameof(RecipeDefOf.Sterilize);

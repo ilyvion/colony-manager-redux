@@ -163,6 +163,22 @@ internal sealed partial class ManagerJob_Livestock
         Butcher,
         Release,
         Sterilize,
+
+        /// <summary>
+        /// Animals are marked for the map's <see cref="ManagerJob_Trading"/> to sell.
+        /// </summary>
+        Trade,
+    }
+
+    /// <summary>Why animals marked for trade aren't being sold.</summary>
+    public enum TradeCullingBlocker
+    {
+        TradingJobSuspended,
+
+        /// <summary>
+        /// The map has no Trading job, and none is created while the manager is disabled.
+        /// </summary>
+        TradingManagerDisabled,
     }
 
     /// <summary>How stored meat affects butchering, see <see cref="MeatMode"/>.</summary>
@@ -296,6 +312,7 @@ internal sealed partial class ManagerJob_Livestock
                         DesignationDefOf.ReleaseAnimalToWild
                     ),
                     LivestockCullingStrategy.Sterilize => new SterilizeCullingAction(this),
+                    LivestockCullingStrategy.Trade => new TradeCullingAction(this),
                     _ => throw new NotImplementedException($"{_cullingStrategy} not handled"),
                 };
                 _cullingStrategyActionStrategy = _cullingStrategy;
@@ -303,6 +320,21 @@ internal sealed partial class ManagerJob_Livestock
             return field;
         }
     }
+
+    /// <summary>
+    /// Why animals this job marks for trade aren't being sold, or <see langword="null"/> if
+    /// nothing stops them from being sold or this job doesn't mark any.
+    /// </summary>
+    public TradeCullingBlocker? CurrentTradeCullingBlocker =>
+        CullingStrategy != LivestockCullingStrategy.Trade ? null
+        : ManagerJob_Trading.For(Manager) is { } tradingJob
+            ? tradingJob.IsSuspended ? TradeCullingBlocker.TradingJobSuspended
+                : null
+        : TradingManagerIsDisabled ? TradeCullingBlocker.TradingManagerDisabled
+        : null;
+
+    private static bool TradingManagerIsDisabled =>
+        ColonyManagerReduxMod.Settings.DisabledManagers.Contains(ManagerDefOf.CM_TradingManager);
 
     private readonly CachedValue<string> _cachedLabel;
     private List<Designation> _designations;
@@ -1299,6 +1331,11 @@ internal sealed partial class ManagerJob_Livestock
             ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(
                 (Func<ManagerLog, LivestockWorkData, Boxed<bool>, Coroutine>)ExecuteJobDataCoroutine
             );
+
+        if (CullingStrategy == LivestockCullingStrategy.Trade && !TradingManagerIsDisabled)
+        {
+            _ = ManagerJob_Trading.GetOrCreateFor(Manager);
+        }
 
         if (CullExcess)
         {

@@ -9,6 +9,7 @@ namespace ColonyManagerRedux;
 internal static class ManagerDefOf
 {
     public static ManagerDef CM_LogsManager;
+    public static ManagerDef CM_TradingManager;
 
     static ManagerDefOf()
     {
@@ -109,6 +110,17 @@ internal static class ManagerWorkGiverDefOf
     static ManagerWorkGiverDefOf()
     {
         DefOfHelper.EnsureInitializedInCtor(typeof(ManagerWorkGiverDefOf));
+    }
+}
+
+[DefOf]
+internal static class ManagerDesignationDefOf
+{
+    public static DesignationDef CMR_TradeAnimal;
+
+    static ManagerDesignationDefOf()
+    {
+        DefOfHelper.EnsureInitializedInCtor(typeof(ManagerDesignationDefOf));
     }
 }
 

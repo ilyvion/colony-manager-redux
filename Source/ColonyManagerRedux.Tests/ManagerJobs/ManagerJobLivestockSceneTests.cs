@@ -32,7 +32,7 @@ internal sealed class ManagerJobLivestockSceneTests
 
     // The livestock caches expire by game tick and the tests never advance the game, so anything
     // cached by an earlier test would otherwise be served here.
-    private static void InvalidateCaches(Manager manager)
+    internal static void InvalidateCaches(Manager manager)
     {
         var caches = manager.LivestockCaches();
         var mapId = manager.map.uniqueID;

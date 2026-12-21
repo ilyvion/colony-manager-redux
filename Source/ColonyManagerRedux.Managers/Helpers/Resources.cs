@@ -45,6 +45,7 @@ internal static class Resources
         Slaughter = ContentFinder<Texture2D>.Get("UI/Icons/Animal/Slaughter"),
         ReleaseToTheWild = ContentFinder<Texture2D>.Get("UI/Designators/ReleaseToTheWild"),
         Sterile = ContentFinder<Texture2D>.Get("UI/Icons/Animal/Sterile"),
+        Trade = ContentFinder<Texture2D>.Get("UI/Icons/CMR_Trading"),
         Venerated = ContentFinder<Texture2D>.Get("UI/Icons/CMR_venerated"),
         PadlockClosed = ContentFinder<Texture2D>.Get("UI/Icons/CMR_padlock_closed"),
         PadlockOpen = ContentFinder<Texture2D>.Get("UI/Icons/CMR_padlock_open"),

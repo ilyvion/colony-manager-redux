@@ -649,7 +649,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     {
         try
         {
-            return CausedExceptionText ?? exception.GetType().FullName;
+            return CausedExceptionText ?? exception.GetType().ToString();
         }
         catch (Exception err)
         {
@@ -657,7 +657,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
                 $"Could not get the error text of {GetUniqueLoadID()} for saving: "
                     + err.GetType().FullName
             );
-            return exception.GetType().FullName;
+            return exception.GetType().ToString();
         }
     }
 
