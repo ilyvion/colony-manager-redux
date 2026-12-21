@@ -82,25 +82,13 @@ internal sealed class TradeScene : IDisposable
     // A random colonist can have TradePriceImprovement disabled, which logs an error and fails
     // the test that trades with them. One whose Moving is already low is downed by the woozy
     // anesthetic stage that Impair relies on, so it could never be impaired without being downed.
-    public Pawn SpawnCapableColonist(IntVec3 cell)
-    {
-        Pawn pawn;
-        var attempts = 0;
-        do
-        {
-            pawn = Scene.SpawnColonist(cell);
-            if (
-                StatDefOf.TradePriceImprovement.Worker.IsDisabledFor(pawn)
-                || pawn.health.capacities.GetLevel(PawnCapacityDefOf.Moving) < MinMovingLevel
-            )
-            {
-                pawn.Destroy();
-                pawn = null!;
-            }
-        } while (pawn == null && ++attempts < 30);
-        Expect.IsNotNull(pawn, "Could not generate a colonist able to negotiate.");
-        return pawn!;
-    }
+    public Pawn SpawnCapableColonist(IntVec3 cell) =>
+        Scene.SpawnColonist(
+            cell,
+            accept: p =>
+                !StatDefOf.TradePriceImprovement.Worker.IsDisabledFor(p)
+                && p.health.capacities.GetLevel(PawnCapacityDefOf.Moving) >= MinMovingLevel
+        );
 
     // The woozy stage scales Moving by its consciousness cap (0.7), then takes 0.2 off before the
     // pawn's own capacity factors apply, lowering Moving by up to about 0.5; below 0.15 downs.

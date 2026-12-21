@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
 using ColonyManagerRedux.Managers;
+using DevTools;
 using DevTools.Testing;
 
 namespace ColonyManagerRedux.Tests;
@@ -318,5 +319,51 @@ internal sealed class ManagerSceneTests
                 && genSteps.SequenceEqual(genStepsBefore),
             "The Encounter map generator's gen steps weren't brought back."
         );
+    }
+
+    [Test]
+    public static void SceneSeedsItsRandFromTheRunSeedTheTestAndItsPlaceInTheTest()
+    {
+        var runSeed = RandBlockPersistent.CurrentSeed;
+        var testName = Test.Current.TestCase.FullName;
+
+        ulong first;
+        using (new ManagerScene())
+        {
+            first = Rand.StateCompressed;
+        }
+        ulong second;
+        using (new ManagerScene())
+        {
+            second = Rand.StateCompressed;
+        }
+
+        Expect.AreEqual(TestScene.OwnRandSeed(runSeed, testName, 0), first);
+        Expect.AreEqual(TestScene.OwnRandSeed(runSeed, testName, 1), second);
+    }
+
+    [Test]
+    public static void OwnRandSeedDiffersByRunSeedTestAndPlaceInTheTest()
+    {
+        var seed = TestScene.OwnRandSeed(1, "A.Test", 0);
+
+        Expect.AreEqual(seed, TestScene.OwnRandSeed(1, "A.Test", 0));
+        Expect.AreNotEqual(seed, TestScene.OwnRandSeed(2, "A.Test", 0));
+        Expect.AreNotEqual(seed, TestScene.OwnRandSeed(1, "A.Other", 0));
+        Expect.AreNotEqual(seed, TestScene.OwnRandSeed(1, "A.Test", 1));
+    }
+
+    [Test]
+    public static void DisposingTheSceneBringsBackTheRandStateAfterTheTestSeedsItAgain()
+    {
+        var before = Rand.StateCompressed;
+
+        using (var scene = new ManagerScene())
+        {
+            scene.UseOwnRand(12345);
+            _ = Rand.Value;
+        }
+
+        Expect.AreEqual(before, Rand.StateCompressed);
     }
 }

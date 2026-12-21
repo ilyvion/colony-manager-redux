@@ -11,7 +11,9 @@ namespace ColonyManagerRedux.Tests;
 /// removed again on dispose, since all <c>Playing</c> fixtures share one map. For the scene's
 /// lifetime, every manager's settings and default job settings are freshly made instances, the
 /// global settings jobs read hold a freshly made <see cref="Settings"/>' values, and no manager is
-/// disabled, so tests don't depend on the settings saved in the mod's config.
+/// disabled, so tests don't depend on the settings saved in the mod's config. The scene draws
+/// random numbers from its own state, seeded per run and test (<see cref="TestScene.UseOwnRand()"/>),
+/// so colonists and animals differ between runs and a failure repeats with the same run seed.
 /// </summary>
 internal sealed class ManagerScene : TestScene
 {
@@ -41,6 +43,7 @@ internal sealed class ManagerScene : TestScene
         PinSettings(pins);
 
         PathData.MarkStale(Map);
+        UseOwnRand();
     }
 
     /// <summary>
@@ -232,20 +235,8 @@ internal sealed class ManagerScene : TestScene
     /// Spawns a colonist whose managing speed isn't disabled; starting the managing job on any
     /// other colonist logs an error.
     /// </summary>
-    public Pawn SpawnManagingColonist(IntVec3 cell)
-    {
-        for (var attempt = 0; attempt < 30; attempt++)
-        {
-            var pawn = SpawnColonist(cell);
-            if (!ManagerStatDefOf.ManagingSpeed.Worker.IsDisabledFor(pawn))
-            {
-                return pawn;
-            }
-            pawn.Destroy();
-        }
-        Expect.IsTrue(false, "Could not generate a colonist able to manage.");
-        return null!;
-    }
+    public Pawn SpawnManagingColonist(IntVec3 cell) =>
+        SpawnColonist(cell, accept: p => !ManagerStatDefOf.ManagingSpeed.Worker.IsDisabledFor(p));
 
     /// <summary>
     /// Spawns an animal of <paramref name="kind"/> (wild unless <paramref name="faction"/> is
