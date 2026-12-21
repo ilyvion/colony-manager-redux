@@ -68,7 +68,13 @@ internal partial class ManagerJob_Livestock
 
         public override string TranslationKey => designationDef.defName;
 
-        public override string ActionText => designationDef.ActionText();
+        public override string ActionText => ActionTextFor(designationDef);
+
+        /// <summary>The log text for what a culling designation marks an animal for.</summary>
+        public static string ActionTextFor(DesignationDef def) =>
+            def == ManagerDesignationDefOf.CMR_TradeAnimal
+                ? LanguageData.Livestock.Logs.Trade.Action
+                : def.ActionText();
 
         public override int GetAlreadyCullingCountForAgeSex(AgeAndSex ageSex)
         {
@@ -97,8 +103,6 @@ internal partial class ManagerJob_Livestock
         : DesignationCullingAction(managerJob, ManagerDesignationDefOf.CMR_TradeAnimal)
     {
         public override string TranslationKey => "Trade";
-
-        public override string ActionText => LanguageData.Livestock.Logs.Trade.Action;
     }
 
     public class SterilizeCullingAction(ManagerJob_Livestock managerJob) : CullingAction(managerJob)

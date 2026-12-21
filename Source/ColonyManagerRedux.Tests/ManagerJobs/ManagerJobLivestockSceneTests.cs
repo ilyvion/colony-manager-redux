@@ -18,7 +18,7 @@ internal sealed class ManagerJobLivestockSceneTests
     private static readonly PawnKindDef Kind = PawnKindDefOf.Muffalo;
     private const AgeAndSex TestAgeSex = AgeAndSex.AdultFemale;
 
-    private static ManagerJob_Livestock NewJob(
+    internal static ManagerJob_Livestock NewJob(
         ManagerScene scene,
         LivestockCullingStrategy strategy = LivestockCullingStrategy.Butcher
     )
@@ -47,7 +47,7 @@ internal sealed class ManagerJobLivestockSceneTests
         caches.TameCache.Invalidate((Kind, mapId, false));
     }
 
-    private static Pawn Tame(ManagerScene scene, int slot)
+    internal static Pawn Tame(ManagerScene scene, int slot)
     {
         var pawn = scene.SpawnAnimal(
             Kind,
@@ -59,10 +59,10 @@ internal sealed class ManagerJobLivestockSceneTests
         return pawn;
     }
 
-    private static Pawn Wild(ManagerScene scene, int slot) =>
+    internal static Pawn Wild(ManagerScene scene, int slot) =>
         scene.SpawnAnimal(Kind, scene.Cells(1, 1, 40 + (slot * 2), 14).First());
 
-    private static Designation Designate(ManagerScene scene, Pawn pawn, DesignationDef def)
+    internal static Designation Designate(ManagerScene scene, Pawn pawn, DesignationDef def)
     {
         var designation = new Designation(pawn, def);
         scene.Map.designationManager.AddDesignation(designation);

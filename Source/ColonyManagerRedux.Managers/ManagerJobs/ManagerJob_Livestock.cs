@@ -38,6 +38,9 @@ internal sealed partial class ManagerJob_Livestock
             int Target
         )> CullingsToStop = [];
 
+        // marks left by a culling strategy the job no longer uses
+        public List<Designation> OutdatedCullingMarks = [];
+
         // training
         public List<(Pawn Animal, TrainableDef Def, bool Wanted)> TrainingsToSet = [];
 
@@ -1286,6 +1289,8 @@ internal sealed partial class ManagerJob_Livestock
 
         var workData = new LivestockWorkData();
 
+        workData.OutdatedCullingMarks.AddRange(_designations.Where(IsOutdatedCullingMark));
+
         // handle culling
         if (CullExcess)
         {
@@ -1336,6 +1341,10 @@ internal sealed partial class ManagerJob_Livestock
         {
             _ = ManagerJob_Trading.GetOrCreateFor(Manager);
         }
+
+        yield return ExecuteRemoveOutdatedCullingMarks(jobLog, data, workDone)
+            .ResumeWhenOtherCoroutineSucceeds();
+        yield return new ResumeAfterTicks(ticksBetweenOperations);
 
         if (CullExcess)
         {
@@ -2092,6 +2101,59 @@ internal sealed partial class ManagerJob_Livestock
                 {
                     data.CullingsToStop.Add((animal, ageSex, countAfter, target));
                 }
+                yield return new ResumeAfterTicks(ticksBetweenOperations);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether <paramref name="designation"/>, one of this job's own, marks an animal for culling
+    /// by another strategy than the current one.
+    /// </summary>
+    private bool IsOutdatedCullingMark(Designation designation) =>
+        designation.def != DesignationDefOf.Tame
+        && designation.def != (CullingStrategyAction as DesignationCullingAction)?.DesignationDef;
+
+    [CoroutineSettingsMethod]
+    private Coroutine ExecuteRemoveOutdatedCullingMarks(
+        ManagerLog jobLog,
+        LivestockWorkData data,
+        Boxed<bool> workDone
+    )
+    {
+        var operationsPerTick = ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(
+            ExecuteRemoveOutdatedCullingMarks
+        );
+        var ticksBetweenOperations =
+            ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(
+                ExecuteRemoveOutdatedCullingMarks
+            );
+
+        var i = 0;
+        foreach (var designation in data.OutdatedCullingMarks)
+        {
+            // The strategy may have been changed back, and the mark removed, since gather.
+            if (
+                IsOutdatedCullingMark(designation)
+                && designation.target.Thing is Pawn animal
+                && Manager.map.designationManager.DesignationOn(animal, designation.def)
+                    == designation
+            )
+            {
+                RemoveDesignationOn(animal, designation.def);
+                jobLog.AddDetail(
+                    LanguageData.Livestock.Logs.RemoveOutdatedDesignation(
+                        DesignationCullingAction.ActionTextFor(designation.def),
+                        animal.Label
+                    ),
+                    animal
+                );
+                workDone.Value = true;
+            }
+
+            i++;
+            if (i % operationsPerTick == 0)
+            {
                 yield return new ResumeAfterTicks(ticksBetweenOperations);
             }
         }
