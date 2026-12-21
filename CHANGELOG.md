@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The threshold tooltip of a Production job that maintains stock no longer says to click for threshold details, which aren't available for those jobs.
+
 ## [0.28.0] - 2026-12-21
 
 ### Added

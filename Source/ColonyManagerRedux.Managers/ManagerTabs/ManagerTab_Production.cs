@@ -681,6 +681,17 @@ internal sealed class ManagerTab_Production(Manager manager)
         return pos.y - start.y;
     }
 
+    /// <summary>
+    /// The tooltip of <see cref="DrawThresholdReadOnly"/>'s label, which isn't clickable.
+    /// </summary>
+    internal static string ReadOnlyThresholdTooltip(Trigger_Threshold trigger) =>
+        trigger.WithCountFailureNote(
+            LanguageData.Thresholds.ThresholdCountReadOnlyTooltip(
+                trigger.CurrentCountLabel,
+                trigger.TargetLabel
+            )
+        );
+
     // MaintainStock mode auto-derives the trigger filter from the recipe (see
     // ConfigureThresholdTriggerFilter), so unlike the full DrawTriggerConfig widget used in
     // ConsumeSurplus mode, this doesn't expose the cog icon that would let a player override
@@ -714,13 +725,12 @@ internal sealed class ManagerTab_Production(Manager manager)
         // matching how Foraging/Mining/Forestry/Hunting surface expected yield in their own
         // custom labels.
         var label = trigger.StatusTooltip;
-        var tooltip = trigger.WithCountFailureNote(
-            LanguageData.Thresholds.ThresholdCountTooltip(
-                trigger.CurrentCountLabel,
-                trigger.TargetLabel
-            )
+        IlyvionWidgets.Label(
+            labelRect,
+            label,
+            ReadOnlyThresholdTooltip(trigger),
+            TextAnchor.MiddleLeft
         );
-        IlyvionWidgets.Label(labelRect, label, tooltip, TextAnchor.MiddleLeft);
         pos.y += ListEntryHeight;
 
         // While AutoTargetFromLinks is on, the target is recomputed from linked jobs' demand
