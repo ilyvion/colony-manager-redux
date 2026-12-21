@@ -1,6 +1,8 @@
 // ManagerJobLivestockTrainingTrackerTests.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
+using System.Text.RegularExpressions;
+using ColonyManagerRedux.Managers;
 using DevTools.Testing;
 using static ColonyManagerRedux.Managers.ManagerJob_Livestock;
 
@@ -139,5 +141,110 @@ internal sealed class ManagerJobLivestockTrainingTrackerTests
         Expect.IsTrue(loaded[Def("Release")]);
         Expect.IsTrue(loaded[Def("Obedience")]);
         Expect.IsFalse(loaded[Def("Haul")]);
+    }
+
+    [Test]
+    public static void TargetsLoadCorrectlyWhenTheTrainablesAreInAnotherOrder()
+    {
+        var release = Def("Release");
+        var haul = Def("Haul");
+        var saved = Tracker();
+        saved[release] = true;
+        var xml = ScribeRoundTrip.Save(saved);
+
+        var loaded = Tracker();
+        (release.index, haul.index) = (haul.index, release.index);
+        try
+        {
+            ScribeRoundTrip.Load(xml, loaded);
+
+            Expect.IsTrue(loaded[release]);
+            Expect.IsFalse(loaded[haul]);
+        }
+        finally
+        {
+            (release.index, haul.index) = (haul.index, release.index);
+        }
+    }
+
+    /// <summary>Saves only the targets, in the by-position format of 0.28.0 and earlier.</summary>
+    private sealed class PositionalTargets : IExposable
+    {
+        public DefMap<TrainableDef, bool> Targets = new();
+
+        public void ExposeData() => Scribe_Deep.Look(ref Targets, "trainingTargets");
+    }
+
+    [Test]
+    public static void TargetsSavedByPositionStillLoad()
+    {
+        var saved = new PositionalTargets();
+        saved.Targets[Def("Release")] = true;
+
+        var loaded = Tracker();
+        ScribeRoundTrip.Run(saved, loaded);
+
+        Expect.IsTrue(loaded[Def("Release")]);
+        Expect.IsFalse(loaded[Def("Haul")]);
+    }
+
+    [Test]
+    [WarningsAllowed("during LoadingVars")]
+    public static void TemplateKeepsTheTrainingSettings()
+    {
+        using var scene = new ManagerScene();
+        var job = ManagerJobLivestockSceneTests.NewJob(scene);
+        var rescue = DefDatabase<TrainableDef>.GetNamed("Rescue");
+        var haul = DefDatabase<TrainableDef>.GetNamed("Haul");
+        job.Training[rescue] = true;
+        job.Training.TrainYoung = true;
+        job.Training.UnassignTraining = true;
+        job.Training.LimitAnimals = true;
+        job.Training.AnimalLimit = 7;
+        job.Training.Priority = TrainingPriority.Youngest;
+
+        var loaded = (ManagerJob_Livestock)
+            ScribeRoundTrip.RoundTripJobsAsTemplate(scene.Manager, [job]).Single();
+
+        Expect.IsTrue(loaded.Training[rescue]);
+        Expect.IsTrue(loaded.Training[TrainableDefOf.Obedience]);
+        Expect.IsFalse(loaded.Training[haul]);
+        Expect.IsTrue(loaded.Training.TrainYoung);
+        Expect.IsTrue(loaded.Training.UnassignTraining);
+        Expect.IsTrue(loaded.Training.LimitAnimals);
+        Expect.AreEqual(7, loaded.Training.AnimalLimit);
+        Expect.AreEqual(TrainingPriority.Youngest, loaded.Training.Priority);
+    }
+
+    [Test]
+    public static void JobSavedWithoutTrainingSettingsLoadsWithTrainingOff()
+    {
+        using var scene = new ManagerScene();
+        var xml = ScribeRoundTrip.Save(
+            new ScribeRoundTrip.ManagerHarness(
+                scene.Manager,
+                new ScribeRoundTrip.JobListHarness(
+                    scene.Manager,
+                    [ManagerJobLivestockSceneTests.NewJob(scene)]
+                )
+            )
+        );
+        var withoutTraining = Regex.Replace(
+            xml,
+            "<training>.*?</training>",
+            "",
+            RegexOptions.Singleline
+        );
+        Expect.AreNotEqual(xml, withoutTraining);
+
+        var loaded = new ScribeRoundTrip.JobListHarness(scene.Manager);
+        ScribeRoundTrip.Load(
+            withoutTraining,
+            new ScribeRoundTrip.ManagerHarness(scene.Manager, loaded)
+        );
+
+        var job = (ManagerJob_Livestock)loaded.Jobs.Single();
+        Expect.IsTrue(job.IsValid);
+        Expect.IsFalse(job.Training?.AnyEnabled ?? true);
     }
 }

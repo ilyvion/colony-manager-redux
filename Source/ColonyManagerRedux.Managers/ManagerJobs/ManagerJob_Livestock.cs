@@ -1046,12 +1046,17 @@ internal sealed partial class ManagerJob_Livestock
         Scribe_Values.Look(ref Trainers, "trainers");
         Scribe_Values.Look(ref RespectBonds, "respectBonds", true);
 
+        Scribe_Deep.Look(ref Training, "training");
+        if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            // Exports made by 0.28.0 and earlier have no training, which leaves it null.
+            Training ??= new TrainingTracker();
+        }
+
         if (Manager.ScribeSameGameData)
         {
             Scribe_References.Look(ref Master, "master");
             Scribe_References.Look(ref Trainer, "trainer");
-
-            Scribe_Deep.Look(ref Training, "training");
         }
         if (Manager.ScribeSameMapData)
         {
@@ -2850,7 +2855,40 @@ internal sealed partial class ManagerJob_Livestock
             Scribe_Values.Look(ref PrioritizeBonded, "prioritizeBonded");
             Scribe_Values.Look(ref IgnoreNearingEndOfLife, "ignoreNearingEndOfLife");
             Scribe_Values.Look(ref EndOfLifeThreshold, "endOfLifeThreshold", 0.8f);
-            Scribe_Deep.Look(ref TrainingTargets, "trainingTargets");
+            ExposeTrainingTargets();
+        }
+
+        /// <summary>
+        /// Saves the enabled targets by def name, since a <see cref="DefMap{D, V}"/> saves its
+        /// values by position, which differs between games with different mods.
+        /// </summary>
+        private void ExposeTrainingTargets()
+        {
+            List<TrainableDef>? enabledTargets =
+                Scribe.mode == LoadSaveMode.Saving
+                    ? [.. TrainableDefs.Where(def => TrainingTargets[def])]
+                    : null;
+            Scribe_Collections.Look(ref enabledTargets, "enabledTargets", LookMode.Def);
+
+            if (Scribe.mode != LoadSaveMode.LoadingVars)
+            {
+                return;
+            }
+
+            if (enabledTargets == null)
+            {
+                // Saves from 0.28.0 and earlier have the targets by position.
+                Scribe_Deep.Look(ref TrainingTargets, "trainingTargets");
+                TrainingTargets ??= new();
+                return;
+            }
+
+            TrainingTargets = new();
+            // A def that doesn't exist in this game is loaded as null.
+            foreach (var def in enabledTargets.Where(def => def != null))
+            {
+                TrainingTargets[def] = true;
+            }
         }
 
         private void SetWantedRecursive(TrainableDef td, bool wanted)
