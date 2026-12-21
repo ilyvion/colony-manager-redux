@@ -1,6 +1,7 @@
 // ManagerJobScribeTests.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
+using System.Diagnostics.CodeAnalysis;
 using DevTools.Testing;
 
 namespace ColonyManagerRedux.Tests;
@@ -61,6 +62,129 @@ internal sealed class ManagerJobScribeTests
         Expect.IsFalse(copy.IsManaged, "Import marks it managed, not the load");
         Expect.IsTrue(scene.Manager.ScribeSameGameData);
         Expect.IsTrue(scene.Manager.ScribeSameMapData);
+    }
+
+    [Test]
+    public static void ErrorOfASuspendedJobSurvivesRepeatedRoundTrips()
+    {
+        using var scene = new ManagerScene();
+        var job = MakeJob(scene);
+        job.CausedException = Thrown("Job <failed>\nbadly");
+        var text = job.CausedExceptionText;
+
+        var once = ScribeRoundTrip.RoundTripJobs(scene.Manager, [job])[0];
+        var twice = ScribeRoundTrip.RoundTripJobs(scene.Manager, [once])[0];
+
+        foreach (var copy in new[] { once, twice })
+        {
+            Expect.IsTrue(copy.IsSuspended);
+            Expect.IsNotNull(copy.CausedException);
+            Expect.AreEqual(text, copy.CausedExceptionText);
+        }
+    }
+
+    [Test]
+    public static void ResumingALoadedJobClearsItsError()
+    {
+        using var scene = new ManagerScene();
+        var job = MakeJob(scene);
+        job.CausedException = Thrown("Job failed");
+        var loaded = ScribeRoundTrip.RoundTripJobs(scene.Manager, [job])[0];
+        Expect.IsNotNull(loaded.CausedException);
+
+        loaded.IsSuspended = false;
+
+        Expect.IsNull(loaded.CausedException);
+        Expect.IsNull(loaded.CausedExceptionText);
+        var reloaded = ScribeRoundTrip.RoundTripJobs(scene.Manager, [loaded])[0];
+        Expect.IsFalse(reloaded.IsSuspended);
+        Expect.IsNull(reloaded.CausedException);
+    }
+
+    [Test]
+    public static void JobSuspendedByThePlayerLoadsWithoutAnError()
+    {
+        using var scene = new ManagerScene();
+
+        var loaded = ScribeRoundTrip.RoundTripJobs(scene.Manager, [MakeJob(scene)])[0];
+
+        Expect.IsTrue(loaded.IsSuspended);
+        Expect.IsNull(loaded.CausedException);
+    }
+
+    [Test]
+    public static void ErrorOfAJobThatIsNotSuspendedIsNotSaved()
+    {
+        using var scene = new ManagerScene();
+        var job = MakeJob(scene);
+        job.IsSuspended = false;
+        job.CausedException = Thrown("Found again on each load");
+
+        var loaded = ScribeRoundTrip.RoundTripJobs(scene.Manager, [job])[0];
+
+        Expect.IsNull(loaded.CausedException);
+    }
+
+    [Test]
+    public static void ErrorTextThatXmlCannotHoldDoesNotBreakSaving()
+    {
+        using var scene = new ManagerScene();
+        var job = MakeJob(scene);
+        job.CausedException = Thrown("Null \0, emoji \U0001F600 and path C:\\new");
+
+        var loaded = ScribeRoundTrip.RoundTripJobs(scene.Manager, [job])[0];
+
+        Expect.AreEqual(job.CausedExceptionText, loaded.CausedExceptionText);
+    }
+
+    [Test]
+    [WarningsAllowed("Could not get the error text")]
+    public static void ErrorWhoseTextCannotBeReadIsSavedAsItsTypeName()
+    {
+        using var scene = new ManagerScene();
+        var job = MakeJob(scene);
+        job.CausedException = new ToStringThrowsException();
+
+        var loaded = ScribeRoundTrip.RoundTripJobs(scene.Manager, [job])[0];
+
+        Expect.AreEqual(typeof(ToStringThrowsException).FullName, loaded.CausedExceptionText);
+    }
+
+    [Test]
+    [WarningsAllowed(LoadingVarsWarning)]
+    public static void TemplateModeDropsTheError()
+    {
+        using var scene = new ManagerScene();
+        var job = MakeJob(scene);
+        job.CausedException = Thrown("Job failed");
+
+        var loaded = ScribeRoundTrip.RoundTripJobsAsTemplate(scene.Manager, [job])[0];
+
+        Expect.IsFalse(loaded.IsSuspended);
+        Expect.IsNull(loaded.CausedException);
+    }
+
+    private static InvalidOperationException Thrown(string message)
+    {
+        try
+        {
+            throw new InvalidOperationException(message);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return exception;
+        }
+    }
+
+    [SuppressMessage(
+        "Design",
+        "CA1032",
+        Justification = "Test double; never constructed by callers"
+    )]
+    [SuppressMessage("Design", "CA1064", Justification = "Test double; never thrown")]
+    private sealed class ToStringThrowsException : Exception
+    {
+        public override string ToString() => throw new InvalidOperationException("ToString");
     }
 
     [Test]

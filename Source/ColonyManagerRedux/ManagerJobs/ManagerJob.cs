@@ -583,6 +583,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
             Scribe_Values.Look(ref _forceUpdateRequested, "forceUpdateRequested");
             Scribe_Values.Look(ref Priority, "priority");
             Scribe_Values.Look(ref _isSuspended, "isSuspended");
+            ExposeCausedException();
             Scribe_Values.Look(ref _jobState, "jobState");
         }
         if (Manager.ScribeSameMapData)
@@ -619,6 +620,44 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
         foreach (var comp in _comps)
         {
             comp.PostExposeData();
+        }
+    }
+
+    /// <summary>
+    /// Scribes the text of the error that suspended this job. An error on a job that isn't
+    /// suspended is one found while loading, which each load looks for again.
+    /// </summary>
+    private void ExposeCausedException()
+    {
+        // Saved as bytes because an exception's text can hold characters that XML can't, which
+        // would make saving the game fail.
+        byte[]? textBytes = null;
+        if (Scribe.mode == LoadSaveMode.Saving && _isSuspended && CausedException != null)
+        {
+            textBytes = Encoding.UTF8.GetBytes(CausedExceptionTextForSaving(CausedException));
+        }
+
+        DataExposeUtility.LookByteArray(ref textBytes, "causedException");
+
+        if (Scribe.mode == LoadSaveMode.LoadingVars && _isSuspended && textBytes != null)
+        {
+            CausedException = new SavedJobException(Encoding.UTF8.GetString(textBytes));
+        }
+    }
+
+    private string CausedExceptionTextForSaving(Exception exception)
+    {
+        try
+        {
+            return CausedExceptionText ?? exception.GetType().FullName;
+        }
+        catch (Exception err)
+        {
+            ColonyManagerReduxMod.Instance.LogWarning(
+                $"Could not get the error text of {GetUniqueLoadID()} for saving: "
+                    + err.GetType().FullName
+            );
+            return exception.GetType().FullName;
         }
     }
 

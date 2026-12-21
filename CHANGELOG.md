@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New Livestock jobs now start with the milkable and shearable culling exceptions set in the Livestock manager's default settings.
 - On a new install, the Livestock job defaults use 'Butcher' as their culling strategy, as they do for existing settings, instead of 'None'.
 - AAAA integration: Livestock jobs for animals that can't be restricted to an area, like cows, no longer show AAAA evacuation toggles for their area restrictions.
+- A job that was suspended because of an error still shows that error after saving and loading the game, including in the alert for jobs suspended by an error. Before, it looked like a job you had suspended yourself.
 
 ## [0.27.0] - 2026-12-20
 
