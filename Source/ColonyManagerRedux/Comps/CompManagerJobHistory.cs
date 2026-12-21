@@ -220,6 +220,12 @@ public class CompManagerJobHistory : ManagerJobComp
         if (Parent.Manager.ScribeSameGameData)
         {
             Scribe_Deep.Look(ref history, "history");
+
+            // The def decides the unit, not the save.
+            if (Scribe.mode == LoadSaveMode.LoadingVars && history != null)
+            {
+                history.YAxisSuffix = Props.yAxisSuffix;
+            }
         }
     }
 }

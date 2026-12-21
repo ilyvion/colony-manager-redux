@@ -15,7 +15,6 @@
                 <chapters>
                     <li>CM_HistorySilverBalance</li>
                 </chapters>
-                <yAxisSuffix> silver</yAxisSuffix>
             </li>
         </jobComps>
     </ColonyManagerRedux.ManagerDef>

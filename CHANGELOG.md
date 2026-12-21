@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AAAA integration: danger mode no longer moves the areas of settings a job currently doesn't use, such as a Livestock job's milking area while 'Send to milking area' is off, or the restriction areas of animals that can't be restricted. Areas already moved are still moved back once the danger has passed.
 - The gravship's manager database now takes up a single cell instead of 2x2, and has a new graphic. Databases you've already built shrink to one cell, leaving the other three free.
 - The 'simple managing desk' research, which unlocks the basic manager desk, is now medieval instead of industrial, so it fits medieval modlists. Tribal colonies that haven't finished it yet also research it faster. Research you've already done in existing saves is unaffected.
+- The silver balance graph on the Trading tab no longer adds 'silver' after every number.
 
 ### Fixed
 

@@ -196,6 +196,29 @@ internal sealed class JobHistoryWorkerChapterSceneTests
     }
 
     [Test]
+    public static void TradingSilverBalanceGraphHasNoUnitSuffix()
+    {
+        using var scene = new TradeScene();
+
+        var history = scene.Job.CompOfType<CompManagerJobHistory>()!.History;
+
+        Expect.AreEqual("", history.YAxisSuffix);
+        Expect.IsTrue(history._chapters.All(c => c.ChapterSuffix.NullOrEmpty()));
+    }
+
+    // Saves made with 0.26.0 through 0.27.0 hold the suffix " silver".
+    [Test]
+    public static void TradingSilverBalanceGraphDropsTheUnitSuffixOfAnOlderSave()
+    {
+        using var scene = new TradeScene();
+        scene.Job.CompOfType<CompManagerJobHistory>()!.History.YAxisSuffix = " silver";
+
+        var loadedJob = ScribeRoundTrip.RoundTripJobs(scene.Scene.Manager, [scene.Job]).Single();
+
+        Expect.AreEqual("", loadedJob.CompOfType<CompManagerJobHistory>()!.History.YAxisSuffix);
+    }
+
+    [Test]
     public static void TradingHistoryUpdateRecordsTheColonyStockOfEveryResolvedDef()
     {
         using var scene = new TradeScene();
