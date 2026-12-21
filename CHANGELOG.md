@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Turning off 'Auto-designate animals to be tamed' on a Livestock job left the animals it had already marked to still be tamed. Those marks are now removed the next time a manager works the job, and taming marks you place yourself while the option is off are left alone. In existing saves, jobs that have the option off remove the taming marks already on their kind of animal once, including any you placed yourself; place those again if you want to keep them.
 - Deleting a Livestock job that sterilizes its excess animals now cancels the sterilization surgeries it had queued. Surgeries you queued yourself are kept.
 - After loading a save, a job could mistake another mark on the same animal, plant or item, such as a slaughter mark you placed yourself, for its own, and later remove it. Jobs now keep track of only their own marks.
+- After loading a save, a Mining job no longer recognised the mining marks it had placed unless 'Take ownership of other mining designations' was on, so it didn't count them toward its target and left them behind when it was finished or deleted. It now keeps track of them.
 
 ## [0.27.0] - 2026-12-20
 

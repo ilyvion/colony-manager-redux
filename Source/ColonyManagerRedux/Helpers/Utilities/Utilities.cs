@@ -1450,18 +1450,32 @@ public static class Utilities
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
-            var designationManager = map.designationManager;
             for (var i = 0; i < designations.Count; i++)
             {
-                var thing = designations[i].target.Thing;
-                if (thing == null)
-                {
-                    continue;
-                }
-                designations[i] =
-                    designationManager.DesignationOn(thing, designations[i].def) ?? designations[i];
+                designations[i] = FindGameDesignation(designations[i], map) ?? designations[i];
             }
         }
+    }
+
+    /// <summary>
+    /// Finds the game's own instance of a loaded designation. The def's target type decides the
+    /// lookup, since a designation the game indexes by cell can still target a thing.
+    /// </summary>
+    private static Designation? FindGameDesignation(Designation loaded, Map map)
+    {
+        var target = loaded.target;
+        return loaded.def?.targetType switch
+        {
+            TargetType.Thing when target.HasThing => map.designationManager.DesignationOn(
+                target.Thing,
+                loaded.def
+            ),
+            TargetType.Cell when target.Cell.InBounds(map) => map.designationManager.DesignationAt(
+                target.Cell,
+                loaded.def
+            ),
+            _ => null,
+        };
     }
 
     /// <summary>

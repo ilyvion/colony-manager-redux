@@ -295,7 +295,7 @@ internal sealed class ManagerJobDesignationSceneTests
     }
 
     [Test]
-    public static void CellDesignationsAreLeftAsLoaded()
+    public static void LoadedCellDesignationsAreTheGamesOwnInstances()
     {
         using var scene = new ManagerScene();
         var cell = scene.Cells(1, 1, offsetX: 6).First();
@@ -303,11 +303,65 @@ internal sealed class ManagerJobDesignationSceneTests
         scene.Map.designationManager.AddDesignation(live);
         var probe = new DesignationsProbe(scene.Map, []) { Designations = [live] };
 
-        var loaded = RoundTrip(scene, probe, []);
+        try
+        {
+            var loaded = RoundTrip(scene, probe, []);
+
+            Expect.AreEqual(1, loaded.Designations.Count);
+            Expect.ReferencesAreEqual(live, loaded.Designations[0]);
+        }
+        finally
+        {
+            scene.Map.designationManager.RemoveDesignation(live);
+        }
+    }
+
+    [Test]
+    public static void LoadedCellDesignationsThatTargetAThingAreTheGamesOwnInstances()
+    {
+        using var scene = new ManagerScene();
+        var vein = scene.SpawnThing(SceneJobs.SteelVein, scene.Cells(1, 1, offsetX: 6).First());
+        var live = Designate(scene, vein, DesignationDefOf.Mine);
+        var things = new List<Thing> { vein };
+        var probe = new DesignationsProbe(scene.Map, things) { Designations = [live] };
+
+        try
+        {
+            var loaded = RoundTrip(scene, probe, things);
+
+            Expect.AreEqual(1, loaded.Designations.Count);
+            Expect.ReferencesAreEqual(live, loaded.Designations[0]);
+        }
+        finally
+        {
+            scene.Map.designationManager.RemoveDesignation(live);
+        }
+    }
+
+    [Test]
+    public static void CellDesignationsMissingFromTheGameAreLeftAsLoaded()
+    {
+        using var scene = new ManagerScene();
+        var cell = scene.Cells(1, 1, offsetX: 6).First();
+        var live = new Designation(cell, DesignationDefOf.Mine);
+        scene.Map.designationManager.AddDesignation(live);
+        var probe = new DesignationsProbe(scene.Map, []) { Designations = [live] };
+        string saved;
+        try
+        {
+            saved = ScribeRoundTrip.Save(probe);
+        }
+        finally
+        {
+            scene.Map.designationManager.RemoveDesignation(live);
+        }
+
+        var loaded = new DesignationsProbe(scene.Map, []);
+        ScribeRoundTrip.Load(saved, loaded);
 
         Expect.AreEqual(1, loaded.Designations.Count);
+        Expect.AreEqual(DesignationDefOf.Mine, loaded.Designations[0].def);
         Expect.AreEqual(cell, loaded.Designations[0].target.Cell);
-        scene.Map.designationManager.RemoveDesignation(live);
     }
 
     [Test]

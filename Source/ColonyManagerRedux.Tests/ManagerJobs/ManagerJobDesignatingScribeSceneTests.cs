@@ -385,9 +385,25 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
         var loaded = RoundTrip(scene, job, area);
 
         ExpectSameMiningSettings(job, loaded);
-        var loadedDesignation = loaded.Designations.Single();
-        Expect.AreEqual(designation.def, loadedDesignation.def);
-        Expect.AreEqual(designation.target.Cell, loadedDesignation.target.Cell);
+        Expect.ReferencesAreEqual(designation, loaded.Designations.Single());
+    }
+
+    [Test]
+    public static void MiningJobCleansUpItsMiningMarksAfterLoadingASave()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddMiningJob();
+        job.TakeOwnershipOfMiningJobs = false;
+        job.ControlDeepDrills = false;
+        var vein = scene.SpawnThing(SceneJobs.SteelVein, Slot(scene, 0));
+        job.AddDesignation(new Designation(vein, DesignationDefOf.Mine));
+
+        var loaded = RoundTrip(scene, job, vein);
+        loaded.CleanUp(null);
+
+        Expect.IsNull(
+            scene.Map.designationManager.DesignationAt(vein.Position, DesignationDefOf.Mine)
+        );
     }
 
     [Test]
