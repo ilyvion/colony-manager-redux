@@ -319,4 +319,40 @@ internal sealed class ManagerLessonsSceneTests
             .Where(tag => !_drawnTags.Contains(tag));
         Expect.AreEqual("", string.Join(", ", missing));
     }
+
+    [Test]
+    public static IEnumerator OnlyJobsWithOrderArrowsHaveThemHighlighted()
+    {
+        using var scene = NewPlayerScene();
+        using var hook = new ScopedMethodHook(
+            AccessTools.Method(typeof(UIHighlighter), nameof(UIHighlighter.HighlightOpportunity)),
+            prefix: new HarmonyMethod(typeof(ManagerLessonsSceneTests), nameof(RecordTag))
+        );
+        var loneJob = scene.AddMiningJob();
+        var first = scene.AddHuntingJob(PawnKindDefOf.Muffalo);
+        var middle = scene.AddHuntingJob(PawnKindDefOf.Muffalo);
+        var last = scene.AddHuntingJob(PawnKindDefOf.Muffalo);
+
+        foreach (
+            var (job, name, highlighted) in new (ManagerJob, string, bool)[]
+            {
+                (loneJob, "the only job of its kind", false),
+                (first, "the first job", true),
+                (middle, "the middle job", true),
+                (last, "the last job", true),
+            }
+        )
+        {
+            _drawnTags.Clear();
+            yield return UiSmoke.Draw(
+                rect => _ = job.Tab.DrawOrderButtons(rect, job, scene.Manager.JobTracker),
+                $"the order buttons of {name}"
+            );
+            Expect.AreEqual(
+                highlighted,
+                _drawnTags.Contains(ManagerHighlightTags.JobOrder),
+                $"the order buttons of {name} are highlighted"
+            );
+        }
+    }
 }

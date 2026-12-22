@@ -1264,7 +1264,11 @@ public abstract class ManagerTab(Manager manager)
             bottom,
             () => BottomPriority(jobTracker, job)
         );
-        UIHighlighter.HighlightOpportunity(rect, ManagerHighlightTags.JobOrder);
+        // A job that is both first and last has no arrows to highlight.
+        if (!top || !bottom)
+        {
+            UIHighlighter.HighlightOpportunity(rect, ManagerHighlightTags.JobOrder);
+        }
 
         if (reOrdered)
         {
