@@ -35,6 +35,7 @@ internal sealed class SettingsExposeDataTests
         Expect.AreEqual(true, settings.DefaultShouldCheckReachable);
         Expect.AreEqual(false, settings.DefaultUsePathBasedDistance);
         Expect.AreEqual(false, settings.DefaultCountAllOnMap);
+        Expect.AreEqual(false, settings.DefaultCountInstalledBuildings);
         Expect.AreEqual(true, settings.NewJobsAreImmediatelyOutdated);
         Expect.AreEqual(true, settings.RecordHistoricalData);
         Expect.AreEqual(true, settings.NewJobsShouldBeResourceLocked);
@@ -95,6 +96,7 @@ internal sealed class SettingsExposeDataTests
             DefaultShouldCheckReachable = false,
             DefaultUsePathBasedDistance = true,
             DefaultCountAllOnMap = true,
+            DefaultCountInstalledBuildings = true,
             NewJobsAreImmediatelyOutdated = false,
             RecordHistoricalData = false,
             NewJobsShouldBeResourceLocked = false,
@@ -126,6 +128,7 @@ internal sealed class SettingsExposeDataTests
         Expect.AreEqual(false, loaded.DefaultShouldCheckReachable);
         Expect.AreEqual(true, loaded.DefaultUsePathBasedDistance);
         Expect.AreEqual(true, loaded.DefaultCountAllOnMap);
+        Expect.AreEqual(true, loaded.DefaultCountInstalledBuildings);
         Expect.AreEqual(false, loaded.NewJobsAreImmediatelyOutdated);
         Expect.AreEqual(false, loaded.RecordHistoricalData);
         Expect.AreEqual(false, loaded.NewJobsShouldBeResourceLocked);

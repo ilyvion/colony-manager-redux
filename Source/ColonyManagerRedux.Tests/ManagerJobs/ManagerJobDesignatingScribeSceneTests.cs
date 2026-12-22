@@ -45,6 +45,7 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
         trigger.TargetCount = 1234;
         trigger.Op = Trigger_Threshold.Ops.Equals;
         trigger.CountAllOnMap = !trigger.CountAllOnMap;
+        trigger.CountInstalledBuildings = !trigger.CountInstalledBuildings;
         var def = trigger.ParentFilter.AllowedThingDefs.FirstOrDefault() ?? ThingDefOf.Steel;
         trigger.ThresholdFilter.SetAllow(def, !trigger.ThresholdFilter.Allows(def));
     }
@@ -54,6 +55,7 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
         Expect.AreEqual(expected.TargetCount, actual.TargetCount);
         Expect.AreEqual(expected.Op, actual.Op);
         Expect.AreEqual(expected.CountAllOnMap, actual.CountAllOnMap);
+        Expect.AreEqual(expected.CountInstalledBuildings, actual.CountInstalledBuildings);
         Expect.That(
             () =>
                 expected

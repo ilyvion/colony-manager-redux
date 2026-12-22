@@ -819,6 +819,7 @@ internal sealed class ManagerTab_Production(Manager manager)
             true
         );
         trigger.CountAllOnMap = countAllOnMap;
+        trigger.DrawCountInstalledBuildingsToggle(ref pos, width);
 
         if (ManagerJob_Production.AnyHasQuality(trigger.ThresholdFilter.AllowedThingDefs))
         {

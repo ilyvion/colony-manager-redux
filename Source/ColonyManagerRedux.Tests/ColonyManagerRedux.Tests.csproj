@@ -57,6 +57,8 @@
         <Publicize Include="Assembly-CSharp:Verse.Prefs.data" />
         <Publicize Include="Assembly-CSharp:Verse.ThingFilter.allowedDefs" />
         <Publicize Include="Assembly-CSharp:Verse.Log.usedKeys" />
+        <Publicize Include="Assembly-CSharp:Verse.ThingDef.canOverlapZones" />
+        <Publicize Include="Assembly-CSharp:RimWorld.ResourceCounter.ResetResourceCounts" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Trading.PruneSuppression" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Forestry.PlanClearAreaDesignations" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Production.ExecuteJobDataCoroutine" />

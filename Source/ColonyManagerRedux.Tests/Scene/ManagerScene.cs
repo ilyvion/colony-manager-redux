@@ -91,6 +91,11 @@ internal sealed class ManagerScene : TestScene
             fresh.DefaultCountAllOnMap
         );
         Set(
+            () => settings.DefaultCountInstalledBuildings,
+            v => settings.DefaultCountInstalledBuildings = v,
+            fresh.DefaultCountInstalledBuildings
+        );
+        Set(
             () => settings.DefaultShouldCheckReachable,
             v => settings.DefaultShouldCheckReachable = v,
             fresh.DefaultShouldCheckReachable

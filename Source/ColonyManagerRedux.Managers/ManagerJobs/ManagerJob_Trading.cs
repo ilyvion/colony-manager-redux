@@ -379,7 +379,7 @@ internal sealed class ManagerJob_Trading
     /// <summary>
     /// Computes the colony's current stock of <paramref name="def"/>, restricted to
     /// <see cref="StockArea"/> if set, and to the items <paramref name="filter"/> allows if given.
-    /// Deliberately its own scan (rather than <see cref="Utilities.CountProducts"/>) since that
+    /// Deliberately its own scan (rather than <see cref="Utilities"/>'s product counting) since that
     /// helper only supports restricting to a single <see cref="Zone_Stockpile"/>, not an arbitrary
     /// <see cref="Area"/>, and doesn't count things stored inside buildings. Only packed buildings count as stock of a building def, since an
     /// installed one can't be sold, and only the colony's own pawns count as stock of a pawn def.

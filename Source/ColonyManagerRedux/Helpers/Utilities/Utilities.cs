@@ -117,6 +117,7 @@ public static class Utilities
 
     /// <summary>
     /// Counts the number of products on the map that match the specified filter, optionally within a specific stockpile or across the entire map.
+    /// Counts installed buildings when <paramref name="countAllOnMap"/> is set.
     /// </summary>
     /// <param name="map">The map to search for products.</param>
     /// <param name="filter">The filter to apply to products.</param>
@@ -125,21 +126,54 @@ public static class Utilities
     /// <returns>The total count of products matching the filter.</returns>
     /// <exception cref="AggregateException">
     /// Thrown, after logging an error, if counting failed. UI code should use
-    /// <see cref="TryCountProducts"/> instead.
+    /// <see cref="TryCountProducts(Map, ThingFilter, out int, out AggregateException?, Zone_Stockpile?, bool)"/>
+    /// instead.
     /// </exception>
     public static int CountProducts(
         this Map map,
         ThingFilter filter,
         Zone_Stockpile? stockpile = null,
         bool countAllOnMap = false
-    ) => CountProductsUsing(CountProductsCoroutine, map, filter, stockpile, countAllOnMap);
+    ) =>
+        map.CountProducts(filter, stockpile, countAllOnMap, countInstalledBuildings: countAllOnMap);
+
+    /// <summary>
+    /// Counts the number of products on the map that match the specified filter, optionally within a specific stockpile or across the entire map.
+    /// </summary>
+    /// <param name="map">The map to search for products.</param>
+    /// <param name="filter">The filter to apply to products.</param>
+    /// <param name="stockpile">Stockpile to restrict the search to, or <see langword="null"/>.</param>
+    /// <param name="countAllOnMap">If true, counts all matching products on the map; otherwise, only those in storage.</param>
+    /// <param name="countInstalledBuildings">Whether to count installed buildings, not just packed ones: those in <paramref name="stockpile"/> if one is given, otherwise all on the map.</param>
+    /// <returns>The total count of products matching the filter.</returns>
+    /// <exception cref="AggregateException">
+    /// Thrown, after logging an error, if counting failed. UI code should use
+    /// <see cref="TryCountProducts(Map, ThingFilter, out int, out AggregateException?, Zone_Stockpile?, bool, bool)"/>
+    /// instead.
+    /// </exception>
+    public static int CountProducts(
+        this Map map,
+        ThingFilter filter,
+        Zone_Stockpile? stockpile,
+        bool countAllOnMap,
+        bool countInstalledBuildings
+    ) =>
+        CountProductsUsing(
+            CountProductsCoroutine,
+            map,
+            filter,
+            stockpile,
+            countAllOnMap,
+            countInstalledBuildings
+        );
 
     internal static int CountProductsUsing(
-        Func<Map, ThingFilter, Boxed<int>, Zone_Stockpile?, bool, Coroutine> countCoroutine,
+        Func<Map, ThingFilter, Boxed<int>, Zone_Stockpile?, bool, bool, Coroutine> countCoroutine,
         Map map,
         ThingFilter filter,
         Zone_Stockpile? stockpile,
-        bool countAllOnMap
+        bool countAllOnMap,
+        bool countInstalledBuildings
     )
     {
         if (
@@ -149,6 +183,7 @@ public static class Utilities
                 filter,
                 stockpile,
                 countAllOnMap,
+                countInstalledBuildings,
                 out var count,
                 out var failure
             )
@@ -162,8 +197,8 @@ public static class Utilities
 
     /// <summary>
     /// Counts the number of products on the map that match the specified filter, like
-    /// <see cref="CountProducts"/>, but returns the failure instead of logging and throwing it.
-    /// Use this from UI code, which must not throw.
+    /// <see cref="CountProducts(Map, ThingFilter, Zone_Stockpile?, bool)"/>, but returns the
+    /// failure instead of logging and throwing it. Use this from UI code, which must not throw.
     /// </summary>
     /// <param name="map">The map to search for products.</param>
     /// <param name="filter">The filter to apply to products.</param>
@@ -180,28 +215,61 @@ public static class Utilities
         Zone_Stockpile? stockpile = null,
         bool countAllOnMap = false
     ) =>
+        map.TryCountProducts(
+            filter,
+            out count,
+            out failure,
+            stockpile,
+            countAllOnMap,
+            countInstalledBuildings: countAllOnMap
+        );
+
+    /// <summary>
+    /// Counts the number of products on the map that match the specified filter, like
+    /// <see cref="CountProducts(Map, ThingFilter, Zone_Stockpile?, bool, bool)"/>, but returns the
+    /// failure instead of logging and throwing it. Use this from UI code, which must not throw.
+    /// </summary>
+    /// <param name="map">The map to search for products.</param>
+    /// <param name="filter">The filter to apply to products.</param>
+    /// <param name="count">The total count of products matching the filter, or 0 if counting failed.</param>
+    /// <param name="failure">Why counting failed, or <see langword="null"/> if it succeeded.</param>
+    /// <param name="stockpile">Stockpile to restrict the search to, or <see langword="null"/>.</param>
+    /// <param name="countAllOnMap">If true, counts all matching products on the map; otherwise, only those in storage.</param>
+    /// <param name="countInstalledBuildings">Whether to count installed buildings, not just packed ones: those in <paramref name="stockpile"/> if one is given, otherwise all on the map.</param>
+    /// <returns><see langword="true"/> if counting succeeded.</returns>
+    public static bool TryCountProducts(
+        this Map map,
+        ThingFilter filter,
+        out int count,
+        out AggregateException? failure,
+        Zone_Stockpile? stockpile,
+        bool countAllOnMap,
+        bool countInstalledBuildings
+    ) =>
         TryCountProductsUsing(
             CountProductsCoroutine,
             map,
             filter,
             stockpile,
             countAllOnMap,
+            countInstalledBuildings,
             out count,
             out failure
         );
 
     internal static bool TryCountProductsUsing(
-        Func<Map, ThingFilter, Boxed<int>, Zone_Stockpile?, bool, Coroutine> countCoroutine,
+        Func<Map, ThingFilter, Boxed<int>, Zone_Stockpile?, bool, bool, Coroutine> countCoroutine,
         Map map,
         ThingFilter filter,
         Zone_Stockpile? stockpile,
         bool countAllOnMap,
+        bool countInstalledBuildings,
         out int count,
         out AggregateException? failure
     )
     {
         Boxed<int> boxedCount = new();
-        countCoroutine(map, filter, boxedCount, stockpile, countAllOnMap)
+        countCoroutine(map, filter, boxedCount, stockpile, countAllOnMap, countInstalledBuildings)
             .RunImmediatelyToCompletion(out var exceptions);
         if (exceptions == null)
         {
@@ -274,7 +342,8 @@ public static class Utilities
 
     /// <summary>
     /// Coroutine that counts the number of products on the map that match the specified filter, optionally within a specific stockpile or across the entire map.
-    /// A packed building is counted as the building in it.
+    /// A packed building is counted as the building in it. Counts installed buildings when
+    /// <paramref name="countAllOnMap"/> is set.
     /// </summary>
     /// <param name="map">The map to search for products.</param>
     /// <param name="filter">The filter to apply to products.</param>
@@ -282,13 +351,40 @@ public static class Utilities
     /// <param name="stockpile">Optional stockpile to restrict the search to.</param>
     /// <param name="countAllOnMap">If true, counts all matching products on the map; otherwise, only those in storage.</param>
     /// <returns>A coroutine that performs the counting operation.</returns>
-    [CoroutineSettingsMethod]
     public static Coroutine CountProductsCoroutine(
         this Map map,
         ThingFilter filter,
         Boxed<int> count,
         Zone_Stockpile? stockpile = null,
         bool countAllOnMap = false
+    ) =>
+        map.CountProductsCoroutine(
+            filter,
+            count,
+            stockpile,
+            countAllOnMap,
+            countInstalledBuildings: countAllOnMap
+        );
+
+    /// <summary>
+    /// Coroutine that counts the number of products on the map that match the specified filter, optionally within a specific stockpile or across the entire map.
+    /// A packed building is counted as the building in it.
+    /// </summary>
+    /// <param name="map">The map to search for products.</param>
+    /// <param name="filter">The filter to apply to products.</param>
+    /// <param name="count">A boxed integer to store the total count of products matching the filter.</param>
+    /// <param name="stockpile">Stockpile to restrict the search to, or <see langword="null"/>.</param>
+    /// <param name="countAllOnMap">If true, counts all matching products on the map; otherwise, only those in storage.</param>
+    /// <param name="countInstalledBuildings">Whether to count installed buildings, not just packed ones: those in <paramref name="stockpile"/> if one is given, otherwise all on the map.</param>
+    /// <returns>A coroutine that performs the counting operation.</returns>
+    [CoroutineSettingsMethod]
+    public static Coroutine CountProductsCoroutine(
+        this Map map,
+        ThingFilter filter,
+        Boxed<int> count,
+        Zone_Stockpile? stockpile,
+        bool countAllOnMap,
+        bool countInstalledBuildings
     )
     {
         ArgumentNullException.ThrowIfNull(map);
@@ -297,13 +393,13 @@ public static class Utilities
 
         ArgumentNullException.ThrowIfNull(count);
 
+        Func<Map, ThingFilter, Boxed<int>, Zone_Stockpile?, bool, bool, Coroutine> self =
+            CountProductsCoroutine;
         var operationsPerTick = ColonyManagerReduxMod.Settings.GetOperationsPerTickForCoroutine(
-            CountProductsCoroutine
+            self
         );
         var ticksBetweenOperations =
-            ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(
-                CountProductsCoroutine
-            );
+            ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(self);
 
         var loopingIndex = 0;
 
@@ -316,6 +412,8 @@ public static class Utilities
         if (stockpile != null)
         {
             var areaSlotGroup = stockpile.slotGroup;
+            // a building can cover several of the cells.
+            HashSet<Thing> installedBuildings = [];
             foreach (var cell in areaSlotGroup.CellsList)
             {
                 if (cell.GetSlotGroup(map) != areaSlotGroup)
@@ -324,7 +422,14 @@ public static class Utilities
                 }
                 foreach (var t in map.thingGrid.ThingsListAtFast(cell))
                 {
-                    if (t.GetInnerIfMinified() is { } inner && filter.Allows(inner.def))
+                    if (
+                        t.GetInnerIfMinified() is { } inner
+                        && filter.Allows(inner.def)
+                        && (
+                            !IsInstalledBuilding(t)
+                            || (countInstalledBuildings && installedBuildings.Add(t))
+                        )
+                    )
                     {
                         thingList.Add(t);
                     }
@@ -372,15 +477,20 @@ public static class Utilities
                 // we don't need to bother with quality / hitpoints as these are
                 // non-existant/irrelevant for resources.
                 count.Value += map.resourceCounter.GetCount(thingDef);
+            }
 
-                if (!countAllOnMap)
+            // every spawned thing of a building's def is an installed one.
+            var needsMapScan =
+                thingDef.category == ThingCategory.Building
+                    ? countInstalledBuildings
+                    : countAllOnMap || !usedResourceCounter;
+            if (!needsMapScan)
+            {
+                if (++loopingIndex > 0 && loopingIndex % operationsPerTick == 0)
                 {
-                    if (++loopingIndex > 0 && loopingIndex % operationsPerTick == 0)
-                    {
-                        yield return new ResumeAfterTicks(ticksBetweenOperations);
-                    }
-                    continue;
+                    yield return new ResumeAfterTicks(ticksBetweenOperations);
                 }
+                continue;
             }
 
             // otherwise, go look for stuff that matches our filters - everything for
@@ -436,6 +546,11 @@ public static class Utilities
             }
         }
 
+        static bool IsInstalledBuilding(Thing t)
+        {
+            return t.def.category == ThingCategory.Building;
+        }
+
         bool ShouldCountThingOnMap(Thing t, bool usedResourceCounter)
         {
             // a packed building that was installed or destroyed while the coroutine was paused
@@ -450,7 +565,16 @@ public static class Utilities
                 return false;
             }
 
-            if (ShouldSkipDueToStorageState(usedResourceCounter, countAllOnMap, t.IsInAnyStorage()))
+            // where an installed building stands doesn't matter: the resource counter leaves it
+            // out, and it isn't stored.
+            if (
+                !IsInstalledBuilding(t)
+                && ShouldSkipDueToStorageState(
+                    usedResourceCounter,
+                    countAllOnMap,
+                    t.IsInAnyStorage()
+                )
+            )
             {
                 return false;
             }
@@ -470,7 +594,8 @@ public static class Utilities
     /// <summary>
     /// Determines whether a thing with the given quality/hit-points state passes
     /// <paramref name="filter"/>'s quality and hit-points-percent restrictions. Pure function
-    /// extracted from <see cref="CountProductsCoroutine"/> so this filtering logic is
+    /// extracted from
+    /// <see cref="CountProductsCoroutine(Map, ThingFilter, Boxed{int}, Zone_Stockpile?, bool, bool)"/> so this filtering logic is
     /// unit-testable without a live <see cref="Thing"/>. Mirrors <see cref="ThingFilter.Allows(Thing)"/>'s
     /// own semantics: the hit-points check is skipped entirely when the thing doesn't use hit
     /// points, and the computed percent is clamped to 0-1 before being checked - a thing whose
@@ -498,7 +623,8 @@ public static class Utilities
     }
 
     /// <summary>
-    /// Determines whether a thing should be skipped from <see cref="CountProductsCoroutine"/>'s
+    /// Determines whether a thing should be skipped from
+    /// <see cref="CountProductsCoroutine(Map, ThingFilter, Boxed{int}, Zone_Stockpile?, bool, bool)"/>'s
     /// map-wide scan based on where it is relative to storage. Pure function extracted so this
     /// storage-membership logic - the subject of a past regression where enabling
     /// <c>countAllOnMap</c> could count fewer things than leaving it disabled - is

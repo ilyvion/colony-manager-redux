@@ -183,6 +183,31 @@ internal sealed class ManagerTabUiSmokeSceneTests
         tab.Tabs.ShowJobList();
     }
 
+    [Test]
+    public static IEnumerator ThresholdsThatAllowBuildingsDraw()
+    {
+        using var scene = new ManagerScene();
+        var production = scene.AddJob<ManagerJob_Production>("CM_ProductionManager");
+        production.Recipe = DefDatabase<RecipeDef>.GetNamed("Make_SculptureSmall");
+        Expect.IsTrue(production.TriggerThreshold.AllowsBuildings);
+        yield return DrawTab(
+            scene,
+            Tab<ManagerTab_Production>(scene),
+            production,
+            "the Production tab with a recipe that makes a building"
+        );
+
+        var mining = scene.AddMiningJob();
+        mining.TriggerThreshold.ThresholdFilter.SetAllow(ThingDefOf.Bed, true);
+        Expect.IsTrue(mining.TriggerThreshold.AllowsBuildings);
+        yield return DrawTab(
+            scene,
+            Tab<ManagerTab_Mining>(scene),
+            mining,
+            "the Mining tab with a threshold that allows a building"
+        );
+    }
+
     /// <summary>Makes the Power tab available in <paramref name="scene"/>, with no job selected.</summary>
     private static ManagerTab_Power UnlockPowerTab(ManagerScene scene)
     {

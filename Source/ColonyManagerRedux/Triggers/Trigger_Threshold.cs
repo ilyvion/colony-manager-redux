@@ -188,6 +188,36 @@ public sealed class Trigger_Threshold : Trigger
         }
     }
 
+    private bool countInstalledBuildings;
+
+    /// <summary>
+    /// Gets or sets whether to count installed buildings, not just packed ones. They are counted
+    /// anywhere on the map, or only in <see cref="Stockpile"/> if one is set.
+    /// </summary>
+    public bool CountInstalledBuildings
+    {
+        get => countInstalledBuildings;
+        set
+        {
+            if (countInstalledBuildings != value)
+            {
+                countInstalledBuildings = value;
+                InvalidateCount();
+            }
+        }
+    }
+
+    private bool? _allowsBuildings;
+
+    /// <summary>
+    /// Gets whether the threshold filter allows any building, i.e. whether
+    /// <see cref="CountInstalledBuildings"/> can affect the count.
+    /// </summary>
+    public bool AllowsBuildings =>
+        _allowsBuildings ??= ThresholdFilter.AllowedThingDefs.Any(def =>
+            def?.category == ThingCategory.Building
+        );
+
     private int maxUpperThreshold;
 
     /// <summary>
@@ -380,6 +410,7 @@ public sealed class Trigger_Threshold : Trigger
 
         var settings = ColonyManagerReduxMod.Settings;
         countAllOnMap = settings.DefaultCountAllOnMap;
+        countInstalledBuildings = settings.DefaultCountInstalledBuildings;
 
         ParentFilter = ThingFilter.CreateOnlyEverStorableThingFilter();
 
@@ -397,6 +428,7 @@ public sealed class Trigger_Threshold : Trigger
     private void InvalidateCount()
     {
         _cachedCurrentCount.Invalidate();
+        _allowsBuildings = null;
         _countGeneration++;
     }
 
@@ -417,7 +449,8 @@ public sealed class Trigger_Threshold : Trigger
             out count,
             out failure,
             stockpile,
-            CountAllOnMap
+            CountAllOnMap,
+            CountInstalledBuildings
         );
 
     private int _lastSuccessfulCount;
@@ -553,7 +586,13 @@ public sealed class Trigger_Threshold : Trigger
     /// <param name="count">A boxed integer to store the result.</param>
     /// <returns>A coroutine for updating the count.</returns>
     public Coroutine GetCurrentCountCoroutine(Boxed<int> count) =>
-        Job.Manager.map.CountProductsCoroutine(ThresholdFilter, count, stockpile, CountAllOnMap);
+        Job.Manager.map.CountProductsCoroutine(
+            ThresholdFilter,
+            count,
+            stockpile,
+            CountAllOnMap,
+            CountInstalledBuildings
+        );
 
     /// <summary>
     /// Gets a window displaying details for this threshold trigger.
@@ -859,11 +898,36 @@ public sealed class Trigger_Threshold : Trigger
         {
             InvalidateCount();
         }
+        DrawCountInstalledBuildingsToggle(ref cur, width);
         if (HasThreshold)
         {
             targetCount = (int)
                 Widgets.HorizontalSlider(thresholdRect, targetCount, 0, maxUpperThreshold);
         }
+    }
+
+    /// <summary>
+    /// Draws the toggle for <see cref="CountInstalledBuildings"/>, or nothing if the threshold
+    /// filter allows no buildings.
+    /// </summary>
+    /// <param name="pos">The position to draw at, moved below the toggle if it's drawn.</param>
+    /// <param name="width">The width of the toggle.</param>
+    public void DrawCountInstalledBuildingsToggle(ref Vector2 pos, float width)
+    {
+        if (!AllowsBuildings)
+        {
+            return;
+        }
+
+        var count = CountInstalledBuildings;
+        Utilities.DrawToggle(
+            ref pos,
+            width,
+            LanguageData.Threshold.CountInstalledBuildings.Self,
+            LanguageData.Threshold.CountInstalledBuildings.Tip,
+            ref count
+        );
+        CountInstalledBuildings = count;
     }
 
     /// <inheritdoc />
@@ -880,6 +944,14 @@ public sealed class Trigger_Threshold : Trigger
         );
         Scribe_Values.Look(ref allowAnyThreshold, "allowAnyThreshold");
         Scribe_Values.Look(ref countAllOnMap, "countAllOnMap");
+        // Jobs saved without this setting counted installed buildings along with everything else
+        // on the map.
+        Scribe_Values.Look(
+            ref countInstalledBuildings,
+            "countInstalledBuildings",
+            countAllOnMap,
+            forceSave: true
+        );
 
         // stockpile needs special treatment - is not referenceable.
         if (Scribe.mode == LoadSaveMode.Saving)

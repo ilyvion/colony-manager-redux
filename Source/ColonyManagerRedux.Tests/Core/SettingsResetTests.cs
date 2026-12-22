@@ -27,6 +27,7 @@ internal sealed class SettingsResetTests
         settings.ShowInfoCardButtonsWherePossible = !settings.ShowInfoCardButtonsWherePossible;
         settings.DefaultTargetCount = 1234;
         settings.DefaultCountAllOnMap = !settings.DefaultCountAllOnMap;
+        settings.DefaultCountInstalledBuildings = !settings.DefaultCountInstalledBuildings;
         settings.DefaultShouldCheckReachable = !settings.DefaultShouldCheckReachable;
         settings.DefaultUsePathBasedDistance = !settings.DefaultUsePathBasedDistance;
         settings.CustomUpdateIntervalTickList = [7777];
@@ -68,6 +69,10 @@ internal sealed class SettingsResetTests
         );
         Expect.AreEqual(fresh.DefaultTargetCount, settings.DefaultTargetCount);
         Expect.AreEqual(fresh.DefaultCountAllOnMap, settings.DefaultCountAllOnMap);
+        Expect.AreEqual(
+            fresh.DefaultCountInstalledBuildings,
+            settings.DefaultCountInstalledBuildings
+        );
         Expect.AreEqual(fresh.DefaultShouldCheckReachable, settings.DefaultShouldCheckReachable);
         Expect.AreEqual(fresh.DefaultUsePathBasedDistance, settings.DefaultUsePathBasedDistance);
         Expect.IsEmpty(settings.CustomUpdateIntervalTickList);

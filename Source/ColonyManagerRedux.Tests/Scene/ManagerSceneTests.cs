@@ -94,6 +94,11 @@ internal sealed class ManagerSceneTests
             !fresh.DefaultCountAllOnMap
         );
         restorer.Set(
+            () => live.DefaultCountInstalledBuildings,
+            v => live.DefaultCountInstalledBuildings = v,
+            !fresh.DefaultCountInstalledBuildings
+        );
+        restorer.Set(
             () => live.DefaultShouldCheckReachable,
             v => live.DefaultShouldCheckReachable = v,
             !fresh.DefaultShouldCheckReachable
@@ -163,6 +168,10 @@ internal sealed class ManagerSceneTests
 
         Expect.AreEqual(fresh.DefaultTargetCount, job.TriggerThreshold.TargetCount);
         Expect.AreEqual(fresh.DefaultCountAllOnMap, job.TriggerThreshold.CountAllOnMap);
+        Expect.AreEqual(
+            fresh.DefaultCountInstalledBuildings,
+            job.TriggerThreshold.CountInstalledBuildings
+        );
         Expect.AreEqual(fresh.DefaultShouldCheckReachable, job.ShouldCheckReachable);
         Expect.AreEqual(fresh.DefaultUsePathBasedDistance, job.UsePathBasedDistance);
         Expect.AreEqual(fresh.DefaultUpdateInterval.Ticks, job.UpdateInterval.Ticks);
@@ -194,6 +203,7 @@ internal sealed class ManagerSceneTests
         var updateIntervalTicks = live.DefaultUpdateIntervalTicks;
         var targetCount = live.DefaultTargetCount;
         var countAllOnMap = live.DefaultCountAllOnMap;
+        var countInstalledBuildings = live.DefaultCountInstalledBuildings;
         var shouldCheckReachable = live.DefaultShouldCheckReachable;
         var usePathBasedDistance = live.DefaultUsePathBasedDistance;
         var newJobsAreImmediatelyOutdated = live.NewJobsAreImmediatelyOutdated;
@@ -211,6 +221,7 @@ internal sealed class ManagerSceneTests
         Expect.AreEqual(updateIntervalTicks, live.DefaultUpdateIntervalTicks);
         Expect.AreEqual(targetCount, live.DefaultTargetCount);
         Expect.AreEqual(countAllOnMap, live.DefaultCountAllOnMap);
+        Expect.AreEqual(countInstalledBuildings, live.DefaultCountInstalledBuildings);
         Expect.AreEqual(shouldCheckReachable, live.DefaultShouldCheckReachable);
         Expect.AreEqual(usePathBasedDistance, live.DefaultUsePathBasedDistance);
         Expect.AreEqual(newJobsAreImmediatelyOutdated, live.NewJobsAreImmediatelyOutdated);

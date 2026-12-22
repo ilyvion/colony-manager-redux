@@ -655,7 +655,8 @@ internal sealed class ManagerJob_Production
             return Manager.map.CountProducts(
                 filter,
                 TriggerThreshold.Stockpile,
-                TriggerThreshold.CountAllOnMap
+                TriggerThreshold.CountAllOnMap,
+                TriggerThreshold.CountInstalledBuildings
             );
         });
         return AllSlotsActive(counts, c => !TriggerThreshold.DoesCountMeetTarget(c));

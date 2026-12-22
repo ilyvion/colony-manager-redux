@@ -59,6 +59,17 @@ public class Settings : ModSettings
         internal set => _defaultCountAllOnMap = value;
     }
 
+    private bool _defaultCountInstalledBuildings;
+
+    /// <summary>
+    /// Gets whether to count installed buildings, not just packed ones, by default.
+    /// </summary>
+    public bool DefaultCountInstalledBuildings
+    {
+        get => _defaultCountInstalledBuildings;
+        internal set => _defaultCountInstalledBuildings = value;
+    }
+
     private bool _defaultShouldCheckReachable = true;
 
     /// <summary>
@@ -1076,6 +1087,13 @@ public class Settings : ModSettings
             ref _defaultCountAllOnMap,
             true
         );
+        Utilities.DrawToggle(
+            ref pos,
+            width,
+            LanguageData.Threshold.CountInstalledBuildings.Self,
+            LanguageData.Threshold.CountInstalledBuildings.Tip,
+            ref _defaultCountInstalledBuildings
+        );
 
         Utilities.DrawReachabilityToggle(ref pos, width, ref _defaultShouldCheckReachable);
         Utilities.DrawToggle(
@@ -1746,6 +1764,11 @@ public class Settings : ModSettings
         Scribe_Values.Look(ref _defaultUsePathBasedDistance, "defaultUsePathBasedDistance", false);
         Scribe_Values.Look(ref _defaultCountAllOnMap, "defaultCountAllOnMap", false);
         Scribe_Values.Look(
+            ref _defaultCountInstalledBuildings,
+            "defaultCountInstalledBuildings",
+            false
+        );
+        Scribe_Values.Look(
             ref _newJobsAreImmediatelyOutdated,
             "newJobsAreImmediatelyOutdated",
             true
@@ -2057,6 +2080,7 @@ public class Settings : ModSettings
 
         _defaultTargetCount = fresh._defaultTargetCount;
         _defaultCountAllOnMap = fresh._defaultCountAllOnMap;
+        _defaultCountInstalledBuildings = fresh._defaultCountInstalledBuildings;
         _defaultShouldCheckReachable = fresh._defaultShouldCheckReachable;
         _defaultUsePathBasedDistance = fresh._defaultUsePathBasedDistance;
 

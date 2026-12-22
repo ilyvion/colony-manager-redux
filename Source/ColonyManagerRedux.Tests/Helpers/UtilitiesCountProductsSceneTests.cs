@@ -6,7 +6,7 @@ using DevTools.Testing;
 namespace ColonyManagerRedux.Tests;
 
 /// <summary>
-/// <see cref="Utilities.CountProducts"/> against real things, stockpiles and the resource counter.
+/// <see cref="Utilities"/>' product counting against real things, stockpiles and the resource counter.
 /// The pure predicates it uses are covered elsewhere; these tests check the wiring between them.
 /// </summary>
 [TestFixture(TestType.Playing)]
@@ -42,9 +42,10 @@ internal sealed class UtilitiesCountProductsSceneTests
         Boxed<int>,
         Zone_Stockpile?,
         bool,
+        bool,
         Coroutine
     > CountsFiveThenThrows(Exception failure) =>
-        (_, _, count, _, _) => CountFiveThenThrow(count, failure);
+        (_, _, count, _, _, _) => CountFiveThenThrow(count, failure);
 
     private static Coroutine CountFiveThenThrow(Boxed<int> count, Exception failure)
     {
@@ -71,6 +72,7 @@ internal sealed class UtilitiesCountProductsSceneTests
                     scene.Map,
                     FilterFor(ThingDefOf.Steel),
                     null,
+                    false,
                     false
                 );
             }
@@ -102,6 +104,7 @@ internal sealed class UtilitiesCountProductsSceneTests
                 scene.Map,
                 FilterFor(ThingDefOf.Steel),
                 null,
+                false,
                 false,
                 out count,
                 out returned
@@ -485,5 +488,106 @@ internal sealed class UtilitiesCountProductsSceneTests
         while (counting.MoveNext()) { }
 
         Expect.AreEqual(countWhenPaused, count.Value);
+    }
+
+    // Spawning a building that can't overlap zones takes its cells out of the stockpile.
+    private static void LetBedsStandInStockpiles(ManagerScene scene) =>
+        scene.Set(
+            () => ThingDefOf.Bed.canOverlapZones,
+            v => ThingDefOf.Bed.canOverlapZones = v,
+            true
+        );
+
+    [Test]
+    public static void InstalledBuildingCoveringSeveralStockpileCellsIsCountedOnce()
+    {
+        using var scene = new ManagerScene();
+        LetBedsStandInStockpiles(scene);
+        var zone = scene.AddStockpile(StockCells(scene));
+        var bed = scene.SpawnThing(ThingDefOf.Bed, StockCells(scene).ElementAt(12));
+        Expect.AreEqual(2, bed.OccupiedRect().Count(zone.ContainsCell));
+
+        Expect.AreEqual(1, Count(scene, ThingDefOf.Bed, zone, countAllOnMap: true));
+        Expect.AreEqual(1, CountBeds(scene, zone, false, countInstalledBuildings: true));
+        Expect.AreEqual(0, CountBeds(scene, zone, true, countInstalledBuildings: false));
+    }
+
+    private static int CountBeds(
+        ManagerScene scene,
+        Zone_Stockpile? stockpile,
+        bool countAllOnMap,
+        bool countInstalledBuildings
+    )
+    {
+        scene.Map.resourceCounter.UpdateResourceCounts();
+        return scene.Map.CountProducts(
+            FilterFor(ThingDefOf.Bed),
+            stockpile,
+            countAllOnMap,
+            countInstalledBuildings
+        );
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public static void InstalledBuildingsAreOnlyCountedWhenAskedFor(bool countAllOnMap)
+    {
+        using var scene = new ManagerScene();
+        LetBedsStandInStockpiles(scene);
+        _ = scene.AddStockpile(StockCells(scene));
+        var without = CountBeds(scene, null, countAllOnMap, countInstalledBuildings: false);
+        var with = CountBeds(scene, null, countAllOnMap, countInstalledBuildings: true);
+
+        _ = scene.SpawnThing(ThingDefOf.Bed, StockCells(scene).ElementAt(12));
+        _ = scene.SpawnThing(ThingDefOf.Bed, OutsideCell(scene));
+        _ = SpawnPackedBed(scene, StockCells(scene).First());
+
+        Expect.AreEqual(
+            without + 1,
+            CountBeds(scene, null, countAllOnMap, countInstalledBuildings: false)
+        );
+        Expect.AreEqual(
+            with + 3,
+            CountBeds(scene, null, countAllOnMap, countInstalledBuildings: true)
+        );
+    }
+
+    private static void ResetCountedResources(Map map)
+    {
+        ResourceCounter.ResetDefs();
+        map.resourceCounter.ResetResourceCounts();
+        map.resourceCounter.UpdateResourceCounts();
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public static void InstalledBuildingsThatAreResourcesFollowTheSameSetting(bool countAllOnMap)
+    {
+        using var scene = new ManagerScene();
+        LetBedsStandInStockpiles(scene);
+        // Runs after the bed's own value is brought back.
+        scene.OnDispose(() => ResetCountedResources(scene.Map));
+        scene.Set(
+            () => ThingDefOf.Bed.resourceReadoutPriority,
+            v => ThingDefOf.Bed.resourceReadoutPriority = v,
+            ResourceCountPriority.Middle
+        );
+        ResetCountedResources(scene.Map);
+        Expect.IsTrue(ThingDefOf.Bed.CountAsResource);
+        _ = scene.AddStockpile(StockCells(scene));
+        var without = CountBeds(scene, null, countAllOnMap, countInstalledBuildings: false);
+        var with = CountBeds(scene, null, countAllOnMap, countInstalledBuildings: true);
+
+        _ = scene.SpawnThing(ThingDefOf.Bed, StockCells(scene).ElementAt(12));
+        _ = scene.SpawnThing(ThingDefOf.Bed, OutsideCell(scene));
+
+        Expect.AreEqual(
+            without,
+            CountBeds(scene, null, countAllOnMap, countInstalledBuildings: false)
+        );
+        Expect.AreEqual(
+            with + 2,
+            CountBeds(scene, null, countAllOnMap, countInstalledBuildings: true)
+        );
     }
 }

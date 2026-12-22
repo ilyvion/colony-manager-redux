@@ -151,6 +151,62 @@ internal sealed class TriggerThresholdSceneTests
     }
 
     [Test]
+    public static void TogglingCountInstalledBuildingsChangesTheCachedCount()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out _);
+        trigger.CountAllOnMap = true;
+        trigger.CountInstalledBuildings = false;
+        trigger.ThresholdFilter.SetAllow(ThingDefOf.Bed, true);
+        _ = scene.SpawnThing(ThingDefOf.Bed, scene.Cells(1, 1).First());
+        var packedOnly = trigger.GetCurrentCount();
+
+        trigger.CountInstalledBuildings = true;
+
+        Expect.IsTrue(trigger.GetCurrentCount() > packedOnly);
+        Boxed<int> count = new();
+        Expect.IsNull(
+            ManagerScene.RunToCompletionAllowingExceptions(trigger.GetCurrentCountCoroutine(count))
+        );
+        Expect.AreEqual(trigger.GetCurrentCount(), count.Value);
+    }
+
+    [Test]
+    public static void AllowsBuildingsFollowsTheThresholdFilter()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out _);
+        trigger.ThresholdFilter.SetAllow(ThingDefOf.Steel, true);
+        Expect.IsFalse(trigger.AllowsBuildings);
+
+        trigger.ThresholdFilter.SetAllow(ThingDefOf.Bed, true);
+        Expect.IsTrue(trigger.AllowsBuildings);
+
+        trigger.ThresholdFilter.SetAllow(ThingDefOf.Bed, false);
+        Expect.IsFalse(trigger.AllowsBuildings);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public static void JobSavedWithoutCountInstalledBuildingsTakesItFromCountAllOnMap(
+        bool countAllOnMap
+    )
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out var job);
+        trigger.CountAllOnMap = countAllOnMap;
+        trigger.CountInstalledBuildings = !countAllOnMap;
+        var (xml, _) = SaveTriggerJob(scene, trigger, job);
+        Expect.AreEqual(!countAllOnMap, LoadTrigger(scene, xml)!.CountInstalledBuildings);
+
+        var saved = $"<countInstalledBuildings>{!countAllOnMap}</countInstalledBuildings>";
+        Expect.IsTrue(xml.Contains(saved, StringComparison.Ordinal));
+        var loaded = LoadTrigger(scene, xml.Replace(saved, "", StringComparison.Ordinal));
+
+        Expect.AreEqual(countAllOnMap, loaded!.CountInstalledBuildings);
+    }
+
+    [Test]
     public static void ChangingTheStockpileInvalidatesTheCachedCount()
     {
         using var scene = new ManagerScene();
