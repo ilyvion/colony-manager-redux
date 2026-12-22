@@ -105,6 +105,118 @@ internal sealed class JobDriverManagingAtManagingStationSceneTests
         );
     }
 
+    // Experience while the progress bar is held
+
+    [Test]
+    public static void AManagerKeepsLearningWhileSlowGatheringHoldsTheProgress() =>
+        AssertLearnsAtTheFullRateWhileProgressIsHeld(TestManagerJob.Mode.WaitDuringGather);
+
+    [Test]
+    public static void AManagerKeepsLearningWhileSlowExecutingHoldsTheProgress() =>
+        AssertLearnsAtTheFullRateWhileProgressIsHeld(TestManagerJob.Mode.WaitDuringExecute);
+
+    private static void AssertLearnsAtTheFullRateWhileProgressIsHeld(TestManagerJob.Mode mode)
+    {
+        using var scene = new ManagerScene();
+        var (job, pawn, driver) = StartManagingAtASpot(scene, mode);
+        var run = StartWorking(driver);
+
+        driver.workDone = 0f;
+        var gainWithProgress = ExperienceFromTicking(pawn, driver);
+        Expect.IsTrue(driver.workDone > 0f, "The work progresses.");
+        Expect.IsTrue(gainWithProgress > 0f, "Working gives experience.");
+
+        var isExecuting = mode == TestManagerJob.Mode.WaitDuringExecute;
+        var heldAt = isExecuting
+            ? driver.workNeeded
+            : driver.workNeeded * JobDriver_ManagingAtManagingStation.GatherPhaseFraction;
+        driver.workDone = driver.workNeeded;
+        TickUntil(() => isExecuting ? job.ExecuteCount == 1 : job.GatherCount == 1, driver);
+        driver.workDone = heldAt;
+        var gainWhileHeld = ExperienceFromTicking(pawn, driver);
+
+        Expect.AreEqual(heldAt, driver.workDone, "The progress is held.");
+        Expect.IsFalse(run.IsCompleted, "The run is still going.");
+        Expect.IsTrue(
+            Math.Abs(gainWhileHeld - gainWithProgress) < gainWithProgress * 0.01f,
+            $"Waiting gives as much experience as progress does ({gainWhileHeld} and {gainWithProgress})."
+        );
+    }
+
+    // Progress while executing
+
+    [Test]
+    public static void SlowExecutingFillsTheRestOfTheProgressAndThenHoldsIt()
+    {
+        using var scene = new ManagerScene();
+        var (job, _, driver) = StartManagingAtASpot(scene, TestManagerJob.Mode.WaitDuringExecute);
+        var run = StartWorking(driver);
+        var executeStart =
+            driver.workNeeded * JobDriver_ManagingAtManagingStation.GatherPhaseFraction;
+        driver.workDone = executeStart;
+        TickUntil(() => job.ExecuteCount == 1, driver);
+
+        var before = driver.workDone;
+        driver.DriverTick();
+        Expect.IsTrue(
+            driver.workDone > before && driver.workDone < driver.workNeeded,
+            $"The progress moves on gradually ({before} to {driver.workDone} of {driver.workNeeded})."
+        );
+
+        TickUntil(() => driver.workDone >= driver.workNeeded, driver);
+        for (var i = 0; i < 20; i++)
+        {
+            driver.DriverTick();
+        }
+        Expect.AreEqual(driver.workNeeded, driver.workDone, "The progress stays full.");
+        Expect.IsFalse(run.IsCompleted, "Full progress doesn't end the run.");
+    }
+
+    [Test]
+    public static void ManagingEndsEarlyWhenExecutingFinishesBeforeTheProgressIsFull()
+    {
+        using var scene = new ManagerScene();
+        var (job, pawn, driver) = StartManagingAtASpot(
+            scene,
+            TestManagerJob.Mode.WaitDuringExecute
+        );
+        var run = StartWorking(driver);
+        driver.workDone =
+            driver.workNeeded * JobDriver_ManagingAtManagingStation.GatherPhaseFraction;
+        TickUntil(() => job.ExecuteCount == 1, driver);
+
+        job.Released = true;
+        for (var i = 0; i < MaxTicks && !run.IsCompleted; i++)
+        {
+            PumpCoroutines(1);
+        }
+        Expect.IsTrue(run.IsCompleted, "The run is done.");
+        Expect.IsTrue(driver.workDone < driver.workNeeded, "The progress isn't full yet.");
+        for (var i = 0; i < 2 && pawn.jobs.curDriver == driver; i++)
+        {
+            driver.DriverTick();
+        }
+
+        Expect.AreNotEqual(driver, pawn.jobs.curDriver, "The pawn stopped managing.");
+    }
+
+    // The experience gained over a few driver ticks. Starts from a fixed level, so that the pawn
+    // neither levels up nor is at the level cap.
+    private static float ExperienceFromTicking(
+        Pawn pawn,
+        JobDriver_ManagingAtManagingStation driver
+    )
+    {
+        var skill = pawn.skills.GetSkill(SkillDefOf.Intellectual);
+        skill.Level = 5;
+        skill.xpSinceLastLevel = 0f;
+        for (var i = 0; i < 20; i++)
+        {
+            driver.DriverTick();
+        }
+        return skill.xpSinceLastLevel;
+    }
+
     [Test]
     public static void DraftingPausesTheRun()
     {

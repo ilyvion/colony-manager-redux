@@ -90,16 +90,27 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
     ) => Math.Min(workDone + managingSpeed, workNeeded * GatherPhaseFraction);
 
     /// <summary>
-    /// The skill experience gained per tick of managing; proportional to the work done that
-    /// tick, so a whole job grants the same experience regardless of managing speed.
+    /// Advances <paramref name="workDone"/> during the execute phase, holding it at
+    /// <paramref name="workNeeded"/> if executing takes longer than the rest of the timer.
+    /// </summary>
+    internal static float AdvanceWorkDoneWhileExecuting(
+        float workDone,
+        float managingSpeed,
+        float workNeeded
+    ) => Math.Min(workDone + managingSpeed, workNeeded);
+
+    /// <summary>
+    /// The skill experience gained per tick of managing. It is given for every tick the pawn
+    /// spends managing, including those where the progress is held because gathering or executing
+    /// takes long, so such a job grants more experience.
     /// </summary>
     internal static float ComputeSkillGainPerTick(float managingSpeed) =>
         managingSpeed * SkillTuning.XpPerTickDefault;
 
     /// <summary>
-    /// The execute phase is meant to finish instantly rather than making the pawn stand
-    /// around for the rest of the timer, but the pawn should still receive the full skill
-    /// experience that timer would have granted; this computes the lump-sum catch-up amount.
+    /// The pawn doesn't stand around for the rest of the timer once the execute phase is done,
+    /// but still receives the skill experience the rest of the timer would have granted; this
+    /// computes that lump sum.
     /// </summary>
     internal static float ComputeCatchUpSkillGain(float workDone, float workNeeded) =>
         Math.Max(0f, workNeeded - workDone) * SkillTuning.XpPerTickDefault;
@@ -288,7 +299,16 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
                         return;
                     }
 
-                    if (!run.IsExecuting && !run.MayExecute && ReadyToAdvance(run.HasGathered))
+                    if (run.IsExecuting || run.MayExecute)
+                    {
+                        intlSkill.Learn(ComputeSkillGainPerTick(managingSpeed));
+                        workDone = AdvanceWorkDoneWhileExecuting(
+                            workDone,
+                            managingSpeed,
+                            workNeeded
+                        );
+                    }
+                    else if (ReadyToAdvance(run.HasGathered))
                     {
                         run.MayExecute = true;
                     }

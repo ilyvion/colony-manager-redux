@@ -75,6 +75,23 @@ internal sealed class JobDriverManagingAtManagingStationTests
         );
 
     [Test]
+    public static void AdvanceWorkDoneWhileExecutingAdvancesPast95PercentAndStopsWhenFull()
+    {
+        static float Advance(float workDone)
+        {
+            return JobDriver_ManagingAtManagingStation.AdvanceWorkDoneWhileExecuting(
+                workDone,
+                managingSpeed: 2,
+                workNeeded: 100
+            );
+        }
+
+        Expect.AreEqual(97f, Advance(95));
+        Expect.AreEqual(100f, Advance(99));
+        Expect.AreEqual(100f, Advance(100));
+    }
+
+    [Test]
     public static void ComputeSkillGainPerTickIsVanillaDefaultRateScaledByManagingSpeed() =>
         Expect.AreEqual(
             2 * SkillTuning.XpPerTickDefault,
