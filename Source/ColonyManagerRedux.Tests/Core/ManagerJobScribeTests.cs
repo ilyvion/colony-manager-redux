@@ -29,6 +29,7 @@ internal sealed class ManagerJobScribeTests
     {
         using var scene = new ManagerScene();
         var job = MakeJob(scene);
+        job.RunsOverTimeLimit = 1;
         job.Touch();
 
         var loaded = ScribeRoundTrip.RoundTripJobs(scene.Manager, [job]);
@@ -38,6 +39,7 @@ internal sealed class ManagerJobScribeTests
         Expect.AreEqual(5, copy.Priority);
         Expect.IsTrue(copy.IsSuspended);
         Expect.AreEqual(ManagerJobState.Completed, copy.JobState);
+        Expect.AreEqual(1, copy.RunsOverTimeLimit);
         Expect.AreEqual(job.LoadID, copy.LoadID);
         Expect.IsTrue(copy.HasBeenUpdated);
         Expect.IsTrue(copy.IsManaged);
@@ -50,6 +52,7 @@ internal sealed class ManagerJobScribeTests
     {
         using var scene = new ManagerScene();
         var job = MakeJob(scene);
+        job.RunsOverTimeLimit = 1;
 
         var loaded = ScribeRoundTrip.RoundTripJobsAsTemplate(scene.Manager, [job]);
 
@@ -58,6 +61,7 @@ internal sealed class ManagerJobScribeTests
         Expect.AreEqual(0, copy.Priority);
         Expect.IsFalse(copy.IsSuspended);
         Expect.AreEqual(ManagerJobState.Active, copy.JobState);
+        Expect.AreEqual(0, copy.RunsOverTimeLimit);
         Expect.AreNotEqual(job.LoadID, copy.LoadID);
         Expect.IsFalse(copy.IsManaged, "Import marks it managed, not the load");
         Expect.IsTrue(scene.Manager.ScribeSameGameData);

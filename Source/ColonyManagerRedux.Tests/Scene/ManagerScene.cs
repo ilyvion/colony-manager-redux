@@ -121,6 +121,11 @@ internal sealed class ManagerScene : TestScene
             fresh._maxDesignationsPerJob
         );
         Set(
+            () => settings.JobTimeLimitHours,
+            v => settings.JobTimeLimitHours = v,
+            fresh.JobTimeLimitHours
+        );
+        Set(
             () => settings.CustomUpdateIntervalTickList,
             v => settings.CustomUpdateIntervalTickList = v,
             fresh.CustomUpdateIntervalTickList

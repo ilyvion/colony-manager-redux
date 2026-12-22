@@ -33,6 +33,9 @@ internal abstract class TestManagerJob : ManagerJob
         /// <summary>Only implements the legacy <c>TryDoJobCoroutine</c>.</summary>
         Legacy,
 
+        /// <summary>As <see cref="Legacy"/>, but waits for <see cref="Released"/>.</summary>
+        WaitDuringLegacy,
+
         /// <summary>Two-phase job whose gather coroutine waits for <see cref="Released"/>.</summary>
         WaitDuringGather,
 
@@ -147,7 +150,7 @@ internal abstract class TestManagerJob : ManagerJob
     public override Coroutine? GatherJobDataCoroutine(ManagerLog jobLog, AnyBoxed<object?> data) =>
         Behavior switch
         {
-            Mode.NoApi or Mode.Legacy => null,
+            Mode.NoApi or Mode.Legacy or Mode.WaitDuringLegacy => null,
             Mode.ThrowOnGatherSetup => throw new InvalidOperationException(
                 "Gather setup failed on purpose"
             ),
@@ -195,14 +198,16 @@ internal abstract class TestManagerJob : ManagerJob
 
 #pragma warning disable CS0672,CS0618 // Member overrides obsolete member
     public override Coroutine? TryDoJobCoroutine(ManagerLog jobLog, Boxed<bool> workDone) =>
-        Behavior == Mode.Legacy ? Legacy(workDone) : null;
+        Behavior is Mode.Legacy or Mode.WaitDuringLegacy ? Legacy(workDone) : null;
 #pragma warning restore CS0672,CS0618
 
     private Coroutine Legacy(Boxed<bool> workDone)
     {
         LegacyCount++;
         workDone.Value = true;
-        yield return ResumeImmediately.Singleton;
+        yield return Behavior == Mode.WaitDuringLegacy
+            ? new ResumeWhenTrue(() => Released)
+            : ResumeImmediately.Singleton;
     }
 }
 

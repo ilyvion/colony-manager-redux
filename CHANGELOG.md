@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For mod authors: a manager tab can have a learning helper lesson of its own, set with ManagerDef's managerTabConceptDef. See the wiki's Learning-helper-lessons page.
 - Hunting jobs can mark their animals for [Kill For Me](https://steamcommunity.com/sharedfiles/filedetails/?id=1629854111)'s animal packs instead of for your hunters, with the new 'Use Kill For Me' setting shown when that mod is active. Each job has its own setting, so one job can have dangerous animals hunted while another sends your packs after the harmless ones. The default for new jobs is on the Hunting page of the 'Job Defaults' settings tab. Implements [#7](https://github.com/ilyvion/colony-manager-redux/issues/7).
 - For mod authors: ManagerJob.SettingsLeftOutOfExport lists the settings a job doesn't export, so that interrupted work on the job isn't continued after the player changes them. JobTracker.HasPausedRun tells whether interrupted work is waiting to be continued. See the wiki's ManagerJob page.
+- Managers no longer keep working on a job that never finishes. After 12 in-game hours of work on one job, not counting breaks, they stop and go on to the next one, and the stopped job is tried again on its next update. If it takes too long twice in a row, it's suspended and tells you why. You can change the limit, or turn it off, with the new 'Time limit for working on a job' setting on the 'Shared' settings tab.
+- For mod authors: the time limit applies to every manager job, including those from other mods. See the wiki's ManagerJob page.
 
 ### Changed
 

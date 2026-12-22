@@ -14,14 +14,15 @@ internal sealed class ManagerRun
 {
     private readonly CoroutineHandle _handle;
     private ManagerJobSnapshot? _snapshot;
-    private int _workingSinceTick;
+    private readonly WorkClock _runClock = new();
+    private readonly WorkClock _jobClock = new();
 
     internal ManagerRun(JobTracker jobTracker, ManagerJob job, bool mayExecute)
     {
         JobTracker = jobTracker;
         CurrentJob = job;
         MayExecute = mayExecute;
-        _workingSinceTick = Find.TickManager.TicksGame;
+        _runClock.Start();
         _handle = MultiTickCoroutineManager.StartCoroutine(
             jobTracker.DoRunWork(this),
             debugHandle: $"{nameof(ManagerRun)}({job.GetUniqueLoadID()})"
@@ -31,10 +32,10 @@ internal sealed class ManagerRun
     internal JobTracker JobTracker { get; }
 
     /// <summary>The job being worked on right now, which changes as the run goes on.</summary>
-    internal ManagerJob CurrentJob { get; set; }
+    internal ManagerJob CurrentJob { get; private set; }
 
     /// <summary>Whether gathering has finished and found work to execute.</summary>
-    internal bool HasGathered { get; set; }
+    internal bool HasGathered { get; private set; }
 
     /// <summary>
     /// Whether the run may go on to execute what it gathered. Doesn't matter once
@@ -42,7 +43,7 @@ internal sealed class ManagerRun
     /// </summary>
     internal bool MayExecute { get; set; }
 
-    internal bool IsExecuting { get; set; }
+    internal bool IsExecuting { get; private set; }
 
     /// <summary>
     /// How much of a colonist's managing work has been done for this run, from 0 to 1. The
@@ -64,11 +65,44 @@ internal sealed class ManagerRun
     internal bool IsPaused => !IsCompleted && PausedAtTick != null;
 
     /// <summary>The ticks the run has been worked on, leaving out the time it was paused.</summary>
-    internal int TicksWorked
+    internal int TicksWorked => _runClock.Ticks;
+
+    /// <summary>
+    /// The ticks <see cref="CurrentJob"/> itself has been worked on, leaving out the time the run
+    /// was paused and the time it waited for <see cref="MayExecute"/>.
+    /// </summary>
+    internal int TicksWorkedOnCurrentJob => _jobClock.Ticks;
+
+    private bool IsWaitingToExecute => HasGathered && !IsExecuting;
+
+    /// <summary>Whether the run is done with <see cref="CurrentJob"/>.</summary>
+    internal bool IsDoneWithCurrentJob { get; private set; }
+
+    internal void BeginJob(ManagerJob job)
     {
-        // The field holds the ticks up to the last pause.
-        get => field + (PausedAtTick == null ? Find.TickManager.TicksGame - _workingSinceTick : 0);
-        private set;
+        CurrentJob = job;
+        IsDoneWithCurrentJob = false;
+        _jobClock.Reset();
+        _jobClock.Start();
+    }
+
+    internal void FinishCurrentJob()
+    {
+        IsDoneWithCurrentJob = true;
+        _jobClock.Stop();
+    }
+
+    /// <summary>The run has gathered work and waits for <see cref="MayExecute"/>.</summary>
+    internal void WaitToExecute()
+    {
+        HasGathered = true;
+        _jobClock.Stop();
+    }
+
+    internal void BeginExecuting()
+    {
+        IsExecuting = true;
+        _jobClock.Start();
     }
 
     /// <summary>
@@ -88,16 +122,20 @@ internal sealed class ManagerRun
         }
 
         _handle.Pause();
-        var now = Find.TickManager.TicksGame;
-        PausedAtTick = now;
-        TicksWorked += now - _workingSinceTick;
+        PausedAtTick = Find.TickManager.TicksGame;
+        _runClock.Stop();
+        _jobClock.Stop();
         _snapshot = ManagerJobSnapshot.TryTake(CurrentJob);
     }
 
     /// <summary>Continues a paused run.</summary>
     internal void Continue(bool mayExecute)
     {
-        _workingSinceTick = Find.TickManager.TicksGame;
+        _runClock.Start();
+        if (!IsWaitingToExecute && !IsDoneWithCurrentJob)
+        {
+            _jobClock.Start();
+        }
         PausedAtTick = null;
         _snapshot = null;
         MayExecute = mayExecute;
@@ -115,4 +153,34 @@ internal sealed class ManagerRun
     /// Ends the run without finishing it. Its current job isn't marked as updated, so it stays due.
     /// </summary>
     internal void Cancel() => _handle.Cancel();
+
+    /// <summary>Counts the game's ticks while it is started.</summary>
+    private sealed class WorkClock
+    {
+        private int? _startedAtTick;
+
+        internal int Ticks
+        {
+            // The field holds the ticks up to the last stop.
+            get =>
+                field
+                + (_startedAtTick is { } startedAt ? Find.TickManager.TicksGame - startedAt : 0);
+            private set;
+        }
+
+        internal void Start() => _startedAtTick ??= Find.TickManager.TicksGame;
+
+        internal void Stop()
+        {
+            var ticks = Ticks;
+            Ticks = ticks;
+            _startedAtTick = null;
+        }
+
+        internal void Reset()
+        {
+            Ticks = 0;
+            _startedAtTick = null;
+        }
+    }
 }

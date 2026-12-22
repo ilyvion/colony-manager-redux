@@ -71,6 +71,8 @@
     <ColonyManagerRedux.Job.Suspend>suspend</ColonyManagerRedux.Job.Suspend>
     <ColonyManagerRedux.Job.Unsuspend>unsuspend</ColonyManagerRedux.Job.Unsuspend>
     <ColonyManagerRedux.Job.CausedException>This job has been suspended because it caused an exception:\n\n{0}.</ColonyManagerRedux.Job.CausedException>
+    <!-- params: {0}: limit -->
+    <ColonyManagerRedux.Job.OverTimeLimit>Managers worked on this job for more than {0} without finishing it, twice in a row. If the job just needs more time, raise 'Time limit for working on a job' on the 'Shared' tab of Colony Manager Redux's mod settings, then unsuspend the job</ColonyManagerRedux.Job.OverTimeLimit>
     <ColonyManagerRedux.Job.CopyExceptionToClipboard>Copy to clipboard</ColonyManagerRedux.Job.CopyExceptionToClipboard>
     <ColonyManagerRedux.Job.ExceptionCopiedToClipboard>Exception copied to clipboard.</ColonyManagerRedux.Job.ExceptionCopiedToClipboard>
     <ColonyManagerRedux.Threshold>Threshold</ColonyManagerRedux.Threshold>

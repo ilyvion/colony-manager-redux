@@ -40,6 +40,7 @@ internal sealed class SettingsExposeDataTests
         Expect.AreEqual(true, settings.NewJobsShouldBeResourceLocked);
         Expect.AreEqual(true, settings.ShowInfoCardButtonsWherePossible);
         Expect.AreEqual(0, settings.MaxDesignationsPerJob);
+        Expect.AreEqual(12, settings.JobTimeLimitHours);
         Expect.AreEqual(true, settings.AutoApplyDefaultTemplateOnFirstStation);
         Expect.IsNull(settings.DefaultTemplateName);
         Expect.AreEqual(true, settings.ShowNoManagerAlert);
@@ -99,6 +100,7 @@ internal sealed class SettingsExposeDataTests
             NewJobsShouldBeResourceLocked = false,
             ShowInfoCardButtonsWherePossible = false,
             MaxDesignationsPerJob = 40,
+            JobTimeLimitHours = 0,
             AutoApplyDefaultTemplateOnFirstStation = false,
             DefaultTemplateName = "My template",
             ShowNoManagerAlert = false,
@@ -129,6 +131,7 @@ internal sealed class SettingsExposeDataTests
         Expect.AreEqual(false, loaded.NewJobsShouldBeResourceLocked);
         Expect.AreEqual(false, loaded.ShowInfoCardButtonsWherePossible);
         Expect.AreEqual(40, loaded.MaxDesignationsPerJob);
+        Expect.AreEqual(0, loaded.JobTimeLimitHours);
         Expect.AreEqual(false, loaded.AutoApplyDefaultTemplateOnFirstStation);
         Expect.AreEqual("My template", loaded.DefaultTemplateName);
         Expect.AreEqual(false, loaded.ShowNoManagerAlert);

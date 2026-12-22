@@ -232,6 +232,18 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
 
     private bool _isSuspended;
 
+    private int _runsOverTimeLimit;
+
+    /// <summary>
+    /// How many of the job's latest runs in a row were stopped for going over
+    /// <see cref="Settings.JobTimeLimitTicks"/>.
+    /// </summary>
+    internal int RunsOverTimeLimit
+    {
+        get => _runsOverTimeLimit;
+        set => _runsOverTimeLimit = value;
+    }
+
     private UpdateInterval? _updateInterval;
     private int _updateIntervalScribe;
 
@@ -369,6 +381,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
         {
             _isSuspended = value;
             CausedException = null;
+            RunsOverTimeLimit = 0;
             if (value)
             {
                 Manager?.JobTracker.CancelRunOf(this, "it was suspended");
@@ -608,6 +621,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
             Scribe_Values.Look(ref Priority, "priority");
             Scribe_Values.Look(ref _isSuspended, "isSuspended");
             ExposeCausedException();
+            Scribe_Values.Look(ref _runsOverTimeLimit, "runsOverTimeLimit");
             Scribe_Values.Look(ref _jobState, "jobState");
         }
         if (Manager.ScribeSameMapData)

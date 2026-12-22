@@ -124,6 +124,11 @@ internal sealed class ManagerSceneTests
             fresh.MaxDesignationsPerJob + 40
         );
         restorer.Set(
+            () => live.JobTimeLimitHours,
+            v => live.JobTimeLimitHours = v,
+            fresh.JobTimeLimitHours + 5
+        );
+        restorer.Set(
             () => live.CustomUpdateIntervalTickList,
             v => live.CustomUpdateIntervalTickList = v,
             [.. fresh.CustomUpdateIntervalTickList, 7777]
@@ -167,6 +172,7 @@ internal sealed class ManagerSceneTests
         Expect.AreEqual(fresh.NewJobsShouldBeResourceLocked, live.NewJobsShouldBeResourceLocked);
         Expect.AreEqual(fresh.RecordHistoricalData, live.RecordHistoricalData);
         Expect.AreEqual(fresh.MaxDesignationsPerJob, live.MaxDesignationsPerJob);
+        Expect.AreEqual(fresh.JobTimeLimitHours, live.JobTimeLimitHours);
         Expect.IsTrue(
             fresh.CustomUpdateIntervalTickList.SequenceEqual(live.CustomUpdateIntervalTickList),
             "The scene still uses the saved custom update intervals."
@@ -194,6 +200,7 @@ internal sealed class ManagerSceneTests
         var newJobsShouldBeResourceLocked = live.NewJobsShouldBeResourceLocked;
         var recordHistoricalData = live.RecordHistoricalData;
         var maxDesignationsPerJob = live.MaxDesignationsPerJob;
+        var jobTimeLimitHours = live.JobTimeLimitHours;
         var customUpdateIntervalTickList = live.CustomUpdateIntervalTickList;
         var operationsPerTick = live.OperationsPerTick;
         var ticksBetweenOperations = live.TicksBetweenOperations;
@@ -210,6 +217,7 @@ internal sealed class ManagerSceneTests
         Expect.AreEqual(newJobsShouldBeResourceLocked, live.NewJobsShouldBeResourceLocked);
         Expect.AreEqual(recordHistoricalData, live.RecordHistoricalData);
         Expect.AreEqual(maxDesignationsPerJob, live.MaxDesignationsPerJob);
+        Expect.AreEqual(jobTimeLimitHours, live.JobTimeLimitHours);
         Expect.IsTrue(
             ReferenceEquals(customUpdateIntervalTickList, live.CustomUpdateIntervalTickList),
             "The saved custom update intervals weren't brought back."

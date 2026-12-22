@@ -172,7 +172,24 @@ internal sealed class BuildingAIManagerSceneTests
         );
 
     [Test]
-    public static void AnAIManagerGoesOnToTheNextJobWhenItsJobIsSuspended()
+    public static void AnAIManagerGoesOnToTheNextJobWhenItsJobIsSuspended() =>
+        AssertGoesOnToTheNextJob((_, job) => job.IsSuspended = true);
+
+    [Test]
+    [WarningsAllowed("over the time limit")]
+    public static void AnAIManagerGoesOnToTheNextJobWhenItsJobIsOverTheTimeLimit() =>
+        AssertGoesOnToTheNextJob(
+            (scene, _) =>
+            {
+                var coroutines = Current.Game.GetComponent<MultiTickCoroutineManager>();
+                coroutines.GameComponentTick();
+                // Keeps the clock on a tick on which AI managers look for work.
+                scene.SkipTicks(ColonyManagerReduxMod.Settings.JobTimeLimitTicks + 250);
+                scene.Manager.MapComponentTick();
+            }
+        );
+
+    private static void AssertGoesOnToTheNextJob(Action<ManagerScene, TestManagerJob> stop)
     {
         using var scene = new ManagerScene();
         SetWorkCheckTick(scene);
@@ -188,7 +205,7 @@ internal sealed class BuildingAIManagerSceneTests
             aiManager.DoTick();
             Expect.AreEqual(job, aiManager.RunningWork?.CurrentJob);
 
-            job.IsSuspended = true;
+            stop(scene, job);
             Expect.IsFalse(aiManager.IsRunningWork, "The run has ended.");
 
             // One work check notices that the run has ended, and the next looks for work.

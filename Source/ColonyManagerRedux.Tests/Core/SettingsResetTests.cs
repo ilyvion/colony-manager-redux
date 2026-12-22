@@ -23,6 +23,7 @@ internal sealed class SettingsResetTests
         settings.RecordHistoricalData = !settings.RecordHistoricalData;
         settings.NewJobsShouldBeResourceLocked = !settings.NewJobsShouldBeResourceLocked;
         settings.MaxDesignationsPerJob = 150;
+        settings.JobTimeLimitHours = 7;
         settings.ShowInfoCardButtonsWherePossible = !settings.ShowInfoCardButtonsWherePossible;
         settings.DefaultTargetCount = 1234;
         settings.DefaultCountAllOnMap = !settings.DefaultCountAllOnMap;
@@ -60,6 +61,7 @@ internal sealed class SettingsResetTests
             settings.NewJobsShouldBeResourceLocked
         );
         Expect.AreEqual(fresh.MaxDesignationsPerJob, settings.MaxDesignationsPerJob);
+        Expect.AreEqual(fresh.JobTimeLimitHours, settings.JobTimeLimitHours);
         Expect.AreEqual(
             fresh.ShowInfoCardButtonsWherePossible,
             settings.ShowInfoCardButtonsWherePossible

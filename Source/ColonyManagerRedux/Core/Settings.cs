@@ -202,6 +202,30 @@ public class Settings : ModSettings
         int currentCount
     ) => maxDesignationsPerJob != 0 && maxDesignationsPerJob < currentCount;
 
+    private const int DefaultJobTimeLimitHours = 12;
+    private const int MaxJobTimeLimitHours = 72;
+
+    private int _jobTimeLimitHours = DefaultJobTimeLimitHours;
+
+    /// <summary>
+    /// Gets the number of in-game hours managers may work on one job before they stop. 0 means no
+    /// limit.
+    /// </summary>
+    public int JobTimeLimitHours
+    {
+        get => _jobTimeLimitHours;
+        internal set => _jobTimeLimitHours = value;
+    }
+
+    /// <summary>Gets <see cref="JobTimeLimitHours"/> in ticks.</summary>
+    public int JobTimeLimitTicks => JobTimeLimitHours * GenDate.TicksPerHour;
+
+    /// <summary>
+    /// Whether a job that has been worked on for <paramref name="ticks"/> is over the time limit.
+    /// </summary>
+    internal bool IsOverJobTimeLimit(int ticks) =>
+        JobTimeLimitTicks > 0 && ticks > JobTimeLimitTicks;
+
     private List<int> _customUpdateIntervalTickList = [];
 
     /// <summary>
@@ -886,6 +910,21 @@ public class Settings : ModSettings
                 ? LanguageData.ManagerSettings.MaxDesignationsPerJob.Self(MaxDesignationsPerJob)
                 : LanguageData.ManagerSettings.NoMaxDesignationsPerJob,
             LanguageData.ManagerSettings.MaxDesignationsPerJob.Tip
+        );
+
+        DrawIntSliderConfig(
+            _jobTimeLimitHours,
+            v => _jobTimeLimitHours = v,
+            MaxJobTimeLimitHours,
+            ref pos,
+            width,
+            SliderHeight,
+            JobTimeLimitHours > 0
+                ? LanguageData.ManagerSettings.JobTimeLimit.Self(
+                    JobTimeLimitTicks.ToStringTicksToPeriodVerboseFull()
+                )
+                : LanguageData.ManagerSettings.NoJobTimeLimit,
+            LanguageData.ManagerSettings.JobTimeLimit.Tip
         );
 
         Utilities.DrawToggle(
@@ -1723,6 +1762,7 @@ public class Settings : ModSettings
             true
         );
         Scribe_Values.Look(ref _maxDesignationsPerJob, "maxDesignationsPerJob");
+        Scribe_Values.Look(ref _jobTimeLimitHours, "jobTimeLimitHours", DefaultJobTimeLimitHours);
         Scribe_Values.Look(
             ref _autoApplyDefaultTemplateOnFirstStation,
             "autoApplyDefaultTemplateOnFirstStation",
@@ -2012,6 +2052,7 @@ public class Settings : ModSettings
         _recordHistoricalData = fresh._recordHistoricalData;
         _newJobsShouldBeResourceLocked = fresh._newJobsShouldBeResourceLocked;
         _maxDesignationsPerJob = fresh._maxDesignationsPerJob;
+        _jobTimeLimitHours = fresh._jobTimeLimitHours;
         _showInfoCardButtonsWherePossible = fresh._showInfoCardButtonsWherePossible;
 
         _defaultTargetCount = fresh._defaultTargetCount;

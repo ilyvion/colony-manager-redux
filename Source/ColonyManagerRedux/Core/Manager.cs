@@ -320,6 +320,7 @@ public class Manager : MapComponent, ILoadReferenceable
     {
         base.MapComponentTick();
         JobTracker.CancelExpiredRun();
+        JobTracker.StopRunOverTimeLimit();
         if (!_hasCheckedAncientDangerRect)
         {
             CheckAncientDangerRects();

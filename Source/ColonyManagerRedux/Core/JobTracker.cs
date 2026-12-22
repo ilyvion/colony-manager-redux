@@ -249,6 +249,11 @@ public class JobTracker(Manager manager) : IExposable
     internal const int MaxPausedTicks = GenDate.TicksPerDay;
 
     /// <summary>
+    /// The number of runs in a row over the time limit after which a job is suspended.
+    /// </summary>
+    private const int MaxRunsOverTimeLimit = 2;
+
+    /// <summary>
     /// Continues the paused run, or starts one if there is none or it can't be continued. The
     /// caller works on it until it completes, or calls <see cref="ManagerRun.Pause"/> if it is
     /// interrupted. Returns null if no job is due, or if someone else is working on a run.
@@ -312,6 +317,44 @@ public class JobTracker(Manager manager) : IExposable
         }
     }
 
+    /// <summary>
+    /// Stops the run if its current job has been worked on for longer than
+    /// <see cref="Settings.JobTimeLimitTicks"/>. The job then waits for its next update, or is
+    /// suspended if that happened on its previous run as well.
+    /// </summary>
+    internal void StopRunOverTimeLimit()
+    {
+        if (
+            Run is not { IsPaused: false, IsDoneWithCurrentJob: false } run
+            || run.CurrentJob is not { IsSuspended: false } job
+            || !ColonyManagerReduxMod.Settings.IsOverJobTimeLimit(run.TicksWorkedOnCurrentJob)
+        )
+        {
+            return;
+        }
+
+        CancelRun("it was over the time limit");
+        job.RunsOverTimeLimit++;
+        var limit =
+            ColonyManagerReduxMod.Settings.JobTimeLimitTicks.ToStringTicksToPeriodVerboseFull();
+        var message =
+            $"{job.Label} ({job.GetUniqueLoadID()}) was stopped because it was over the time limit of {limit}.";
+        if (job.RunsOverTimeLimit < MaxRunsOverTimeLimit)
+        {
+            ColonyManagerReduxMod.Instance.LogWarning(
+                message + " It will be tried again on its next update."
+            );
+            job.Touch();
+        }
+        else
+        {
+            ColonyManagerReduxMod.Instance.LogError(
+                "Suspending manager job because it kept taking too long: " + message
+            );
+            job.SuspendForError(new JobTimeLimitException(LanguageData.Job.OverTimeLimit(limit)));
+        }
+    }
+
     /// <summary>Cancels the run, paused or not, if there is one.</summary>
     internal void CancelRun(string reason)
     {
@@ -356,9 +399,9 @@ public class JobTracker(Manager manager) : IExposable
             {
                 if (run != null)
                 {
-                    run.HasGathered = true;
+                    run.WaitToExecute();
                     yield return new ResumeWhenTrue(() => run.MayExecute);
-                    run.IsExecuting = true;
+                    run.BeginExecuting();
                 }
                 yield return Execute(pendingWork.Value).ResumeWhenOtherCoroutineIsCompleted();
             }
@@ -450,7 +493,7 @@ public class JobTracker(Manager manager) : IExposable
         {
             if (run != null)
             {
-                run.CurrentJob = job;
+                run.BeginJob(job);
             }
             else if (HasPausedRun)
             {
@@ -712,6 +755,8 @@ public class JobTracker(Manager manager) : IExposable
             }
         }
 
+        pending.Run?.FinishCurrentJob();
+
         if (job.CausedException != null)
         {
             ColonyManagerReduxMod.Instance.LogVerboseMessage(
@@ -749,6 +794,10 @@ public class JobTracker(Manager manager) : IExposable
         // mark job as dealt with
         ColonyManagerReduxMod.Instance.LogVerboseMessage($"Mark the job as having been updated.");
         job.Touch();
+        if (pending.Run != null)
+        {
+            job.RunsOverTimeLimit = 0;
+        }
 
         if (!workDone)
         {
