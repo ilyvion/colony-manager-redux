@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mining jobs set to 'Check explicitly for safe roof supports' no longer mark all the rocks holding up the same roof for mining, which could make the roof collapse once they were mined. Rocks already marked for mining no longer count as support, and buildings that hold up a roof are now checked before they're marked for deconstruction too.
 - Production jobs no longer set, and log that they updated, the allowed ingredients of the same bills again after every save. This affected recipes with fixed ingredients, such as components.
 - Livestock jobs no longer act on decisions that stopped applying while a manager was working on the job, such as marking an animal for taming that was tamed in the meantime, queueing a sterilization surgery for an animal that was already sterilized, or assigning a master who has died.
+- Thresholds now count packed buildings, such as furniture waiting to be installed, as the building they contain, including its quality and hit points. Previously, they were only counted if the threshold allowed everything, which also logged an error about MinifiedThing.
 
 ## [0.28.1] - 2026-12-21
 

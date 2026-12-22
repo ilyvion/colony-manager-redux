@@ -274,6 +274,7 @@ public static class Utilities
 
     /// <summary>
     /// Coroutine that counts the number of products on the map that match the specified filter, optionally within a specific stockpile or across the entire map.
+    /// A packed building is counted as the building in it.
     /// </summary>
     /// <param name="map">The map to search for products.</param>
     /// <param name="filter">The filter to apply to products.</param>
@@ -323,7 +324,7 @@ public static class Utilities
                 }
                 foreach (var t in map.thingGrid.ThingsListAtFast(cell))
                 {
-                    if (filter.Allows(t.def))
+                    if (t.GetInnerIfMinified() is { } inner && filter.Allows(inner.def))
                     {
                         thingList.Add(t);
                     }
@@ -350,6 +351,12 @@ public static class Utilities
             // Shouldn't happen, but got a report where it did.
             // So if it does, just skip it.
             if (thingDef == null)
+            {
+                continue;
+            }
+
+            // packed buildings are counted as the building in them, below.
+            if (typeof(MinifiedThing).IsAssignableFrom(thingDef.thingClass))
             {
                 continue;
             }
@@ -401,8 +408,43 @@ public static class Utilities
             }
         }
 
+        // the resource counter includes stored packed buildings that count as a resource, so
+        // of those, only the ones outside storage are left to count.
+        thingList.Clear();
+        foreach (var t in map.listerThings.ThingsInGroup(ThingRequestGroup.MinifiedThing))
+        {
+            if (
+                t.GetInnerIfMinified() is { } inner
+                && filter.Allows(inner.def)
+                && (countAllOnMap || !inner.def.CountAsResource)
+            )
+            {
+                thingList.Add(t);
+            }
+        }
+
+        foreach (var t in thingList)
+        {
+            if (++loopingIndex > 0 && loopingIndex % operationsPerTick == 0)
+            {
+                yield return new ResumeAfterTicks(ticksBetweenOperations);
+            }
+
+            if (ShouldCountThingOnMap(t, t.GetInnerIfMinified()?.def.CountAsResource ?? false))
+            {
+                count.Value += t.stackCount;
+            }
+        }
+
         bool ShouldCountThingOnMap(Thing t, bool usedResourceCounter)
         {
+            // a packed building that was installed or destroyed while the coroutine was paused
+            // has nothing in it anymore.
+            if (t.GetInnerIfMinified() is not { } inner)
+            {
+                return false;
+            }
+
             if (t.IsForbidden(Faction.OfPlayer) || t.Position.Fogged(map))
             {
                 return false;
@@ -413,12 +455,12 @@ public static class Utilities
                 return false;
             }
 
-            var hasQuality = t.TryGetQuality(out var quality);
-            var hitPointsPercent = (float)t.HitPoints / t.MaxHitPoints;
+            var hasQuality = inner.TryGetQuality(out var quality);
+            var hitPointsPercent = (float)inner.HitPoints / inner.MaxHitPoints;
             return ShouldCountThing(
                 hasQuality,
                 quality,
-                t.def.useHitPoints,
+                inner.def.useHitPoints,
                 hitPointsPercent,
                 filter
             );

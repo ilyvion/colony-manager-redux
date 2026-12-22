@@ -367,4 +367,123 @@ internal sealed class UtilitiesCountProductsSceneTests
         Expect.AreEqual(before + 40, scene.Map.CountProducts(filter));
         Expect.AreEqual(before + 40, scene.Map.CountProducts(filter, countAllOnMap: true));
     }
+
+    private static MinifiedThing SpawnPackedBed(
+        ManagerScene scene,
+        IntVec3 cell,
+        QualityCategory quality = QualityCategory.Normal
+    )
+    {
+        var bed = ThingMaker.MakeThing(ThingDefOf.Bed, GenStuff.DefaultStuffFor(ThingDefOf.Bed));
+        bed.TryGetComp<CompQuality>().SetQuality(quality, ArtGenerationContext.Colony);
+        return scene.Spawn(bed.MakeMinified(), cell);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public static void AllowAllFilterCountsAPackedBuildingOnceWithoutLoggingAnError(
+        bool countAllOnMap
+    )
+    {
+        using var scene = new ManagerScene();
+        _ = scene.AddStockpile(StockCells(scene));
+        var filter = new ThingFilter();
+        filter.SetAllowAll(null);
+        Expect.IsTrue(filter.Allows(ThingDefOf.MinifiedThing));
+        // Vanilla logs its error about looking up MinifiedThing only once per session, under this
+        // key, so an earlier test could otherwise hide it from this one.
+        _ = Log.usedKeys.Remove(1927834012);
+
+        var before = 0;
+        var after = 0;
+        var errors = ManagerScene.CaptureErrors(() =>
+        {
+            before = scene.Map.CountProducts(filter, countAllOnMap: countAllOnMap);
+            _ = SpawnPackedBed(scene, StockCells(scene).First());
+            after = scene.Map.CountProducts(filter, countAllOnMap: countAllOnMap);
+        });
+
+        Expect.IsFalse(errors.Any(e => e.Contains("MinifiedThing", StringComparison.Ordinal)));
+        Expect.AreEqual(before + 1, after);
+    }
+
+    [Test]
+    public static void PackedBuildingIsCountedAsTheBuildingInIt()
+    {
+        using var scene = new ManagerScene();
+        var before = Count(scene, ThingDefOf.Bed);
+        var beforeOnMap = Count(scene, ThingDefOf.Bed, countAllOnMap: true);
+        var otherBefore = Count(scene, ThingDefOf.MeleeWeapon_Knife, countAllOnMap: true);
+        var zone = scene.AddStockpile(StockCells(scene));
+        _ = SpawnPackedBed(scene, StockCells(scene).First());
+        _ = SpawnPackedBed(scene, OutsideCell(scene));
+
+        Expect.AreEqual(before + 1, Count(scene, ThingDefOf.Bed));
+        Expect.AreEqual(beforeOnMap + 2, Count(scene, ThingDefOf.Bed, countAllOnMap: true));
+        Expect.AreEqual(1, Count(scene, ThingDefOf.Bed, zone));
+        Expect.AreEqual(
+            otherBefore,
+            Count(scene, ThingDefOf.MeleeWeapon_Knife, countAllOnMap: true)
+        );
+        Expect.AreEqual(0, Count(scene, ThingDefOf.MeleeWeapon_Knife, zone));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public static void PackedBuildingIsFilteredByTheQualityAndHitPointsOfTheBuildingInIt(
+        bool inStockpile
+    )
+    {
+        using var scene = new ManagerScene();
+        var filter = FilterFor(ThingDefOf.Bed);
+        filter.AllowedQualityLevels = new QualityRange(
+            QualityCategory.Good,
+            QualityCategory.Legendary
+        );
+        filter.AllowedHitPointsPercents = new FloatRange(0.9f, 1f);
+        var zone = scene.AddStockpile(StockCells(scene));
+        var countedZone = inStockpile ? zone : null;
+        var before = scene.Map.CountProducts(filter, countedZone);
+        var cells = StockCells(scene).ToList();
+        _ = SpawnPackedBed(scene, cells[0], QualityCategory.Good);
+        _ = SpawnPackedBed(scene, cells[1], QualityCategory.Awful);
+        var damaged = SpawnPackedBed(scene, cells[2], QualityCategory.Good).InnerThing;
+        damaged.HitPoints = damaged.MaxHitPoints / 2;
+
+        Expect.AreEqual(before + 1, scene.Map.CountProducts(filter, countedZone));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public static void PackedBuildingsDisappearingWhileTheCountIsPausedAreNotCounted(
+        bool inStockpile
+    )
+    {
+        using var scene = new ManagerScene();
+        var settings = ColonyManagerReduxMod.Settings;
+        scene.Set(
+            () => settings.ShowAdvancedPerformanceSettings,
+            v => settings.ShowAdvancedPerformanceSettings = v,
+            false
+        );
+        scene.Set(() => settings.OperationsPerTick, v => settings.OperationsPerTick = v, 1);
+        var zone = scene.AddStockpile(StockCells(scene));
+        var beds = StockCells(scene).Take(5).Select(c => SpawnPackedBed(scene, c)).ToList();
+
+        Boxed<int> count = new();
+        using var counting = scene
+            .Map.CountProductsCoroutine(FilterFor(ThingDefOf.Bed), count, inStockpile ? zone : null)
+            .GetEnumerator();
+        while (count.Value == 0 && counting.MoveNext()) { }
+        var countWhenPaused = count.Value;
+        Expect.IsTrue(countWhenPaused > 0);
+        foreach (var bed in beds)
+        {
+            bed.Destroy();
+        }
+
+        while (counting.MoveNext()) { }
+
+        Expect.AreEqual(countWhenPaused, count.Value);
+    }
 }
