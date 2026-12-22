@@ -40,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The progress bar of a colonist managing at a manager station no longer stops at 95% while the job's changes are being carried out, and the colonist now keeps gaining Intellectual experience during that time.
 - Foraging jobs no longer mark a plant for harvesting that was already harvested while a manager was working on the job, and has yet to regrow.
 - Hunting, Forestry, Foraging and Mining jobs no longer leave their designations behind when they reach their target but the manager is interrupted before removing them. Previously, colonists kept working on those designations, taking your stock past the target.
+- Forestry jobs no longer mark a tree for harvesting that was already harvested while a manager was working on the job, and has yet to regrow. This only affects trees from other mods that regrow after being harvested.
 
 ## [0.28.1] - 2026-12-21
 

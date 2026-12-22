@@ -35,6 +35,15 @@ internal sealed class ForestryWorkDataSceneTests
         return plant;
     }
 
+    // Leaves the tree as a colonist harvesting one that regrows does. The game's own trees are
+    // destroyed by a harvest, but trees from other mods can regrow.
+    private static void HarvestAsRegrowing(ManagerScene scene, Plant tree)
+    {
+        tree.Growth = 0.1f;
+        Expect.AreEqual(0, tree.YieldNow(), "The harvested tree yields nothing yet.");
+        scene.Map.designationManager.RemoveAllDesignationsOn(tree);
+    }
+
     private static Designation Designate(ManagerJob_Forestry job, Plant tree)
     {
         var designation = new Designation(tree, DesignationDefOf.HarvestPlant);
@@ -181,6 +190,51 @@ internal sealed class ForestryWorkDataSceneTests
             expectedDetails: 2
         );
         Expect.All(trees, t => IsDesignated(scene, t, DesignationDefOf.HarvestPlant));
+    }
+
+    [Test]
+    public static void ATreeHarvestedSinceItWasDesignatedIsNotDesignatedAgain()
+    {
+        using var scene = new ManagerScene();
+        var tree = Tree(scene, 0);
+
+        WorkDataChecks.ExpectSecondExecuteDoesNothing(
+            scene,
+            NewForestry(scene),
+            new ForestryWorkData
+            {
+                Kind = ForestryWorkKind.AddDesignations,
+                DesignationsToAdd = [(tree, 10, 10)],
+            },
+            expectedDetails: 1,
+            inBetween: () => HarvestAsRegrowing(scene, tree)
+        );
+        Expect.IsFalse(IsDesignated(scene, tree, DesignationDefOf.HarvestPlant));
+    }
+
+    [Test]
+    public static void OnlyTreesThatAreStillReadyAreDesignated()
+    {
+        using var scene = new ManagerScene();
+        var job = NewForestry(scene);
+        var (partlyGrown, harvested) = (Tree(scene, 0), Tree(scene, 1));
+        partlyGrown.Growth = 0.9f;
+        Expect.IsTrue(partlyGrown.YieldNow() > 1, "The partly grown tree yields something.");
+        HarvestAsRegrowing(scene, harvested);
+        var data = new ForestryWorkData
+        {
+            Kind = ForestryWorkKind.AddDesignations,
+            DesignationsToAdd = [(partlyGrown, 10, 10), (harvested, 10, 20)],
+        };
+
+        job.AllowSaplings = false;
+        WorkDataChecks.Execute(job, ManagerScene.NewLog(job), data, new Boxed<bool>(false));
+        Expect.IsEmpty(job.Designations, "The job only wants mature trees.");
+
+        job.AllowSaplings = true;
+        WorkDataChecks.Execute(job, ManagerScene.NewLog(job), data, new Boxed<bool>(false));
+        Expect.IsTrue(IsDesignated(scene, partlyGrown, DesignationDefOf.HarvestPlant));
+        Expect.IsFalse(IsDesignated(scene, harvested, DesignationDefOf.HarvestPlant));
     }
 
     [Test]

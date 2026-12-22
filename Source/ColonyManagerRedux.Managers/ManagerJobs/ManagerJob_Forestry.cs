@@ -865,14 +865,22 @@ internal sealed class ManagerJob_Forestry
         }
     }
 
+    // Only mature trees, or saplings that yield something right now.
+    private bool IsReadyToHarvest(Plant tree) =>
+        (AllowSaplings && tree.YieldNow() > 1) || tree.LifeStage == PlantLifeStage.Mature;
+
+    // Trees from other mods can stay and regrow after a harvest, so one that has been harvested
+    // since it was planned can still be there without a designation.
+    protected override bool CanStillDesignate(Plant target) =>
+        base.CanStillDesignate(target) && IsReadyToHarvest(target);
+
     protected override bool IsValidUndesignatedTarget(Plant target) =>
         target.def.plant != null
         && target.Map == Manager.map
         && AllowedTrees.Contains(target.def)
         && target.Spawned
         && Manager.map.designationManager.DesignationOn(target) == null
-        // cut only mature trees, or saplings that yield something right now.
-        && ((AllowSaplings && target.YieldNow() > 1) || target.LifeStage == PlantLifeStage.Mature)
+        && IsReadyToHarvest(target)
         && Utilities.IsInAllowedArea(LoggingArea, target.Position, InvertLoggingArea)
         && IsReachable(target, PathEndMode.Touch);
 
