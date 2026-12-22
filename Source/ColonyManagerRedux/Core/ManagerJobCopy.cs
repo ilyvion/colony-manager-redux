@@ -23,17 +23,35 @@ internal static class ManagerJobCopy
         ArgumentNullException.ThrowIfNull(job);
 
         var manager = job.Manager;
+        return WithoutSameGameData(
+            manager,
+            () =>
+            {
+                var copy = Load(Save(job), manager);
+                return copy as T
+                    ?? throw new InvalidOperationException(
+                        $"Copying {job} produced {copy?.GetType().Name ?? "nothing"} instead of a {typeof(T).Name}."
+                    );
+            }
+        );
+    }
+
+    /// <summary>
+    /// What exporting <paramref name="job"/> writes: its settings, without its same-game and
+    /// same-map data.
+    /// </summary>
+    internal static byte[] Export(ManagerJob job) =>
+        WithoutSameGameData(job.Manager, () => Save(job));
+
+    private static T WithoutSameGameData<T>(Manager manager, Func<T> action)
+    {
         var previousSameMapData = manager.ScribeSameMapData;
         var previousSameGameData = manager.ScribeSameGameData;
         manager.ScribeSameMapData = false;
         manager.ScribeSameGameData = false;
         try
         {
-            var copy = Load(Save(job), manager);
-            return copy as T
-                ?? throw new InvalidOperationException(
-                    $"Copying {job} produced {copy?.GetType().Name ?? "nothing"} instead of a {typeof(T).Name}."
-                );
+            return action();
         }
         finally
         {

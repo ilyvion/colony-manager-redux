@@ -99,6 +99,9 @@
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Mining.PlanDeconstructBuildings" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Mining.PlanMineResources" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Livestock.PlanMaster" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Livestock.ExecuteCullingJobs" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Livestock.ExecuteAreaRestrictions" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Hunting.ExecuteReduceDesignations" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.PawnKindSettings._newCounts" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.PawnKindSettings._newMinimumCounts" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerDefaultSettings_Livestock.defaults" />

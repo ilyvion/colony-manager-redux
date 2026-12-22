@@ -319,6 +319,7 @@ public class Manager : MapComponent, ILoadReferenceable
     public override void MapComponentTick()
     {
         base.MapComponentTick();
+        JobTracker.CancelExpiredRun();
         if (!_hasCheckedAncientDangerRect)
         {
             CheckAncientDangerRects();
@@ -378,6 +379,13 @@ public class Manager : MapComponent, ILoadReferenceable
         }
     }
 
+    /// <inheritdoc/>
+    public override void MapRemoved()
+    {
+        base.MapRemoved();
+        JobTracker.CancelRun("the map was removed");
+    }
+
     private void CheckAncientDangerRects()
     {
         _ancientDangerRects.AddRange(
@@ -419,7 +427,8 @@ public class Manager : MapComponent, ILoadReferenceable
 
     /// <summary>
     /// Attempts to execute the next available manager job, if any, running both its gather
-    /// and execute phases back-to-back.
+    /// and execute phases back-to-back. If a manager's interrupted work is waiting to be
+    /// continued (<see cref="JobTracker.HasPausedRun"/>), starting the coroutine discards it.
     /// </summary>
     /// <returns>
     /// A <see cref="Coroutine"/> representing the job execution, or <c>null</c> if no job was executed.
@@ -427,7 +436,9 @@ public class Manager : MapComponent, ILoadReferenceable
     public Coroutine? TryDoWork()
     {
         AnyBoxed<JobTracker.PendingJobWork?> pendingWork = new(null);
-        return DoWork(JobTracker.TryGatherNextJobWork(pendingWork), pendingWork);
+        return JobTracker.TryGatherNextJobWork(pendingWork) is { } gatherCoroutine
+            ? JobTracker.DoWork(gatherCoroutine, pendingWork, null)
+            : null;
     }
 
     /// <summary>
@@ -437,52 +448,17 @@ public class Manager : MapComponent, ILoadReferenceable
     internal Coroutine? TryDoJobWork(ManagerJob job)
     {
         AnyBoxed<JobTracker.PendingJobWork?> pendingWork = new(null);
-        return DoWork(JobTracker.TryGatherJobWork(job, pendingWork), pendingWork);
-    }
-
-    private Coroutine? DoWork(
-        Coroutine? gatherCoroutine,
-        AnyBoxed<JobTracker.PendingJobWork?> pendingWork
-    )
-    {
-        return gatherCoroutine == null ? null : TryDoWorkInner();
-
-        Coroutine TryDoWorkInner()
-        {
-            var executeStarted = false;
-            try
-            {
-                yield return gatherCoroutine.ResumeWhenOtherCoroutineIsCompleted();
-                if (pendingWork.Value != null)
-                {
-                    yield return Execute(pendingWork.Value).ResumeWhenOtherCoroutineIsCompleted();
-                }
-            }
-            finally
-            {
-                // Cancelled after gathering, before the execute phase took over the gathered work.
-                if (!executeStarted && pendingWork.Value is { } pending)
-                {
-                    AbandonWork(pending);
-                }
-            }
-
-            Coroutine Execute(JobTracker.PendingJobWork pending)
-            {
-                executeStarted = true;
-                foreach (var condition in JobTracker.TryExecuteJobWork(pending))
-                {
-                    yield return condition;
-                }
-            }
-        }
+        return JobTracker.TryGatherJobWork(job, pendingWork) is { } gatherCoroutine
+            ? JobTracker.DoWork(gatherCoroutine, pendingWork, null)
+            : null;
     }
 
     /// <summary>
     /// Gathers the information needed for the next available manager job to do its work,
     /// without changing anything in the game. Must be followed by a matching call to
     /// <see cref="TryExecuteWork"/> or <see cref="AbandonWork"/> using the same
-    /// <paramref name="pendingWork"/>, or by cancelling the returned coroutine.
+    /// <paramref name="pendingWork"/>, or by cancelling the returned coroutine. Discards
+    /// interrupted work as <see cref="TryDoWork"/> does.
     /// </summary>
     /// <param name="pendingWork">Receives the gathered job state to pass to <see cref="TryExecuteWork"/>.</param>
     /// <returns>

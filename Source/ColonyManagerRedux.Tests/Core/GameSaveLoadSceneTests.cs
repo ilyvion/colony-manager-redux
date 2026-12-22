@@ -98,11 +98,11 @@ internal sealed class GameSaveLoadSceneTests : IWorldGeneration
         var driver = (JobDriver_ManagingAtManagingStation)pawn.jobs.curDriver;
 
         yield return TestScene.TickUntil(
-            () => driver.phase is JobDriverPhase.Gathering && driver.workDone > 0,
+            () => driver.phase is JobDriverPhase.Working && driver.workDone > 0,
             MaxTicks,
-            () => $"the managing driver is gathering with some work done; it is {driver.phase}"
+            () => $"the managing driver is working with some work done; it is {driver.phase}"
         );
-        if (driver.phase is not JobDriverPhase.Gathering)
+        if (driver.phase is not JobDriverPhase.Working)
         {
             yield break;
         }
@@ -281,8 +281,8 @@ internal sealed class GameSaveLoadSceneTests : IWorldGeneration
             yield break;
         }
         Expect.AreEqual(saved.StationID, pawn.CurJob.targetA.Thing?.thingIDNumber, "Station");
-        // Loading the game runs one tick, in which the driver's first tick starts its gather phase
-        // over, since a running coroutine isn't saved, and goes on from the saved work done.
+        // Loading the game runs one tick, in which the driver's first tick starts a new run, since
+        // a run isn't saved, and goes on from the saved work done.
         Expect.AreEqual(saved.WorkNeeded, driver.workNeeded, "Work needed");
         var executeGate =
             saved.WorkNeeded * JobDriver_ManagingAtManagingStation.GatherPhaseFraction;
@@ -291,8 +291,8 @@ internal sealed class GameSaveLoadSceneTests : IWorldGeneration
             $"Work done carries on from the saved {saved.WorkDone}; it is {driver.workDone}."
         );
         Expect.IsTrue(
-            driver.phase is JobDriverPhase.Gathering,
-            $"The driver starts its gather phase over; it is {driver.phase}."
+            driver.phase is JobDriverPhase.Working { Run.IsExecuting: false },
+            $"The driver starts a new run; it is {driver.phase}."
         );
 
         // Skips the rest of the colonist's managing timer, which takes thousands of ticks.

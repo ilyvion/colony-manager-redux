@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Dependencies
+
+- ilyvion's Laboratory: v0.32.0
+
+> [!IMPORTANT]  
+> This release requires an update to ilyvion's Laboratory!
+
 ### Added
 
 - Jobs with a threshold can be set to 'No threshold', which keeps them active no matter how much you have in stock, until you suspend them. Choose it from the comparison menu in the threshold details on the Hunting, Forestry, Foraging and Mining tabs and for Production jobs that consume surplus, or with the 'No threshold' toggle for Production jobs that maintain stock.
@@ -14,11 +21,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Colony Manager now explains itself through the game's learning helper. New lessons cover what the mod does, setting up a job, getting it managed, thresholds, job priorities and each of the manager tabs. They show up when they become relevant and highlight the parts of the screen they talk about. You can also read them at any time from the learning helper's full list, and turning off the learning helper turns them off too.
 - For mod authors: a manager tab can have a learning helper lesson of its own, set with ManagerDef's managerTabConceptDef. See the wiki's Learning-helper-lessons page.
 - Hunting jobs can mark their animals for [Kill For Me](https://steamcommunity.com/sharedfiles/filedetails/?id=1629854111)'s animal packs instead of for your hunters, with the new 'Use Kill For Me' setting shown when that mod is active. Each job has its own setting, so one job can have dangerous animals hunted while another sends your packs after the harmless ones. The default for new jobs is on the Hunting page of the 'Job Defaults' settings tab. Implements [#7](https://github.com/ilyvion/colony-manager-redux/issues/7).
+- For mod authors: ManagerJob.SettingsLeftOutOfExport lists the settings a job doesn't export, so that interrupted work on the job isn't continued after the player changes them. JobTracker.HasPausedRun tells whether interrupted work is waiting to be continued. See the wiki's ManagerJob page.
+
+### Changed
+
+- Interrupting a manager no longer throws away the work done so far. Whether the colonist left to eat or sleep, was drafted or fled, or an AI manager lost power, the next colonist or AI manager to manage on that map continues where the work stopped. The job starts over if you change its settings or force an update in the meantime, if nobody continues it within a day, or after loading a save.
 
 ### Fixed
 
 - Forestry jobs set to clear areas no longer take a very long time to finish when the area is large, such as the whole home area. The time now depends on how many of the plants you've allowed are in the area, not on the area's size. Fixes [#23](https://github.com/ilyvion/colony-manager-redux/issues/23).
 - The Power tab no longer shows production as consumption, or fails to draw its contents, when the buildings of one type produce more than about 2.1 GW together, as is possible with some mods' generators. Such values are now shown as 2.1 GW.
+- Colonists managing at a manager station now take breaks to eat and sleep instead of working until they starve or collapse. Colonists you ordered to manage hold out longer, until they're urgently hungry or very tired.
+- Livestock jobs no longer log an error when you mark an animal yourself just before the job does, and no longer try to mark animals that have since died, left or been sold.
 
 ## [0.28.1] - 2026-12-21
 

@@ -1480,6 +1480,20 @@ public static class Utilities
     }
 
     /// <summary>
+    /// Determines whether a designation is still in the game. Deleting one that isn't logs a
+    /// warning.
+    /// </summary>
+    /// <param name="designation">The designation to check.</param>
+    /// <returns>True if the designation has been added to a map and not removed since.</returns>
+    public static bool IsInGame(this Designation designation)
+    {
+        ArgumentNullException.ThrowIfNull(designation);
+
+        return designation.designationManager is { map: { } map }
+            && FindGameDesignation(designation, map) == designation;
+    }
+
+    /// <summary>
     /// Finds the game's own instance of a loaded designation. The def's target type decides the
     /// lookup, since a designation the game indexes by cell can still target a thing.
     /// </summary>

@@ -892,6 +892,16 @@ internal sealed partial class ManagerJob_Livestock
         bool fieldwork
     ) => currentDrafted != drafted || currentFieldwork != fieldwork;
 
+    /// <summary>
+    /// Whether a tame animal planned for during gather is still a living animal of the colony on
+    /// this map. It can have died, left or been sold by the time the execute phase runs, which can
+    /// be up to a day later.
+    /// </summary>
+    private bool IsStillOurs(Pawn? animal) =>
+        animal is { Spawned: true, Dead: false }
+        && animal.Map == Manager.map
+        && animal.Faction == Faction.OfPlayer;
+
     [CoroutineSettingsMethod]
     private Coroutine ExecuteFollowSettings(
         ManagerLog jobLog,
@@ -910,10 +920,8 @@ internal sealed partial class ManagerJob_Livestock
         var i = 0;
         foreach (var (animal, master) in data.MastersToSet)
         {
-            // The execute phase is gated behind ~95% of the job's work timer, so the animal
-            // planned for a master change during gather may have died or been sold by now, or
-            // its master may already have changed again since.
-            if (!animal.DestroyedOrNull() && animal.playerSettings.Master != master)
+            // The animal's master may already have changed again since gather.
+            if (IsStillOurs(animal) && animal.playerSettings.Master != master)
             {
                 animal.playerSettings.Master = master;
                 jobLog.AddDetail(
@@ -936,7 +944,7 @@ internal sealed partial class ManagerJob_Livestock
 
         foreach (var (animal, drafted, fieldwork) in data.FollowSettingsToSet)
         {
-            if (!animal.DestroyedOrNull() && animal.playerSettings != null)
+            if (IsStillOurs(animal) && animal.playerSettings != null)
             {
                 if (animal.playerSettings.followDrafted != drafted)
                 {
@@ -985,6 +993,8 @@ internal sealed partial class ManagerJob_Livestock
     private string? _tmpShearAreaLabel;
     private string? _tmpTrainingAreaLabel;
     private string? _tmpTrainedAreaLabel;
+
+    public override IEnumerable<object?> SettingsLeftOutOfExport => [Master, Trainer];
 
     public override void ExposeData()
     {
@@ -1672,9 +1682,7 @@ internal sealed partial class ManagerJob_Livestock
         var i = 0;
         foreach (var (animal, def, wanted) in data.TrainingsToSet)
         {
-            // The execute phase is gated behind ~95% of the job's work timer, so the animal
-            // planned for a training change during gather may have died or been sold by now.
-            if (!animal.DestroyedOrNull() && animal.training.GetWanted(def) != wanted)
+            if (IsStillOurs(animal) && animal.training.GetWanted(def) != wanted)
             {
                 animal.training.SetWanted(def, wanted);
                 jobLog.AddDetail(
@@ -1877,7 +1885,7 @@ internal sealed partial class ManagerJob_Livestock
         var i = 0;
         foreach (var (animal, area, reason) in data.AreasToSet)
         {
-            if (!animal.DestroyedOrNull())
+            if (IsStillOurs(animal))
             {
                 var currentArea = animal.playerSettings.AreaRestrictionInPawnCurrentMap;
                 var changed = currentArea != area;
@@ -2333,9 +2341,8 @@ internal sealed partial class ManagerJob_Livestock
         var i = 0;
         foreach (var (animal, ageSex, animalCountAfter, target) in data.AnimalsToCull)
         {
-            // The execute phase is gated behind ~95% of the job's work timer, so the animal
-            // planned for culling during gather may have died or been sold by now.
-            if (!animal.DestroyedOrNull())
+            // The player may also have marked the animal since gather.
+            if (IsStillOurs(animal) && !cullingAction.IsAlreadyCulling(animal))
             {
                 cullingAction.Cull(animal);
                 jobLog.AddDetail(

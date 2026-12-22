@@ -82,6 +82,19 @@ internal sealed class WorkGiverManageSceneTests
         Expect.IsTrue(new WorkGiver_Manage().HasJobOnThing(managing, firstSpot, true));
     }
 
+    [Test]
+    public static void APausedRunCanBeContinuedEvenIfNoJobIsDue()
+    {
+        using var scene = new ManagerScene();
+        var (pawn, _, spot, _) = TwoPawnsAndTwoSpots(scene);
+        var tracker = scene.Manager.JobTracker;
+        tracker.ContinueOrStartRun(mayExecute: true)!.Pause();
+        tracker.JobList.Single().Touch();
+        Expect.IsNull(tracker.NextJob, "No job is due.");
+
+        Expect.IsTrue(new WorkGiver_Manage().HasJobOnThing(pawn, spot, false));
+    }
+
     internal static (
         Pawn Managing,
         Pawn Other,

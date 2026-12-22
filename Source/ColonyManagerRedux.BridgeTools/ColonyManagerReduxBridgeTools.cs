@@ -93,6 +93,7 @@ public sealed partial class ColonyManagerReduxBridgeTools
             message = $"{jobs.Count} job(s) on {map}.",
             map = MapSummary(map),
             isRunningJobs = tracker.IsRunningJobs,
+            hasPausedRun = tracker.HasPausedRun,
             nextJob = tracker.NextJob?.GetUniqueLoadID(),
             managing = new { colonists, aiManagers },
             jobs,

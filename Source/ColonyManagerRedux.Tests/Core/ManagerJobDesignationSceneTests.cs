@@ -228,6 +228,23 @@ internal sealed class ManagerJobDesignationSceneTests
         Expect.IsEmpty(log.Details);
     }
 
+    // Deleting a designation that is already gone logs a warning, which fails the test.
+    [Test]
+    public static void ExecuteDisallowedDesignationsSkipsOnesRemovedSincePlanning()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<TestManagerJobA>();
+        var log = ManagerScene.NewLog(job);
+        var gone = Designate(scene, SpawnTarget(scene, 0), DesignationDefOf.Haul);
+        var designations = new List<Designation> { gone };
+        gone.Delete();
+
+        TestManagerJob.ExecuteDisallowed(designations, [gone], _ => true, log);
+
+        Expect.IsEmpty(designations);
+        Expect.IsEmpty(log.Details);
+    }
+
     // Scribe_Designations
 
     private static DesignationsProbe RoundTrip(

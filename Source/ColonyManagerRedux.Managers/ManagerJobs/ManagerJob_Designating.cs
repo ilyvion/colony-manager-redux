@@ -353,9 +353,14 @@ internal abstract class ManagerJob_Designating<TDefaultSettings, TWorkData, TTar
         var i = 0;
         foreach (var (designation, yieldAmount, countAfter) in data.DesignationsToRemove)
         {
+            _ = _designations.Remove(designation);
+            if (!designation.IsInGame())
+            {
+                continue;
+            }
+
             var target = (TTarget)designation.target.Thing;
             designation.Delete();
-            _ = _designations.Remove(designation);
 
             // The target planned for removal during gather may already be gone by the time
             // the (now much later) execute phase actually runs; the designation is still

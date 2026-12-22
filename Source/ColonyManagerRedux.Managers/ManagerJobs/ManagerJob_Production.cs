@@ -1340,6 +1340,10 @@ internal sealed class ManagerJob_Production
         }
     }
 
+    // The nulls keep a workbench or job from being mistaken for the next setting's value.
+    public override IEnumerable<object?> SettingsLeftOutOfExport =>
+        [.. SpecificWorkbenches, null, .. LinkedProducers, null, StoreGroup];
+
     public override void ExposeData()
     {
         base.ExposeData();

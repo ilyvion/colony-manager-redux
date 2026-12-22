@@ -431,6 +431,7 @@ internal sealed class ManagerScene : TestScene
 
     protected override void CleanUp()
     {
+        Manager.JobTracker.CancelRun("the test is over");
         foreach (var job in Manager.JobTracker.Jobs.ToList())
         {
             Manager.JobTracker.Delete(job);

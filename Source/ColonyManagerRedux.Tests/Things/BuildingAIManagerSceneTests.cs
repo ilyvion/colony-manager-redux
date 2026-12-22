@@ -144,36 +144,37 @@ internal sealed class BuildingAIManagerSceneTests
     }
 
     [Test]
-    public static void LosingPowerCancelsARunningGather() =>
-        AssertRunIsCancelled(
+    public static void LosingPowerPausesARunningGather() =>
+        AssertRunIsPausedAndContinued(
             TestManagerJob.Mode.WaitDuringGather,
             aiManager => aiManager.PowerTrader.PowerOn = false
         );
 
     [Test]
-    public static void LosingPowerCancelsARunningExecute() =>
-        AssertRunIsCancelled(
+    public static void LosingPowerPausesARunningExecute() =>
+        AssertRunIsPausedAndContinued(
             TestManagerJob.Mode.WaitDuringExecute,
             aiManager => aiManager.PowerTrader.PowerOn = false
         );
 
     [Test]
-    public static void DespawningCancelsARunningGather() =>
-        AssertRunIsCancelled(
+    public static void DespawningPausesARunningGather() =>
+        AssertRunIsPausedAndContinued(
             TestManagerJob.Mode.WaitDuringGather,
             aiManager => aiManager.DeSpawn()
         );
 
     [Test]
-    public static void DespawningCancelsARunningExecute() =>
-        AssertRunIsCancelled(
+    public static void DespawningPausesARunningExecute() =>
+        AssertRunIsPausedAndContinued(
             TestManagerJob.Mode.WaitDuringExecute,
             aiManager => aiManager.DeSpawn()
         );
 
     // Starts a run on a powered AI manager and lets it reach the job's waiting phase, then
-    // applies stop and ticks the AI manager if it is still spawned.
-    private static void AssertRunIsCancelled(
+    // applies stop and ticks the AI manager if it is still spawned. Another AI manager then has to
+    // finish the same run.
+    private static void AssertRunIsPausedAndContinued(
         TestManagerJob.Mode mode,
         Action<Building_AIManager> stop
     )
@@ -208,6 +209,21 @@ internal sealed class BuildingAIManagerSceneTests
 
             Expect.IsFalse(aiManager.IsRunningWork);
             Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+            Expect.IsTrue(scene.Manager.JobTracker.HasPausedRun);
+
+            var other = PoweredAIManager(scene, -14);
+            other.DoTick();
+            Expect.IsTrue(other.IsRunningWork, "The other AI manager continues the run.");
+            job.Released = true;
+            for (var i = 0; i < 10; i++)
+            {
+                coroutines.GameComponentTick();
+            }
+
+            Expect.IsFalse(other.IsRunningWork, "The run is finished.");
+            Expect.AreEqual(1, job.GatherCount);
+            Expect.AreEqual(1, job.ExecuteCount);
+            Expect.IsFalse(job.ShouldDoNow, "The job is updated.");
         }
         finally
         {

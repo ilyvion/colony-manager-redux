@@ -4,10 +4,9 @@
 namespace ColonyManagerRedux;
 
 /// <summary>
-/// Tracks which phase <see cref="JobDriver_ManagingAtManagingStation"/>'s toil is currently in,
-/// together with only the state that's actually valid for that phase — used instead of a set of
-/// independently-nullable fields (a handle, a pending-work box, a start tick) whose validity was
-/// only correlated by convention, which forced null-forgiving reads at every phase transition.
+/// What <see cref="JobDriver_ManagingAtManagingStation"/>'s toil is currently doing, together with
+/// only the state that's valid for that. How far the jobs' work itself has come is kept by the
+/// <see cref="ManagerRun"/>.
 /// </summary>
 [TaggedUnions.TaggedUnion]
 internal abstract partial class JobDriverPhase
@@ -20,24 +19,13 @@ internal abstract partial class JobDriverPhase
         public NotStarted() { }
     }
 
+    /// <summary>Working on a run, until it completes or the pawn is interrupted.</summary>
     [TaggedUnions.NoImplicitOperator]
-    public sealed partial class Gathering(
-        CoroutineHandle Handle,
-        AnyBoxed<JobTracker.PendingJobWork?> PendingWork,
-        int StartTick
-    ) : JobDriverPhase;
+    public sealed partial class Working(ManagerRun Run) : JobDriverPhase;
 
     [TaggedUnions.NoImplicitOperator]
     public sealed class NoWorkFound : JobDriverPhase
     {
         public NoWorkFound() { }
     }
-
-    [TaggedUnions.NoImplicitOperator]
-    public sealed partial class Executing(
-        CoroutineHandle Handle,
-        JobTracker.PendingJobWork PendingWork,
-        Boxed<bool> ExecuteStarted,
-        int StartTick
-    ) : JobDriverPhase;
 }

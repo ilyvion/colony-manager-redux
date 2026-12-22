@@ -571,8 +571,8 @@ internal sealed class ManagerJob_Power
         if (Manager.ScribeSameGameData)
         {
             Scribe_Values.Look(ref _autoCreated, "autoCreated");
+            Scribe_Deep.Look(ref tradingHistory, "tradingHistory");
         }
-        Scribe_Deep.Look(ref tradingHistory, "tradingHistory");
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {

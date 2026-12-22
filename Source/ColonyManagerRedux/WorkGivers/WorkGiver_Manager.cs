@@ -38,7 +38,7 @@ internal sealed class WorkGiver_Manage : WorkGiver_Scanner
                 ),
             t.TryGetComp<CompPowerTrader>() is { } power ? power.PowerOn : null,
             () => Manager.For(pawn.Map).JobTracker.JobList.Count,
-            () => Manager.For(pawn.Map).JobTracker.NextJob != null
+            () => Manager.For(pawn.Map).JobTracker.HasWork
         );
 
         ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
@@ -114,7 +114,8 @@ internal sealed class WorkGiver_Manage : WorkGiver_Scanner
     /// <summary>
     /// Whether a pawn other than <paramref name="exceptPawn"/> is doing the managing job on
     /// <paramref name="map"/>, or an AI manager other than <paramref name="exceptAIManager"/> has
-    /// a run in progress there. Only one of them may run a map's manager jobs at a time.
+    /// a run in progress there. Only one of them may run a map's manager jobs at a time. A paused
+    /// run doesn't count, since anyone may continue it.
     /// </summary>
     internal static bool AnyOtherManagerRunning(
         Map map,

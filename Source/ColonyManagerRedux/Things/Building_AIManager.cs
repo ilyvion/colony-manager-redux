@@ -131,30 +131,30 @@ public class Building_AIManager : Building
         }
     }
 
-    private CoroutineHandle? handle;
+    private ManagerRun? run;
 
-    /// <summary>The manager-job run this AI manager started, while it is still in progress.</summary>
-    internal CoroutineHandle? RunningWork => handle is { IsCompleted: false } ? handle : null;
+    /// <summary>The run this AI manager is working on, while it is still in progress.</summary>
+    internal ManagerRun? RunningWork => run is { IsCompleted: false } ? run : null;
 
     internal bool IsRunningWork => RunningWork != null;
 
     /// <inheritdoc/>
     public override void DeSpawn(DestroyMode mode = DestroyMode.Vanish)
     {
-        CancelRunningWork("was despawned");
+        PauseRunningWork("was despawned");
         base.DeSpawn(mode);
     }
 
-    private void CancelRunningWork(string reason)
+    private void PauseRunningWork(string reason)
     {
         if (RunningWork is { } runningWork)
         {
             ColonyManagerReduxMod.Instance.LogVerboseMessage(
-                $"Cancelling AI manager's active job because it {reason}."
+                $"Pausing AI manager's active run because it {reason}."
             );
-            runningWork.Cancel();
+            runningWork.Pause();
         }
-        handle = null;
+        run = null;
     }
 
     /// <inheritdoc/>
@@ -171,7 +171,7 @@ public class Building_AIManager : Building
             Powered = PowerTrader.PowerOn;
             if (!Powered)
             {
-                CancelRunningWork("lost power");
+                PauseRunningWork("lost power");
             }
         }
 
@@ -188,8 +188,8 @@ public class Building_AIManager : Building
             // primary colour
             var step = DecideAIManagerStep(
                 tick % 250 == 0,
-                handle != null,
-                handle?.IsCompleted == true,
+                run != null,
+                run?.IsCompleted == true,
                 () => WorkGiver_Manage.AnyOtherManagerRunning(Map, null, this)
             );
             if (step.FullPower is { } fullPower)
@@ -203,7 +203,7 @@ public class Building_AIManager : Building
                 ColonyManagerReduxMod.Instance.LogVerboseMessage(
                     $"AI Manager completed active job"
                 );
-                handle = null;
+                run = null;
             }
             if (step.PrimaryColor is { } stepColor)
             {
@@ -214,14 +214,13 @@ public class Building_AIManager : Building
                 ColonyManagerReduxMod.Instance.LogVerboseMessage(
                     $"Setting up a job due to AI manager seeing there's work to do..."
                 );
-                var coroutine = Manager.For(Map).TryDoWork();
-                if (coroutine != null)
+                run = Manager.For(Map).JobTracker.ContinueOrStartRun(mayExecute: true);
+                if (run != null)
                 {
                     ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
                         $"...job started @ game tick {Find.TickManager.TicksGame}."
                     );
                     PrimaryColour = Color.green;
-                    handle = MultiTickCoroutineManager.StartCoroutine(coroutine);
                 }
                 else
                 {

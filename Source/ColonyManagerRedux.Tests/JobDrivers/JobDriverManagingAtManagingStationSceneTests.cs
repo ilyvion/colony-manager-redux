@@ -16,49 +16,137 @@ internal sealed class JobDriverManagingAtManagingStationSceneTests
     private const int MaxTicks = 1000;
 
     [Test]
-    public static void InterruptingBeforeTheExecutePhaseRunsResetsRunningFlag()
+    public static void InterruptingBeforeTheExecutePhaseRunsPausesTheRun()
     {
         using var scene = new ManagerScene();
-        var job = scene.AddJob<TestManagerJobA>();
-        job.Behavior = TestManagerJob.Mode.Work;
-        job.Untouch();
-        var spot = scene.SpawnBuilding(
-            DefDatabase<ThingDef>.GetNamed("CMR_ManagingSpot"),
-            scene.Cells(1, 1, -12, 4).First()
-        );
-        var pawn = scene.SpawnManagingColonist(spot.InteractionCell);
-        WorkGiverManageSceneTests.StartManaging(pawn, spot);
-        var driver = (JobDriver_ManagingAtManagingStation)pawn.jobs.curDriver;
-        var coroutines = Current.Game.GetComponent<MultiTickCoroutineManager>();
-
-        for (var tick = 0; tick < MaxTicks && driver.phase is not JobDriverPhase.Gathering; tick++)
-        {
-            driver.DriverTick();
-        }
-        if (driver.phase is not JobDriverPhase.Gathering gathering)
-        {
-            Expect.IsTrue(false, $"The driver never started gathering; it is {driver.phase}.");
-            return;
-        }
-        for (var tick = 0; tick < MaxTicks && !gathering.Handle.IsCompleted; tick++)
-        {
-            coroutines.GameComponentTick();
-        }
-        Expect.IsTrue(gathering.Handle.IsCompleted, "The gather phase completed.");
+        var (job, pawn, driver) = StartManagingAtASpot(scene);
+        var run = StartWorking(driver);
+        TickUntil(() => run.HasGathered, driver);
 
         driver.workDone = driver.workNeeded;
         driver.DriverTick();
-        if (driver.phase is not JobDriverPhase.Executing executing)
-        {
-            Expect.IsTrue(false, $"The driver never started executing; it is {driver.phase}.");
-            return;
-        }
-        Expect.IsFalse(executing.Handle.IsStarted, "The execute phase hasn't run yet.");
+        Expect.IsTrue(run.MayExecute, "The execute phase may start.");
+        Expect.IsFalse(run.IsExecuting, "The execute phase hasn't run yet.");
 
-        pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
+        Interrupt(pawn);
 
+        Expect.IsTrue(run.IsPaused);
         Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+        PumpCoroutines(10);
         Expect.AreEqual(0, job.ExecuteCount);
+        Expect.IsTrue(job.ShouldDoNow, "The job is still due.");
+    }
+
+    [Test]
+    public static void AnInterruptedGatherIsContinuedByAnotherPawnWithoutGatheringAgain() =>
+        AssertAnotherPawnFinishesTheRun(TestManagerJob.Mode.WaitDuringGather);
+
+    [Test]
+    public static void AnInterruptedExecuteIsContinuedByAnotherPawnWithoutGatheringAgain() =>
+        AssertAnotherPawnFinishesTheRun(TestManagerJob.Mode.WaitDuringExecute);
+
+    private static void AssertAnotherPawnFinishesTheRun(TestManagerJob.Mode mode)
+    {
+        using var scene = new ManagerScene();
+        var (job, pawn, driver) = StartManagingAtASpot(scene, mode);
+        var run = StartWorking(driver);
+        if (mode == TestManagerJob.Mode.WaitDuringExecute)
+        {
+            driver.workDone = driver.workNeeded;
+            TickUntil(() => job.ExecuteCount == 1, driver);
+        }
+        else
+        {
+            TickUntil(() => job.GatherCount == 1, driver);
+        }
+
+        Interrupt(pawn);
+        Expect.IsTrue(run.IsPaused, "The interrupted run is paused.");
+        job.Released = true;
+        PumpCoroutines(10);
+        Expect.IsFalse(run.IsCompleted, "Nothing is done while it is paused.");
+
+        var (_, otherDriver) = StartManagingAtAnotherSpot(scene);
+        Expect.AreEqual(run, StartWorking(otherDriver), "The other pawn continues the same run.");
+        otherDriver.workDone = otherDriver.workNeeded;
+        TickUntil(() => run.IsCompleted, otherDriver);
+
+        Expect.AreEqual(1, job.GatherCount);
+        Expect.AreEqual(1, job.ExecuteCount);
+        Expect.IsFalse(job.ShouldDoNow, "The job is updated.");
+        Expect.AreEqual(1, scene.NewLogs.Count(l => l.IsForJob(job)));
+        Expect.IsFalse(scene.Manager.JobTracker.HasPausedRun);
+        Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+    }
+
+    [Test]
+    public static void AContinuedRunStartsFromTheWorkAlreadyDone()
+    {
+        using var scene = new ManagerScene();
+        var (_, pawn, driver) = StartManagingAtASpot(scene, TestManagerJob.Mode.WaitDuringGather);
+        _ = StartWorking(driver);
+        driver.workDone = driver.workNeeded * 0.5f;
+        Interrupt(pawn);
+
+        var (otherPawn, otherDriver) = StartManagingAtAnotherSpot(scene);
+        var skill = otherPawn.skills.GetSkill(SkillDefOf.Intellectual);
+        var experienceBefore = skill.XpTotalEarned + skill.xpSinceLastLevel;
+        _ = StartWorking(otherDriver);
+
+        Expect.IsTrue(
+            otherDriver.workDone >= otherDriver.workNeeded * 0.5f
+                && otherDriver.workDone < otherDriver.workNeeded * 0.95f,
+            $"The work continues at half ({otherDriver.workDone} of {otherDriver.workNeeded})."
+        );
+        Expect.IsTrue(
+            skill.XpTotalEarned + skill.xpSinceLastLevel - experienceBefore
+                < otherDriver.workNeeded * 0.5f * SkillTuning.XpPerTickDefault,
+            "The experience for the first half isn't given again."
+        );
+    }
+
+    [Test]
+    public static void DraftingPausesTheRun()
+    {
+        using var scene = new ManagerScene();
+        var (_, pawn, driver) = StartManagingAtASpot(scene, TestManagerJob.Mode.WaitDuringGather);
+        var run = StartWorking(driver);
+
+        pawn.drafter.Drafted = true;
+
+        Expect.AreNotEqual(ManagerJobDefOf.ManagingAtManagingStation, pawn.CurJobDef);
+        Expect.IsTrue(run.IsPaused);
+    }
+
+    [Test]
+    public static void DespawningPausesTheRun()
+    {
+        using var scene = new ManagerScene();
+        var (_, pawn, driver) = StartManagingAtASpot(scene, TestManagerJob.Mode.WaitDuringGather);
+        var run = StartWorking(driver);
+
+        pawn.DeSpawn();
+
+        Expect.IsTrue(run.IsPaused);
+    }
+
+    [Test]
+    public static void ASecondManagerStopsInsteadOfStartingItsOwnRun()
+    {
+        using var scene = new ManagerScene();
+        var (job, _, driver) = StartManagingAtASpot(scene, TestManagerJob.Mode.WaitDuringGather);
+        var run = StartWorking(driver);
+        var (otherPawn, otherDriver) = StartManagingAtAnotherSpot(scene);
+
+        for (var i = 0; i < 5 && otherPawn.jobs.curDriver == otherDriver; i++)
+        {
+            otherDriver.DriverTick();
+        }
+        PumpCoroutines(5);
+
+        Expect.AreNotEqual(otherDriver, otherPawn.jobs.curDriver);
+        Expect.AreEqual(1, job.GatherCount);
+        Expect.IsFalse(run.IsPaused);
     }
 
     // Toil chain
@@ -111,18 +199,11 @@ internal sealed class JobDriverManagingAtManagingStationSceneTests
     }
 
     [Test]
-    public static void ManagingThatIsGatheringCarriesOnWithoutANextJob()
+    public static void ManagingThatIsWorkingCarriesOnWithoutANextJob()
     {
         using var scene = new ManagerScene();
         var (job, _, driver) = StartManagingAtASpot(scene);
-        for (var tick = 0; tick < MaxTicks && driver.phase is not JobDriverPhase.Gathering; tick++)
-        {
-            driver.DriverTick();
-        }
-        Expect.IsTrue(
-            driver.phase is JobDriverPhase.Gathering,
-            $"The driver never started gathering; it is {driver.phase}."
-        );
+        _ = StartWorking(driver);
 
         job.IsSuspended = true;
 
@@ -163,22 +244,188 @@ internal sealed class JobDriverManagingAtManagingStationSceneTests
         Expect.IsFalse(JumpsBackToManaging(driver));
     }
 
+    // Breaks
+
+    [Test]
+    public static IEnumerator AStarvingManagerGoesToEatAndThenFinishesWithoutGatheringAgain()
+    {
+        using var scene = NewTickingScene();
+        var (job, pawn, driver) = StartManagingAtASpot(scene, TestManagerJob.Mode.WaitDuringGather);
+        _ = scene.SpawnThing(ThingDefOf.MealSimple, scene.Cells(1, 1, -8, 4).First(), 5);
+        var run = StartWorking(driver);
+        pawn.needs.food.CurLevelPercentage = 0f;
+
+        yield return TickUntilDoing(pawn, JobDefOf.Ingest);
+        Expect.IsTrue(run.IsPaused, "The run is paused during the break.");
+
+        job.Released = true;
+        yield return TestScene.TickUntil(
+            () => run.IsCompleted,
+            15000,
+            () => $"the run was finished (the pawn is doing {pawn.CurJobDef?.defName})"
+        );
+        Expect.AreEqual(1, job.GatherCount);
+        Expect.AreEqual(1, job.ExecuteCount);
+        Expect.IsFalse(job.ShouldDoNow, "The job is updated.");
+    }
+
+    [Test]
+    public static IEnumerator ATiredManagerGoesToSleep()
+    {
+        using var scene = NewTickingScene();
+        var (_, pawn, driver) = StartManagingAtASpot(scene, TestManagerJob.Mode.WaitDuringGather);
+        var run = StartWorking(driver);
+        pawn.needs.rest.CurLevelPercentage = 0.2f;
+
+        yield return TickUntilDoing(pawn, JobDefOf.LayDown);
+
+        Expect.IsTrue(run.IsPaused);
+    }
+
+    [Test]
+    public static IEnumerator APlayerForcedStarvingManagerGoesToEat()
+    {
+        using var scene = NewTickingScene();
+        var (_, pawn, driver) = StartManagingAtASpot(scene, TestManagerJob.Mode.WaitDuringGather);
+        _ = scene.SpawnThing(ThingDefOf.MealSimple, scene.Cells(1, 1, -8, 4).First(), 5);
+        pawn.CurJob.playerForced = true;
+        var run = StartWorking(driver);
+        pawn.needs.food.CurLevelPercentage = 0f;
+
+        yield return TickUntilDoing(pawn, JobDefOf.Ingest);
+
+        Expect.IsTrue(run.IsPaused);
+    }
+
+    // Under a work schedule, vanilla gives work a higher priority than it gives sleep, so this is
+    // where other work is most likely to interrupt managing.
+    [Test]
+    public static IEnumerator AHungryManagerWithoutFoodKeepsManaging()
+    {
+        using var scene = NewTickingScene();
+        var (_, pawn, driver) = StartManagingAtASpot(scene, TestManagerJob.Mode.WaitDuringGather);
+        for (var hour = 0; hour < GenDate.HoursPerDay; hour++)
+        {
+            pawn.timetable.SetAssignment(hour, TimeAssignmentDefOf.Work);
+        }
+        pawn.foodRestriction.CurrentFoodPolicy = new FoodPolicy(int.MaxValue, "Nothing");
+        var run = StartWorking(driver);
+        pawn.needs.food.CurLevelPercentage = 0.1f;
+
+        yield return TestScene.TickFor(JobDriver_ManagingAtManagingStation.BreakCheckInterval * 3);
+
+        Expect.AreEqual(driver, pawn.jobs.curDriver, "It is still the same job.");
+        Expect.IsFalse(run.IsPaused);
+        Expect.IsFalse(run.IsCompleted);
+    }
+
+    private static ManagerScene NewTickingScene()
+    {
+        var scene = new ManagerScene();
+        scene.DisableRandomEvents();
+        scene.DisableAutosave();
+        return scene;
+    }
+
+    private static IEnumerator TickUntilDoing(Pawn pawn, JobDef jobDef) =>
+        TestScene.TickUntil(
+            () => pawn.CurJobDef == jobDef,
+            MaxTicks,
+            () => $"the pawn is doing {jobDef.defName} (it is doing {pawn.CurJobDef?.defName})"
+        );
+
+    private static void PumpCoroutines(int ticks)
+    {
+        var coroutines = Current.Game.GetComponent<MultiTickCoroutineManager>();
+        for (var i = 0; i < ticks; i++)
+        {
+            coroutines.GameComponentTick();
+        }
+    }
+
+    // Ticks the driver and the coroutines, without game ticks, until the condition holds.
+    private static void TickUntil(Func<bool> condition, JobDriver_ManagingAtManagingStation driver)
+    {
+        for (var tick = 0; tick < MaxTicks && !condition(); tick++)
+        {
+            driver.DriverTick();
+            PumpCoroutines(1);
+        }
+        Expect.IsTrue(condition(), $"The driver got there; it is {driver.phase}.");
+    }
+
+    // Has the driver reach the station and start working on a run.
+    private static ManagerRun StartWorking(JobDriver_ManagingAtManagingStation driver)
+    {
+        for (var tick = 0; tick < MaxTicks && driver.phase is JobDriverPhase.NotStarted; tick++)
+        {
+            driver.DriverTick();
+        }
+        return driver.phase is JobDriverPhase.Working working
+            ? working.Run
+            : throw new InvalidOperationException(
+                $"The driver never started working; it is {driver.phase}."
+            );
+    }
+
+    private static void Interrupt(Pawn pawn) =>
+        pawn.jobs.EndCurrentJob(JobCondition.InterruptForced, startNewJob: false);
+
+    // Full needs, no schedule, and only managing work, so nothing but a need lowered by the test
+    // competes with managing.
+    private static void MakeManagingTheOnlyConcern(Pawn pawn)
+    {
+        pawn.workSettings.EnableAndInitializeIfNotAlreadyInitialized();
+        foreach (var workType in DefDatabase<WorkTypeDef>.AllDefs)
+        {
+            pawn.workSettings.SetPriority(workType, 0);
+        }
+        pawn.workSettings.SetPriority(DefDatabase<WorkTypeDef>.GetNamed("Managing"), 1);
+        TestScene.SetTimetableToAnything(pawn);
+        foreach (var need in pawn.needs.AllNeeds)
+        {
+            need.CurLevelPercentage = 1f;
+        }
+    }
+
     private static (
         TestManagerJobA Job,
         Pawn Pawn,
         JobDriver_ManagingAtManagingStation Driver
-    ) StartManagingAtASpot(ManagerScene scene)
+    ) StartManagingAtASpot(ManagerScene scene, TestManagerJob.Mode mode = TestManagerJob.Mode.Work)
     {
         var job = scene.AddJob<TestManagerJobA>();
+        job.Behavior = mode;
         job.Untouch();
-        var spot = scene.SpawnBuilding(
-            DefDatabase<ThingDef>.GetNamed("CMR_ManagingSpot"),
-            scene.Cells(1, 1, -12, 4).First()
-        );
-        var pawn = scene.SpawnManagingColonist(spot.InteractionCell);
-        WorkGiverManageSceneTests.StartManaging(pawn, spot);
+        var (pawn, driver) = StartManagingAt(scene, scene.Cells(1, 1, -12, 4).First());
         Expect.IsNotNull(scene.Manager.JobTracker.NextJob, "The scene has a next job.");
-        return (job, pawn, (JobDriver_ManagingAtManagingStation)pawn.jobs.curDriver);
+        return (job, pawn, driver);
+    }
+
+    private static (
+        Pawn Pawn,
+        JobDriver_ManagingAtManagingStation Driver
+    ) StartManagingAtAnotherSpot(ManagerScene scene) =>
+        StartManagingAt(scene, scene.Cells(1, 1, -6, 4).First());
+
+    private static (Pawn Pawn, JobDriver_ManagingAtManagingStation Driver) StartManagingAt(
+        ManagerScene scene,
+        IntVec3 cell
+    )
+    {
+        var spot = scene.SpawnBuilding(DefDatabase<ThingDef>.GetNamed("CMR_ManagingSpot"), cell);
+        var managing = DefDatabase<WorkTypeDef>.GetNamed("Managing");
+        var pawn = scene.SpawnColonist(
+            spot.InteractionCell,
+            accept: p =>
+                !p.WorkTypeIsDisabled(managing)
+                && !ManagerStatDefOf.ManagingSpeed.Worker.IsDisabledFor(p)
+                && p.needs.food != null
+                && p.needs.rest != null
+        );
+        MakeManagingTheOnlyConcern(pawn);
+        WorkGiverManageSceneTests.StartManaging(pawn, spot);
+        return (pawn, (JobDriver_ManagingAtManagingStation)pawn.jobs.curDriver);
     }
 
     private static Toil ManageToil(JobDriver driver) => driver.toils[1];

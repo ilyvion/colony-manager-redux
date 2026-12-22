@@ -33,14 +33,26 @@ internal abstract class TestManagerJob : ManagerJob
         /// <summary>Only implements the legacy <c>TryDoJobCoroutine</c>.</summary>
         Legacy,
 
-        /// <summary>Two-phase job whose gather coroutine never finishes.</summary>
+        /// <summary>Two-phase job whose gather coroutine waits for <see cref="Released"/>.</summary>
         WaitDuringGather,
 
-        /// <summary>Two-phase job whose execute coroutine never finishes.</summary>
+        /// <summary>
+        /// Two-phase job whose execute coroutine waits for <see cref="Released"/>, and then reports
+        /// work done.
+        /// </summary>
         WaitDuringExecute,
     }
 
     public Mode Behavior = Mode.Work;
+
+    /// <summary>Lets the modes that wait finish.</summary>
+    public bool Released { get; set; }
+
+    /// <summary>A setting that exporting the job leaves out.</summary>
+    public object? SettingLeftOutOfExport { get; set; }
+
+    public override IEnumerable<object?> SettingsLeftOutOfExport => [SettingLeftOutOfExport];
+
     public int GatherCount;
     public int ExecuteCount;
     public int LegacyCount;
@@ -157,7 +169,7 @@ internal abstract class TestManagerJob : ManagerJob
         }
         data.Value = "gathered";
         yield return Behavior == Mode.WaitDuringGather
-            ? new ResumeWhenTrue(() => false)
+            ? new ResumeWhenTrue(() => Released)
             : ResumeImmediately.Singleton;
     }
 
@@ -174,10 +186,10 @@ internal abstract class TestManagerJob : ManagerJob
         {
             throw new InvalidOperationException("Execute failed on purpose");
         }
-        workDone.Value = Behavior == Mode.Work;
+        workDone.Value = Behavior is Mode.Work or Mode.WaitDuringExecute;
         JobState = StateAfterRun;
         yield return Behavior == Mode.WaitDuringExecute
-            ? new ResumeWhenTrue(() => false)
+            ? new ResumeWhenTrue(() => Released)
             : ResumeImmediately.Singleton;
     }
 

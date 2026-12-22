@@ -169,6 +169,8 @@ public class JobTracker(Manager manager) : IExposable
     {
         ArgumentNullException.ThrowIfNull(job);
 
+        CancelPausedRunOf(job, "it was deleted");
+
         if (cleanup)
         {
             try
@@ -211,10 +213,162 @@ public class JobTracker(Manager manager) : IExposable
     /// <returns>True if the job exists in the tracker; otherwise, false.</returns>
     public bool HasJob(ManagerJob job) => JobList.Contains(job);
 
+    // Whether a gather or execute coroutine is in progress, paused or not.
+    private bool _isRunningJobs;
+
     /// <summary>
-    /// Gets a value indicating whether jobs are currently being executed by the job tracker.
+    /// Gets a value indicating whether jobs are currently being executed by the job tracker. This
+    /// is <see langword="false"/> while the work is paused because its manager was interrupted;
+    /// see <see cref="HasPausedRun"/>.
     /// </summary>
-    public bool IsRunningJobs { get; private set; }
+    public bool IsRunningJobs => _isRunningJobs && !HasPausedRun;
+
+    /// <summary>
+    /// Gets a value indicating whether a manager was interrupted while working on this map's jobs,
+    /// and the work is waiting for the next manager to continue it.
+    /// </summary>
+    public bool HasPausedRun => Run is { IsPaused: true };
+
+    /// <summary>
+    /// Whether there is anything for a manager to do: a paused run to continue or a due job.
+    /// </summary>
+    internal bool HasWork => HasPausedRun || NextJob != null;
+
+    /// <summary>
+    /// The run started by <see cref="ContinueOrStartRun"/>, being worked on or paused, or null once
+    /// it has ended.
+    /// </summary>
+    internal ManagerRun? Run
+    {
+        get => field is { IsCompleted: false } ? field : null;
+        private set;
+    }
+
+    /// <summary>How long a paused run waits for a manager before it is cancelled.</summary>
+    internal const int MaxPausedTicks = GenDate.TicksPerDay;
+
+    /// <summary>
+    /// Continues the paused run, or starts one if there is none or it can't be continued. The
+    /// caller works on it until it completes, or calls <see cref="ManagerRun.Pause"/> if it is
+    /// interrupted. Returns null if no job is due, or if someone else is working on a run.
+    /// </summary>
+    /// <param name="mayExecute">
+    /// Whether the run may execute what it gathers right away. If not, the caller sets
+    /// <see cref="ManagerRun.MayExecute"/> later.
+    /// </param>
+    internal ManagerRun? ContinueOrStartRun(bool mayExecute)
+    {
+        CancelExpiredRun();
+        if (Run is { IsPaused: true } paused)
+        {
+            if (paused.HasUnchangedSettings())
+            {
+                ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+                    $"Continuing the paused run of {paused.CurrentJob.GetUniqueLoadID()}, worked on for {paused.TicksWorked} ticks so far."
+                );
+                paused.Continue(mayExecute);
+                return paused;
+            }
+            CancelRun("the job's settings changed");
+        }
+
+        return Run == null && NextJob is { } job
+            ? Run = new ManagerRun(this, job, mayExecute)
+            : null;
+    }
+
+    /// <summary>
+    /// Cancels the run if it is paused and <paramref name="job"/> is the job it was working on.
+    /// </summary>
+    internal void CancelPausedRunOf(ManagerJob job, string reason)
+    {
+        if (Run is { IsPaused: true } run && run.CurrentJob == job)
+        {
+            CancelRun(reason);
+        }
+    }
+
+    /// <summary>Cancels the run if it has been paused for <see cref="MaxPausedTicks"/>.</summary>
+    internal void CancelExpiredRun()
+    {
+        if (
+            Run?.PausedAtTick is { } pausedAtTick
+            && Find.TickManager.TicksGame - pausedAtTick >= MaxPausedTicks
+        )
+        {
+            CancelRun("it was paused for too long");
+        }
+    }
+
+    /// <summary>Cancels the run, paused or not, if there is one.</summary>
+    internal void CancelRun(string reason)
+    {
+        if (Run is not { } run)
+        {
+            return;
+        }
+        ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+            $"Cancelling the run of {run.CurrentJob.GetUniqueLoadID()} because {reason}."
+        );
+        run.Cancel();
+        Run = null;
+    }
+
+    /// <summary>The work of <paramref name="run"/>, starting at the next due job.</summary>
+    internal Coroutine DoRunWork(ManagerRun run)
+    {
+        AnyBoxed<PendingJobWork?> pendingWork = new(null);
+        return DoWork(
+            TryGatherJobWork(run.CurrentJob, pendingWork, null, run) ?? [],
+            pendingWork,
+            run
+        );
+    }
+
+    /// <summary>
+    /// Gathers with <paramref name="gatherCoroutine"/> and executes the result, which it puts in
+    /// <paramref name="pendingWork"/>. A <paramref name="run"/> waits in between until
+    /// <see cref="ManagerRun.MayExecute"/>.
+    /// </summary>
+    internal Coroutine DoWork(
+        Coroutine gatherCoroutine,
+        AnyBoxed<PendingJobWork?> pendingWork,
+        ManagerRun? run
+    )
+    {
+        var executeStarted = false;
+        try
+        {
+            yield return gatherCoroutine.ResumeWhenOtherCoroutineIsCompleted();
+            if (pendingWork.Value != null)
+            {
+                if (run != null)
+                {
+                    run.HasGathered = true;
+                    yield return new ResumeWhenTrue(() => run.MayExecute);
+                    run.IsExecuting = true;
+                }
+                yield return Execute(pendingWork.Value).ResumeWhenOtherCoroutineIsCompleted();
+            }
+        }
+        finally
+        {
+            // Cancelled after gathering, before the execute phase took over the gathered work.
+            if (!executeStarted && pendingWork.Value is { } pending)
+            {
+                AbandonJobWork(pending);
+            }
+        }
+
+        Coroutine Execute(PendingJobWork pending)
+        {
+            executeStarted = true;
+            foreach (var condition in TryExecuteJobWork(pending))
+            {
+                yield return condition;
+            }
+        }
+    }
 
     /// <summary>
     /// Carries state gathered for a job between
@@ -235,6 +389,9 @@ public class JobTracker(Manager manager) : IExposable
         internal bool WasCompleted { get; } = wasCompleted;
         internal bool ResponsibleForFlag { get; } = responsibleForFlag;
 
+        /// <summary>The run this is part of, if it was started as one.</summary>
+        internal ManagerRun? Run { get; init; }
+
         // True if this job doesn't implement the two-phase API; its obsolete
         // TryDoJobCoroutine fallback is run in full during the execute step
         // since its body isn't guaranteed to be free of game-state mutation.
@@ -249,26 +406,27 @@ public class JobTracker(Manager manager) : IExposable
     ///     <see cref="PendingJobWork"/>, or by cancelling the returned coroutine.
     /// </summary>
     internal Coroutine? TryGatherNextJobWork(AnyBoxed<PendingJobWork?> pendingWork) =>
-        TryGatherJobWork(NextJob, pendingWork, null);
+        TryGatherJobWork(NextJob, pendingWork, null, null);
 
     /// <summary>
     ///     As <see cref="TryGatherNextJobWork(AnyBoxed{PendingJobWork})"/>, but starting at
     ///     <paramref name="job"/> instead of <see cref="NextJob"/>, whether it is due or not.
     /// </summary>
     internal Coroutine? TryGatherJobWork(ManagerJob job, AnyBoxed<PendingJobWork?> pendingWork) =>
-        TryGatherJobWork(job, pendingWork, null);
+        TryGatherJobWork(job, pendingWork, null, null);
 
     // The responsibleForFlag parameter is threaded through explicitly (once computed) rather
-    // than recomputed from !IsRunningJobs on every call: the exception-recovery branches below
-    // recurse on the same pendingWork chain after IsRunningJobs has already been set true
+    // than recomputed from !_isRunningJobs on every call: the exception-recovery branches below
+    // recurse on the same pendingWork chain after _isRunningJobs has already been set true
     // by this same call chain, so recomputing it there would always yield false and the
-    // chain would never reset IsRunningJobs once it finally succeeds or bottoms out. It's passed
-    // in as a nullable override so that it's read from IsRunningJobs lazily, on the coroutine's
+    // chain would never reset _isRunningJobs once it finally succeeds or bottoms out. It's passed
+    // in as a nullable override so that it's read from _isRunningJobs lazily, on the coroutine's
     // first pump, since the returned Coroutine isn't necessarily pumped immediately.
     private Coroutine? TryGatherJobWork(
         ManagerJob? job,
         AnyBoxed<PendingJobWork?> pendingWork,
-        bool? responsibleForFlagOverride
+        bool? responsibleForFlagOverride,
+        ManagerRun? run
     )
     {
         ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
@@ -278,8 +436,19 @@ public class JobTracker(Manager manager) : IExposable
 
         Coroutine TryGatherNextJobWorkInner()
         {
-            var responsibleForFlag = responsibleForFlagOverride ?? !IsRunningJobs;
-            IsRunningJobs = true;
+            if (run != null)
+            {
+                run.CurrentJob = job;
+            }
+            else if (HasPausedRun)
+            {
+                // Work must never start next to a paused run, which would continue with what it
+                // gathered before.
+                CancelRun("other work was started");
+            }
+
+            var responsibleForFlag = responsibleForFlagOverride ?? !_isRunningJobs;
+            _isRunningJobs = true;
 
             // The finally also runs when the coroutine is cancelled (e.g. the managing pawn was
             // interrupted), which is the only way the flag gets reset in that case.
@@ -294,7 +463,7 @@ public class JobTracker(Manager manager) : IExposable
             {
                 if (responsibleForFlag && pendingWork.Value == null)
                 {
-                    IsRunningJobs = false;
+                    _isRunningJobs = false;
                 }
             }
         }
@@ -318,7 +487,7 @@ public class JobTracker(Manager manager) : IExposable
             if (job.CausedException != null)
             {
                 yield return (
-                    TryGatherJobWork(NextJob, pendingWork, responsibleForFlag) ?? []
+                    TryGatherJobWork(NextJob, pendingWork, responsibleForFlag, run) ?? []
                 ).ResumeWhenOtherCoroutineIsCompleted(
                     debugHandle: $"TryGatherNextJobWorkAfterException1({job.GetUniqueLoadID()})"
                 );
@@ -327,7 +496,10 @@ public class JobTracker(Manager manager) : IExposable
 
             ManagerLog log = new(job) { LogLabel = jobLogLabel };
             var wasCompleted = job.JobState == ManagerJobState.Completed;
-            var pending = new PendingJobWork(job, log, wasCompleted, responsibleForFlag);
+            var pending = new PendingJobWork(job, log, wasCompleted, responsibleForFlag)
+            {
+                Run = run,
+            };
 
             AnyBoxed<object?> data = new(null);
             Coroutine coroutine = null!;
@@ -365,7 +537,7 @@ public class JobTracker(Manager manager) : IExposable
                     $"Since setting up the job caused an exception, let's try to do the next job."
                 );
                 yield return (
-                    TryGatherJobWork(NextJob, pendingWork, responsibleForFlag) ?? []
+                    TryGatherJobWork(NextJob, pendingWork, responsibleForFlag, run) ?? []
                 ).ResumeWhenOtherCoroutineIsCompleted(
                     debugHandle: $"TryGatherNextJobWorkAfterException2({job.GetUniqueLoadID()})"
                 );
@@ -395,7 +567,7 @@ public class JobTracker(Manager manager) : IExposable
                     $"Since gathering the job caused an exception, let's try to do the next job."
                 );
                 yield return (
-                    TryGatherJobWork(NextJob, pendingWork, responsibleForFlag) ?? []
+                    TryGatherJobWork(NextJob, pendingWork, responsibleForFlag, run) ?? []
                 ).ResumeWhenOtherCoroutineIsCompleted(
                     debugHandle: $"TryGatherNextJobWorkAfterException3({job.GetUniqueLoadID()})"
                 );
@@ -427,7 +599,7 @@ public class JobTracker(Manager manager) : IExposable
         {
             if (pending.ResponsibleForFlag)
             {
-                IsRunningJobs = false;
+                _isRunningJobs = false;
             }
         }
     }
@@ -440,7 +612,7 @@ public class JobTracker(Manager manager) : IExposable
     {
         if (pending.ResponsibleForFlag)
         {
-            IsRunningJobs = false;
+            _isRunningJobs = false;
         }
     }
 
@@ -529,7 +701,7 @@ public class JobTracker(Manager manager) : IExposable
             );
             AnyBoxed<PendingJobWork?> nextPending = new(null);
             yield return (
-                TryGatherNextJobWork(nextPending) ?? []
+                TryGatherJobWork(NextJob, nextPending, null, pending.Run) ?? []
             ).ResumeWhenOtherCoroutineIsCompleted(
                 debugHandle: $"TryExecuteJobWorkAfterException({job.GetUniqueLoadID()})"
             );
@@ -567,7 +739,7 @@ public class JobTracker(Manager manager) : IExposable
             );
             AnyBoxed<PendingJobWork?> nextPending = new(null);
             yield return (
-                TryGatherNextJobWork(nextPending) ?? []
+                TryGatherJobWork(NextJob, nextPending, null, pending.Run) ?? []
             ).ResumeWhenOtherCoroutineIsCompleted(
                 debugHandle: $"TryExecuteJobWorkAfterNoWorkDone({job.GetUniqueLoadID()})"
             );

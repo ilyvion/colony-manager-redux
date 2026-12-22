@@ -2200,9 +2200,14 @@ internal sealed class ManagerJob_Mining
 
         foreach (var (designation, yieldAmount, countAfter) in data.MineDesignationsToRemove)
         {
+            _ = _designations.Remove(designation);
+            if (!designation.IsInGame())
+            {
+                continue;
+            }
+
             var mineable = designation.target.Cell.GetFirstThing<Mineable>(Manager.map);
             designation.Delete();
-            _ = _designations.Remove(designation);
 
             // The execute phase is gated behind ~95% of the job's work timer, so the mineable
             // planned for removal during gather may already be gone by the time we get here;
@@ -2232,9 +2237,14 @@ internal sealed class ManagerJob_Mining
 
         foreach (var (designation, yieldAmount, countAfter) in data.DeconstructDesignationsToRemove)
         {
+            _ = _designations.Remove(designation);
+            if (!designation.IsInGame())
+            {
+                continue;
+            }
+
             var building = (Building)designation.target.Thing;
             designation.Delete();
-            _ = _designations.Remove(designation);
 
             if (!building.DestroyedOrNull())
             {
@@ -2261,9 +2271,14 @@ internal sealed class ManagerJob_Mining
 
         foreach (var (designation, yieldAmount, countAfter) in data.HaulDesignationsToRemove)
         {
+            _ = _designations.Remove(designation);
+            if (!designation.IsInGame())
+            {
+                continue;
+            }
+
             var chunk = designation.target.Thing;
             designation.Delete();
-            _ = _designations.Remove(designation);
 
             if (!chunk.DestroyedOrNull())
             {

@@ -867,6 +867,62 @@ internal sealed class ManagerJobGatheringSceneTests
         );
     }
 
+    // Execute-reduce re-validation. Removing a designation that is already gone logs a warning,
+    // which fails the test.
+
+    [Test]
+    public static void HuntingExecuteReduceSkipsADesignationRemovedSincePlanning()
+    {
+        using var scene = new ManagerScene();
+        var job = NewHunting(scene);
+        var designation = Designate(scene, WildPrey(scene, 0), DesignationDefOf.Hunt);
+        job.AddDesignation(designation, false);
+        var log = ManagerScene.NewLog(job);
+        var workDone = new Boxed<bool>();
+        designation.Delete();
+
+        ManagerScene.RunToCompletion(
+            job.ExecuteReduceDesignations(
+                log,
+                new ManagerJob_Hunting.HuntingWorkData
+                {
+                    DesignationsToRemove = [(designation, 10, 10)],
+                },
+                workDone
+            )
+        );
+
+        Expect.IsEmpty(job.Designations);
+        Expect.IsFalse(workDone.Value);
+    }
+
+    [Test]
+    public static void MiningExecuteReduceSkipsADesignationRemovedSincePlanning()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddMiningJob();
+        var vein = scene.SpawnThing(SceneJobs.SteelVein, scene.Cells(1, 1, 20, 10).First());
+        var designation = new Designation(vein.Position, DesignationDefOf.Mine);
+        scene.Map.designationManager.AddDesignation(designation);
+        var log = ManagerScene.NewLog(job);
+        var workDone = new Boxed<bool>();
+        designation.Delete();
+
+        ManagerScene.RunToCompletion(
+            job.ExecuteReduceDesignations(
+                log,
+                new ManagerJob_Mining.MiningWorkData
+                {
+                    MineDesignationsToRemove = [(designation, 10, 10)],
+                },
+                workDone
+            )
+        );
+
+        Expect.IsFalse(workDone.Value);
+        Expect.IsEmpty(log.Details);
+    }
+
     // Execute-add re-validation
 
     private static void ExecuteHuntingAdd(ManagerJob_Hunting job, Pawn animal, ManagerLog log) =>

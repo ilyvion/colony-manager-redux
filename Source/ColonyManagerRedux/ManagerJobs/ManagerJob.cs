@@ -368,6 +368,10 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
         {
             _isSuspended = value;
             CausedException = null;
+            if (value)
+            {
+                Manager?.JobTracker.CancelPausedRunOf(this, "it was suspended");
+            }
         }
     }
 
@@ -391,6 +395,14 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     /// Gets an enumerable collection of target identifiers associated with this manager job.
     /// </summary>
     public abstract IEnumerable<string> Targets { get; }
+
+    /// <summary>
+    /// Gets the settings the player can change that exporting this job leaves out, such as
+    /// references to things on the map. When a manager is interrupted, its work on a job continues
+    /// later unless the job's exported data or any of these changed in the meantime. They are
+    /// compared in order, with <see cref="object.Equals(object, object)"/>.
+    /// </summary>
+    public virtual IEnumerable<object?> SettingsLeftOutOfExport => [];
 
     private CachedValue<string>? _cachedTargetsLabel;
 
@@ -884,6 +896,13 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
         List<LocalTargetInfo> removedTargets = [];
         foreach (var des in toRemove)
         {
+            // The designation may have been removed between planning and executing.
+            if (!des.IsInGame())
+            {
+                _ = designations.Remove(des);
+                continue;
+            }
+
             // The target may have been allowed again between planning and executing.
             if (!isDisallowed(des))
             {
@@ -1271,7 +1290,11 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     /// Requests that the job be force-updated: treated as due for an update right away, and as
     /// freshly updated for outdated-tracking purposes, until it is next actually processed.
     /// </summary>
-    public void Untouch() => _forceUpdateRequested = true;
+    public void Untouch()
+    {
+        _forceUpdateRequested = true;
+        Manager?.JobTracker.CancelPausedRunOf(this, "an update was forced");
+    }
 
     /// <inheritdoc/>
     public string GetUniqueLoadID() => $"ColonyManagerRedux_ManagerJob_{Manager.id}_{_loadID}";

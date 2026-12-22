@@ -103,4 +103,34 @@ internal sealed class JobDriverManagingAtManagingStationTests
                 workNeeded: 100
             )
         );
+
+    [Test]
+    public static void HungryPawnsTakeBreaksAndForcedOnesOnlyWhenUrgent()
+    {
+        static bool Break(HungerCategory category, bool forced)
+        {
+            return JobDriver_ManagingAtManagingStation.IsHungryEnoughForBreak(category, forced);
+        }
+
+        Expect.IsFalse(Break(HungerCategory.Fed, false));
+        Expect.IsTrue(Break(HungerCategory.Hungry, false));
+        Expect.IsFalse(Break(HungerCategory.Hungry, true));
+        Expect.IsTrue(Break(HungerCategory.UrgentlyHungry, true));
+        Expect.IsTrue(Break(HungerCategory.Starving, true));
+    }
+
+    [Test]
+    public static void TiredPawnsTakeBreaksAndForcedOnesOnlyWhenVeryTired()
+    {
+        static bool Break(RestCategory category, bool forced)
+        {
+            return JobDriver_ManagingAtManagingStation.IsTiredEnoughForBreak(category, forced);
+        }
+
+        Expect.IsFalse(Break(RestCategory.Rested, false));
+        Expect.IsTrue(Break(RestCategory.Tired, false));
+        Expect.IsFalse(Break(RestCategory.Tired, true));
+        Expect.IsTrue(Break(RestCategory.VeryTired, true));
+        Expect.IsTrue(Break(RestCategory.Exhausted, true));
+    }
 }
