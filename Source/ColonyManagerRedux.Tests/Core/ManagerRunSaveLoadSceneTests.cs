@@ -15,7 +15,8 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
 {
     private const string SaveName = "ColonyManagerRedux_ManagerRunSaveLoadSceneTests";
     private const int MaxTicks = 5000;
-    private const int PlantCount = 6;
+    private const int TargetCount = 6;
+    private const int CorpseCount = 2;
 
     private static readonly ThingDef Oak = DefDatabase<ThingDef>.GetNamed("Plant_TreeOak");
     private static readonly ThingDef Poplar = DefDatabase<ThingDef>.GetNamed("Plant_TreePoplar");
@@ -23,6 +24,10 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
     private static readonly ThingDef Healroot = DefDatabase<ThingDef>.GetNamed(
         "Plant_HealrootWild"
     );
+
+    // Farm animals, so the map has none of its own.
+    private static readonly PawnKindDef Prey = PawnKindDef.Named("Cow");
+    private static readonly PawnKindDef OtherPrey = PawnKindDef.Named("Pig");
 
     WorldGenerationSettings IWorldGeneration.WorldGenerationSettings => new();
 
@@ -35,8 +40,8 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         WorkIsFinishedAfterLoadingWithoutGatheringAgain(() =>
             SetUp<ManagerJob_Forestry>(
                 "CM_ForestryManager",
-                Oak,
-                Poplar,
+                (i, map) => SpawnPlant(Oak, i, map),
+                (i, map) => SpawnPlant(Poplar, i, map),
                 job =>
                 {
                     job.AllowedTrees.Clear();
@@ -52,8 +57,8 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         WorkIsFinishedAfterLoadingWithoutGatheringAgain(() =>
             SetUp<ManagerJob_Foraging>(
                 "CM_ForagingManager",
-                Bush,
-                Healroot,
+                (i, map) => SpawnPlant(Bush, i, map),
+                (i, map) => SpawnPlant(Healroot, i, map),
                 job =>
                 {
                     job.AllowedPlants.Clear();
@@ -64,9 +69,50 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             )
         );
 
-    // setUp returns the ID of a plant with a designation of the job's that isn't allowed.
-    private static IEnumerator WorkIsFinishedAfterLoadingWithoutGatheringAgain(Func<int> setUp)
+    [Test]
+    public static IEnumerator HuntingWorkIsFinishedAfterLoadingWithoutGatheringAgain()
     {
+        HashSet<int> corpseIDs = [];
+        return WorkIsFinishedAfterLoadingWithoutGatheringAgain(
+            () =>
+            {
+                var disallowedID = SetUp<ManagerJob_Hunting>(
+                    "CM_HuntingManager",
+                    (i, map) => SpawnAnimal(Prey, i, map),
+                    (i, map) => SpawnAnimal(OtherPrey, i, map),
+                    job =>
+                    {
+                        job.TargetResource = ManagerJob_Hunting.HuntingTargetResource.Meat;
+                        job.UseKillForMe = false;
+                        job.UnforbidCorpses = true;
+                        job.UnforbidAllCorpses = false;
+                        job.AllowedAnimals.Clear();
+                        _ = job.AllowedAnimals.Add(Prey);
+                        job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+                    },
+                    (job, designation) => job.AddDesignation(designation)
+                );
+                for (var i = 1; i <= CorpseCount; i++)
+                {
+                    var animal = SpawnAnimal(Prey, TargetCount + i, Find.CurrentMap);
+                    animal.Kill(null);
+                    animal.Corpse.SetForbidden(true, warnOnFail: false);
+                    _ = corpseIDs.Add(animal.Corpse.thingIDNumber);
+                }
+                return disallowedID;
+            },
+            corpseIDs
+        );
+    }
+
+    // setUp returns the ID of a target with a designation of the job's that isn't allowed, and
+    // fills corpseIDs with the forbidden corpses the job unforbids.
+    private static IEnumerator WorkIsFinishedAfterLoadingWithoutGatheringAgain(
+        Func<int> setUp,
+        HashSet<int>? corpseIDs = null
+    )
+    {
+        corpseIDs ??= [];
         using var restorer = new StateRestorer();
         ManagerScene.PinSettings(restorer);
         restorer.Set(
@@ -95,8 +141,8 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
                 MaxTicks,
                 () => "the run has gathered"
             );
-            Expect.IsNotNull(HarvestDesignation(disallowedID), "Not executed yet.");
-            Expect.AreEqual(PlantCount, PlannedPlants(run).Count, "Planned plants");
+            Expect.IsNotNull(JobDesignation(disallowedID), "Not executed yet.");
+            Expect.AreEqual(TargetCount, PlannedTargets(run).Count, "Planned targets");
             var loaded = new Boxed<bool>(false);
             yield return SaveAndLoad(loaded);
             if (!loaded.Value)
@@ -105,23 +151,28 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             }
 
             var ticksWorked = ExpectPausedRun(isExecuting: false);
-            var planned = PlannedPlants(Tracker.Run!);
-            Expect.AreEqual(PlantCount, planned.Count, "Planned plants after loading");
-            Expect.IsNotNull(HarvestDesignation(disallowedID), "Loading executes nothing.");
+            var planned = PlannedTargets(Tracker.Run!);
+            Expect.AreEqual(TargetCount, planned.Count, "Planned targets after loading");
+            Expect.IsNotNull(JobDesignation(disallowedID), "Loading executes nothing.");
+            Expect.AreEqual(corpseIDs.Count, ForbiddenCount(corpseIDs), "Forbidden corpses");
 
             // In the middle of executing.
             run = Tracker.ContinueOrStartRun(mayExecute: true)!;
             yield return TestScene.TickUntil(
                 () => DesignatedCount(planned) >= 2,
                 MaxTicks,
-                () => "the run has designated some plants"
+                () => "the run has designated some targets"
             );
+            Expect.AreEqual(0, ForbiddenCount(corpseIDs), "Corpses still forbidden");
             Expect.IsTrue(run.TicksWorked > ticksWorked);
             Expect.IsNull(
-                HarvestDesignation(disallowedID),
-                "The designation on a plant that isn't allowed was found again and removed."
+                JobDesignation(disallowedID),
+                "The designation on a target that isn't allowed was found again and removed."
             );
-            Expect.IsTrue(DesignatedCount(planned) < PlantCount, "Not all plants are designated.");
+            Expect.IsTrue(
+                DesignatedCount(planned) < TargetCount,
+                "Not all targets are designated."
+            );
             loaded.Value = false;
             yield return SaveAndLoad(loaded);
             if (!loaded.Value)
@@ -137,7 +188,7 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
                 () => "the run has finished"
             );
 
-            ExpectFinished(planned);
+            ExpectFinished(planned, corpseIDs);
         }
         finally
         {
@@ -147,8 +198,8 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
 
     private static int SetUp<TJob>(
         string managerDefName,
-        ThingDef allowed,
-        ThingDef disallowed,
+        Func<int, Map, Thing> spawnAllowed,
+        Func<int, Map, Thing> spawnDisallowed,
         Action<TJob> configure,
         Action<TJob, Designation> addDesignation
     )
@@ -175,12 +226,12 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         configure(job);
         Tracker.Add(job);
 
-        for (var i = 0; i < PlantCount; i++)
+        for (var i = 0; i < TargetCount; i++)
         {
-            _ = SpawnPlant(allowed, i, map);
+            _ = spawnAllowed(i, map);
         }
-        var designated = SpawnPlant(disallowed, PlantCount, map);
-        addDesignation(job, new Designation(designated, DesignationDefOf.HarvestPlant));
+        var designated = spawnDisallowed(TargetCount, map);
+        addDesignation(job, new Designation(designated, JobDesignationDef));
         job.Untouch();
         return designated.thingIDNumber;
     }
@@ -189,8 +240,21 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
     {
         var plant = (Plant)ThingMaker.MakeThing(def);
         plant.Growth = 1f;
-        return (Plant)GenSpawn.Spawn(plant, map.Center + new IntVec3(index * 2, 0, 0), map);
+        return (Plant)GenSpawn.Spawn(plant, Cell(index, map), map);
     }
+
+    // A relation to a pawn that isn't saved would fail loading.
+    private static Pawn SpawnAnimal(PawnKindDef kind, int index, Map map) =>
+        (Pawn)
+            GenSpawn.Spawn(
+                PawnGenerator.GeneratePawn(
+                    new PawnGenerationRequest(kind, canGeneratePawnRelations: false)
+                ),
+                Cell(index, map),
+                map
+            );
+
+    private static IntVec3 Cell(int index, Map map) => map.Center + new IntVec3(index * 2, 0, 0);
 
     private static IEnumerator SaveAndLoad(Boxed<bool> loaded)
     {
@@ -211,31 +275,57 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         return run.TicksWorked;
     }
 
-    private static HashSet<int> PlannedPlants(ManagerRun run) =>
-        [
-            .. (
-                (DesignatingWorkData<Plant>)run.PendingWork!.GatheredData!
-            ).DesignationsToAdd.Select(d => d.Target.thingIDNumber),
-        ];
+    private static HashSet<int> PlannedTargets(ManagerRun run) =>
+        run.PendingWork!.GatheredData switch
+        {
+            DesignatingWorkData<Plant> plants =>
+            [
+                .. plants.DesignationsToAdd.Select(d => d.Target.thingIDNumber),
+            ],
+            DesignatingWorkData<Pawn> animals =>
+            [
+                .. animals.DesignationsToAdd.Select(d => d.Target.thingIDNumber),
+            ],
+            var data => throw new InvalidOperationException($"Unexpected work data {data}."),
+        };
 
-    private static Designation? HarvestDesignation(int thingID) =>
+    private static DesignationDef JobDesignationDef =>
+        Job is ManagerJob_Hunting ? DesignationDefOf.Hunt : DesignationDefOf.HarvestPlant;
+
+    private static Designation? JobDesignation(int thingID) =>
         Find
-            .CurrentMap.designationManager.designationsByDef[DesignationDefOf.HarvestPlant]
+            .CurrentMap.designationManager.designationsByDef[JobDesignationDef]
             .SingleOrDefault(d => d.target.Thing.thingIDNumber == thingID);
 
-    private static int DesignatedCount(HashSet<int> plantIDs) =>
-        plantIDs.Count(id => HarvestDesignation(id) != null);
-
-    private static void ExpectFinished(HashSet<int> planned)
+    private static int ForbiddenCount(HashSet<int> corpseIDs)
     {
-        Expect.AreEqual(PlantCount, DesignatedCount(planned), "Every planned plant is designated.");
+        var corpses = Find
+            .CurrentMap.listerThings.ThingsInGroup(ThingRequestGroup.Corpse)
+            .Where(c => corpseIDs.Contains(c.thingIDNumber))
+            .ToList();
+        Expect.AreEqual(corpseIDs.Count, corpses.Count, "The corpses are still there.");
+        return corpses.Count(c => c.IsForbidden(Faction.OfPlayer));
+    }
+
+    private static int DesignatedCount(HashSet<int> targetIDs) =>
+        targetIDs.Count(id => JobDesignation(id) != null);
+
+    private static void ExpectFinished(HashSet<int> planned, HashSet<int> corpseIDs)
+    {
+        Expect.AreEqual(
+            TargetCount,
+            DesignatedCount(planned),
+            "Every planned target is designated."
+        );
+        Expect.AreEqual(0, ForbiddenCount(corpseIDs), "Corpses still forbidden");
         var jobDesignations = Job switch
         {
             ManagerJob_Forestry forestry => forestry.Designations,
             ManagerJob_Foraging foraging => foraging.Designations,
+            ManagerJob_Hunting hunting => hunting.Designations,
             _ => [],
         };
-        Expect.AreEqual(PlantCount, jobDesignations.Count, "The job's own designations");
+        Expect.AreEqual(TargetCount, jobDesignations.Count, "The job's own designations");
         Expect.IsFalse(Job.ShouldDoNow, "The job is updated.");
         Expect.IsNull(Tracker.Run);
 
@@ -247,9 +337,9 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             .Single(l => l.IsForJob(Job));
         var targets = log.Details.SelectMany(d => d.Targets).ToList();
         Expect.AreEqual(
-            PlantCount + 1,
+            TargetCount + 1 + corpseIDs.Count,
             targets.Count,
-            "Each plant is logged once, and so is the designation that was removed."
+            "Each target and corpse is logged once, and so is the designation that was removed."
         );
         Expect.IsTrue(log.WorkDone);
     }

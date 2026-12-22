@@ -114,7 +114,7 @@ internal sealed class SavedDesignation : IExposable
     }
 }
 
-/// <summary>A thing planned to be designated, in the form it is saved in.</summary>
+/// <summary>A thing planned to be designated or unforbidden, in the form it is saved in.</summary>
 internal sealed class SavedDesignationTarget : IExposable
 {
     public Thing? Target;

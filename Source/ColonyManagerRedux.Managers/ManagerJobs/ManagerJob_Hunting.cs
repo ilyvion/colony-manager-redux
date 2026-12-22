@@ -41,13 +41,32 @@ internal sealed class ManagerJob_Hunting
     /// <see cref="DesignatingWorkData{TTarget}.DesignationsToRemove"/> is used only when Kind
     /// is ReduceDesignations and <see cref="DesignatingWorkData{TTarget}.DesignationsToAdd"/>
     /// only when it is AddDesignations.
+    /// <para>
+    /// It is saved with the game, and executed again from the top after loading, so every execute
+    /// step has to skip what is already applied.
+    /// </para>
     /// </remarks>
-    internal sealed class HuntingWorkData : DesignatingWorkData<Pawn>
+    internal sealed class HuntingWorkData : DesignatingWorkData<Pawn>, IExposable
     {
         public HuntingWorkKind Kind;
 
         // Kind == AddDesignations
         public List<(Corpse Corpse, int Yield, int CountAfter)> CorpsesToUnforbid = [];
+
+        private List<SavedDesignationTarget>? _savedCorpsesToUnforbid;
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref Kind, "kind");
+            ExposeDesignatingData();
+            Scribe_WorkData.LookPlan(
+                ref CorpsesToUnforbid,
+                ref _savedCorpsesToUnforbid,
+                "corpsesToUnforbid",
+                c => SavedDesignationTarget.Of(c.Corpse, c.Yield, c.CountAfter),
+                s => s.Target is Corpse corpse ? (corpse, s.Yield, s.CountAfter) : null
+            );
+        }
     }
 
     [HotSwappable]
@@ -907,12 +926,13 @@ internal sealed class ManagerJob_Hunting
         foreach (var (corpse, yieldAmount, countAfter) in data.CorpsesToUnforbid)
         {
             // The target planned for unforbidding during gather may have been destroyed,
-            // hauled into storage, or re-forbidden by the time the (now much later) execute
-            // phase actually runs; re-validate before touching it.
+            // hauled into storage, unforbidden, or started rotting by the time the (now much
+            // later) execute phase actually runs; re-validate before touching it.
             if (
                 corpse.DestroyedOrNull()
                 || corpse.IsInAnyStorage()
                 || !corpse.IsForbidden(Faction.OfPlayer)
+                || corpse.IsNotFresh()
             )
             {
                 continue;
@@ -956,10 +976,11 @@ internal sealed class ManagerJob_Hunting
         );
 
     // Another hunting job may have marked the animal with the other designation since it was
-    // planned; an animal must not be marked for both hunters and packs.
+    // planned; an animal must not be marked for both hunters and packs. It may also have been tamed,
+    // which removes its designations, or have left the hunting grounds.
     protected override bool CanStillDesignate(Pawn target) =>
-        !target.Dead
-        && base.CanStillDesignate(target)
+        base.CanStillDesignate(target)
+        && IsValidDesignatedTarget(target)
         && Manager.map.designationManager.DesignationOn(target) == null;
 
     protected override bool IsValidUndesignatedTarget(Pawn target) =>
