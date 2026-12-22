@@ -579,8 +579,11 @@ internal sealed class ManagerJobProductionTests
     {
         var cotton = new ThingDef { defName = "CMR_TestCotton4" };
         var leather = new ThingDef { defName = "CMR_TestLeather3" };
+        var recipe = new RecipeDef { fixedIngredientFilter = FilterAllowing(cotton, leather) };
 
-        Expect.IsFalse(BillNeedsIngredientFilterUpdate([cotton, leather], [cotton, leather]));
+        Expect.IsFalse(
+            BillNeedsIngredientFilterUpdate(recipe, [cotton, leather], [cotton, leather])
+        );
     }
 
     [Test]
@@ -588,8 +591,53 @@ internal sealed class ManagerJobProductionTests
     {
         var cotton = new ThingDef { defName = "CMR_TestCotton5" };
         var leather = new ThingDef { defName = "CMR_TestLeather4" };
+        var recipe = new RecipeDef { fixedIngredientFilter = FilterAllowing(cotton, leather) };
 
-        Expect.IsTrue(BillNeedsIngredientFilterUpdate([cotton], [cotton, leather]));
+        Expect.IsTrue(BillNeedsIngredientFilterUpdate(recipe, [cotton], [cotton, leather]));
+        Expect.IsTrue(BillNeedsIngredientFilterUpdate(recipe, [cotton, leather], [cotton]));
+    }
+
+    [Test]
+    public static void BillNeedsIngredientFilterUpdateIgnoresOnlyDefsTheFixedIngredientFilterDisallows()
+    {
+        var component = new ThingDef { defName = "CMR_TestComponent2" };
+        var steel = new ThingDef { defName = "CMR_TestSteel2" };
+        var plasteel = new ThingDef { defName = "CMR_TestPlasteel" };
+        // Steel fills both a fixed slot and the slot that takes either metal.
+        var recipe = new RecipeDef
+        {
+            ingredients =
+            [
+                new IngredientCount { filter = FilterAllowing(component) },
+                new IngredientCount { filter = FilterAllowing(steel) },
+                new IngredientCount { filter = FilterAllowing(steel, plasteel) },
+            ],
+            fixedIngredientFilter = FilterAllowing(steel, plasteel),
+        };
+
+        Expect.IsFalse(
+            BillNeedsIngredientFilterUpdate(
+                recipe,
+                [steel, plasteel],
+                [component, steel, plasteel]
+            ),
+            "Only the component differs"
+        );
+        Expect.IsTrue(
+            BillNeedsIngredientFilterUpdate(recipe, [steel, plasteel], [component, plasteel]),
+            "Steel differs"
+        );
+    }
+
+    [Test]
+    public static void BillNeedsIngredientFilterUpdateComparesEveryDefWithoutAFixedIngredientFilter()
+    {
+        var cotton = new ThingDef { defName = "CMR_TestNullFilterCotton2" };
+        var leather = new ThingDef { defName = "CMR_TestNullFilterLeather2" };
+        var recipe = new RecipeDef { fixedIngredientFilter = null };
+
+        Expect.IsTrue(BillNeedsIngredientFilterUpdate(recipe, [cotton], [cotton, leather]));
+        Expect.IsFalse(BillNeedsIngredientFilterUpdate(recipe, [cotton], [cotton]));
     }
 
     [Test]

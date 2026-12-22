@@ -143,11 +143,29 @@ internal sealed class ManagerJob_Production
     /// is out of sync with the job's <see cref="AllowedIngredients"/> and needs to be pushed to
     /// it, kept separate from <see cref="GatherJobDataCoroutine"/> so it's unit-testable without
     /// a live <see cref="Bill_Production"/>.
+    /// <para>
+    /// Only compares defs that <paramref name="recipe"/>'s
+    /// <see cref="RecipeDef.fixedIngredientFilter"/> allows: <c>Bill.ExposeData</c> disallows all
+    /// others on the bill whenever the game is saved, and vanilla ignores the bill's filter for
+    /// them.
+    /// </para>
     /// </summary>
     internal static bool BillNeedsIngredientFilterUpdate(
+        RecipeDef recipe,
         IEnumerable<ThingDef> billAllowedIngredients,
-        HashSet<ThingDef> jobAllowedIngredients
-    ) => !jobAllowedIngredients.SetEquals(billAllowedIngredients);
+        IEnumerable<ThingDef> jobAllowedIngredients
+    )
+    {
+        bool IsKeptOnSave(ThingDef thingDef)
+        {
+            return recipe.fixedIngredientFilter?.Allows(thingDef) ?? true;
+        }
+
+        return !jobAllowedIngredients
+            .Where(IsKeptOnSave)
+            .ToHashSet()
+            .SetEquals(billAllowedIngredients.Where(IsKeptOnSave));
+    }
 
     /// <summary>
     /// Splits a total <paramref name="shortfall"/> as evenly as possible across
@@ -1668,6 +1686,7 @@ internal sealed class ManagerJob_Production
         workData.BillsNeedingIngredientFilterUpdate.AddRange(
             liveManagedBills.Where(b =>
                 BillNeedsIngredientFilterUpdate(
+                    Recipe,
                     b.ingredientFilter.AllowedThingDefs,
                     AllowedIngredients
                 )

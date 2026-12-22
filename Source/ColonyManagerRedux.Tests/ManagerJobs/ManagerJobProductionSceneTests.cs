@@ -550,6 +550,40 @@ internal sealed class ManagerJobProductionSceneTests
         Expect.ReferencesAreEqual(kept, loadedJob.ManagedBills.Single());
     }
 
+    // Saving a bill disallows every def its recipe's fixedIngredientFilter doesn't allow, which
+    // includes the rifle's steel and components.
+    [Test]
+    public static void SavingABillWithFixedIngredientsDoesNotMakeTheJobSetItsIngredientsAgain()
+    {
+        using var scene = new ManagerScene();
+        var table = (Building_WorkTable)
+            scene.SpawnBuilding(
+                DefDatabase<ThingDef>.GetNamed("TableMachining"),
+                scene.Cells(1, 1, offsetX: -10).First()
+            );
+        var job = scene.AddJob<ManagerJob_Production>("CM_ProductionManager");
+        job.Recipe = DefDatabase<RecipeDef>.GetNamed("Make_Gun_BoltActionRifle");
+        job.TriggerThreshold.TargetCount = TargetCount;
+        scene.RunJob(job);
+        var bill = BillsOn(table).Single();
+
+        _ = ScribeRoundTrip.Save(bill);
+        Expect.IsFalse(
+            bill.ingredientFilter.Allows(ThingDefOf.ComponentIndustrial),
+            "Saving disallows the fixed ingredients"
+        );
+        scene.RunJob(job);
+
+        string ingredientsSet = "ColonyManagerRedux.Production.Logs.BillIngredientsSet".Translate(
+            bill.recipe.LabelCap,
+            table.LabelCap
+        );
+        Expect.IsFalse(
+            scene.NewLogs.SelectMany(l => l.Details).Any(d => d.Text == ingredientsSet),
+            "The job logs that it set the bill's ingredients"
+        );
+    }
+
     [Test]
     public static void ManagedBillsAreNotWrittenWhenTheJobIsExportedToAnotherMap()
     {
