@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mining jobs no longer report switching the same deep drill on or off every time they run while it is still waiting for a colonist to flick it.
 - Mining jobs no longer mark a chunk for hauling that was already stored while a manager was working on the job, or a rock or building that has since left the mining area or been claimed.
 - Manager logs that mention rocks or stone chunks no longer cause errors when loading a save, and clicking such an entry still takes you to the right place.
+- Mining jobs set to 'Check explicitly for safe roof supports' no longer mark all the rocks holding up the same roof for mining, which could make the roof collapse once they were mined. Rocks already marked for mining no longer count as support, and buildings that hold up a roof are now checked before they're marked for deconstruction too.
 
 ## [0.28.1] - 2026-12-21
 

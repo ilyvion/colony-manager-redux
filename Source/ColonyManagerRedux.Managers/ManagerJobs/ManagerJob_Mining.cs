@@ -467,7 +467,11 @@ internal sealed class ManagerJob_Mining
 
     public static bool IsDesignatedForRemoval(Building building, Map map) =>
         IsDesignatedForRemoval(
-            map.designationManager.DesignationOn(building)?.def,
+            // Mine designations are indexed by cell, so DesignationOn doesn't find them.
+            (
+                map.designationManager.DesignationAt(building.Position, DesignationDefOf.Mine)
+                ?? map.designationManager.DesignationOn(building)
+            )?.def,
             DesignationDefOf.Mine,
             DesignationDefOf.Deconstruct
         );
@@ -483,107 +487,137 @@ internal sealed class ManagerJob_Mining
         DesignationDef deconstruct
     ) => designationOn != null && (designationOn == mine || designationOn == deconstruct);
 
-    // Roof-support status rarely changes tick-to-tick (it only changes when
-    // roof-holding buildings are built, destroyed, or (de)designated nearby),
-    // but this is called per candidate mineable/deconstructible target on every
-    // mining job planning pass. A short-lived, per-(position, support) TTL cache
-    // avoids re-walking up to RoofSupportRadialCellsCount neighboring cells per
-    // candidate per pass, mirroring the room-divider TTL cache above rather than
-    // a fully invalidation-tracked grid.
+    // This is called per candidate mineable/deconstructible target on every mining job
+    // planning pass. A short-lived, per-(position, support) TTL cache avoids re-walking up to
+    // RoofSupportRadialCellsCount neighboring cells per candidate per pass. It holds the cell
+    // of another building that keeps the roof up, or IntVec3.Invalid if there is none. That
+    // building is checked again on every use, so an outdated answer can only spare a target.
     private const int RoofSupportCacheTicks = 2000;
     private readonly Dictionary<
         (IntVec3 Position, IntVec3 Support),
-        CachedValue<bool>
+        CachedValue<IntVec3>
     > _roofSupportCache = [];
 
-    private bool WouldCollapseIfSupportDestroyed(IntVec3 position, IntVec3 support, Map map)
+    private bool WouldCollapseIfSupportDestroyed(
+        IntVec3 position,
+        IntVec3 support,
+        Map map,
+        HashSet<Thing>? plannedRemovals = null
+    )
     {
+        if (!position.InBounds(map) || !position.Roofed(map))
+        {
+            return false;
+        }
+
         var key = (position, support);
         if (
             _roofSupportCache.TryGetValue(key, out var cachedValue)
-            && cachedValue.TryGetValue(out var cached)
+            && cachedValue.TryGetValue(out var cachedHolder)
         )
         {
-            return cached;
+            if (!cachedHolder.IsValid)
+            {
+                return true;
+            }
+            if (KeepsRoofUpWithout(support, cachedHolder, map, plannedRemovals))
+            {
+                return false;
+            }
         }
 
-        var result = ComputeWouldCollapseIfSupportDestroyed(position, support, map);
+        var holder = FindOtherRoofHolder(position, support, map, plannedRemovals);
+        if (!holder.IsValid && plannedRemovals is { Count: > 0 })
+        {
+            // Only true as long as the plan is, so it isn't cached.
+            return true;
+        }
 
         if (cachedValue != null)
         {
-            _ = cachedValue.Update(result);
+            _ = cachedValue.Update(holder);
         }
         else
         {
             _roofSupportCache.Add(
                 key,
-                new CachedValue<bool>(result, updated: true, RoofSupportCacheTicks)
+                new CachedValue<IntVec3>(holder, updated: true, RoofSupportCacheTicks)
             );
         }
 
-        return result;
+        return !holder.IsValid;
     }
 
+    /// <summary>
+    /// Whether the building at <paramref name="candidate"/> holds up roofs, isn't about to be
+    /// removed, and isn't the building at <paramref name="support"/>.
+    /// </summary>
+    private static bool KeepsRoofUpWithout(
+        IntVec3 support,
+        IntVec3 candidate,
+        Map map,
+        HashSet<Thing>? plannedRemovals
+    ) =>
+        candidate.InBounds(map)
+        && map.edificeGrid[candidate] is { } building
+        && building.def.holdsRoof
+        && building != map.edificeGrid[support]
+        && plannedRemovals?.Contains(building) != true
+        && !IsDesignatedForRemoval(building, map);
+
+    /// <summary>
+    /// The cell of a building other than the one at <paramref name="support"/> that keeps up the
+    /// roof over <paramref name="position"/>, or <see cref="IntVec3.Invalid"/> if there is none.
+    /// </summary>
     // largely copypasta from RoofCollapseUtility.WithinRangeOfRoofHolder
-    private static bool ComputeWouldCollapseIfSupportDestroyed(
+    private static IntVec3 FindOtherRoofHolder(
         IntVec3 position,
         IntVec3 support,
-        Map map
+        Map map,
+        HashSet<Thing>? plannedRemovals
     )
     {
-        if (!position.InBounds(map))
-        {
-            return false;
-        }
-
-        // cell indexes and buildings on map indexed by cellIndex
-        var cellIndices = map.cellIndices;
-        var innerArray = map.edificeGrid.InnerArray;
-
+        var holder = IntVec3.Invalid;
         var collapses = WouldCollapse(
-            position.Roofed(map),
+            roofed: true,
             Enumerable
                 .Range(0, RoofCollapseUtility.RoofSupportRadialCellsCount)
                 .Select(i => position + GenRadial.RadialPattern[i]),
             support,
             candidate =>
             {
-                if (!candidate.InBounds(map))
+#if DEBUG
+                if (candidate.InBounds(map))
+                {
+                    map.debugDrawer.FlashCell(
+                        candidate,
+                        DebugSolidColorMats.MaterialOf(new Color(0f, 0f, 1f, .1f)),
+                        ".",
+                        500
+                    );
+                }
+#endif
+                if (!KeepsRoofUpWithout(support, candidate, map, plannedRemovals))
                 {
                     return false;
                 }
 
-                var building = innerArray[cellIndices.CellToIndex(candidate)];
+                holder = candidate;
 #if DEBUG
                 map.debugDrawer.FlashCell(
                     candidate,
-                    DebugSolidColorMats.MaterialOf(new Color(0f, 0f, 1f, .1f)),
-                    ".",
+                    DebugSolidColorMats.MaterialOf(new Color(0f, 1f, 0f, .1f)),
+                    "!",
+                    500
+                );
+                map.debugDrawer.FlashCell(
+                    position,
+                    DebugSolidColorMats.MaterialOf(new Color(0f, 1f, 0f, .1f)),
+                    "V",
                     500
                 );
 #endif
-                var keepsRoofUp =
-                    building != null
-                    && building.def.holdsRoof
-                    && !IsDesignatedForRemoval(building, map);
-#if DEBUG
-                if (keepsRoofUp)
-                {
-                    map.debugDrawer.FlashCell(
-                        candidate,
-                        DebugSolidColorMats.MaterialOf(new Color(0f, 1f, 0f, .1f)),
-                        "!",
-                        500
-                    );
-                    map.debugDrawer.FlashCell(
-                        position,
-                        DebugSolidColorMats.MaterialOf(new Color(0f, 1f, 0f, .1f)),
-                        "V",
-                        500
-                    );
-                }
-#endif
-                return keepsRoofUp;
+                return true;
             }
         );
 #if DEBUG
@@ -592,7 +626,7 @@ internal sealed class ManagerJob_Mining
             map.debugDrawer.FlashCell(position, DebugSolidColorMats.MaterialOf(Color.red), "X");
         }
 #endif
-        return collapses;
+        return collapses ? IntVec3.Invalid : holder;
     }
 
     /// <summary>
@@ -1167,30 +1201,52 @@ internal sealed class ManagerJob_Mining
         }
     }
 
-    public bool IsARoofSupport_Advanced(Building building)
+    public bool IsARoofSupport_Advanced(Building building) =>
+        IsARoofSupport_Advanced(building, null);
+
+    /// <summary>
+    /// Whether a roof would collapse without <paramref name="building"/>, once everything
+    /// designated for removal and everything in <paramref name="plannedRemovals"/> is gone.
+    /// </summary>
+    private bool IsARoofSupport_Advanced(Building building, HashSet<Thing>? plannedRemovals)
     {
-        if (!CheckRoofSupport || !CheckRoofSupportAdvanced)
+        if (!CheckRoofSupport || !CheckRoofSupportAdvanced || !building.def.holdsRoof)
         {
             return false;
         }
 
-        // check if any cell in roofing range would collapse if this cell were to be removed
-        for (var i = RoofCollapseUtility.RoofSupportRadialCellsCount - 1; i >= 0; i--)
+        // check if any cell in roofing range would collapse if this building were to be removed
+        foreach (var cell in building.OccupiedRect())
         {
-            if (
-                WouldCollapseIfSupportDestroyed(
-                    GenRadial.RadialPattern[i] + building.Position,
-                    building.Position,
-                    Manager.map
-                )
-            )
+            for (var i = RoofCollapseUtility.RoofSupportRadialCellsCount - 1; i >= 0; i--)
             {
-                return true;
+                if (
+                    WouldCollapseIfSupportDestroyed(
+                        GenRadial.RadialPattern[i] + cell,
+                        building.Position,
+                        Manager.map,
+                        plannedRemovals
+                    )
+                )
+                {
+                    return true;
+                }
             }
         }
 
         return false;
     }
+
+    /// <summary>The things that <paramref name="data"/> plans to mine or deconstruct.</summary>
+    private static HashSet<Thing> PlannedRemovals(MiningWorkData data) =>
+        [
+            .. data
+                .DesignationsToAdd.Where(d =>
+                    d.Def == DesignationDefOf.Mine || d.Def == DesignationDefOf.Deconstruct
+                )
+                .Select(d => d.Target.Thing)
+                .OfType<Thing>(),
+        ];
 
     public bool IsARoofSupport_Basic(Building building)
     {
@@ -2059,6 +2115,7 @@ internal sealed class ManagerJob_Mining
 
         var ancientDangerRects = Manager.AncientDangerRects;
         List<LocalTargetInfo> skippedAncientDangerTargets = [];
+        var plannedRemovals = PlannedRemovals(data);
 
         var i = -1;
         foreach (
@@ -2075,7 +2132,7 @@ internal sealed class ManagerJob_Mining
                 {
                     if (DeconstructAncientDangerWhenFogged)
                     {
-                        return true;
+                        return !IsARoofSupport_Advanced(building, plannedRemovals);
                     }
 
                     for (var j = ancientDangerRects.Count - 1; j >= 0; j--)
@@ -2094,13 +2151,14 @@ internal sealed class ManagerJob_Mining
                         }
                     }
 
-                    return true;
+                    return !IsARoofSupport_Advanced(building, plannedRemovals);
                 }
             )
         )
         {
             if (step.Accepted)
             {
+                _ = plannedRemovals.Add(step.Item);
                 count.Value = step.CountAfter;
                 data.DesignationsToAdd.Add(
                     (step.Item, DesignationDefOf.Deconstruct, step.Yield, step.CountAfter)
@@ -2141,6 +2199,7 @@ internal sealed class ManagerJob_Mining
             .ResumeWhenOtherCoroutineSucceeds();
         yield return new ResumeAfterTicks(ticksBetweenOperations);
 
+        var plannedRemovals = PlannedRemovals(data);
         var i = -1;
         foreach (
             var step in Utilities_Planning.WalkAdditions(
@@ -2152,12 +2211,13 @@ internal sealed class ManagerJob_Mining
                     ColonyManagerReduxMod.Settings.CanAddMoreDesignations(
                         KeptDesignationCount(data) + data.DesignationsToAdd.Count
                     ),
-                m => !IsARoofSupport_Advanced(m)
+                m => !IsARoofSupport_Advanced(m, plannedRemovals)
             )
         )
         {
             if (step.Accepted)
             {
+                _ = plannedRemovals.Add(step.Item);
                 count.Value = step.CountAfter;
                 data.DesignationsToAdd.Add(
                     (step.Item, DesignationDefOf.Mine, step.Yield, step.CountAfter)
@@ -2468,18 +2528,21 @@ internal sealed class ManagerJob_Mining
     /// <summary>
     /// Whether a target planned for designation during gather can still be designated at execute
     /// time. It may have been destroyed, designated by someone else, claimed, or hauled into
-    /// storage since, which removes its designation.
+    /// storage since, which removes its designation, or become the only support of a roof.
     /// </summary>
     private bool CanStillDesignate(Thing target, DesignationDef def) =>
         Utilities_Planning.CanStillDesignate(target, Manager.map, def)
         && (
             def == DesignationDefOf.Haul ? IsValidHaulTarget(target)
             : def == DesignationDefOf.Deconstruct
-                ? target is Building building && IsValidDeconstructionTarget(building)
+                ? target is Building building
+                    && IsValidDeconstructionTarget(building)
+                    && !IsARoofSupport_Advanced(building)
             : target is Mineable mineable
                 // AddDesignation leaves a cell that already has any designation as it is.
                 && !Manager.map.designationManager.HasMapDesignationAt(mineable.Position)
                 && IsValidMiningTarget(mineable)
+                && !IsARoofSupport_Advanced(mineable)
         );
 
     protected override IEnumerable<Designation> GetIntersectionDesignations(
