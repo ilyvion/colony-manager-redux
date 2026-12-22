@@ -137,6 +137,106 @@ internal sealed class ManagerJobGatheringSceneTests
         Expect.IsNotNull(designations.DesignationAt(vein.Position, DesignationDefOf.Mine));
     }
 
+    // Completing: a run that is discarded between gathering and executing must not keep the next
+    // run from cleaning up.
+
+    private static void ExpectCleansUpAfterADiscardedCompletion(
+        ManagerScene scene,
+        ManagerJob job,
+        Trigger_Threshold trigger,
+        Func<Designation?> designation
+    )
+    {
+        scene.RunJob(job);
+        Expect.IsNotNull(designation(), "Precondition: the job designated the target.");
+
+        trigger.TargetCount = 0;
+        job.Untouch();
+        var tracker = scene.Manager.JobTracker;
+        var run = tracker.ContinueOrStartRun(mayExecute: false)!;
+        Expect.AreEqual(job, run.CurrentJob);
+        var coroutines = Current.Game.GetComponent<MultiTickCoroutineManager>();
+        for (var i = 0; i < 10; i++)
+        {
+            coroutines.GameComponentTick();
+        }
+        Expect.IsNotNull(run.PendingWork?.GatheredData, "Precondition: the clean-up is planned.");
+        tracker.CancelRun("the test discards it");
+        Expect.IsNotNull(designation(), "Gathering changes nothing in the game");
+
+        var logsBefore = scene.NewLogs.Count();
+        scene.RunJob(job);
+
+        Expect.IsNull(designation(), "The next run cleans up");
+        Expect.AreEqual(ManagerJobState.Completed, job.JobState);
+        Expect.AreEqual(logsBefore + 1, scene.NewLogs.Count(), "The completing run is logged");
+
+        scene.RunJob(job);
+        Expect.AreEqual(ManagerJobState.Completed, job.JobState);
+        Expect.AreEqual(logsBefore + 1, scene.NewLogs.Count(), "Later runs aren't logged");
+    }
+
+    [Test]
+    public static void HuntingCleansUpAfterADiscardedCompletion()
+    {
+        using var scene = new ManagerScene();
+        var job = NewHunting(scene);
+        var animal = WildPrey(scene, 0);
+
+        ExpectCleansUpAfterADiscardedCompletion(
+            scene,
+            job,
+            job.TriggerThreshold,
+            () => scene.Map.designationManager.DesignationOn(animal, DesignationDefOf.Hunt)
+        );
+    }
+
+    [Test]
+    public static void ForagingCleansUpAfterADiscardedCompletion()
+    {
+        using var scene = new ManagerScene();
+        var job = NewForaging(scene);
+        var plant = Grown(scene, Bush, 0, 1);
+
+        ExpectCleansUpAfterADiscardedCompletion(
+            scene,
+            job,
+            job.TriggerThreshold,
+            () => scene.Map.designationManager.DesignationOn(plant, DesignationDefOf.HarvestPlant)
+        );
+    }
+
+    [Test]
+    public static void ForestryCleansUpAfterADiscardedCompletion()
+    {
+        using var scene = new ManagerScene();
+        var job = NewForestry(scene);
+        var tree = Grown(scene, Oak, 0, 2);
+
+        ExpectCleansUpAfterADiscardedCompletion(
+            scene,
+            job,
+            job.TriggerThreshold,
+            () => scene.Map.designationManager.DesignationOn(tree, DesignationDefOf.HarvestPlant)
+        );
+    }
+
+    [Test]
+    public static void MiningCleansUpAfterADiscardedCompletion()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddMiningJob();
+        job.AllowMining = true;
+        var vein = scene.SpawnThing(SceneJobs.SteelVein, Slot(scene, 0));
+
+        ExpectCleansUpAfterADiscardedCompletion(
+            scene,
+            job,
+            job.TriggerThreshold,
+            () => scene.Map.designationManager.DesignationAt(vein.Position, DesignationDefOf.Mine)
+        );
+    }
+
     // Hunting
 
     private static readonly PawnKindDef Prey = PawnKindDefOf.Muffalo;

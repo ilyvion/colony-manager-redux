@@ -398,7 +398,6 @@ internal sealed class ManagerJob_Foraging
         {
             if (JobState != ManagerJobState.Completed)
             {
-                JobState = ManagerJobState.Completed;
                 jobLog.AddDetail(LanguageData.Logs.JobCompleted);
 
                 data.Value = new ForagingWorkData { Kind = ForagingWorkKind.CleanUp };
@@ -497,6 +496,8 @@ internal sealed class ManagerJob_Foraging
         {
             // A completion cleanup doesn't count as "work done" for this cycle.
             CleanUp(jobLog);
+            // Only once cleaned up, so that a run discarded before this is planned again.
+            JobState = ManagerJobState.Completed;
             yield break;
         }
 

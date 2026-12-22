@@ -529,7 +529,6 @@ internal sealed class ManagerJob_Forestry
         {
             if (JobState != ManagerJobState.Completed)
             {
-                JobState = ManagerJobState.Completed;
                 jobLog.AddDetail(LanguageData.Logs.JobCompleted);
 
                 data.Value = new ForestryWorkData { Kind = ForestryWorkKind.CleanUp };
@@ -764,6 +763,8 @@ internal sealed class ManagerJob_Forestry
         {
             // A completion cleanup doesn't count as "work done" for this cycle.
             CleanUp(jobLog);
+            // Only once cleaned up, so that a run discarded before this is planned again.
+            JobState = ManagerJobState.Completed;
             yield break;
         }
 

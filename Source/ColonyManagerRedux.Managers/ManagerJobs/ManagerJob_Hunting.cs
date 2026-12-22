@@ -661,7 +661,6 @@ internal sealed class ManagerJob_Hunting
         {
             if (JobState != ManagerJobState.Completed)
             {
-                JobState = ManagerJobState.Completed;
                 jobLog.AddDetail(LanguageData.Logs.JobCompleted);
 
                 data.Value = new HuntingWorkData { Kind = HuntingWorkKind.CleanUp };
@@ -845,6 +844,8 @@ internal sealed class ManagerJob_Hunting
         {
             // A completion cleanup doesn't count as "work done" for this cycle.
             CleanUp(jobLog);
+            // Only once cleaned up, so that a run discarded before this is planned again.
+            JobState = ManagerJobState.Completed;
             yield break;
         }
 

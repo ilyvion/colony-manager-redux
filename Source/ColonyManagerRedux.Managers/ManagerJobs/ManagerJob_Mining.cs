@@ -1456,7 +1456,6 @@ internal sealed class ManagerJob_Mining
             var inactivePhase = DecideInactivePhase(JobState, ControlDeepDrills);
             if (inactivePhase == InactivePhase.Complete)
             {
-                JobState = ManagerJobState.Completed;
                 jobLog.AddDetail(LanguageData.Logs.JobCompleted);
 
                 data.Value = new MiningWorkData { Kind = MiningWorkKind.CleanUpAndDisableDrills };
@@ -2090,6 +2089,8 @@ internal sealed class ManagerJob_Mining
             // DrillCandidatesToFlick is never populated for this Kind), so there's nothing
             // left for ExecuteDrillFlicks to do here.
             CleanUp(jobLog);
+            // Only once cleaned up, so that a run discarded before this is planned again.
+            JobState = ManagerJobState.Completed;
             yield break;
         }
 
