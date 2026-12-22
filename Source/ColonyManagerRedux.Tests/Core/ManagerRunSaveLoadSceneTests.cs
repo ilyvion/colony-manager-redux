@@ -7,28 +7,65 @@ using DevTools.Testing;
 namespace ColonyManagerRedux.Tests;
 
 /// <summary>
-/// A manager's work on a Forestry job through real saves and loads of the whole game. The fixture
-/// generates a world of its own, which DevTools replaces with the shared one for the fixtures after
-/// it.
+/// A manager's work on a job through real saves and loads of the whole game. The fixture generates a
+/// world of its own, which DevTools replaces with the shared one for the fixtures after it.
 /// </summary>
 [TestFixture(TestType.Playing)]
 internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
 {
     private const string SaveName = "ColonyManagerRedux_ManagerRunSaveLoadSceneTests";
     private const int MaxTicks = 5000;
-    private const int TreeCount = 6;
+    private const int PlantCount = 6;
 
     private static readonly ThingDef Oak = DefDatabase<ThingDef>.GetNamed("Plant_TreeOak");
     private static readonly ThingDef Poplar = DefDatabase<ThingDef>.GetNamed("Plant_TreePoplar");
+    private static readonly ThingDef Bush = DefDatabase<ThingDef>.GetNamed("Plant_Berry");
+    private static readonly ThingDef Healroot = DefDatabase<ThingDef>.GetNamed(
+        "Plant_HealrootWild"
+    );
 
     WorldGenerationSettings IWorldGeneration.WorldGenerationSettings => new();
 
     private static JobTracker Tracker => Manager.For(Find.CurrentMap).JobTracker;
 
-    private static ManagerJob_Forestry Job => Tracker.JobsOfType<ManagerJob_Forestry>().Single();
+    private static ManagerJob Job => Tracker.Jobs.Single();
 
     [Test]
-    public static IEnumerator ForestryWorkIsFinishedAfterLoadingWithoutGatheringAgain()
+    public static IEnumerator ForestryWorkIsFinishedAfterLoadingWithoutGatheringAgain() =>
+        WorkIsFinishedAfterLoadingWithoutGatheringAgain(() =>
+            SetUp<ManagerJob_Forestry>(
+                "CM_ForestryManager",
+                Oak,
+                Poplar,
+                job =>
+                {
+                    job.AllowedTrees.Clear();
+                    _ = job.AllowedTrees.Add(Oak);
+                    job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+                },
+                (job, designation) => job.AddDesignation(designation)
+            )
+        );
+
+    [Test]
+    public static IEnumerator ForagingWorkIsFinishedAfterLoadingWithoutGatheringAgain() =>
+        WorkIsFinishedAfterLoadingWithoutGatheringAgain(() =>
+            SetUp<ManagerJob_Foraging>(
+                "CM_ForagingManager",
+                Bush,
+                Healroot,
+                job =>
+                {
+                    job.AllowedPlants.Clear();
+                    _ = job.AllowedPlants.Add(Bush);
+                    job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+                },
+                (job, designation) => job.AddDesignation(designation)
+            )
+        );
+
+    // setUp returns the ID of a plant with a designation of the job's that isn't allowed.
+    private static IEnumerator WorkIsFinishedAfterLoadingWithoutGatheringAgain(Func<int> setUp)
     {
         using var restorer = new StateRestorer();
         ManagerScene.PinSettings(restorer);
@@ -49,7 +86,7 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         Find.TickManager.CurTimeSpeed = TimeSpeed.Paused;
         try
         {
-            var disallowedID = SetUp();
+            var disallowedID = setUp();
 
             // Gathered, but nothing executed yet.
             var run = Tracker.ContinueOrStartRun(mayExecute: false)!;
@@ -59,7 +96,7 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
                 () => "the run has gathered"
             );
             Expect.IsNotNull(HarvestDesignation(disallowedID), "Not executed yet.");
-            Expect.AreEqual(TreeCount, PlannedTrees(run).Count, "Planned trees");
+            Expect.AreEqual(PlantCount, PlannedPlants(run).Count, "Planned plants");
             var loaded = new Boxed<bool>(false);
             yield return SaveAndLoad(loaded);
             if (!loaded.Value)
@@ -68,8 +105,8 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             }
 
             var ticksWorked = ExpectPausedRun(isExecuting: false);
-            var planned = PlannedTrees(Tracker.Run!);
-            Expect.AreEqual(TreeCount, planned.Count, "Planned trees after loading");
+            var planned = PlannedPlants(Tracker.Run!);
+            Expect.AreEqual(PlantCount, planned.Count, "Planned plants after loading");
             Expect.IsNotNull(HarvestDesignation(disallowedID), "Loading executes nothing.");
 
             // In the middle of executing.
@@ -77,14 +114,14 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             yield return TestScene.TickUntil(
                 () => DesignatedCount(planned) >= 2,
                 MaxTicks,
-                () => "the run has designated some trees"
+                () => "the run has designated some plants"
             );
             Expect.IsTrue(run.TicksWorked > ticksWorked);
             Expect.IsNull(
                 HarvestDesignation(disallowedID),
-                "The designation on a tree that isn't allowed was found again and removed."
+                "The designation on a plant that isn't allowed was found again and removed."
             );
-            Expect.IsTrue(DesignatedCount(planned) < TreeCount, "Not all trees are designated.");
+            Expect.IsTrue(DesignatedCount(planned) < PlantCount, "Not all plants are designated.");
             loaded.Value = false;
             yield return SaveAndLoad(loaded);
             if (!loaded.Value)
@@ -108,38 +145,47 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         }
     }
 
-    // Returns the ID of a tree with a designation of the job's that isn't allowed.
-    private static int SetUp()
+    private static int SetUp<TJob>(
+        string managerDefName,
+        ThingDef allowed,
+        ThingDef disallowed,
+        Action<TJob> configure,
+        Action<TJob, Designation> addDesignation
+    )
+        where TJob : ManagerJob
     {
         var map = Find.CurrentMap;
-        foreach (var plant in map.listerThings.ThingsOfDef(Oak).ToList())
+        // The map is the one the fixture's previous test left behind.
+        foreach (var existing in Tracker.Jobs.ToList())
+        {
+            Tracker.Delete(existing);
+        }
+        foreach (var plant in map.listerThings.ThingsInGroup(ThingRequestGroup.Plant).ToList())
         {
             plant.Destroy();
         }
 
-        var job = (ManagerJob_Forestry)
+        var job = (TJob)
             ManagerDefMaker.MakeManagerJob(
-                DefDatabase<ManagerDef>.GetNamed("CM_ForestryManager"),
+                DefDatabase<ManagerDef>.GetNamed(managerDefName),
                 Manager.For(map)
             )!;
         job.IsManaged = true;
         job.ShouldCheckReachable = false;
-        job.AllowedTrees.Clear();
-        _ = job.AllowedTrees.Add(Oak);
-        job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+        configure(job);
         Tracker.Add(job);
 
-        for (var i = 0; i < TreeCount; i++)
+        for (var i = 0; i < PlantCount; i++)
         {
-            _ = SpawnTree(Oak, i, map);
+            _ = SpawnPlant(allowed, i, map);
         }
-        var disallowed = SpawnTree(Poplar, TreeCount, map);
-        job.AddDesignation(new Designation(disallowed, DesignationDefOf.HarvestPlant));
+        var designated = SpawnPlant(disallowed, PlantCount, map);
+        addDesignation(job, new Designation(designated, DesignationDefOf.HarvestPlant));
         job.Untouch();
-        return disallowed.thingIDNumber;
+        return designated.thingIDNumber;
     }
 
-    private static Plant SpawnTree(ThingDef def, int index, Map map)
+    private static Plant SpawnPlant(ThingDef def, int index, Map map)
     {
         var plant = (Plant)ThingMaker.MakeThing(def);
         plant.Growth = 1f;
@@ -165,10 +211,10 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         return run.TicksWorked;
     }
 
-    private static HashSet<int> PlannedTrees(ManagerRun run) =>
+    private static HashSet<int> PlannedPlants(ManagerRun run) =>
         [
             .. (
-                (ManagerJob_Forestry.ForestryWorkData)run.PendingWork!.GatheredData!
+                (DesignatingWorkData<Plant>)run.PendingWork!.GatheredData!
             ).DesignationsToAdd.Select(d => d.Target.thingIDNumber),
         ];
 
@@ -177,13 +223,19 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             .CurrentMap.designationManager.designationsByDef[DesignationDefOf.HarvestPlant]
             .SingleOrDefault(d => d.target.Thing.thingIDNumber == thingID);
 
-    private static int DesignatedCount(HashSet<int> treeIDs) =>
-        treeIDs.Count(id => HarvestDesignation(id) != null);
+    private static int DesignatedCount(HashSet<int> plantIDs) =>
+        plantIDs.Count(id => HarvestDesignation(id) != null);
 
     private static void ExpectFinished(HashSet<int> planned)
     {
-        Expect.AreEqual(TreeCount, DesignatedCount(planned), "Every planned tree is designated.");
-        Expect.AreEqual(TreeCount, Job.Designations.Count, "The job's own designations");
+        Expect.AreEqual(PlantCount, DesignatedCount(planned), "Every planned plant is designated.");
+        var jobDesignations = Job switch
+        {
+            ManagerJob_Forestry forestry => forestry.Designations,
+            ManagerJob_Foraging foraging => foraging.Designations,
+            _ => [],
+        };
+        Expect.AreEqual(PlantCount, jobDesignations.Count, "The job's own designations");
         Expect.IsFalse(Job.ShouldDoNow, "The job is updated.");
         Expect.IsNull(Tracker.Run);
 
@@ -195,9 +247,9 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             .Single(l => l.IsForJob(Job));
         var targets = log.Details.SelectMany(d => d.Targets).ToList();
         Expect.AreEqual(
-            TreeCount + 1,
+            PlantCount + 1,
             targets.Count,
-            "Each tree is logged once, and so is the designation that was removed."
+            "Each plant is logged once, and so is the designation that was removed."
         );
         Expect.IsTrue(log.WorkDone);
     }

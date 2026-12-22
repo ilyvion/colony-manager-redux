@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Interrupting a manager no longer throws away the work done so far. Whether the colonist left to eat or sleep, was drafted or fled, or an AI manager lost power, the next colonist or AI manager to manage on that map continues where the work stopped. The job starts over if you change its settings or force an update in the meantime, or if nobody continues it within a day. It also starts over after loading a save, except for a Forestry job whose manager had already worked out what to do: it continues from there.
+- Interrupting a manager no longer throws away the work done so far. Whether the colonist left to eat or sleep, was drafted or fled, or an AI manager lost power, the next colonist or AI manager to manage on that map continues where the work stopped. The job starts over if you change its settings or force an update in the meantime, or if nobody continues it within a day. It also starts over after loading a save, except for a Forestry or Foraging job whose manager had already worked out what to do: it continues from there.
 
 ### Fixed
 
@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Livestock jobs no longer log an error when you mark an animal yourself just before the job does, and no longer try to mark animals that have since died, left or been sold.
 - Deleting or suspending a job while a manager is working on it now stops the work right away. Previously, the manager would finish the job anyway, which could leave behind orders, such as hunting or harvesting designations, that no job was in charge of. The manager moves on to the next job that is due, if there is one.
 - The progress bar of a colonist managing at a manager station no longer stops at 95% while the job's changes are being carried out, and the colonist now keeps gaining Intellectual experience during that time.
+- Foraging jobs no longer mark a plant for harvesting that was already harvested while a manager was working on the job, and has yet to regrow.
 
 ## [0.28.1] - 2026-12-21
 

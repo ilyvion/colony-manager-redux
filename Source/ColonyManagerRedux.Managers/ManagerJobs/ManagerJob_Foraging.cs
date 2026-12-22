@@ -41,10 +41,20 @@ internal sealed class ManagerJob_Foraging
     /// <see cref="DesignatingWorkData{TTarget}.DesignationsToRemove"/> is used only when Kind
     /// is ReduceDesignations and <see cref="DesignatingWorkData{TTarget}.DesignationsToAdd"/>
     /// only when it is AddDesignations.
+    /// <para>
+    /// It is saved with the game, and executed again from the top after loading, so every execute
+    /// step has to skip what is already applied.
+    /// </para>
     /// </remarks>
-    internal sealed class ForagingWorkData : DesignatingWorkData<Plant>
+    internal sealed class ForagingWorkData : DesignatingWorkData<Plant>, IExposable
     {
         public ForagingWorkKind Kind;
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref Kind, "kind");
+            ExposeDesignatingData();
+        }
     }
 
     [CoroutineSettingsType]
@@ -515,17 +525,22 @@ internal sealed class ManagerJob_Foraging
     protected override bool IsDisallowedDesignation(Designation des) =>
         des.target.HasThing && !AllowedPlants.Contains(des.target.Thing.def);
 
+    // Only mature plants, or non-mature that yield something right now.
+    private bool IsReadyToHarvest(Plant plant) =>
+        (!ForceFullyMature && plant.YieldNow() > 1) || plant.LifeStage == PlantLifeStage.Mature;
+
+    // Most foraged plants stay and regrow after a harvest, so one that has been harvested since it
+    // was planned is still there without a designation.
+    protected override bool CanStillDesignate(Plant target) =>
+        base.CanStillDesignate(target) && IsReadyToHarvest(target);
+
     protected override bool IsValidUndesignatedTarget(Plant target) =>
         target.def.plant != null
         && target.Map == Manager.map
         && AllowedPlants.Contains(target.def)
         && target.Spawned
         && Manager.map.designationManager.DesignationOn(target) == null
-        // cut only mature plants, or non-mature that yield something right now.
-        && (
-            (!ForceFullyMature && target.YieldNow() > 1)
-            || target.LifeStage == PlantLifeStage.Mature
-        )
+        && IsReadyToHarvest(target)
         && Utilities.IsInAllowedArea(ForagingArea, target.Position, InvertForagingArea)
         && IsReachable(target, PathEndMode.Touch);
 

@@ -45,32 +45,7 @@ internal sealed class ForestryWorkDataSceneTests
     private static bool IsDesignated(ManagerScene scene, Plant tree, DesignationDef def) =>
         scene.Map.designationManager.DesignationOn(tree, def) != null;
 
-    private static void Execute(
-        ManagerJob_Forestry job,
-        ManagerLog log,
-        ForestryWorkData data,
-        Boxed<bool> workDone
-    ) => ManagerScene.RunToCompletion(job.ExecuteJobDataCoroutine(log, data, workDone));
-
     // Saving and loading
-
-    private static ForestryWorkData RoundTrip(
-        ManagerScene scene,
-        ForestryWorkData data,
-        params ILoadReferenceable[] references
-    )
-    {
-        var loaded = new ScribeRoundTrip.DeepHarness<ForestryWorkData>();
-        ScribeRoundTrip.Run(
-            new ScribeRoundTrip.ManagerHarness(
-                scene.Manager,
-                new ScribeRoundTrip.DeepHarness<ForestryWorkData> { Value = data },
-                [scene.Map, .. references]
-            ),
-            new ScribeRoundTrip.ManagerHarness(scene.Manager, loaded, [scene.Map, .. references])
-        );
-        return loaded.Value ?? throw new InvalidOperationException("The work data didn't load.");
-    }
 
     [Test]
     public static void ThePlanSurvivesSavingAndLoading()
@@ -90,7 +65,7 @@ internal sealed class ForestryWorkDataSceneTests
             ClearAreaDesignationsToAdd = [(trees[4], area)],
         };
 
-        var loaded = RoundTrip(scene, data, [.. trees, area]);
+        var loaded = WorkDataChecks.RoundTrip(scene, data, [.. trees, area]);
 
         Expect.AreEqual(data.Kind, loaded.Kind);
         Expect.IsTrue(loaded.HasLoggedTargetsAlreadySatisfied);
@@ -133,7 +108,7 @@ internal sealed class ForestryWorkDataSceneTests
         var goneArea = new Area_Allowed(scene.Map.areaManager, "CMRTest-gone");
         gone.Destroy();
 
-        var loaded = RoundTrip(
+        var loaded = WorkDataChecks.RoundTrip(
             scene,
             new ForestryWorkData
             {
@@ -186,37 +161,7 @@ internal sealed class ForestryWorkDataSceneTests
         Expect.IsEmpty(loaded.Value.ClearAreaDesignationsToAdd, "The area is missing.");
     }
 
-    // Executing twice. Removing a designation that is already gone logs a warning, which fails the
-    // test.
-
-    private static void ExpectSecondExecuteDoesNothing(
-        ManagerScene scene,
-        ManagerJob_Forestry job,
-        ForestryWorkData data,
-        int expectedDetails
-    )
-    {
-        var log = ManagerScene.NewLog(job);
-        var workDone = new Boxed<bool>(false);
-        Execute(job, log, data, workDone);
-        Expect.AreEqual(expectedDetails, log.Details.Count(), "Details after the first time");
-        var workDoneBefore = workDone.Value;
-        var designationsBefore = scene.Map.designationManager.AllDesignations.ToHashSet();
-        var jobDesignationsBefore = job.Designations;
-
-        Execute(job, log, data, workDone);
-
-        Expect.AreEqual(expectedDetails, log.Details.Count(), "Details after the second time");
-        Expect.AreEqual(workDoneBefore, workDone.Value);
-        Expect.That(
-            () => designationsBefore.SetEquals(scene.Map.designationManager.AllDesignations),
-            "The game's designations are the same after the second time"
-        );
-        Expect.That(
-            () => jobDesignationsBefore.SequenceEqual(job.Designations),
-            "The job's designations are the same after the second time"
-        );
-    }
+    // Executing twice
 
     [Test]
     public static void AddingDesignationsAgainDoesNothing()
@@ -225,7 +170,7 @@ internal sealed class ForestryWorkDataSceneTests
         var job = NewForestry(scene);
         var trees = new[] { Tree(scene, 0), Tree(scene, 1) };
 
-        ExpectSecondExecuteDoesNothing(
+        WorkDataChecks.ExpectSecondExecuteDoesNothing(
             scene,
             job,
             new ForestryWorkData
@@ -246,7 +191,7 @@ internal sealed class ForestryWorkDataSceneTests
         var tree = Tree(scene, 0);
         var designation = Designate(job, tree);
 
-        ExpectSecondExecuteDoesNothing(
+        WorkDataChecks.ExpectSecondExecuteDoesNothing(
             scene,
             job,
             new ForestryWorkData
@@ -264,7 +209,7 @@ internal sealed class ForestryWorkDataSceneTests
     {
         using var scene = new ManagerScene();
 
-        ExpectSecondExecuteDoesNothing(
+        WorkDataChecks.ExpectSecondExecuteDoesNothing(
             scene,
             NewForestry(scene),
             new ForestryWorkData { Kind = ForestryWorkKind.ReduceDesignations },
@@ -282,7 +227,7 @@ internal sealed class ForestryWorkDataSceneTests
         var disallowed = Tree(scene, 1, Poplar);
         job.LoggingArea[disallowed.Position] = true;
 
-        ExpectSecondExecuteDoesNothing(
+        WorkDataChecks.ExpectSecondExecuteDoesNothing(
             scene,
             job,
             new ForestryWorkData
@@ -305,7 +250,7 @@ internal sealed class ForestryWorkDataSceneTests
         var job = NewForestry(scene);
         _ = Designate(job, Tree(scene, 0));
 
-        ExpectSecondExecuteDoesNothing(
+        WorkDataChecks.ExpectSecondExecuteDoesNothing(
             scene,
             job,
             new ForestryWorkData { Kind = ForestryWorkKind.CleanUp },
@@ -321,7 +266,7 @@ internal sealed class ForestryWorkDataSceneTests
         var tree = Tree(scene, 0);
         var area = scene.AddArea("CMRTest-clear", [tree.Position]);
 
-        ExpectSecondExecuteDoesNothing(
+        WorkDataChecks.ExpectSecondExecuteDoesNothing(
             scene,
             NewForestry(scene),
             new ForestryWorkData
@@ -344,7 +289,7 @@ internal sealed class ForestryWorkDataSceneTests
         var log = ManagerScene.NewLog(job);
         tree.DeSpawn();
 
-        Execute(
+        WorkDataChecks.Execute(
             job,
             log,
             new ForestryWorkData
