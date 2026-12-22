@@ -178,6 +178,22 @@ internal sealed class UtilitiesTests
     public static void SaturatingIntSumThrowsOnNullSequence() =>
         Expect.Throws<ArgumentNullException>(() => Utilities.SaturatingIntSum(null!));
 
+    [TestCase(1234.9, ExpectedResult = 1234)]
+    [TestCase(-1234.9, ExpectedResult = -1234)]
+    [TestCase(3e9, ExpectedResult = int.MaxValue)]
+    [TestCase(-3e9, ExpectedResult = int.MinValue)]
+    [TestCase(double.PositiveInfinity, ExpectedResult = int.MaxValue)]
+    [TestCase(double.NegativeInfinity, ExpectedResult = int.MinValue)]
+    [TestCase(double.NaN, ExpectedResult = 0)]
+    public static int SaturatingToIntTruncatesAndSaturates(double value) =>
+        Utilities.SaturatingToInt(value);
+
+    [TestCase(5, 1, ExpectedResult = 5)]
+    [TestCase(5, -1, ExpectedResult = -5)]
+    [TestCase(int.MinValue, 1, ExpectedResult = int.MinValue)]
+    [TestCase(int.MinValue, -1, ExpectedResult = int.MaxValue)]
+    public static int ApplySignSaturates(int value, int sign) => Utilities.ApplySign(value, sign);
+
     [Test]
     public static void SafeAbsOfPositiveValueIsUnchanged() =>
         Expect.AreEqual(5, Utilities.SafeAbs(5));

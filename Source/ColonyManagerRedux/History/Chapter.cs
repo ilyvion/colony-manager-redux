@@ -191,13 +191,13 @@ public partial class History
             var pageTarget = targets[(int)period];
             return positive
                 ? page.Append(showTargets ? pageTarget.Max(p => p.target) : 0).Max()
-                : Math.Abs(page.Min());
+                : Utilities.SafeAbs(page.Min());
         }
 
         public int[] ValuesFor(Period period, int sign = 1)
         {
             var page = counts[(int)period];
-            return [.. page.Select(v => v * sign)];
+            return [.. page.Select(v => Utilities.ApplySign(v, sign))];
         }
 
         public int[]? TargetsFor(Period period, int sign = 1)
@@ -220,7 +220,7 @@ public partial class History
                     currentPage++;
                     (_, target) = pageTarget[currentPage];
                 }
-                output[i] = target * sign;
+                output[i] = Utilities.ApplySign(target, sign);
             }
             return output;
         }

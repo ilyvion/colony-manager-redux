@@ -97,9 +97,8 @@ internal sealed class ManagerJob_Power
         {
             max.Value =
                 chapterDef == ManagerJobHistoryChapterDefOf.CM_HistoryBatteries
-                    ? (int)SumNested(
-                        managerJob._batteries,
-                        battery => battery.Props.storedEnergyMax
+                    ? Utilities.SaturatingToInt(
+                        SumNested(managerJob._batteries, battery => battery.Props.storedEnergyMax)
                     )
                     : 0;
             yield break;
@@ -542,8 +541,8 @@ internal sealed class ManagerJob_Power
         [
             .. _batteries.Select(list =>
                 (
-                    (int)list.Sum(battery => battery.StoredEnergy),
-                    (int)list.Sum(battery => battery.Props.storedEnergyMax)
+                    Utilities.SaturatingToInt(list.Sum(battery => battery.StoredEnergy)),
+                    Utilities.SaturatingToInt(list.Sum(battery => battery.Props.storedEnergyMax))
                 )
             ),
         ];
@@ -551,7 +550,12 @@ internal sealed class ManagerJob_Power
     private (int current, int target)[] GetCurrentTrade() =>
         [
             .. _traders.Select(list =>
-                ((int)list.Sum(trader => trader.PowerOn ? trader.PowerOutput : 0f), 0)
+                (
+                    Utilities.SaturatingToInt(
+                        list.Sum(trader => trader.PowerOn ? trader.PowerOutput : 0f)
+                    ),
+                    0
+                )
             ),
         ];
 

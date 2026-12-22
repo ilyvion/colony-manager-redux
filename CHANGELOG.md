@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Forestry jobs set to clear areas no longer take a very long time to finish when the area is large, such as the whole home area. The time now depends on how many of the plants you've allowed are in the area, not on the area's size. Fixes [#23](https://github.com/ilyvion/colony-manager-redux/issues/23).
+- The Power tab no longer shows production as consumption, or fails to draw its contents, when the buildings of one type produce more than about 2.1 GW together, as is possible with some mods' generators. Such values are now shown as 2.1 GW.
 
 ## [0.28.1] - 2026-12-21
 

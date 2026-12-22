@@ -90,7 +90,7 @@ public class DetailedLegendRenderer : IExposable
             .. chapters
                 .Where(chapter => !positiveOnly || countsInPeriod(chapter).Any(i => i > 0))
                 .Where(chapter => !negativeOnly || countsInPeriod(chapter).Any(i => i < 0))
-                .OrderByDescending(chapter => last(chapter) * sign),
+                .OrderByDescending(chapter => Utilities.ApplySign(last(chapter), sign)),
         ];
     }
 
@@ -124,7 +124,7 @@ public class DetailedLegendRenderer : IExposable
             return any ? largest : 0;
         }
 
-        return (firstLast * sign) ?? 0;
+        return firstLast is { } last ? Utilities.ApplySign(last, sign) : 0;
     }
 
     /// <summary>
@@ -132,7 +132,7 @@ public class DetailedLegendRenderer : IExposable
     /// <paramref name="denominator"/> is not positive.
     /// </summary>
     internal static float BarFraction(int count, int sign, float denominator) =>
-        denominator > 0 ? Mathf.Clamp01(count * sign / denominator) : 0f;
+        denominator > 0 ? Mathf.Clamp01(Utilities.ApplySign(count, sign) / denominator) : 0f;
 
     /// <summary>
     /// Draws the detailed legend for the given history, with options for filtering and display.
@@ -301,7 +301,7 @@ public class DetailedLegendRenderer : IExposable
                     chapter.label
                     + ": "
                     + Utils.FormatCount(
-                        chapter.Last(history.PeriodShown).count * sign,
+                        Utilities.ApplySign(chapter.Last(history.PeriodShown).count, sign),
                         chapter.ChapterSuffix ?? history.YAxisSuffix
                     );
 
@@ -353,7 +353,7 @@ public class DetailedLegendRenderer : IExposable
             var tooltip =
                 $"{chapter.label}: "
                 + Utils.FormatCount(
-                    Mathf.Abs(chapter.Last(history.PeriodShown).count),
+                    Utilities.SafeAbs(chapter.Last(history.PeriodShown).count),
                     chapter.ChapterSuffix ?? history.YAxisSuffix
                 )
                 + "\n\n"

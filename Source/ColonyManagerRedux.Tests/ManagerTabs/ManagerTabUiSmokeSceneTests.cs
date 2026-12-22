@@ -183,10 +183,9 @@ internal sealed class ManagerTabUiSmokeSceneTests
         tab.Tabs.ShowJobList();
     }
 
-    [Test]
-    public static IEnumerator PowerTabDraws()
+    /// <summary>Makes the Power tab available in <paramref name="scene"/>, with no job selected.</summary>
+    private static ManagerTab_Power UnlockPowerTab(ManagerScene scene)
     {
-        using var scene = new ManagerScene();
         var research = DefDatabase<ResearchProjectDef>.GetNamed("PowerManagement");
         var progress = Find.ResearchManager.progress;
         var hadProgress = progress.TryGetValue(research, out var previousProgress);
@@ -215,9 +214,34 @@ internal sealed class ManagerTabUiSmokeSceneTests
         station.GetComp<CompPowerTrader>().PowerOn = true;
         var tab = Tab<ManagerTab_Power>(scene);
         scene.Set(() => tab.Selected, v => tab.Selected = v, null);
+        return tab;
+    }
+
+    [Test]
+    public static IEnumerator PowerTabDraws()
+    {
+        using var scene = new ManagerScene();
+        var tab = UnlockPowerTab(scene);
 
         // The tab makes the map's Power job itself once the research is done.
         yield return DrawTab(scene, tab, tab.SelectedJob, "the Power tab");
+    }
+
+    [Test]
+    public static IEnumerator PowerTabDrawsValuesAtTheLimitsOfAnInt()
+    {
+        using var scene = new ManagerScene();
+        var tab = UnlockPowerTab(scene);
+        var job = tab.SelectedJob;
+        var trading = job.tradingHistory._chapters;
+        trading[0].Add(int.MaxValue, 0, 0);
+        trading[1].Add(int.MinValue, 0, 0);
+        foreach (var chapter in job.CompOfType<CompManagerJobHistory>()!.History._chapters)
+        {
+            chapter.Add(int.MaxValue, 0, 0);
+        }
+
+        yield return DrawTab(scene, tab, job, "the Power tab with values at int's limits");
     }
 
     [Test]

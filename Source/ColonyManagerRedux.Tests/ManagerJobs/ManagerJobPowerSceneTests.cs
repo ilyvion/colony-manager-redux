@@ -211,6 +211,62 @@ internal sealed class ManagerJobPowerSceneTests
         Expect.AreEqual(2, job._traders[lampIndex].Count);
     }
 
+    // Casting a float outside int's range gives int.MinValue on RimWorld 1.6 and earlier, so a
+    // producer over the limit was recorded as an enormous consumer.
+    [TestCase(3e9f, int.MaxValue)]
+    [TestCase(float.PositiveInfinity, int.MaxValue)]
+    [TestCase(-3e9f, int.MinValue)]
+    [TestCase(float.NaN, 0)]
+    public static void HistoryUpdateSaturatesPowerThatDoesNotFitAnInt(float output, int recorded)
+    {
+        using var scene = new ManagerScene();
+        var job = AddPowerJob(scene);
+        var trader = scene.SpawnBuilding(Lamp, CellFor(scene, 0)).GetComp<CompPowerTrader>();
+        trader.PowerOn = true;
+        trader.PowerOutput = output;
+
+        ManagerScene.RunToCompletion(
+            new ManagerJob_Power.HistoryWorker().HistoryUpdateCoroutine(job, 0)
+        );
+
+        var chapter = job.tradingHistory._chapters.Single(c => c.ThingDefCount.thingDef == Lamp);
+        Expect.AreEqual(recorded, chapter.Last(Period.Day).count);
+    }
+
+    [Test]
+    public static void ProductionThatDoesNotFitAnIntCountsAsProductionOnly()
+    {
+        using var scene = new ManagerScene();
+        var job = AddPowerJob(scene);
+        var trader = scene.SpawnBuilding(Lamp, CellFor(scene, 0)).GetComp<CompPowerTrader>();
+        trader.PowerOn = true;
+        trader.PowerOutput = 3e9f;
+        job.PostImport();
+        var worker = new ManagerJob_Power.HistoryWorker();
+        var production = new Boxed<int>(0);
+        var consumption = new Boxed<int>(0);
+
+        ManagerScene.RunToCompletion(
+            worker.GetCountForHistoryChapterCoroutine(
+                job,
+                0,
+                ManagerJobHistoryChapterDefOf.CM_HistoryProduction,
+                production
+            )
+        );
+        ManagerScene.RunToCompletion(
+            worker.GetCountForHistoryChapterCoroutine(
+                job,
+                0,
+                ManagerJobHistoryChapterDefOf.CM_HistoryConsumption,
+                consumption
+            )
+        );
+
+        Expect.AreEqual(int.MaxValue, production.Value);
+        Expect.AreEqual(0, consumption.Value);
+    }
+
     [Test]
     public static void CachedCountsAreComputedOnFirstAccess()
     {

@@ -110,6 +110,26 @@ internal sealed class HistoryChapterTests
         Expect.AreEqual(100, targets[4]);
     }
 
+    // Negating int.MinValue overflows back to int.MinValue.
+    [Test]
+    public static void ValuesForNegatesTheSmallestIntToTheLargest()
+    {
+        var chapter = NewChapter(5);
+        chapter.Add(int.MinValue, int.MinValue, 0);
+
+        Expect.AreEqual(int.MaxValue, chapter.ValuesFor(Period.Day, -1)[1]);
+        Expect.AreEqual(int.MaxValue, chapter.TargetsFor(Period.Day, -1)![1]);
+    }
+
+    [Test]
+    public static void NegativeMaxOfTheSmallestIntIsTheLargest()
+    {
+        var chapter = NewChapter(5);
+        chapter.Add(int.MinValue, 0, 0);
+
+        Expect.AreEqual(int.MaxValue, chapter.Max(Period.Day, positive: false));
+    }
+
     [Test]
     public static void ClearResetsValuesToFreshChapterState()
     {

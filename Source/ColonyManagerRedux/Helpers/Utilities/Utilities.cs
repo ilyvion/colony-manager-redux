@@ -1331,6 +1331,28 @@ public static class Utilities
         : -value;
 
     /// <summary>
+    /// Multiplies <paramref name="value"/> by the sign <paramref name="sign"/> (1 or -1),
+    /// saturating at <see cref="int.MaxValue"/> when negating <see cref="int.MinValue"/>.
+    /// </summary>
+    internal static int ApplySign(int value, int sign) =>
+        sign >= 0 ? value
+        : value == int.MinValue ? int.MaxValue
+        : -value;
+
+    /// <summary>
+    /// Truncates <paramref name="value"/> to an integer, saturating at the limits of
+    /// <see cref="int"/>. NaN becomes 0. A plain cast of an out-of-range value gives
+    /// <see cref="int.MinValue"/> on RimWorld 1.6 and earlier, whatever the value's sign.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>The truncated value, saturated to the range of <see cref="int"/>.</returns>
+    public static int SaturatingToInt(double value) =>
+        double.IsNaN(value) ? 0
+        : value >= int.MaxValue ? int.MaxValue
+        : value <= int.MinValue ? int.MinValue
+        : (int)value;
+
+    /// <summary>
     /// Sums a sequence of integers, saturating at <see cref="int.MaxValue"/> or <see cref="int.MinValue"/> if the sum exceeds the range of <see cref="int"/>.
     /// </summary>
     /// <param name="values">The sequence of integer values to sum.</param>
