@@ -357,6 +357,42 @@ internal sealed class ManagerSceneTests
         );
     }
 
+    /// <summary>
+    /// A relation to a pawn the game doesn't hold can't be resolved when a save is loaded, which
+    /// logs an error.
+    /// </summary>
+    [Test]
+    public static void GeneratingAPawnLeavesNoRelationsToPawnsTheGameDoesNotHold()
+    {
+        const int Rejections = 300;
+        using var scene = new ManagerScene();
+        scene.UseOwnRand();
+        var rejected = new HashSet<Pawn>();
+
+        var colonist = scene.SpawnColonist(accept: p =>
+            rejected.Count >= Rejections || !rejected.Add(p)
+        );
+
+        var held = PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead.ToHashSet();
+        var toRejected = held.Where(p => p.relations != null)
+            .SelectMany(p => p.relations.DirectRelations.Select(r => (Pawn: p, Relation: r)))
+            .Where(x => rejected.Contains(x.Relation.otherPawn))
+            .Select(x => $"{x.Pawn} -> {x.Relation.def.defName} {x.Relation.otherPawn}")
+            .ToList();
+        Expect.IsEmpty(
+            toRejected,
+            $"Relations to rejected pawns: {string.Join(", ", toRejected.Take(10))}"
+        );
+        var toMissing = colonist
+            .relations.DirectRelations.Where(r => !held.Contains(r.otherPawn))
+            .Select(r => $"{r.def.defName} {r.otherPawn}")
+            .ToList();
+        Expect.IsEmpty(
+            toMissing,
+            $"The colonist's relations to missing pawns: {string.Join(", ", toMissing)}"
+        );
+    }
+
     [Test]
     public static void SceneSeedsItsRandFromTheRunSeedTheTestAndItsPlaceInTheTest()
     {
