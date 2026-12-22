@@ -24,7 +24,11 @@
     <ColonyManagerRedux.Alerts.AutoslaughterOverlapLabel>Auto-slaughter animal overlap</ColonyManagerRedux.Alerts.AutoslaughterOverlapLabel>
     <ColonyManagerRedux.Alerts.AutoslaughterOverlap>You have configured both a Colony Manager livestock job and RimWorld's auto-slaughter to be responsible for maintaining animal count targets for one or more animals. These two systems will likely be in conflict, and you should either turn off the '{0}' setting for the manager job(s), or turn off auto-slaughter for the given animal(s). The animals that have an overlap are:\n\n{1}\n\n(Click to open the livestock job)</ColonyManagerRedux.Alerts.AutoslaughterOverlap>
     <ColonyManagerRedux.Alerts.JobsErroredLabel>Manager jobs suspended by an error</ColonyManagerRedux.Alerts.JobsErroredLabel>
-    <ColonyManagerRedux.Alerts.JobsErrored>These manager jobs ran into an error and have been suspended. They won't do anything until you unsuspend them:\n\n{0}\n\nThe error is shown on each job's tab, and in the log. If it happens again after unsuspending, please report it.\n\n(Click to open the job's tab)</ColonyManagerRedux.Alerts.JobsErrored>
+    <ColonyManagerRedux.Alerts.JobsErrored>These manager jobs ran into an error and have been suspended. They won't do anything until you unsuspend them:\n\n{0}\n\nThe error is shown on each job's tab, and in the log. If it happens again after unsuspending, please report it.</ColonyManagerRedux.Alerts.JobsErrored>
+    <ColonyManagerRedux.Alerts.JobsErrored.ClickToOpen>(Click to open the job's tab)</ColonyManagerRedux.Alerts.JobsErrored.ClickToOpen>
+    <ColonyManagerRedux.Alerts.JobsOverTimeLimitLabel>Manager jobs suspended for taking too long</ColonyManagerRedux.Alerts.JobsOverTimeLimitLabel>
+    <!-- params: {0}: jobs -->
+    <ColonyManagerRedux.Alerts.JobsOverTimeLimit>These manager jobs took longer than the time limit twice in a row and have been suspended. They won't do anything until you unsuspend them:\n\n{0}\n\nEach job's tab explains what you can do about it.</ColonyManagerRedux.Alerts.JobsOverTimeLimit>
     <ColonyManagerRedux.Alerts.AffectedMaps>Affected maps: {0}</ColonyManagerRedux.Alerts.AffectedMaps>
     <ColonyManagerRedux.Alerts.OnMap>{0} on {1}</ColonyManagerRedux.Alerts.OnMap>
     <ColonyManagerRedux.Alerts.JobsNotUpdatingLabel>Manager jobs are not updating</ColonyManagerRedux.Alerts.JobsNotUpdatingLabel>
@@ -67,14 +71,15 @@
     <ColonyManagerRedux.Job.JobHasbeenCompletedTooltip>Job threshold has been reached.</ColonyManagerRedux.Job.JobHasbeenCompletedTooltip>
     <ColonyManagerRedux.Job.JobHasBeenSuspendedTooltip>Job has been suspended.</ColonyManagerRedux.Job.JobHasBeenSuspendedTooltip>
     <ColonyManagerRedux.Job.JobHasBeenSuspendedDueToExceptionTooltip>Job has been suspended due to an exception. Unless the cause of exception has been sorted out, unsuspending it may cause another exception immediately.</ColonyManagerRedux.Job.JobHasBeenSuspendedDueToExceptionTooltip>
+    <ColonyManagerRedux.Job.JobHasBeenSuspendedOverTimeLimitTooltip>Job has been suspended for taking too long.</ColonyManagerRedux.Job.JobHasBeenSuspendedOverTimeLimitTooltip>
     <ColonyManagerRedux.Job.ClickToChangeJob>Click to {0} this job.</ColonyManagerRedux.Job.ClickToChangeJob>
     <ColonyManagerRedux.Job.Suspend>suspend</ColonyManagerRedux.Job.Suspend>
     <ColonyManagerRedux.Job.Unsuspend>unsuspend</ColonyManagerRedux.Job.Unsuspend>
     <ColonyManagerRedux.Job.CausedException>This job has been suspended because it caused an exception:\n\n{0}.</ColonyManagerRedux.Job.CausedException>
     <!-- params: {0}: limit -->
-    <ColonyManagerRedux.Job.OverTimeLimit>Managers worked on this job for more than {0} without finishing it, twice in a row. If the job just needs more time, raise 'Time limit for working on a job' on the 'Shared' tab of Colony Manager Redux's mod settings, then unsuspend the job</ColonyManagerRedux.Job.OverTimeLimit>
+    <ColonyManagerRedux.Job.OverTimeLimit>Managers worked on this job for more than {0} without finishing it, twice in a row, so it has been suspended. If the job just needs more time, raise 'Time limit for working on a job' on the 'Shared' tab of Colony Manager Redux's mod settings, then unsuspend the job. If it goes over a limit that should be more than enough, something may be keeping it from ever finishing: please report that.</ColonyManagerRedux.Job.OverTimeLimit>
     <ColonyManagerRedux.Job.CopyExceptionToClipboard>Copy to clipboard</ColonyManagerRedux.Job.CopyExceptionToClipboard>
-    <ColonyManagerRedux.Job.ExceptionCopiedToClipboard>Exception copied to clipboard.</ColonyManagerRedux.Job.ExceptionCopiedToClipboard>
+    <ColonyManagerRedux.Job.ExceptionCopiedToClipboard>Copied to clipboard.</ColonyManagerRedux.Job.ExceptionCopiedToClipboard>
     <ColonyManagerRedux.Threshold>Threshold</ColonyManagerRedux.Threshold>
     <ColonyManagerRedux.Threshold.CheckReachability>Check if targets are reachable</ColonyManagerRedux.Threshold.CheckReachability>
     <ColonyManagerRedux.Threshold.CheckReachability.Tip>Calculate if a path to the target exists (for any pawn) before creating a designation.</ColonyManagerRedux.Threshold.CheckReachability.Tip>

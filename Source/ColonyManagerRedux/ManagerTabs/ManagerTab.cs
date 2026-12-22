@@ -1133,14 +1133,11 @@ public abstract class ManagerTab(Manager manager)
                     Widgets.DrawAltRect(drawnRow);
                 }
 
-                if (job.CausedException is Exception ex)
+                if (job.CausedExceptionTooltip is { } errorTooltip)
                 {
                     Widgets.DrawBox(drawnRow, 2, Resources.Error);
 
-                    TooltipHandler.TipRegion(
-                        drawnRow,
-                        new TipSignal(LanguageData.Job.CausedException(job.CausedExceptionText))
-                    );
+                    TooltipHandler.TipRegion(drawnRow, new TipSignal(errorTooltip));
                 }
 
                 if (Widgets.ButtonInvisible(drawnRow))

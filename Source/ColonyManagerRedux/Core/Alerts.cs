@@ -232,8 +232,6 @@ internal sealed class Alert_JobsErrored : Alert, IJobStateAlert
 
     public Alert_JobsErrored()
     {
-        defaultLabel = LanguageData.Alerts.JobsErroredLabel;
-
         _erroredJobs = new(() =>
             ErroredJobs(
                 ManagerAlertMaps.HomeMaps.SelectMany(map => Manager.For(map).JobTracker.JobList)
@@ -242,7 +240,7 @@ internal sealed class Alert_JobsErrored : Alert, IJobStateAlert
     }
 
     /// <summary>
-    /// The jobs that were suspended because they threw an exception.
+    /// The jobs that were suspended because they threw an exception or went over the time limit.
     /// </summary>
     internal static List<ManagerJob> ErroredJobs(IEnumerable<ManagerJob> jobs) =>
         [.. jobs.Where(j => j.CausedException != null)];
@@ -252,14 +250,31 @@ internal sealed class Alert_JobsErrored : Alert, IJobStateAlert
     public override AlertReport GetReport() =>
         ColonyManagerReduxMod.Settings.ShowJobsErroredAlert && _erroredJobs.Value.Count > 0;
 
-    public override TaggedString GetExplanation() =>
-        LanguageData.Alerts.JobsErrored(
-            string.Join(
-                "\n",
-                _erroredJobs.Value.Select(j =>
-                    "  - " + ManagerAlertMaps.OnMapText(JobLabel(j), j.Manager.map)
-                )
-            )
+    public override string GetLabel() =>
+        _erroredJobs.Value.All(j => j.IsSuspendedForTimeLimit)
+            ? LanguageData.Alerts.JobsOverTimeLimitLabel
+            : LanguageData.Alerts.JobsErroredLabel;
+
+    public override TaggedString GetExplanation()
+    {
+        var jobs = _erroredJobs.Value.ToLookup(j => j.IsSuspendedForTimeLimit);
+        List<string> paragraphs = [];
+        if (jobs[false].Any())
+        {
+            paragraphs.Add(LanguageData.Alerts.JobsErrored.Self(JobLines(jobs[false])));
+        }
+        if (jobs[true].Any())
+        {
+            paragraphs.Add(LanguageData.Alerts.JobsOverTimeLimit(JobLines(jobs[true])));
+        }
+        paragraphs.Add(LanguageData.Alerts.JobsErrored.ClickToOpen);
+        return string.Join("\n\n", paragraphs);
+    }
+
+    private static string JobLines(IEnumerable<ManagerJob> jobs) =>
+        string.Join(
+            "\n",
+            jobs.Select(j => "  - " + ManagerAlertMaps.OnMapText(JobLabel(j), j.Manager.map))
         );
 
     private static string JobLabel(ManagerJob job)

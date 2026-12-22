@@ -301,7 +301,7 @@ public class JobTracker(Manager manager) : IExposable
     /// <summary>
     /// The number of runs in a row over the time limit after which a job is suspended.
     /// </summary>
-    private const int MaxRunsOverTimeLimit = 2;
+    internal const int MaxRunsOverTimeLimit = 2;
 
     /// <summary>
     /// Continues the paused run, or starts one if there is none or it can't be continued. The

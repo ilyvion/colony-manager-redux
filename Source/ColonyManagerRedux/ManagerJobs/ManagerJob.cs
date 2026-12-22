@@ -406,10 +406,19 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     public virtual string IsSuspendedTooltip => LanguageData.Job.JobHasBeenSuspendedTooltip;
 
     /// <summary>
-    /// Gets the tooltip text displayed when the manager job has been suspended due to an exception.
+    /// Gets the tooltip text displayed when the manager job has been suspended due to an exception,
+    /// or for going over the time limit.
     /// </summary>
     public virtual string IsSuspendedDueToExceptionTooltip =>
-        LanguageData.Job.JobHasBeenSuspendedDueToExceptionTooltip;
+        IsSuspendedForTimeLimit
+            ? LanguageData.Job.JobHasBeenSuspendedOverTimeLimitTooltip
+            : LanguageData.Job.JobHasBeenSuspendedDueToExceptionTooltip;
+
+    /// <summary>
+    /// Whether <see cref="CausedException"/> is there because the job went over
+    /// <see cref="Settings.JobTimeLimitTicks"/>, not because it threw.
+    /// </summary>
+    internal bool IsSuspendedForTimeLimit => CausedException is JobTimeLimitException;
 
     /// <summary>
     /// Gets the <see cref="ManagerTab"/> associated with this manager job.
@@ -500,6 +509,15 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
         }
         private set;
     }
+
+    /// <summary>
+    /// Gets the tooltip text that explains <see cref="CausedException"/> on the job's row in a job
+    /// list, or null if there is none.
+    /// </summary>
+    public string? CausedExceptionTooltip =>
+        CausedException == null ? null
+        : IsSuspendedForTimeLimit ? CausedExceptionText
+        : LanguageData.Job.CausedException(CausedExceptionText).Resolve();
 
     internal void Initialize()
     {
@@ -620,8 +638,8 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
             Scribe_Values.Look(ref _forceUpdateRequested, "forceUpdateRequested");
             Scribe_Values.Look(ref Priority, "priority");
             Scribe_Values.Look(ref _isSuspended, "isSuspended");
-            ExposeCausedException();
             Scribe_Values.Look(ref _runsOverTimeLimit, "runsOverTimeLimit");
+            ExposeCausedException();
             Scribe_Values.Look(ref _jobState, "jobState");
         }
         if (Manager.ScribeSameMapData)
@@ -663,7 +681,8 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
 
     /// <summary>
     /// Scribes the text of the error that suspended this job. An error on a job that isn't
-    /// suspended is one found while loading, which each load looks for again.
+    /// suspended is one found while loading, which each load looks for again. Loading uses
+    /// <see cref="RunsOverTimeLimit"/>, so that is scribed first.
     /// </summary>
     private void ExposeCausedException()
     {
@@ -679,7 +698,11 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
 
         if (Scribe.mode == LoadSaveMode.LoadingVars && _isSuspended && textBytes != null)
         {
-            CausedException = new SavedJobException(Encoding.UTF8.GetString(textBytes));
+            var text = Encoding.UTF8.GetString(textBytes);
+            CausedException =
+                RunsOverTimeLimit >= JobTracker.MaxRunsOverTimeLimit
+                    ? new JobTimeLimitException(text)
+                    : new SavedJobException(text);
         }
     }
 

@@ -69,7 +69,7 @@ internal sealed class JobTimeLimitSceneTests
     }
 
     // Starts a run of a due job that waits forever, and works on it until it is over the limit.
-    private static void GoOverTheLimit(ManagerScene scene, TestManagerJob job)
+    internal static void GoOverTheLimit(ManagerScene scene, TestManagerJob job)
     {
         job.Behavior = TestManagerJob.Mode.WaitDuringGather;
         job.Untouch();
@@ -98,6 +98,57 @@ internal sealed class JobTimeLimitSceneTests
             job.CausedExceptionText!.Contains(settingName, StringComparison.Ordinal),
             $"The explanation names the setting: {job.CausedExceptionText}"
         );
+    }
+
+    [Test]
+    [WarningsAllowed(OverLimitLog)]
+    [ErrorsAllowed(OverLimitLog)]
+    [TestCase(false)]
+    [TestCase(true)]
+    public static void TheStampTooltipOfAJobOverTheLimitDoesNotBlameAnException(bool reload)
+    {
+        using var scene = new ManagerScene();
+        ManagerJob job = AddDueJob<TestManagerJobA>(scene, TestManagerJob.Mode.WaitDuringGather);
+        GoOverTheLimit(scene, (TestManagerJob)job);
+        GoOverTheLimit(scene, (TestManagerJob)job);
+        if (reload)
+        {
+            job = ScribeRoundTrip.RoundTripJobs(scene.Manager, [job])[0];
+        }
+
+        Expect.IsNotNull(job.CausedException);
+        Expect.AreNotEqual(
+            LanguageData.Job.JobHasBeenSuspendedDueToExceptionTooltip.ToString(),
+            job.IsSuspendedDueToExceptionTooltip
+        );
+        Expect.AreEqual(
+            job.CausedExceptionText,
+            job.CausedExceptionTooltip,
+            "The row's tooltip is the explanation alone"
+        );
+    }
+
+    [Test]
+    [WarningsAllowed(OverLimitLog)]
+    public static void AJobThatFailsAfterGoingOverTheLimitOnceIsSuspendedForItsError()
+    {
+        using var scene = new ManagerScene();
+        ManagerJob job = AddDueJob<TestManagerJobA>(scene, TestManagerJob.Mode.WaitDuringGather);
+        GoOverTheLimit(scene, (TestManagerJob)job);
+
+        job.SuspendForError(new InvalidOperationException("Failed on purpose"));
+
+        foreach (var copy in new[] { job, ScribeRoundTrip.RoundTripJobs(scene.Manager, [job])[0] })
+        {
+            Expect.AreEqual(
+                LanguageData.Job.JobHasBeenSuspendedDueToExceptionTooltip.ToString(),
+                copy.IsSuspendedDueToExceptionTooltip
+            );
+            Expect.AreEqual(
+                LanguageData.Job.CausedException(copy.CausedExceptionText).Resolve(),
+                copy.CausedExceptionTooltip
+            );
+        }
     }
 
     [Test]

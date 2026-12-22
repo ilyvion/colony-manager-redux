@@ -9,6 +9,7 @@ namespace ColonyManagerRedux.Tests;
 internal sealed class AlertJobsErroredSceneTests
 {
     private const string SuspendedLog = "Suspending manager job";
+    private const string OverLimitLog = "over the time limit";
 
     [Test]
     [ErrorsAllowed(SuspendedLog)]
@@ -54,5 +55,87 @@ internal sealed class AlertJobsErroredSceneTests
         job.IsSuspended = false;
 
         Expect.IsEmpty(Alert_JobsErrored.ErroredJobs(scene.Manager.JobTracker.JobList));
+    }
+
+    private static void SuspendForTimeLimit(ManagerScene scene, TestManagerJob job)
+    {
+        JobTimeLimitSceneTests.GoOverTheLimit(scene, job);
+        JobTimeLimitSceneTests.GoOverTheLimit(scene, job);
+        Expect.IsNotNull(job.CausedException, "The job was suspended");
+    }
+
+    private static Alert_JobsErrored ShownAlert(ManagerScene scene)
+    {
+        var settings = ColonyManagerReduxMod.Settings;
+        AlertMapsSceneTests.ShowAlert(
+            scene,
+            () => settings.ShowJobsErroredAlert,
+            v => settings.ShowJobsErroredAlert = v
+        );
+        var alert = new Alert_JobsErrored();
+        Expect.IsTrue(alert.GetReport().active);
+        return alert;
+    }
+
+    private static int Occurrences(string text, string part) =>
+        text.Split([part], StringSplitOptions.None).Length - 1;
+
+    [Test]
+    [WarningsAllowed(OverLimitLog)]
+    [ErrorsAllowed(OverLimitLog)]
+    public static void AlertForAJobOverTheTimeLimitDoesNotDescribeAnError()
+    {
+        using var scene = new ManagerScene();
+        SuspendForTimeLimit(scene, scene.AddJob<TestManagerJobA>());
+
+        var alert = ShownAlert(scene);
+
+        Expect.AreNotEqual(LanguageData.Alerts.JobsErroredLabel.ToString(), alert.GetLabel());
+        var text = alert.GetExplanation().RawText;
+        Expect.AreEqual(1, Occurrences(text, "  - "), text);
+        Expect.IsFalse(text.Contains("error", StringComparison.OrdinalIgnoreCase), text);
+        Expect.IsFalse(text.Contains("report", StringComparison.OrdinalIgnoreCase), text);
+    }
+
+    [Test]
+    public static void AlertForAJobWithAnErrorAsksToReportIt()
+    {
+        using var scene = new ManagerScene();
+        scene
+            .AddJob<TestManagerJobA>()
+            .SuspendForError(new InvalidOperationException("Failed on purpose"));
+
+        var alert = ShownAlert(scene);
+
+        Expect.AreEqual(LanguageData.Alerts.JobsErroredLabel.ToString(), alert.GetLabel());
+        var text = alert.GetExplanation().RawText;
+        Expect.AreEqual(1, Occurrences(text, "  - "), text);
+        Expect.IsTrue(text.Contains("please report it", StringComparison.Ordinal), text);
+        Expect.IsFalse(text.Contains("time limit", StringComparison.Ordinal), text);
+    }
+
+    [Test]
+    [WarningsAllowed(OverLimitLog)]
+    [ErrorsAllowed(OverLimitLog)]
+    public static void AlertListsErrorsAndJobsOverTheTimeLimitSeparately()
+    {
+        using var scene = new ManagerScene();
+        SuspendForTimeLimit(scene, scene.AddJob<TestManagerJobA>());
+        scene
+            .AddJob<TestManagerJobB>()
+            .SuspendForError(new InvalidOperationException("Failed on purpose"));
+
+        var alert = ShownAlert(scene);
+
+        Expect.AreEqual(LanguageData.Alerts.JobsErroredLabel.ToString(), alert.GetLabel());
+        var text = alert.GetExplanation().RawText;
+        var sections = text.Split(["please report it"], StringSplitOptions.None);
+        Expect.AreEqual(2, sections.Length, text);
+        Expect.AreEqual(1, Occurrences(sections[0], "  - "), text);
+        Expect.AreEqual(1, Occurrences(sections[1], "  - "), text);
+        Expect.IsTrue(sections[1].Contains("time limit", StringComparison.Ordinal), text);
+        string clickToOpen = LanguageData.Alerts.JobsErrored.ClickToOpen;
+        Expect.AreEqual(1, Occurrences(text, clickToOpen), text);
+        Expect.IsTrue(text.EndsWith(clickToOpen, StringComparison.Ordinal), text);
     }
 }
