@@ -369,8 +369,8 @@ internal sealed class ManagerJobLivestockSceneTests
         action.Cull(animal);
         action.Cull(other);
 
-        action.StopCulling(animal);
-        action.StopCulling(animal);
+        _ = action.StopCulling(animal);
+        _ = action.StopCulling(animal);
 
         Expect.IsFalse(action.IsAlreadyCulling(animal));
         Expect.IsNull(
@@ -426,7 +426,7 @@ internal sealed class ManagerJobLivestockSceneTests
         action.Cull(animal);
         animal.health.surgeryBills.AddBill(OtherSurgeryBill());
 
-        action.StopCulling(animal);
+        _ = action.StopCulling(animal);
 
         Expect.IsFalse(action.IsAlreadyCulling(animal));
         Expect.AreEqual(1, animal.health.surgeryBills.Bills.Count);
@@ -444,7 +444,7 @@ internal sealed class ManagerJobLivestockSceneTests
         var animal = Tame(scene, 0);
         animal.health.surgeryBills.AddBill(OtherSurgeryBill());
 
-        job.CullingStrategyAction.StopCulling(animal);
+        _ = job.CullingStrategyAction.StopCulling(animal);
 
         Expect.AreEqual(1, animal.health.surgeryBills.Bills.Count);
     }
@@ -493,7 +493,7 @@ internal sealed class ManagerJobLivestockSceneTests
         var animal = Tame(scene, 0);
         animal.health.surgeryBills.AddBill(new Bill_Medical(RecipeDefOf.Sterilize, null));
 
-        job.CullingStrategyAction.StopCulling(animal);
+        _ = job.CullingStrategyAction.StopCulling(animal);
 
         Expect.AreEqual(1, animal.health.surgeryBills.Bills.Count);
     }

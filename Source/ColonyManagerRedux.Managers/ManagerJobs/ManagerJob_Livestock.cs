@@ -17,59 +17,6 @@ internal sealed partial class ManagerJob_Livestock
         ManagerJob_Livestock.LivestockWorkData
     >
 {
-    // What GatherJobDataCoroutine decides needs to happen; ExecuteJobDataCoroutine applies it.
-    // Unlike some other migrated jobs, Livestock doesn't branch on a single "Kind" - culling,
-    // training, area restriction, follow settings, and taming are independent concerns that are
-    // all considered on every run, so each gets its own decision list here. No field here should
-    // ever be read as a signal that a change has already happened.
-    internal sealed class LivestockWorkData
-    {
-        // Kind == culling
-        public List<(
-            Pawn Animal,
-            AgeAndSex AgeSex,
-            int AnimalCountAfter,
-            int Target
-        )> AnimalsToCull = [];
-        public List<(
-            Pawn Animal,
-            AgeAndSex AgeSex,
-            int AnimalCountAfter,
-            int Target
-        )> CullingsToStop = [];
-
-        // marks left by a culling strategy the job no longer uses
-        public List<Designation> OutdatedCullingMarks = [];
-        public List<Bill_Medical> OutdatedSterilizeBills = [];
-
-        // taming marks left from when the job still tamed animals
-        public List<Designation> OutdatedTamingMarks = [];
-
-        // training
-        public List<(Pawn Animal, TrainableDef Def, bool Wanted)> TrainingsToSet = [];
-
-        // area restriction
-        public List<(Pawn Animal, Area? Area, AreaAssignReason Reason)> AreasToSet = [];
-
-        // follow settings
-        public List<(Pawn Animal, Pawn? Master)> MastersToSet = [];
-        public List<(Pawn Animal, bool Drafted, bool Fieldwork)> FollowSettingsToSet = [];
-
-        // taming
-        public List<(
-            Pawn Animal,
-            AgeAndSex AgeSex,
-            int AnimalCountAfter,
-            int Target
-        )> AnimalsToTame = [];
-        public List<(
-            Pawn Animal,
-            AgeAndSex AgeSex,
-            int AnimalCountAfter,
-            int Target
-        )> TamingsToStop = [];
-    }
-
     /// <summary>
     /// Which UI-facing reason an area assignment in <see cref="LivestockWorkData.AreasToSet"/>
     /// was made for; used to build the matching log message once the mutation is actually
@@ -902,6 +849,13 @@ internal sealed partial class ManagerJob_Livestock
         && animal.Map == Manager.map
         && animal.Faction == Faction.OfPlayer;
 
+    private static bool IsNullOrAlive(Pawn? master) =>
+        master is null or { Dead: false, Destroyed: false };
+
+    /// <summary>Whether <paramref name="area"/> is unrestricted, or hasn't been deleted.</summary>
+    private static bool IsStillInGame(Area? area) =>
+        area == null || area.areaManager.AllAreas.Contains(area);
+
     [CoroutineSettingsMethod]
     private Coroutine ExecuteFollowSettings(
         ManagerLog jobLog,
@@ -918,10 +872,16 @@ internal sealed partial class ManagerJob_Livestock
             );
 
         var i = 0;
-        foreach (var (animal, master) in data.MastersToSet)
+        foreach (var (animal, master) in Utilities_Planning.TakeEach(data.MastersToSet))
         {
-            // The animal's master may already have changed again since gather.
-            if (IsStillOurs(animal) && animal.playerSettings.Master != master)
+            // Either may have changed since gather. The game refuses a master for an animal that has
+            // forgotten obedience.
+            if (
+                IsStillOurs(animal)
+                && animal.playerSettings.Master != master
+                && IsNullOrAlive(master)
+                && (master == null || animal.training.HasLearned(TrainableDefOf.Obedience))
+            )
             {
                 animal.playerSettings.Master = master;
                 jobLog.AddDetail(
@@ -942,7 +902,11 @@ internal sealed partial class ManagerJob_Livestock
             }
         }
 
-        foreach (var (animal, drafted, fieldwork) in data.FollowSettingsToSet)
+        foreach (
+            var (animal, drafted, fieldwork) in Utilities_Planning.TakeEach(
+                data.FollowSettingsToSet
+            )
+        )
         {
             if (IsStillOurs(animal) && animal.playerSettings != null)
             {
@@ -1140,28 +1104,30 @@ internal sealed partial class ManagerJob_Livestock
                     );
                 }
 
-                // populate with all designations.
+                // populate with all designations that weren't saved with the job.
                 if (CullingStrategyAction is DesignationCullingAction designationCullingAction)
                 {
-                    _designations.AddRange(
-                        Manager
+                    _designations.AddRange([
+                        .. Manager
                             .map.designationManager.SpawnedDesignationsOfDef(
                                 designationCullingAction.DesignationDef
                             )
+                            .Except(_designations)
                             .Where(des =>
                                 ((Pawn)des.target.Thing).kindDef == TriggerPawnKind.pawnKind
-                            )
-                    );
+                            ),
+                    ]);
                 }
                 if (TryTameMore)
                 {
-                    _designations.AddRange(
-                        Manager
+                    _designations.AddRange([
+                        .. Manager
                             .map.designationManager.SpawnedDesignationsOfDef(DesignationDefOf.Tame)
+                            .Except(_designations)
                             .Where(des =>
                                 ((Pawn)des.target.Thing).kindDef == TriggerPawnKind.pawnKind
-                            )
-                    );
+                            ),
+                    ]);
                 }
 
                 // We no longer mark livestock jobs as complete, so set them all back to active
@@ -1680,7 +1646,7 @@ internal sealed partial class ManagerJob_Livestock
             );
 
         var i = 0;
-        foreach (var (animal, def, wanted) in data.TrainingsToSet)
+        foreach (var (animal, def, wanted) in Utilities_Planning.TakeEach(data.TrainingsToSet))
         {
             if (IsStillOurs(animal) && animal.training.GetWanted(def) != wanted)
             {
@@ -1883,20 +1849,20 @@ internal sealed partial class ManagerJob_Livestock
             );
 
         var i = 0;
-        foreach (var (animal, area, reason) in data.AreasToSet)
+        foreach (var (animal, area, reason) in Utilities_Planning.TakeEach(data.AreasToSet))
         {
-            if (IsStillOurs(animal))
+            if (IsStillOurs(animal) && IsStillInGame(area))
             {
-                var currentArea = animal.playerSettings.AreaRestrictionInPawnCurrentMap;
-                var changed = currentArea != area;
-                animal.playerSettings.AreaRestrictionInPawnCurrentMap = area;
+                var changed = animal.playerSettings.AreaRestrictionInPawnCurrentMap != area;
 
-                // matches the pre-existing quirk noted in PlanAreaRestrictions: the culling
-                // reason always re-applies + logs, but only counts as work done if the area
-                // actually changed.
-                workDone.Value |= reason != AreaAssignReason.Culling || changed;
-
-                jobLog.AddDetail(BuildAreaLogMessage(reason, animal, area), animal);
+                // DecideArea plans the culling reason even without a change. It is applied and
+                // logged, but only counts as work done if the area actually changed.
+                if (changed || reason == AreaAssignReason.Culling)
+                {
+                    animal.playerSettings.AreaRestrictionInPawnCurrentMap = area;
+                    workDone.Value |= changed;
+                    jobLog.AddDetail(BuildAreaLogMessage(reason, animal, area), animal);
+                }
             }
 
             i++;
@@ -2224,7 +2190,7 @@ internal sealed partial class ManagerJob_Livestock
             );
 
         var i = 0;
-        foreach (var designation in data.OutdatedCullingMarks)
+        foreach (var designation in Utilities_Planning.TakeEach(data.OutdatedCullingMarks))
         {
             // The strategy may have been changed back, and the mark removed, since gather.
             if (
@@ -2234,7 +2200,7 @@ internal sealed partial class ManagerJob_Livestock
                     == designation
             )
             {
-                RemoveDesignationOn(animal, designation.def);
+                _ = RemoveDesignationOn(animal, designation.def);
                 jobLog.AddDetail(
                     LanguageData.Livestock.Logs.RemoveOutdatedDesignation(
                         DesignationCullingAction.ActionTextFor(designation.def),
@@ -2252,7 +2218,7 @@ internal sealed partial class ManagerJob_Livestock
             }
         }
 
-        foreach (var bill in data.OutdatedSterilizeBills)
+        foreach (var bill in Utilities_Planning.TakeEach(data.OutdatedSterilizeBills))
         {
             // The strategy may have been changed back, or the surgery finished, since gather.
             if (CullingStrategy != LivestockCullingStrategy.Sterilize && IsStillQueued(bill))
@@ -2293,7 +2259,7 @@ internal sealed partial class ManagerJob_Livestock
             );
 
         var i = 0;
-        foreach (var designation in data.OutdatedTamingMarks)
+        foreach (var designation in Utilities_Planning.TakeEach(data.OutdatedTamingMarks))
         {
             // Taming may have been turned back on, or the mark removed, since gather.
             if (
@@ -2303,7 +2269,7 @@ internal sealed partial class ManagerJob_Livestock
                     == designation
             )
             {
-                RemoveDesignationOn(animal, designation.def);
+                _ = RemoveDesignationOn(animal, designation.def);
                 jobLog.AddDetail(
                     LanguageData.Livestock.Logs.RemoveOutdatedTamingDesignation(
                         designation.def.ActionText(),
@@ -2339,10 +2305,18 @@ internal sealed partial class ManagerJob_Livestock
             );
 
         var i = 0;
-        foreach (var (animal, ageSex, animalCountAfter, target) in data.AnimalsToCull)
+        foreach (
+            var (animal, ageSex, animalCountAfter, target) in Utilities_Planning.TakeEach(
+                data.AnimalsToCull
+            )
+        )
         {
-            // The player may also have marked the animal since gather.
-            if (IsStillOurs(animal) && !cullingAction.IsAlreadyCulling(animal))
+            // The animal may also have been marked, or sterilized, since gather.
+            if (
+                IsStillOurs(animal)
+                && !cullingAction.IsAlreadyCulling(animal)
+                && !cullingAction.IsAlreadyCulled(animal)
+            )
             {
                 cullingAction.Cull(animal);
                 jobLog.AddDetail(
@@ -2365,11 +2339,14 @@ internal sealed partial class ManagerJob_Livestock
             }
         }
 
-        foreach (var (animal, ageSex, animalCountAfter, target) in data.CullingsToStop)
+        foreach (
+            var (animal, ageSex, animalCountAfter, target) in Utilities_Planning.TakeEach(
+                data.CullingsToStop
+            )
+        )
         {
-            if (!animal.DestroyedOrNull())
+            if (!animal.DestroyedOrNull() && cullingAction.StopCulling(animal))
             {
-                cullingAction.StopCulling(animal);
                 jobLog.AddDetail(
                     LanguageData.Livestock.Logs.RemoveDesignation(
                         cullingAction.ActionText,
@@ -2522,14 +2499,18 @@ internal sealed partial class ManagerJob_Livestock
             ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(ExecuteTamingJobs);
 
         var i = 0;
-        foreach (var (animal, ageSex, animalCountAfter, target) in data.AnimalsToTame)
+        foreach (
+            var (animal, ageSex, animalCountAfter, target) in Utilities_Planning.TakeEach(
+                data.AnimalsToTame
+            )
+        )
         {
             // The execute phase is gated behind ~95% of the job's work timer, so the animal
-            // planned for taming during gather may have died, fled, or already been designated
-            // by the time we get here.
+            // planned for taming during gather may have died, fled, been tamed, or already been
+            // designated by the time we get here.
             if (
-                !animal.DestroyedOrNull()
-                && animal.Spawned
+                animal is { Destroyed: false, Spawned: true, Faction: null }
+                && animal.Map == Manager.map
                 && Manager.map.designationManager.DesignationOn(animal) == null
             )
             {
@@ -2554,11 +2535,14 @@ internal sealed partial class ManagerJob_Livestock
             }
         }
 
-        foreach (var (animal, ageSex, animalCountAfter, target) in data.TamingsToStop)
+        foreach (
+            var (animal, ageSex, animalCountAfter, target) in Utilities_Planning.TakeEach(
+                data.TamingsToStop
+            )
+        )
         {
-            if (!animal.DestroyedOrNull())
+            if (!animal.DestroyedOrNull() && RemoveDesignationOn(animal, DesignationDefOf.Tame))
             {
-                RemoveDesignationOn(animal, DesignationDefOf.Tame);
                 jobLog.AddDetail(
                     LanguageData.Livestock.Logs.RemoveDesignation(
                         DesignationDefOf.Tame.ActionText(),
@@ -2797,18 +2781,20 @@ internal sealed partial class ManagerJob_Livestock
 
     /// <summary>
     /// Removes the <paramref name="def"/> designation on <paramref name="animal"/>, both from
-    /// the game and from this job's own tracking list. A no-op if the designation is already
-    /// gone by the time this runs (e.g. the animal died between gather and execute).
+    /// the game and from this job's own tracking list. Does nothing and returns false if the
+    /// designation is already gone by the time this runs (e.g. the animal died between gather and
+    /// execute).
     /// </summary>
-    private void RemoveDesignationOn(Pawn animal, DesignationDef def)
+    private bool RemoveDesignationOn(Pawn animal, DesignationDef def)
     {
         var designation = Manager.map.designationManager.DesignationOn(animal, def);
         if (designation == null)
         {
-            return;
+            return false;
         }
         _ = _designations.Remove(designation);
         designation.Delete();
+        return true;
     }
 
     internal sealed class TrainingTracker : IExposable

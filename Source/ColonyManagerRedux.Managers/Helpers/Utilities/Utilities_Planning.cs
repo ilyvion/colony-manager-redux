@@ -56,6 +56,21 @@ internal static class Utilities_Planning
         }
     }
 
+    /// <summary>
+    /// Goes through <paramref name="plan"/>, taking each decision out of it. Applying one again after
+    /// loading would repeat it, or undo what the player or the game has changed since. Apply the
+    /// decision before yielding from a coroutine, or a save made in between loses it.
+    /// </summary>
+    internal static IEnumerable<T> TakeEach<T>(List<T> plan)
+    {
+        while (plan.Count > 0)
+        {
+            var decision = plan[0];
+            plan.RemoveAt(0);
+            yield return decision;
+        }
+    }
+
     internal readonly record struct AdditionStep<T>(
         T Item,
         int Yield,

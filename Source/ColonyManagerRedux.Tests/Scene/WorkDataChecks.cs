@@ -80,6 +80,23 @@ internal static class WorkDataChecks
             inBetween
         );
 
+    /// <inheritdoc cref="ExpectSecondExecuteDoesNothing{TDefaultSettings, TWorkData, TTarget}"/>
+    public static void ExpectSecondExecuteDoesNothing(
+        ManagerScene scene,
+        ManagerJob_Livestock job,
+        ManagerJob_Livestock.LivestockWorkData data,
+        int expectedDetails,
+        Action? inBetween = null
+    ) =>
+        ExpectSecondExecuteDoesNothing(
+            scene,
+            job,
+            () => job.Designations,
+            data,
+            expectedDetails,
+            inBetween
+        );
+
     private static void ExpectSecondExecuteDoesNothing(
         ManagerScene scene,
         ManagerJob job,

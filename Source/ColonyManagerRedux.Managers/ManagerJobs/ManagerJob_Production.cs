@@ -1872,20 +1872,6 @@ internal sealed class ManagerJob_Production
         data.Value = workData;
     }
 
-    /// <summary>
-    /// Goes through <paramref name="plan"/>, taking each decision out of it. Applying one again after
-    /// loading would add a second bill, or undo what has been produced since.
-    /// </summary>
-    private static IEnumerable<T> TakeEach<T>(List<T> plan)
-    {
-        while (plan.Count > 0)
-        {
-            var decision = plan[0];
-            plan.RemoveAt(0);
-            yield return decision;
-        }
-    }
-
     [CoroutineSettingsMethod]
     protected override Coroutine ExecuteJobDataCoroutine(
         ManagerLog jobLog,
@@ -1899,12 +1885,12 @@ internal sealed class ManagerJob_Production
                     ExecuteJobDataCoroutine
             );
 
-        foreach (var bill in TakeEach(data.DeadBillsToForget))
+        foreach (var bill in Utilities_Planning.TakeEach(data.DeadBillsToForget))
         {
             _ = _managedBills.Remove(bill);
         }
 
-        foreach (var bill in TakeEach(data.OutOfScopeBillsToRemove))
+        foreach (var bill in Utilities_Planning.TakeEach(data.OutOfScopeBillsToRemove))
         {
             if (!bill.DeletedOrDereferenced)
             {
@@ -1916,7 +1902,11 @@ internal sealed class ManagerJob_Production
         }
 
         // The gather ran some time ago, so tables and bills it saw may have been removed since.
-        foreach (var workTable in TakeEach(data.WorkTablesNeedingNewBill).Where(wt => wt.Spawned))
+        foreach (
+            var workTable in Utilities_Planning
+                .TakeEach(data.WorkTablesNeedingNewBill)
+                .Where(wt => wt.Spawned)
+        )
         {
             var bill = AddManagedBill(workTable);
             bill.repeatMode = BillRepeatModeDefOf.Forever;
@@ -1929,7 +1919,11 @@ internal sealed class ManagerJob_Production
             yield return new ResumeAfterTicks(ticksBetweenOperations);
         }
 
-        foreach (var (workTable, repeatCount) in TakeEach(data.MaintainStockTablesNeedingNewBill))
+        foreach (
+            var (workTable, repeatCount) in Utilities_Planning.TakeEach(
+                data.MaintainStockTablesNeedingNewBill
+            )
+        )
         {
             if (!workTable.Spawned)
             {
@@ -1948,7 +1942,11 @@ internal sealed class ManagerJob_Production
             yield return new ResumeAfterTicks(ticksBetweenOperations);
         }
 
-        foreach (var (bill, repeatCount) in TakeEach(data.BillsNeedingRepeatCountUpdate))
+        foreach (
+            var (bill, repeatCount) in Utilities_Planning.TakeEach(
+                data.BillsNeedingRepeatCountUpdate
+            )
+        )
         {
             if (bill.DeletedOrDereferenced)
             {
@@ -1965,7 +1963,9 @@ internal sealed class ManagerJob_Production
         }
 
         foreach (
-            var bill in TakeEach(data.BillsNeedingForeverMode).Where(b => !b.DeletedOrDereferenced)
+            var bill in Utilities_Planning
+                .TakeEach(data.BillsNeedingForeverMode)
+                .Where(b => !b.DeletedOrDereferenced)
         )
         {
             AddBillDetail(jobLog, "BillRepeatForeverSet", bill);
@@ -1973,14 +1973,22 @@ internal sealed class ManagerJob_Production
             workDone.Value = true;
         }
 
-        foreach (var bill in TakeEach(data.BillsToActivate).Where(b => !b.DeletedOrDereferenced))
+        foreach (
+            var bill in Utilities_Planning
+                .TakeEach(data.BillsToActivate)
+                .Where(b => !b.DeletedOrDereferenced)
+        )
         {
             AddBillDetail(jobLog, "BillResumed", bill);
             bill.suspended = false;
             workDone.Value = true;
         }
 
-        foreach (var bill in TakeEach(data.BillsToSuspend).Where(b => !b.DeletedOrDereferenced))
+        foreach (
+            var bill in Utilities_Planning
+                .TakeEach(data.BillsToSuspend)
+                .Where(b => !b.DeletedOrDereferenced)
+        )
         {
             AddBillDetail(jobLog, "BillSuspended", bill);
             bill.suspended = true;
@@ -1988,7 +1996,8 @@ internal sealed class ManagerJob_Production
         }
 
         foreach (
-            var bill in TakeEach(data.BillsNeedingSkillRangeUpdate)
+            var bill in Utilities_Planning
+                .TakeEach(data.BillsNeedingSkillRangeUpdate)
                 .Where(b => !b.DeletedOrDereferenced)
         )
         {
@@ -1998,7 +2007,8 @@ internal sealed class ManagerJob_Production
         }
 
         foreach (
-            var bill in TakeEach(data.BillsNeedingIngredientRadiusUpdate)
+            var bill in Utilities_Planning
+                .TakeEach(data.BillsNeedingIngredientRadiusUpdate)
                 .Where(b => !b.DeletedOrDereferenced)
         )
         {
@@ -2013,7 +2023,8 @@ internal sealed class ManagerJob_Production
         }
 
         foreach (
-            var bill in TakeEach(data.BillsNeedingStoreModeUpdate)
+            var bill in Utilities_Planning
+                .TakeEach(data.BillsNeedingStoreModeUpdate)
                 .Where(b => !b.DeletedOrDereferenced)
         )
         {
@@ -2026,7 +2037,8 @@ internal sealed class ManagerJob_Production
         }
 
         foreach (
-            var bill in TakeEach(data.BillsNeedingIngredientFilterUpdate)
+            var bill in Utilities_Planning
+                .TakeEach(data.BillsNeedingIngredientFilterUpdate)
                 .Where(b => !b.DeletedOrDereferenced)
         )
         {

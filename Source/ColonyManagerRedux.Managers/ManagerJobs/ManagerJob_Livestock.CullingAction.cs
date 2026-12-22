@@ -33,11 +33,11 @@ internal partial class ManagerJob_Livestock
 
         /// <summary>
         /// Applies the decision to stop culling <paramref name="animal"/> (deleting the
-        /// designation, cancelling the surgery bill, etc., depending on the concrete action). A
-        /// no-op if <paramref name="animal"/> is no longer actually being culled by the time
-        /// this runs.
+        /// designation, cancelling the surgery bill, etc., depending on the concrete action).
+        /// Does nothing and returns false if <paramref name="animal"/> is no longer actually being
+        /// culled by the time this runs.
         /// </summary>
-        public abstract void StopCulling(Pawn animal);
+        public abstract bool StopCulling(Pawn animal);
     }
 
     public class NoneCullingAction(ManagerJob_Livestock managerJob) : CullingAction(managerJob)
@@ -54,7 +54,7 @@ internal partial class ManagerJob_Livestock
 
         public override List<Pawn> PeekCullingToStop(AgeAndSex ageSex, int count) => [];
 
-        public override void StopCulling(Pawn animal) { }
+        public override bool StopCulling(Pawn animal) => false;
     }
 
     public class DesignationCullingAction(
@@ -92,7 +92,7 @@ internal partial class ManagerJob_Livestock
         public override List<Pawn> PeekCullingToStop(AgeAndSex ageSex, int count) =>
             ManagerJob.PeekDesignationsToRemove(designationDef, ageSex, count);
 
-        public override void StopCulling(Pawn animal) =>
+        public override bool StopCulling(Pawn animal) =>
             ManagerJob.RemoveDesignationOn(animal, designationDef);
     }
 
@@ -154,14 +154,16 @@ internal partial class ManagerJob_Livestock
         /// <summary>
         /// Cancels the sterilization surgery this job queued on <paramref name="animal"/>.
         /// </summary>
-        public override void StopCulling(Pawn animal)
+        public override bool StopCulling(Pawn animal)
         {
             // The execute phase runs well after gather, so the surgery bill may already have been
             // cancelled or resolved by something else in the interim.
             if (ManagerJob.QueuedSterilizeBillOn(animal) is { } bill)
             {
                 ManagerJob.RemoveSterilizeBill(bill);
+                return true;
             }
+            return false;
         }
     }
 }

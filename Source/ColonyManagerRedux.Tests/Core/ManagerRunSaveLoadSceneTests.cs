@@ -152,6 +152,30 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         });
 
     [Test]
+    public static IEnumerator LivestockWorkIsFinishedAfterLoadingWithoutGatheringAgain() =>
+        WorkIsFinishedAfterLoadingWithoutGatheringAgain(() =>
+            SetUp<ManagerJob_Livestock>(
+                "CM_LivestockManager",
+                (i, map) => SpawnAnimal(Prey, i, map, Faction.OfPlayer),
+                (i, map) => SpawnAnimal(OtherPrey, i, map, Faction.OfPlayer),
+                job =>
+                {
+                    job.TriggerPawnKind.pawnKind = Prey;
+                    foreach (var ageSex in Utilities_Livestock.AgeSexArray)
+                    {
+                        job.TriggerPawnKind.CountTargets[(int)ageSex] = 0;
+                    }
+                    job.CullingStrategy = ManagerJob_Livestock.LivestockCullingStrategy.Butcher;
+                    job.CullTrained = true;
+                    job.CullPregnant = true;
+                    job.CullBonded = true;
+                    job.SetFollow = false;
+                },
+                (job, designation) => job.AddDesignation(designation)
+            )
+        );
+
+    [Test]
     public static IEnumerator ProductionWorkIsFinishedAfterLoadingWithoutGatheringAgain()
     {
         using var restorer = new StateRestorer();
@@ -257,7 +281,7 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
                 MaxTicks,
                 () => "the run has gathered"
             );
-            Expect.IsNotNull(JobDesignation(disallowedID), "Not executed yet.");
+            Expect.IsNotNull(DisallowedDesignation(disallowedID), "Not executed yet.");
             Expect.AreEqual(TargetCount, PlannedTargets(run).Count, "Planned targets");
             var loaded = new Boxed<bool>(false);
             yield return SaveAndLoad(loaded);
@@ -269,7 +293,7 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             var ticksWorked = ExpectPausedRun(isExecuting: false);
             var planned = PlannedTargets(Tracker.Run!);
             Expect.AreEqual(TargetCount, planned.Count, "Planned targets after loading");
-            Expect.IsNotNull(JobDesignation(disallowedID), "Loading executes nothing.");
+            Expect.IsNotNull(DisallowedDesignation(disallowedID), "Loading executes nothing.");
             Expect.AreEqual(corpseIDs.Count, ForbiddenCount(corpseIDs), "Forbidden corpses");
 
             // In the middle of executing.
@@ -282,7 +306,7 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             Expect.AreEqual(0, ForbiddenCount(corpseIDs), "Corpses still forbidden");
             Expect.IsTrue(run.TicksWorked > ticksWorked);
             Expect.IsNull(
-                JobDesignation(disallowedID),
+                DisallowedDesignation(disallowedID),
                 "The designation on a target that isn't allowed was found again and removed."
             );
             Expect.IsTrue(
@@ -346,6 +370,11 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         {
             plant.Destroy();
         }
+        // The veins of an earlier test, which animals can't stand in.
+        for (var i = 0; i <= TargetCount + CorpseCount; i++)
+        {
+            Cell(i, map).GetEdifice(map)?.Destroy();
+        }
 
         var job = (TJob)
             ManagerDefMaker.MakeManagerJob(
@@ -362,7 +391,7 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             _ = spawnAllowed(i, map);
         }
         var designated = spawnDisallowed(TargetCount, map);
-        addDesignation(job, new Designation(designated, JobDesignationDef));
+        addDesignation(job, new Designation(designated, DisallowedDesignationDef));
         job.Untouch();
         return Key(designated);
     }
@@ -384,11 +413,16 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
     }
 
     // A relation to a pawn that isn't saved would fail loading.
-    private static Pawn SpawnAnimal(PawnKindDef kind, int index, Map map) =>
+    private static Pawn SpawnAnimal(
+        PawnKindDef kind,
+        int index,
+        Map map,
+        Faction? faction = null
+    ) =>
         (Pawn)
             GenSpawn.Spawn(
                 PawnGenerator.GeneratePawn(
-                    new PawnGenerationRequest(kind, canGeneratePawnRelations: false)
+                    new PawnGenerationRequest(kind, faction, canGeneratePawnRelations: false)
                 ),
                 Cell(index, map),
                 map
@@ -430,6 +464,10 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             [
                 .. mining.DesignationsToAdd.Select(d => Key(d.Target.Cell)),
             ],
+            ManagerJob_Livestock.LivestockWorkData livestock =>
+            [
+                .. livestock.AnimalsToCull.Select(c => c.Animal.thingIDNumber),
+            ],
             var data => throw new InvalidOperationException($"Unexpected work data {data}."),
         };
 
@@ -438,8 +476,13 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         {
             ManagerJob_Hunting => DesignationDefOf.Hunt,
             ManagerJob_Mining => DesignationDefOf.Mine,
+            ManagerJob_Livestock => DesignationDefOf.Slaughter,
             _ => DesignationDefOf.HarvestPlant,
         };
+
+    // A livestock job removes the marks of a culling strategy it no longer uses.
+    private static DesignationDef DisallowedDesignationDef =>
+        Job is ManagerJob_Livestock ? DesignationDefOf.ReleaseAnimalToWild : JobDesignationDef;
 
     // What identifies a target across a save and load. A vein gets a new ID, but stays in its cell.
     private static int Key(LocalTargetInfo target) =>
@@ -447,9 +490,14 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             ? Find.CurrentMap.cellIndices.CellToIndex(target.Cell)
             : target.Thing.thingIDNumber;
 
-    private static Designation? JobDesignation(int key) =>
+    private static Designation? JobDesignation(int key) => DesignationOn(key, JobDesignationDef);
+
+    private static Designation? DisallowedDesignation(int key) =>
+        DesignationOn(key, DisallowedDesignationDef);
+
+    private static Designation? DesignationOn(int key, DesignationDef def) =>
         Find
-            .CurrentMap.designationManager.designationsByDef[JobDesignationDef]
+            .CurrentMap.designationManager.designationsByDef[def]
             .SingleOrDefault(d => Key(d.target) == key);
 
     private static int ForbiddenCount(HashSet<int> corpseIDs)
@@ -539,6 +587,7 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             ManagerJob_Foraging foraging => foraging.Designations,
             ManagerJob_Hunting hunting => hunting.Designations,
             ManagerJob_Mining mining => mining.Designations,
+            ManagerJob_Livestock livestock => livestock.Designations,
             _ => [],
         };
         Expect.AreEqual(TargetCount, jobDesignations.Count, "The job's own designations");

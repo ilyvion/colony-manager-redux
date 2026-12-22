@@ -88,7 +88,7 @@ internal sealed class TradeCullingSceneTests
             )
         );
 
-        action.StopCulling(animal);
+        _ = action.StopCulling(animal);
 
         Expect.IsFalse(action.IsAlreadyCulling(animal));
     }
@@ -109,7 +109,7 @@ internal sealed class TradeCullingSceneTests
         action.Cull(animal);
         Expect.AreEqual($"{unmarked}\n{line}", animal.GetInspectString());
 
-        action.StopCulling(animal);
+        _ = action.StopCulling(animal);
         Expect.AreEqual(unmarked, animal.GetInspectString());
     }
 

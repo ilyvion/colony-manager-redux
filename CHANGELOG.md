@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Interrupting a manager no longer throws away the work done so far. Whether the colonist left to eat or sleep, was drafted or fled, or an AI manager lost power, the next colonist or AI manager to manage on that map continues where the work stopped. The job starts over if you change its settings or force an update in the meantime, or if nobody continues it within a day. It also starts over after loading a save, except for a Hunting, Forestry, Foraging, Mining or Production job whose manager had already worked out what to do: it continues from there.
+- Interrupting a manager no longer throws away the work done so far. Whether the colonist left to eat or sleep, was drafted or fled, or an AI manager lost power, the next colonist or AI manager to manage on that map continues where the work stopped. The job starts over if you change its settings or force an update in the meantime, or if nobody continues it within a day. It also starts over after loading a save, except for a Hunting, Forestry, Foraging, Mining, Production or Livestock job whose manager had already worked out what to do: it continues from there.
 
 ### Fixed
 
@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Manager logs that mention rocks or stone chunks no longer cause errors when loading a save, and clicking such an entry still takes you to the right place.
 - Mining jobs set to 'Check explicitly for safe roof supports' no longer mark all the rocks holding up the same roof for mining, which could make the roof collapse once they were mined. Rocks already marked for mining no longer count as support, and buildings that hold up a roof are now checked before they're marked for deconstruction too.
 - Production jobs no longer set, and log that they updated, the allowed ingredients of the same bills again after every save. This affected recipes with fixed ingredients, such as components.
+- Livestock jobs no longer act on decisions that stopped applying while a manager was working on the job, such as marking an animal for taming that was tamed in the meantime, queueing a sterilization surgery for an animal that was already sterilized, or assigning a master who has died.
 
 ## [0.28.1] - 2026-12-21
 
