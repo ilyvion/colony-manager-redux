@@ -359,7 +359,8 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
         || (lastActionTick + intervalTicks) < currentTick;
 
     /// <summary>
-    /// Gets or sets a value indicating whether this manager job is currently suspended.
+    /// Gets or sets a value indicating whether this manager job is currently suspended. Suspending
+    /// the job stops a manager's work on it, whether that is in progress or paused.
     /// </summary>
     public bool IsSuspended
     {
@@ -370,9 +371,20 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
             CausedException = null;
             if (value)
             {
-                Manager?.JobTracker.CancelPausedRunOf(this, "it was suspended");
+                Manager?.JobTracker.CancelRunOf(this, "it was suspended");
             }
         }
+    }
+
+    /// <summary>
+    /// Suspends the job because it threw <paramref name="exception"/> while being worked on. Unlike
+    /// setting <see cref="IsSuspended"/>, this doesn't cancel the run, which goes on to the next
+    /// due job.
+    /// </summary>
+    internal void SuspendForError(Exception exception)
+    {
+        _isSuspended = true;
+        CausedException = exception;
     }
 
     /// <summary>

@@ -171,6 +171,37 @@ internal sealed class BuildingAIManagerSceneTests
             aiManager => aiManager.DeSpawn()
         );
 
+    [Test]
+    public static void AnAIManagerGoesOnToTheNextJobWhenItsJobIsSuspended()
+    {
+        using var scene = new ManagerScene();
+        SetWorkCheckTick(scene);
+        var job = scene.AddJob<TestManagerJobA>();
+        job.Behavior = TestManagerJob.Mode.WaitDuringGather;
+        job.Untouch();
+        var next = scene.AddJob<TestManagerJobB>();
+        next.Behavior = TestManagerJob.Mode.WaitDuringGather;
+        next.Untouch();
+        var aiManager = PoweredAIManager(scene, -18);
+        try
+        {
+            aiManager.DoTick();
+            Expect.AreEqual(job, aiManager.RunningWork?.CurrentJob);
+
+            job.IsSuspended = true;
+            Expect.IsFalse(aiManager.IsRunningWork, "The run has ended.");
+
+            // One work check notices that the run has ended, and the next looks for work.
+            aiManager.DoTick();
+            aiManager.DoTick();
+            Expect.AreEqual(next, aiManager.RunningWork?.CurrentJob);
+        }
+        finally
+        {
+            aiManager.RunningWork?.Cancel();
+        }
+    }
+
     // Starts a run on a powered AI manager and lets it reach the job's waiting phase, then
     // applies stop and ticks the AI manager if it is still spawned. Another AI manager then has to
     // finish the same run.

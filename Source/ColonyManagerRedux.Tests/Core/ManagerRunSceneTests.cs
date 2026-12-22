@@ -231,7 +231,7 @@ internal sealed class ManagerRunSceneTests
     }
 
     [Test]
-    public static void PausingARunOfASuspendedJobCancelsIt()
+    public static void PausingARunOfAJobSuspendedForAnErrorCancelsIt()
     {
         using var scene = new ManagerScene();
         var job = scene.AddJob<TestManagerJobA>();
@@ -239,11 +239,148 @@ internal sealed class ManagerRunSceneTests
         job.Untouch();
         var run = StartRun(scene);
         PumpCoroutines();
-        job.IsSuspended = true;
+        job.SuspendForError(new InvalidOperationException("Failed on purpose"));
+        Expect.IsFalse(run.IsCompleted, "The run can still go on to the next job.");
 
         run.Pause();
 
         ExpectCancelled(scene, run);
+    }
+
+    // Stopping a job that is being worked on
+
+    [Test]
+    public static void DeletingAJobBeingGatheredForStopsTheWork() =>
+        AssertStopsTheWork(
+            TestManagerJob.Mode.WaitDuringGather,
+            (scene, job) => scene.Manager.JobTracker.Delete(job)
+        );
+
+    [Test]
+    public static void DeletingAJobBeingExecutedStopsTheWork() =>
+        AssertStopsTheWork(
+            TestManagerJob.Mode.WaitDuringExecute,
+            (scene, job) => scene.Manager.JobTracker.Delete(job)
+        );
+
+    [Test]
+    public static void SuspendingAJobBeingGatheredForStopsTheWork() =>
+        AssertStopsTheWork(
+            TestManagerJob.Mode.WaitDuringGather,
+            (_, job) => job.IsSuspended = true
+        );
+
+    [Test]
+    public static void SuspendingAJobBeingExecutedStopsTheWork() =>
+        AssertStopsTheWork(
+            TestManagerJob.Mode.WaitDuringExecute,
+            (_, job) => job.IsSuspended = true
+        );
+
+    private static void AssertStopsTheWork(
+        TestManagerJob.Mode mode,
+        Action<ManagerScene, TestManagerJob> stop
+    )
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<TestManagerJobA>();
+        job.Behavior = mode;
+        job.Untouch();
+        var run = StartRun(scene);
+        PumpCoroutines();
+        var executeCount = mode == TestManagerJob.Mode.WaitDuringExecute ? 1 : 0;
+        Expect.AreEqual(1, job.GatherCount);
+        Expect.AreEqual(executeCount, job.ExecuteCount, "The run reached the phase it waits in.");
+
+        stop(scene, job);
+        job.Released = true;
+        PumpCoroutines();
+
+        Expect.AreEqual(executeCount, job.ExecuteCount, "Nothing more is executed.");
+        Expect.AreEqual(0, scene.NewLogs.Count(l => l.IsForJob(job)), "The run isn't logged.");
+        Expect.IsTrue(job.IsForceUpdatePending, "The job isn't marked as updated.");
+        ExpectCancelled(scene, run);
+        Expect.IsNull(scene.Manager.JobTracker.Run);
+    }
+
+    [Test]
+    public static void SuspendingAnotherJobLeavesTheRunAlone()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<TestManagerJobA>();
+        job.Behavior = TestManagerJob.Mode.WaitDuringGather;
+        job.Untouch();
+        var other = scene.AddJob<TestManagerJobB>();
+        _ = StartRun(scene);
+        PumpCoroutines();
+
+        other.IsSuspended = true;
+        job.Released = true;
+        PumpCoroutines();
+
+        Expect.AreEqual(1, job.ExecuteCount);
+    }
+
+    [Test]
+    public static void ForcingAnUpdateOfAJobBeingWorkedOnLetsTheRunFinish()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<TestManagerJobA>();
+        job.Behavior = TestManagerJob.Mode.WaitDuringGather;
+        job.Untouch();
+        _ = StartRun(scene);
+        PumpCoroutines();
+
+        job.Untouch();
+        job.Released = true;
+        PumpCoroutines();
+
+        Expect.AreEqual(1, job.GatherCount);
+        Expect.AreEqual(1, job.ExecuteCount);
+    }
+
+    [Test]
+    [ErrorsAllowed("Suspending manager job")]
+    [WarningsAllowed("caused exception on coroutine")]
+    public static void ARunGoesOnToTheNextJobWhenGatheringThrows() =>
+        AssertErrorLetsTheRunGoOn(TestManagerJob.Mode.ThrowMidGather);
+
+    [Test]
+    [ErrorsAllowed("Suspending manager job")]
+    public static void ARunGoesOnToTheNextJobWhenSettingUpGatheringThrows() =>
+        AssertErrorLetsTheRunGoOn(TestManagerJob.Mode.ThrowOnGatherSetup);
+
+    [Test]
+    [ErrorsAllowed("Suspending manager job")]
+    [WarningsAllowed("caused exception on coroutine")]
+    public static void ARunGoesOnToTheNextJobWhenExecutingThrows() =>
+        AssertErrorLetsTheRunGoOn(TestManagerJob.Mode.ThrowOnExecute);
+
+    [Test]
+    [ErrorsAllowed("implements neither")]
+    public static void ARunGoesOnToTheNextJobWhenAJobCannotDoAnyWork() =>
+        AssertErrorLetsTheRunGoOn(TestManagerJob.Mode.NoApi);
+
+    private static void AssertErrorLetsTheRunGoOn(TestManagerJob.Mode mode)
+    {
+        using var scene = new ManagerScene();
+        var failing = scene.AddJob<TestManagerJobA>();
+        failing.Behavior = mode;
+        failing.Untouch();
+        var next = scene.AddJob<TestManagerJobB>();
+        next.Untouch();
+        var run = StartRun(scene);
+
+        for (var i = 0; i < 5 && !run.IsCompleted; i++)
+        {
+            PumpCoroutines();
+        }
+
+        Expect.IsTrue(run.IsCompleted, "The run finished.");
+        Expect.IsTrue(failing.IsSuspended);
+        Expect.IsNotNull(failing.CausedException);
+        Expect.AreEqual(1, next.ExecuteCount, "The same run did the next job.");
+        Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
     }
 
     [Test]

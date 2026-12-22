@@ -262,6 +262,13 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
 
                 void TickWorking(ManagerRun run)
                 {
+                    if (run.IsCancelled)
+                    {
+                        // Any other due job is a new run, for which the pawn starts managing again.
+                        ReadyForNextToil();
+                        return;
+                    }
+
                     if (run.IsCompleted)
                     {
                         if (!run.HasGathered)

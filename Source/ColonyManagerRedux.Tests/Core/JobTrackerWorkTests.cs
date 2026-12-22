@@ -423,6 +423,34 @@ internal sealed class JobTrackerWorkTests
     }
 
     [Test]
+    public static void GatheredWorkOfASuspendedJobIsNotExecuted() =>
+        AssertGatheredWorkIsNotExecutedAfter((_, job) => job.IsSuspended = true);
+
+    [Test]
+    public static void GatheredWorkOfADeletedJobIsNotExecuted() =>
+        AssertGatheredWorkIsNotExecutedAfter((scene, job) => scene.Manager.JobTracker.Delete(job));
+
+    private static void AssertGatheredWorkIsNotExecutedAfter(
+        Action<ManagerScene, TestManagerJob> stop
+    )
+    {
+        using var scene = new ManagerScene();
+        var a = AddDueJob<TestManagerJobA>(scene, TestManagerJob.Mode.Work);
+        if (GatherToCompletion(scene) is not { } pending)
+        {
+            return;
+        }
+
+        stop(scene, a);
+        ManagerScene.RunToCompletion(scene.Manager.TryExecuteWork(pending));
+
+        Expect.AreEqual(0, a.ExecuteCount);
+        Expect.AreEqual(0, scene.NewLogs.Count(l => l.IsForJob(a)));
+        Expect.IsTrue(a.IsForceUpdatePending, "The job isn't marked as updated.");
+        Expect.IsFalse(scene.Manager.JobTracker.IsRunningJobs);
+    }
+
+    [Test]
     public static void AbandoningConcurrentlyGatheredWorkKeepsRunningFlagOfTheFirst()
     {
         using var scene = new ManagerScene();

@@ -205,9 +205,69 @@ internal sealed class JobDriverManagingAtManagingStationSceneTests
         var (job, _, driver) = StartManagingAtASpot(scene);
         _ = StartWorking(driver);
 
-        job.IsSuspended = true;
+        job.Touch();
+        Expect.IsNull(scene.Manager.JobTracker.NextJob);
 
         Expect.IsFalse(AnyGlobalFailConditionFails(driver));
+    }
+
+    // Stopping the job being worked on
+
+    [Test]
+    public static void SuspendingTheJobWhileGatheringEndsManaging() =>
+        AssertSuspendingEndsManaging(hasGathered: false);
+
+    [Test]
+    public static void SuspendingTheJobAfterGatheringEndsManaging() =>
+        AssertSuspendingEndsManaging(hasGathered: true);
+
+    private static void AssertSuspendingEndsManaging(bool hasGathered)
+    {
+        using var scene = new ManagerScene();
+        var (job, pawn, driver) = StartManagingAtASpot(
+            scene,
+            hasGathered ? TestManagerJob.Mode.Work : TestManagerJob.Mode.WaitDuringGather
+        );
+        var run = StartWorking(driver);
+        TickUntil(() => hasGathered ? run.HasGathered : job.GatherCount == 1, driver);
+        var skill = pawn.skills.GetSkill(SkillDefOf.Intellectual);
+        var experienceBefore = skill.XpTotalEarned + skill.xpSinceLastLevel;
+
+        job.IsSuspended = true;
+        for (var i = 0; i < 5 && pawn.jobs.curDriver == driver; i++)
+        {
+            driver.DriverTick();
+        }
+
+        Expect.AreNotEqual(driver, pawn.jobs.curDriver, "The pawn stopped managing.");
+        Expect.IsTrue(
+            skill.XpTotalEarned + skill.xpSinceLastLevel - experienceBefore
+                < driver.workNeeded * 0.5f * SkillTuning.XpPerTickDefault,
+            "The experience for the work that wasn't done isn't given."
+        );
+        Expect.AreEqual(0, job.ExecuteCount);
+    }
+
+    [Test]
+    public static void AForcedManagerGoesOnToTheNextJobWhenTheJobIsSuspended()
+    {
+        using var scene = new ManagerScene();
+        var (job, pawn, driver) = StartManagingAtASpot(scene, TestManagerJob.Mode.WaitDuringGather);
+        pawn.CurJob.playerForced = true;
+        var next = scene.AddJob<TestManagerJobB>();
+        next.Untouch();
+        var run = StartWorking(driver);
+        TickUntil(() => job.GatherCount == 1, driver);
+
+        job.IsSuspended = true;
+        TickUntil(
+            () => driver.phase is JobDriverPhase.Working { Run: var newRun } && newRun != run,
+            driver
+        );
+        driver.workDone = driver.workNeeded;
+        TickUntil(() => next.ExecuteCount == 1, driver);
+
+        Expect.AreEqual(0, job.ExecuteCount);
     }
 
     // Repeating

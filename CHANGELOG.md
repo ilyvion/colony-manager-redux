@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Power tab no longer shows production as consumption, or fails to draw its contents, when the buildings of one type produce more than about 2.1 GW together, as is possible with some mods' generators. Such values are now shown as 2.1 GW.
 - Colonists managing at a manager station now take breaks to eat and sleep instead of working until they starve or collapse. Colonists you ordered to manage hold out longer, until they're urgently hungry or very tired.
 - Livestock jobs no longer log an error when you mark an animal yourself just before the job does, and no longer try to mark animals that have since died, left or been sold.
+- Deleting or suspending a job while a manager is working on it now stops the work right away. Previously, the manager would finish the job anyway, which could leave behind orders, such as hunting or harvesting designations, that no job was in charge of. The manager moves on to the next job that is due, if there is one.
 
 ## [0.28.1] - 2026-12-21
 

@@ -169,7 +169,8 @@ public class JobTracker(Manager manager) : IExposable
     {
         ArgumentNullException.ThrowIfNull(job);
 
-        CancelPausedRunOf(job, "it was deleted");
+        // Before CleanUp, so the run can't add designations that no job owns afterwards.
+        CancelRunOf(job, "it was deleted");
 
         if (cleanup)
         {
@@ -275,6 +276,17 @@ public class JobTracker(Manager manager) : IExposable
         return Run == null && NextJob is { } job
             ? Run = new ManagerRun(this, job, mayExecute)
             : null;
+    }
+
+    /// <summary>
+    /// Cancels the run, paused or not, if <paramref name="job"/> is the job it is working on.
+    /// </summary>
+    internal void CancelRunOf(ManagerJob job, string reason)
+    {
+        if (Run?.CurrentJob == job)
+        {
+            CancelRun(reason);
+        }
     }
 
     /// <summary>
@@ -481,8 +493,7 @@ public class JobTracker(Manager manager) : IExposable
                     "Suspending manager job because it errored on "
                         + $"{nameof(TryGatherNextJobWork)}: \n{err}"
                 );
-                job.IsSuspended = true;
-                job.CausedException = err;
+                job.SuspendForError(err);
             }
             if (job.CausedException != null)
             {
@@ -528,8 +539,7 @@ public class JobTracker(Manager manager) : IExposable
                     "Suspending manager job because it errored on setting up "
                         + $"{nameof(TryGatherNextJobWork)}: \n{err}"
                 );
-                job.IsSuspended = true;
-                job.CausedException = err;
+                job.SuspendForError(err);
             }
             if (job.CausedException != null)
             {
@@ -560,8 +570,7 @@ public class JobTracker(Manager manager) : IExposable
                     "Suspending manager job because it errored on gathering "
                         + $"{nameof(TryGatherNextJobWork)}: \n{err2}"
                 );
-                job.IsSuspended = true;
-                job.CausedException = err2;
+                job.SuspendForError(err2);
 
                 ColonyManagerReduxMod.Instance.LogVerboseMessage(
                     $"Since gathering the job caused an exception, let's try to do the next job."
@@ -582,7 +591,8 @@ public class JobTracker(Manager manager) : IExposable
     /// <summary>
     ///     Execute the work gathered by a preceding call to
     ///     <see cref="TryGatherNextJobWork(AnyBoxed{PendingJobWork})"/>
-    ///     for the same job, applying whatever changes it decided on.
+    ///     for the same job, applying whatever changes it decided on. Does nothing if the job has
+    ///     been deleted or suspended since.
     /// </summary>
     internal Coroutine TryExecuteJobWork(PendingJobWork pending)
     {
@@ -622,6 +632,15 @@ public class JobTracker(Manager manager) : IExposable
         var log = pending.Log;
         Boxed<bool> workDone = new(false);
 
+        // Work that isn't part of a run isn't cancelled when its job is deleted or suspended.
+        if (job.IsSuspended || !HasJob(job))
+        {
+            ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+                $"Not executing {job.GetUniqueLoadID()} because it was deleted or suspended."
+            );
+            yield break;
+        }
+
         if (pending.IsLegacyFallback || pending.GatheredData != null)
         {
             Coroutine? executeCoroutine = null;
@@ -645,8 +664,7 @@ public class JobTracker(Manager manager) : IExposable
                     "Suspending manager job because it errored on setting up "
                         + $"{nameof(TryExecuteJobWork)}: \n{err}"
                 );
-                job.IsSuspended = true;
-                job.CausedException = err;
+                job.SuspendForError(err);
             }
 
             if (job.CausedException == null)
@@ -660,11 +678,12 @@ public class JobTracker(Manager manager) : IExposable
                             + $"API nor the (obsolete) {nameof(ManagerJob.TryDoJobCoroutine)} "
                             + "fallback, so it cannot do any work. Suspending it."
                     );
-                    job.IsSuspended = true;
-                    job.CausedException = new NotImplementedException(
-                        $"{job.GetType().Name} does not implement "
-                            + $"{nameof(ManagerJob.GatherJobDataCoroutine)} or "
-                            + $"{nameof(ManagerJob.TryDoJobCoroutine)}."
+                    job.SuspendForError(
+                        new NotImplementedException(
+                            $"{job.GetType().Name} does not implement "
+                                + $"{nameof(ManagerJob.GatherJobDataCoroutine)} or "
+                                + $"{nameof(ManagerJob.TryDoJobCoroutine)}."
+                        )
                     );
                 }
                 else
@@ -687,8 +706,7 @@ public class JobTracker(Manager manager) : IExposable
                             "Suspending manager job because it errored on executing "
                                 + $"{nameof(TryExecuteJobWork)}: \n{err2}"
                         );
-                        job.IsSuspended = true;
-                        job.CausedException = err2;
+                        job.SuspendForError(err2);
                     }
                 }
             }

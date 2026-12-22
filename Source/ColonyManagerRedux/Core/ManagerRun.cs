@@ -52,6 +52,12 @@ internal sealed class ManagerRun
 
     internal bool IsCompleted => _handle.IsCompleted;
 
+    /// <summary>
+    /// Whether the run was ended before it was finished, such as because its job was deleted or
+    /// suspended.
+    /// </summary>
+    internal bool IsCancelled => _handle.IsCancelled;
+
     /// <summary>The tick the run was paused on, or null while it is being worked on.</summary>
     internal int? PausedAtTick { get; private set; }
 
