@@ -95,7 +95,7 @@ internal sealed class ManagerJobMiningGatherSceneTests
         }
 
         Expect.AreEqual(1, data.DesignationsToAdd.Count);
-        Expect.ReferencesAreEqual(loose, data.DesignationsToAdd[0].Target);
+        Expect.ReferencesAreEqual(loose, data.DesignationsToAdd[0].Target.Thing);
         Expect.AreEqual(DesignationDefOf.Haul, data.DesignationsToAdd[0].Def);
         Expect.AreEqual(job.GetCountInChunk(loose), data.DesignationsToAdd[0].Amount);
     }
@@ -164,7 +164,7 @@ internal sealed class ManagerJobMiningGatherSceneTests
         );
 
         Expect.AreEqual(1, data.DesignationsToAdd.Count);
-        Expect.ReferencesAreEqual(wall, data.DesignationsToAdd[0].Target);
+        Expect.ReferencesAreEqual(wall, data.DesignationsToAdd[0].Target.Thing);
         Expect.IsEmpty(log.Details);
     }
 
@@ -227,7 +227,7 @@ internal sealed class ManagerJobMiningGatherSceneTests
         }
 
         Expect.AreEqual(1, data.DesignationsToAdd.Count);
-        Expect.ReferencesAreEqual(free, data.DesignationsToAdd[0].Target);
+        Expect.ReferencesAreEqual(free, data.DesignationsToAdd[0].Target.Thing);
         Expect.AreEqual(DesignationDefOf.Mine, data.DesignationsToAdd[0].Def);
     }
 

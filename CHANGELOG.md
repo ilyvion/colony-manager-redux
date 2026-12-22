@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Interrupting a manager no longer throws away the work done so far. Whether the colonist left to eat or sleep, was drafted or fled, or an AI manager lost power, the next colonist or AI manager to manage on that map continues where the work stopped. The job starts over if you change its settings or force an update in the meantime, or if nobody continues it within a day. It also starts over after loading a save, except for a Hunting, Forestry or Foraging job whose manager had already worked out what to do: it continues from there.
+- Interrupting a manager no longer throws away the work done so far. Whether the colonist left to eat or sleep, was drafted or fled, or an AI manager lost power, the next colonist or AI manager to manage on that map continues where the work stopped. The job starts over if you change its settings or force an update in the meantime, or if nobody continues it within a day. It also starts over after loading a save, except for a Hunting, Forestry, Foraging or Mining job whose manager had already worked out what to do: it continues from there.
 
 ### Fixed
 
@@ -42,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hunting, Forestry, Foraging and Mining jobs no longer leave their designations behind when they reach their target but the manager is interrupted before removing them. Previously, colonists kept working on those designations, taking your stock past the target.
 - Forestry jobs no longer mark a tree for harvesting that was already harvested while a manager was working on the job, and has yet to regrow. This only affects trees from other mods that regrow after being harvested.
 - Hunting jobs no longer mark an animal for hunting that was tamed or left the hunting grounds while a manager was working on the job, and no longer unforbid corpses that have started rotting in the meantime.
+- Mining jobs that control deep drills no longer fail with an error when one of the drills has been uninstalled.
+- Mining jobs no longer report switching the same deep drill on or off every time they run while it is still waiting for a colonist to flick it.
+- Mining jobs no longer mark a chunk for hauling that was already stored while a manager was working on the job, or a rock or building that has since left the mining area or been claimed.
+- Manager logs that mention rocks or stone chunks no longer cause errors when loading a save, and clicking such an entry still takes you to the right place.
 
 ## [0.28.1] - 2026-12-21
 

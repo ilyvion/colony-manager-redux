@@ -114,6 +114,90 @@ internal sealed class SavedDesignation : IExposable
     }
 }
 
+/// <summary>
+/// A thing planned to be designated that may not be saved by itself. The game saves most natural
+/// rocks and rock chunks as part of the map, and makes new ones after loading, once everything else
+/// has loaded. So one that was loaded is only known by its cell and def until it is looked up.
+/// </summary>
+internal readonly record struct PlannedTarget(Thing? Thing, IntVec3 Cell, ThingDef Def)
+{
+    public static implicit operator PlannedTarget(Thing thing)
+    {
+        return new(thing, thing.Position, thing.def);
+    }
+
+    /// <summary>The planned thing, or null if there is none.</summary>
+    public Thing? Find(Map map)
+    {
+        if (Thing != null || !Cell.InBounds(map))
+        {
+            return Thing;
+        }
+
+        var def = Def;
+        return map.thingGrid.ThingsListAtFast(Cell).FirstOrDefault(t => t.def == def);
+    }
+}
+
+/// <summary>A <see cref="PlannedTarget"/> and its designation, in the form it is saved in.</summary>
+internal sealed class SavedPlannedTarget : IExposable
+{
+    private Thing? _thing;
+    private IntVec3 _cell = IntVec3.Invalid;
+    private ThingDef? _thingDef;
+
+    public DesignationDef? Def;
+    public int Yield;
+    public int CountAfter;
+
+    /// <summary>The saved form of a target, or null if it is no longer on a map.</summary>
+    public static SavedPlannedTarget? Of(
+        PlannedTarget target,
+        DesignationDef def,
+        int yield,
+        int countAfter
+    )
+    {
+        if (target.Thing is { Spawned: false })
+        {
+            return null;
+        }
+
+        var saved = new SavedPlannedTarget
+        {
+            Def = def,
+            Yield = yield,
+            CountAfter = countAfter,
+        };
+        if (target.Thing is { def.saveCompressible: false })
+        {
+            saved._thing = target.Thing;
+        }
+        else
+        {
+            saved._cell = target.Thing?.Position ?? target.Cell;
+            saved._thingDef = target.Def;
+        }
+        return saved;
+    }
+
+    /// <summary>The target, or null if what it was saved as is gone.</summary>
+    public PlannedTarget? Target =>
+        _thing is { } thing ? (PlannedTarget?)thing
+        : _thingDef != null && _cell.IsValid ? new(null, _cell, _thingDef)
+        : null;
+
+    public void ExposeData()
+    {
+        Scribe_References.Look(ref _thing, "thing");
+        Scribe_Values.Look(ref _cell, "cell", IntVec3.Invalid);
+        Scribe_Defs.Look(ref _thingDef, "thingDef");
+        Scribe_Defs.Look(ref Def, "def");
+        Scribe_Values.Look(ref Yield, "yield");
+        Scribe_Values.Look(ref CountAfter, "countAfter");
+    }
+}
+
 /// <summary>A thing planned to be designated or unforbidden, in the form it is saved in.</summary>
 internal sealed class SavedDesignationTarget : IExposable
 {

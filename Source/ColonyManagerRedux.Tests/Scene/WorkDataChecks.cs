@@ -53,7 +53,41 @@ internal static class WorkDataChecks
     )
         where TDefaultSettings : ManagerDefaultSettings
         where TWorkData : DesignatingWorkData<TTarget>
-        where TTarget : Thing
+        where TTarget : Thing =>
+        ExpectSecondExecuteDoesNothing(
+            scene,
+            job,
+            () => job.Designations,
+            data,
+            expectedDetails,
+            inBetween
+        );
+
+    /// <inheritdoc cref="ExpectSecondExecuteDoesNothing{TDefaultSettings, TWorkData, TTarget}"/>
+    public static void ExpectSecondExecuteDoesNothing(
+        ManagerScene scene,
+        ManagerJob_Mining job,
+        ManagerJob_Mining.MiningWorkData data,
+        int expectedDetails,
+        Action? inBetween = null
+    ) =>
+        ExpectSecondExecuteDoesNothing(
+            scene,
+            job,
+            () => job.Designations,
+            data,
+            expectedDetails,
+            inBetween
+        );
+
+    private static void ExpectSecondExecuteDoesNothing(
+        ManagerScene scene,
+        ManagerJob job,
+        Func<List<Designation>> jobDesignations,
+        object data,
+        int expectedDetails,
+        Action? inBetween
+    )
     {
         var log = ManagerScene.NewLog(job);
         var workDone = new Boxed<bool>(false);
@@ -62,7 +96,7 @@ internal static class WorkDataChecks
         inBetween?.Invoke();
         var workDoneBefore = workDone.Value;
         var designationsBefore = scene.Map.designationManager.AllDesignations.ToHashSet();
-        var jobDesignationsBefore = job.Designations;
+        var jobDesignationsBefore = jobDesignations();
 
         Execute(job, log, data, workDone);
 
@@ -73,7 +107,7 @@ internal static class WorkDataChecks
             "The game's designations are the same after the second time"
         );
         Expect.That(
-            () => jobDesignationsBefore.SequenceEqual(job.Designations),
+            () => jobDesignationsBefore.SequenceEqual(jobDesignations()),
             "The job's designations are the same after the second time"
         );
     }

@@ -39,7 +39,11 @@ internal sealed class ManagerJob_Mining
     /// the game) to <see cref="ExecuteJobDataCoroutine"/> (which applies them). No field here
     /// should ever be read as a signal that a change has already happened.
     /// </summary>
-    internal sealed class MiningWorkData
+    /// <remarks>
+    /// It is saved with the game, and executed again from the top after loading, so every execute
+    /// step has to skip what is already applied.
+    /// </remarks>
+    internal sealed class MiningWorkData : IExposable
     {
         public MiningWorkKind Kind;
 
@@ -69,11 +73,101 @@ internal sealed class ManagerJob_Mining
 
         // Kind == AddDesignations
         public List<(
-            Thing Target,
+            PlannedTarget Target,
             DesignationDef Def,
             int Amount,
             int CountAfter
         )> DesignationsToAdd = [];
+
+        private List<SavedDrill>? _savedDrills;
+        private List<SavedDesignation>? _savedDisallowedDesignations;
+        private List<SavedDesignation>? _savedMineDesignations;
+        private List<SavedDesignation>? _savedDeconstructDesignations;
+        private List<SavedDesignation>? _savedHaulDesignations;
+        private List<SavedPlannedTarget>? _savedDesignationsToAdd;
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref Kind, "kind");
+            Scribe_Values.Look(ref ShouldEnableDrills, "shouldEnableDrills");
+            Scribe_WorkData.LookPlan(
+                ref DrillCandidatesToFlick,
+                ref _savedDrills,
+                "drillsToFlick",
+                d => SavedDrill.Of(d.Flickable, d.ResDef),
+                s => s.Find()
+            );
+            Scribe_WorkData.LookPlan(
+                ref DisallowedDesignationsToRemove,
+                ref _savedDisallowedDesignations,
+                "disallowedDesignationsToRemove",
+                SavedDesignation.Of,
+                s => s.Find()
+            );
+            LookDesignations(
+                ref MineDesignationsToRemove,
+                ref _savedMineDesignations,
+                "mineDesignationsToRemove"
+            );
+            LookDesignations(
+                ref DeconstructDesignationsToRemove,
+                ref _savedDeconstructDesignations,
+                "deconstructDesignationsToRemove"
+            );
+            LookDesignations(
+                ref HaulDesignationsToRemove,
+                ref _savedHaulDesignations,
+                "haulDesignationsToRemove"
+            );
+            Scribe_WorkData.LookPlan(
+                ref DesignationsToAdd,
+                ref _savedDesignationsToAdd,
+                "designationsToAdd",
+                d => SavedPlannedTarget.Of(d.Target, d.Def, d.Amount, d.CountAfter),
+                s =>
+                    s.Target is { } target && s.Def is { } def
+                        ? (target, def, s.Yield, s.CountAfter)
+                        : null
+            );
+        }
+
+        private static void LookDesignations(
+            ref List<(Designation Designation, int Yield, int CountAfter)> plan,
+            ref List<SavedDesignation>? saved,
+            string label
+        ) =>
+            Scribe_WorkData.LookPlan(
+                ref plan,
+                ref saved,
+                label,
+                d => SavedDesignation.Of(d.Designation, d.Yield, d.CountAfter),
+                s => s.Find() is { } designation ? (designation, s.Yield, s.CountAfter) : null
+            );
+    }
+
+    /// <summary>A deep drill planned to be flicked, in the form it is saved in.</summary>
+    internal sealed class SavedDrill : IExposable
+    {
+        private Thing? _drill;
+        private ThingDef? _resource;
+
+        /// <summary>The saved form of a drill, or null if it is no longer on a map.</summary>
+        public static SavedDrill? Of(CompFlickable flickable, ThingDef resource) =>
+            flickable.parent.Spawned
+                ? new() { _drill = flickable.parent, _resource = resource }
+                : null;
+
+        /// <summary>The drill and its resource, or null if either is gone.</summary>
+        public (CompFlickable Flickable, ThingDef ResDef)? Find() =>
+            _resource != null && _drill?.TryGetComp<CompFlickable>() is { } flickable
+                ? (flickable, _resource)
+                : null;
+
+        public void ExposeData()
+        {
+            Scribe_References.Look(ref _drill, "drill");
+            Scribe_Defs.Look(ref _resource, "resource");
+        }
     }
 
     [CoroutineSettingsType]
@@ -1237,6 +1331,15 @@ internal sealed class ManagerJob_Mining
 
     public bool IsRelevantMiningTarget(Mineable target) => GetCountInMineral(target) > 0;
 
+    /// <summary>Whether a chunk can be designated for hauling to help meet the threshold.</summary>
+    private bool IsValidHaulTarget(Thing target) =>
+        target.def.IsChunk()
+        && !target.IsInAnyStorage()
+        && !target.IsForbidden(Faction.OfPlayer)
+        && !Manager.map.reservationManager.IsReserved(target)
+        && Manager.map.designationManager.DesignationOn(target) == null
+        && GetCountInChunk(target) > 0;
+
     public bool IsValidDeconstructionTarget(Building target, bool includeDesignated = false)
     {
         if (target == null)
@@ -1644,7 +1747,7 @@ internal sealed class ManagerJob_Mining
             count != null ? TriggerThreshold.GetDirective(count.Value) : default
         );
 
-        foreach (var (building, drill) in drills.Where(d => !d.building.DestroyedOrNull()))
+        foreach (var (building, drill) in drills.Where(d => d.building is { Spawned: true }))
         {
             _ = drill.GetNextResource(out var resDef, out _, out _);
             var forbidden =
@@ -1895,17 +1998,10 @@ internal sealed class ManagerJob_Mining
         var ticksBetweenOperations =
             ColonyManagerReduxMod.Settings.GetTicksBetweenOperationsForCoroutine(PlanHaulChunks);
 
-        var map = Manager.map;
         List<Thing> sortedChunks = [];
         yield return GetTargetsSorted(
                 sortedChunks,
-                t =>
-                    t.def.IsChunk()
-                    && !t.IsInAnyStorage()
-                    && !t.IsForbidden(Faction.OfPlayer)
-                    && !map.reservationManager.IsReserved(t)
-                    && Manager.map.designationManager.DesignationOn(t) == null
-                    && GetCountInChunk(t) > 0,
+                IsValidHaulTarget,
                 (c, d) => GetCountInChunk(c) / d
             )
             .ResumeWhenOtherCoroutineSucceeds();
@@ -2088,9 +2184,14 @@ internal sealed class ManagerJob_Mining
             // CleanUp() plans and applies its own drill flicks synchronously (data's
             // DrillCandidatesToFlick is never populated for this Kind), so there's nothing
             // left for ExecuteDrillFlicks to do here.
-            CleanUp(jobLog);
-            // Only once cleaned up, so that a run discarded before this is planned again.
-            JobState = ManagerJobState.Completed;
+            // Already completed means that this was done before the game was saved; planning the
+            // drill flicks again would log the forbidden drills again.
+            if (JobState != ManagerJobState.Completed)
+            {
+                CleanUp(jobLog);
+                // Only once cleaned up, so that a run discarded before this is planned again.
+                JobState = ManagerJobState.Completed;
+            }
             yield break;
         }
 
@@ -2136,7 +2237,11 @@ internal sealed class ManagerJob_Mining
         var i = 0;
         foreach (var (flickable, resDef) in data.DrillCandidatesToFlick)
         {
-            if (flickable.parent.DestroyedOrNull())
+            // The drill may have been destroyed, uninstalled or forbidden since it was planned.
+            if (
+                flickable.parent is not { Spawned: true }
+                || flickable.parent.IsForbidden(Faction.OfPlayer)
+            )
             {
                 continue;
             }
@@ -2146,9 +2251,11 @@ internal sealed class ManagerJob_Mining
                 + $"{(data.ShouldEnableDrills ? "on" : "off")} - currently "
                 + $"{(flickable.SwitchIsOn ? "on" : "off")}"
             );
+            // A drill that is still waiting for a colonist to flick it has already been reported.
+            var isNewFlick = flickable.wantSwitchOn != data.ShouldEnableDrills;
             flickable.wantSwitchOn = data.ShouldEnableDrills;
             FlickUtility.UpdateFlickDesignation(flickable.parent);
-            if (flickable.WantsFlick())
+            if (isNewFlick && flickable.WantsFlick())
             {
                 jobLog?.AddDetail(
                     LanguageData.Mining.Logs.FlickedDeepDrill(
@@ -2320,13 +2427,16 @@ internal sealed class ManagerJob_Mining
                 ExecuteAddDesignations
             );
 
-        var i = 0;
-        foreach (var (target, def, amount, countAfter) in data.DesignationsToAdd)
+        var i = -1;
+        foreach (var (planned, def, amount, countAfter) in data.DesignationsToAdd)
         {
-            // The execute phase is gated behind ~95% of the job's work timer, so the target
-            // planned during gather may have been destroyed, despawned, or designated by
-            // someone else by the time we get here; re-validate before designating it.
-            if (!Utilities_Planning.CanStillDesignate(target, Manager.map, def))
+            // Checking a target can be slow, so skipped targets count towards the limit too.
+            if (++i > 0 && i % operationsPerTick == 0)
+            {
+                yield return new ResumeAfterTicks(ticksBetweenOperations);
+            }
+
+            if (planned.Find(Manager.map) is not { } target || !CanStillDesignate(target, def))
             {
                 continue;
             }
@@ -2352,14 +2462,25 @@ internal sealed class ManagerJob_Mining
                 ),
                 target
             );
-
-            i++;
-            if (i > 0 && i % operationsPerTick == 0)
-            {
-                yield return new ResumeAfterTicks(ticksBetweenOperations);
-            }
         }
     }
+
+    /// <summary>
+    /// Whether a target planned for designation during gather can still be designated at execute
+    /// time. It may have been destroyed, designated by someone else, claimed, or hauled into
+    /// storage since, which removes its designation.
+    /// </summary>
+    private bool CanStillDesignate(Thing target, DesignationDef def) =>
+        Utilities_Planning.CanStillDesignate(target, Manager.map, def)
+        && (
+            def == DesignationDefOf.Haul ? IsValidHaulTarget(target)
+            : def == DesignationDefOf.Deconstruct
+                ? target is Building building && IsValidDeconstructionTarget(building)
+            : target is Mineable mineable
+                // AddDesignation leaves a cell that already has any designation as it is.
+                && !Manager.map.designationManager.HasMapDesignationAt(mineable.Position)
+                && IsValidMiningTarget(mineable)
+        );
 
     protected override IEnumerable<Designation> GetIntersectionDesignations(
         DesignationDef? designationDef

@@ -11,6 +11,11 @@ namespace ColonyManagerRedux.Tests;
 /// world of its own, which DevTools replaces with the shared one for the fixtures after it.
 /// </summary>
 [TestFixture(TestType.Playing)]
+[System.Diagnostics.CodeAnalysis.SuppressMessage(
+    "Maintainability",
+    "CA1506:Avoid excessive class coupling",
+    Justification = "Sets up each kind of job whose work is saved."
+)]
 internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
 {
     private const string SaveName = "ColonyManagerRedux_ManagerRunSaveLoadSceneTests";
@@ -24,6 +29,9 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
     private static readonly ThingDef Healroot = DefDatabase<ThingDef>.GetNamed(
         "Plant_HealrootWild"
     );
+
+    private static readonly ThingDef Vein = DefDatabase<ThingDef>.GetNamed("MineableSteel");
+    private static readonly ThingDef OtherVein = DefDatabase<ThingDef>.GetNamed("MineableGold");
 
     // Farm animals, so the map has none of its own.
     private static readonly PawnKindDef Prey = PawnKindDef.Named("Cow");
@@ -105,7 +113,44 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         );
     }
 
-    // setUp returns the ID of a target with a designation of the job's that isn't allowed, and
+    // The game saves the veins as part of the map, and makes new ones when it loads.
+    [Test]
+    public static IEnumerator MiningWorkIsFinishedAfterLoadingWithoutGatheringAgain() =>
+        WorkIsFinishedAfterLoadingWithoutGatheringAgain(() =>
+        {
+            foreach (var vein in new[] { Vein, OtherVein })
+            {
+                foreach (var existing in Find.CurrentMap.listerThings.ThingsOfDef(vein).ToList())
+                {
+                    existing.Destroy();
+                }
+            }
+            return SetUp<ManagerJob_Mining>(
+                "CM_MiningManager",
+                (i, map) => GenSpawn.Spawn(Vein, Cell(i, map), map),
+                (i, map) => GenSpawn.Spawn(OtherVein, Cell(i, map), map),
+                job =>
+                {
+                    job.HaulMapChunks = false;
+                    job.DeconstructBuildings = false;
+                    job.ControlDeepDrills = false;
+                    job.AllowMining = true;
+                    job.MineThickRoofs = true;
+                    job.CheckRoofSupport = false;
+                    job.CheckRoomDivision = false;
+                    job.AllowedMinerals.Clear();
+                    _ = job.AllowedMinerals.Add(Vein);
+                    job.TriggerThreshold.ThresholdFilter.SetAllow(
+                        Vein.building.mineableThing,
+                        true
+                    );
+                    job.TriggerThreshold.Op = Trigger_Threshold.Ops.NoThreshold;
+                },
+                (job, designation) => job.AddDesignation(designation)
+            );
+        });
+
+    // setUp returns the key of a target with a designation of the job's that isn't allowed, and
     // fills corpseIDs with the forbidden corpses the job unforbids.
     private static IEnumerator WorkIsFinishedAfterLoadingWithoutGatheringAgain(
         Func<int> setUp,
@@ -233,7 +278,7 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         var designated = spawnDisallowed(TargetCount, map);
         addDesignation(job, new Designation(designated, JobDesignationDef));
         job.Untouch();
-        return designated.thingIDNumber;
+        return Key(designated);
     }
 
     private static Plant SpawnPlant(ThingDef def, int index, Map map)
@@ -286,16 +331,31 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             [
                 .. animals.DesignationsToAdd.Select(d => d.Target.thingIDNumber),
             ],
+            ManagerJob_Mining.MiningWorkData mining =>
+            [
+                .. mining.DesignationsToAdd.Select(d => Key(d.Target.Cell)),
+            ],
             var data => throw new InvalidOperationException($"Unexpected work data {data}."),
         };
 
     private static DesignationDef JobDesignationDef =>
-        Job is ManagerJob_Hunting ? DesignationDefOf.Hunt : DesignationDefOf.HarvestPlant;
+        Job switch
+        {
+            ManagerJob_Hunting => DesignationDefOf.Hunt,
+            ManagerJob_Mining => DesignationDefOf.Mine,
+            _ => DesignationDefOf.HarvestPlant,
+        };
 
-    private static Designation? JobDesignation(int thingID) =>
+    // What identifies a target across a save and load. A vein gets a new ID, but stays in its cell.
+    private static int Key(LocalTargetInfo target) =>
+        Job is ManagerJob_Mining
+            ? Find.CurrentMap.cellIndices.CellToIndex(target.Cell)
+            : target.Thing.thingIDNumber;
+
+    private static Designation? JobDesignation(int key) =>
         Find
             .CurrentMap.designationManager.designationsByDef[JobDesignationDef]
-            .SingleOrDefault(d => d.target.Thing.thingIDNumber == thingID);
+            .SingleOrDefault(d => Key(d.target) == key);
 
     private static int ForbiddenCount(HashSet<int> corpseIDs)
     {
@@ -307,8 +367,8 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         return corpses.Count(c => c.IsForbidden(Faction.OfPlayer));
     }
 
-    private static int DesignatedCount(HashSet<int> targetIDs) =>
-        targetIDs.Count(id => JobDesignation(id) != null);
+    private static int DesignatedCount(HashSet<int> targetKeys) =>
+        targetKeys.Count(key => JobDesignation(key) != null);
 
     private static void ExpectFinished(HashSet<int> planned, HashSet<int> corpseIDs)
     {
@@ -323,6 +383,7 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             ManagerJob_Forestry forestry => forestry.Designations,
             ManagerJob_Foraging foraging => foraging.Designations,
             ManagerJob_Hunting hunting => hunting.Designations,
+            ManagerJob_Mining mining => mining.Designations,
             _ => [],
         };
         Expect.AreEqual(TargetCount, jobDesignations.Count, "The job's own designations");

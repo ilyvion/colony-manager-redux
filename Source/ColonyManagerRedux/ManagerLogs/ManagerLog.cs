@@ -212,12 +212,10 @@ public sealed class LogDetails : IExposable
         set => _text = value;
     }
 
-    private List<LocalTargetInfo> _targets;
-
     /// <summary>
     /// Gets the list of associated targets for this log detail entry.
     /// </summary>
-    public List<LocalTargetInfo> Targets => _targets;
+    public List<LocalTargetInfo> Targets { get; private set; }
 
     /// <summary>
     /// Creates a new log detail entry with the specified text and targets.
@@ -227,7 +225,7 @@ public sealed class LogDetails : IExposable
     public LogDetails(string detailText, IEnumerable<LocalTargetInfo> targets)
     {
         Text = detailText;
-        _targets = [.. targets.Where(t => t.IsValid && t != LocalTargetInfo.Invalid)];
+        Targets = [.. targets.Where(t => t.IsValid && t != LocalTargetInfo.Invalid)];
     }
 
     /// <summary>
@@ -250,6 +248,21 @@ public sealed class LogDetails : IExposable
     public void ExposeData()
     {
         Scribe_Values.Look(ref _text!, "text");
-        Scribe_Collections.Look(ref _targets, "targets", LookMode.LocalTargetInfo);
+        var targets =
+            Scribe.mode == LoadSaveMode.Saving ? [.. Targets.Select(SavedTarget)] : Targets;
+        Scribe_Collections.Look(ref targets, "targets", LookMode.LocalTargetInfo);
+        if (Scribe.mode != LoadSaveMode.Saving)
+        {
+            Targets = targets;
+        }
     }
+
+    // The game saves most natural rocks and rock chunks as part of the map, so a reference to one
+    // can't be resolved after loading. Its cell still can.
+    private static LocalTargetInfo SavedTarget(LocalTargetInfo target) =>
+        target.HasThing
+        && Find.Maps.Any(m => m.compressor?.compressibilityDecider != null)
+        && target.Thing.IsSaveCompressible()
+            ? target.Cell
+            : target;
 }
