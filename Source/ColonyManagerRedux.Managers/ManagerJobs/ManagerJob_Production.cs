@@ -738,7 +738,13 @@ internal sealed class ManagerJob_Production
 
             var filter = new ThingFilter();
             filter.SetAllow(ingredientDef, true);
-            var available = Manager.map.CountProducts(filter, countAllOnMap: true);
+            // Bills can only use packed buildings as ingredients.
+            var available = Manager.map.CountProducts(
+                filter,
+                stockpile: null,
+                countAllOnMap: true,
+                countInstalledBuildings: false
+            );
 
             cap = Math.Min(
                 cap,

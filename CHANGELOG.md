@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Livestock jobs no longer act on decisions that stopped applying while a manager was working on the job, such as marking an animal for taming that was tamed in the meantime, queueing a sterilization surgery for an animal that was already sterilized, or assigning a master who has died.
 - Thresholds now count packed buildings, such as furniture waiting to be installed, as the building they contain, including its quality and hit points. Previously, they were only counted if the threshold allowed everything, which also logged an error about MinifiedThing.
 - Thresholds that count a single stockpile no longer count a building installed in it once for every cell it covers.
+- Production jobs with a reserve on an ingredient that is a building, as some mods' recipes may have, no longer count installed buildings toward the reserve. Bills can only use packed ones, so they could use up more of those than the reserve allows.
 
 ## [0.28.1] - 2026-12-21
 

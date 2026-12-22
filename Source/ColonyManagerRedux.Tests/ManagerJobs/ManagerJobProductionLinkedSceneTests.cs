@@ -308,6 +308,56 @@ internal sealed class ManagerJobProductionLinkedSceneTests
         Expect.AreEqual(3, bill?.repeatCount);
     }
 
+    /// <summary>A recipe that makes a simple meal at a stove out of one bed.</summary>
+    private static RecipeDef BedConsumingRecipe()
+    {
+        var bedSlot = new IngredientCount();
+        bedSlot.filter.SetAllow(ThingDefOf.Bed, true);
+        bedSlot.SetBaseCount(1);
+        var defaultFilter = new ThingFilter();
+        defaultFilter.SetAllow(ThingDefOf.Bed, true);
+        return new RecipeDef
+        {
+            defName = "CMR_TestBedConsumingRecipe",
+            label = "consume bed",
+            ingredients = [bedSlot],
+            defaultIngredientFilter = defaultFilter,
+            products = [new ThingDefCountClass(ThingDefOf.MealSimple, 1)],
+            recipeUsers = [Stove],
+        };
+    }
+
+    private static int PackedBedsOnMap(ManagerScene scene) =>
+        scene
+            .Map.listerThings.AllThings.OfType<MinifiedThing>()
+            .Count(t => t.InnerThing.def == ThingDefOf.Bed);
+
+    // Bills can only use packed buildings as ingredients.
+    [Test]
+    public static void InstalledBuildingsDoNotCountTowardTheReserve()
+    {
+        using var scene = new ManagerScene();
+        var stove = AddTable(scene, Stove, 0);
+        var job = AddJob(scene, BedConsumingRecipe());
+        job.TriggerThreshold.TargetCount = SceneJobs.FarTarget;
+        job.ReservedStockOverrides[ThingDefOf.Bed] = PackedBedsOnMap(scene) + 2;
+        foreach (var cell in scene.Cells(3, 1, offsetX: 10))
+        {
+            var bed = ThingMaker.MakeThing(
+                ThingDefOf.Bed,
+                GenStuff.DefaultStuffFor(ThingDefOf.Bed)
+            );
+            _ = scene.Spawn(bed.MakeMinified(), cell);
+        }
+        _ = scene.SpawnBuilding(ThingDefOf.Bed, scene.Cells(1, 1, offsetX: 20).First());
+        _ = scene.SpawnBuilding(ThingDefOf.Bed, scene.Cells(1, 1, offsetX: 20, offsetZ: 5).First());
+
+        scene.RunJob(job);
+
+        Expect.AreEqual(ManagerJobState.Active, job.JobState);
+        Expect.AreEqual(1, BillsOn(stove).Single().repeatCount);
+    }
+
     [Test]
     public static void NoReserveLeavesTheScheduleUncapped()
     {
