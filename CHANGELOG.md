@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Interrupting a manager no longer throws away the work done so far. Whether the colonist left to eat or sleep, was drafted or fled, or an AI manager lost power, the next colonist or AI manager to manage on that map continues where the work stopped. The job starts over if you change its settings or force an update in the meantime, or if nobody continues it within a day. It also starts over after loading a save, except for a Hunting, Forestry, Foraging or Mining job whose manager had already worked out what to do: it continues from there.
+- Interrupting a manager no longer throws away the work done so far. Whether the colonist left to eat or sleep, was drafted or fled, or an AI manager lost power, the next colonist or AI manager to manage on that map continues where the work stopped. The job starts over if you change its settings or force an update in the meantime, or if nobody continues it within a day. It also starts over after loading a save, except for a Hunting, Forestry, Foraging, Mining or Production job whose manager had already worked out what to do: it continues from there.
 
 ### Fixed
 

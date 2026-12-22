@@ -50,6 +50,27 @@ internal static class Scribe_WorkData
         }
     }
 
+    /// <summary>Saves a list of planned changes that are each just a reference.</summary>
+    /// <param name="plan">What to change.</param>
+    /// <param name="label">The label to save the list under.</param>
+    /// <param name="canSave">Whether something is still in the game, and so can be referred to.</param>
+    internal static void LookReferences<T>(ref List<T> plan, string label, Func<T, bool> canSave)
+        where T : class, ILoadReferenceable
+    {
+        if (Scribe.mode == LoadSaveMode.Saving)
+        {
+            var saved = plan.Where(canSave).ToList();
+            Scribe_Collections.Look(ref saved, label, LookMode.Reference);
+            return;
+        }
+
+        Scribe_Collections.Look(ref plan, label, LookMode.Reference);
+        if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            plan = [.. LoadedEntries(plan)];
+        }
+    }
+
     private static void ScribeSaved<T, TSaved>(
         List<T> plan,
         ref List<TSaved>? saved,
@@ -69,7 +90,7 @@ internal static class Scribe_WorkData
         }
     }
 
-    // An entry that failed to load is null.
+    // An entry that failed to load, or refers to something that is missing, is null.
     private static IEnumerable<TSaved> LoadedEntries<TSaved>(List<TSaved>? saved)
         where TSaved : class => (saved ?? []).Where(s => s != null);
 }
@@ -221,5 +242,22 @@ internal sealed class SavedDesignationTarget : IExposable
         Scribe_References.Look(ref Target, "target");
         Scribe_Values.Look(ref Yield, "yield");
         Scribe_Values.Look(ref CountAfter, "countAfter");
+    }
+}
+
+/// <summary>
+/// A bill to change, or a work table to add one to, and its repeat count, in the form it is saved
+/// in.
+/// </summary>
+internal sealed class SavedRepeatCount<T> : IExposable
+    where T : class, ILoadReferenceable
+{
+    public T? Target;
+    public int RepeatCount;
+
+    public void ExposeData()
+    {
+        Scribe_References.Look(ref Target, "target");
+        Scribe_Values.Look(ref RepeatCount, "repeatCount");
     }
 }

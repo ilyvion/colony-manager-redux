@@ -62,7 +62,7 @@ internal sealed class ManagerJobProductionExecuteSceneTests
         var log = ManagerScene.NewLog(job);
         var data = new ManagerJob_Production.ProductionWorkData();
         data.WorkTablesNeedingNewBill.Add(forever);
-        data.MaintainStockTablesNeedingNewBill[maintainStock] = 5;
+        data.MaintainStockTablesNeedingNewBill.Add((maintainStock, 5));
         forever.DeSpawn();
         maintainStock.Destroy();
 

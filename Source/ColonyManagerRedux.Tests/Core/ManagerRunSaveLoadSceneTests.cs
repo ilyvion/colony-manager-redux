@@ -22,6 +22,7 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
     private const int MaxTicks = 5000;
     private const int TargetCount = 6;
     private const int CorpseCount = 2;
+    private const int RepeatsPerTable = 5;
 
     private static readonly ThingDef Oak = DefDatabase<ThingDef>.GetNamed("Plant_TreeOak");
     private static readonly ThingDef Poplar = DefDatabase<ThingDef>.GetNamed("Plant_TreePoplar");
@@ -150,6 +151,90 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
             );
         });
 
+    [Test]
+    public static IEnumerator ProductionWorkIsFinishedAfterLoadingWithoutGatheringAgain()
+    {
+        using var restorer = new StateRestorer();
+        PinSettings(restorer);
+        Find.TickManager.CurTimeSpeed = TimeSpeed.Paused;
+        try
+        {
+            var outOfScopeID = SetUpProduction();
+
+            // Gathered, but nothing executed yet.
+            var run = Tracker.ContinueOrStartRun(mayExecute: false)!;
+            yield return TestScene.TickUntil(
+                () => run.HasGathered,
+                MaxTicks,
+                () => "the run has gathered"
+            );
+            var loaded = new Boxed<bool>(false);
+            yield return SaveAndLoad(loaded);
+            if (!loaded.Value)
+            {
+                yield break;
+            }
+
+            _ = ExpectPausedRun(isExecuting: false);
+            Expect.AreEqual(outOfScopeID, TableID(ManagedBills.Single()));
+
+            // In the middle of executing.
+            _ = Tracker.ContinueOrStartRun(mayExecute: true)!;
+            yield return TestScene.TickUntil(
+                () => ManagedBills.Count >= 2,
+                MaxTicks,
+                () => "the run has added some bills"
+            );
+            Expect.IsTrue(ManagedBills.Count < TargetCount, "Not all bills are added.");
+            Expect.IsFalse(
+                ManagedBills.Any(b => TableID(b) == outOfScopeID),
+                "The bill on the table that is out of scope was found again and removed."
+            );
+            // As if a colonist had made some of it already.
+            var startedBill = ManagedBills[0];
+            startedBill.repeatCount--;
+            var startedTableID = TableID(startedBill);
+            loaded.Value = false;
+            yield return SaveAndLoad(loaded);
+            if (!loaded.Value)
+            {
+                yield break;
+            }
+
+            _ = ExpectPausedRun(isExecuting: true);
+            run = Tracker.ContinueOrStartRun(mayExecute: false)!;
+            yield return TestScene.TickUntil(
+                () => run.IsCompleted,
+                MaxTicks,
+                () => "the run has finished"
+            );
+
+            Expect.AreEqual(TargetCount, ManagedBills.Count);
+            Expect.AreEqual(TargetCount, ManagedBills.Select(TableID).Distinct().Count());
+            Expect.All(ManagedBills, b => b.billStack.Count == 1);
+            Expect.All(
+                ManagedBills,
+                b =>
+                    b.repeatCount
+                    == (TableID(b) == startedTableID ? RepeatsPerTable - 1 : RepeatsPerTable)
+            );
+            Expect.IsFalse(Job.ShouldDoNow, "The job is updated.");
+            Expect.IsNull(Tracker.Run);
+            var log = JobLog();
+            Expect.AreEqual(
+                // The current count, the removed bill, and each new bill once.
+                1 + 1 + TargetCount,
+                log.Details.Count(),
+                "Details in the log"
+            );
+            Expect.IsTrue(log.WorkDone);
+        }
+        finally
+        {
+            File.Delete(GenFilePaths.FilePathForSavedGame(SaveName));
+        }
+    }
+
     // setUp returns the key of a target with a designation of the job's that isn't allowed, and
     // fills corpseIDs with the forbidden corpses the job unforbids.
     private static IEnumerator WorkIsFinishedAfterLoadingWithoutGatheringAgain(
@@ -159,21 +244,7 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
     {
         corpseIDs ??= [];
         using var restorer = new StateRestorer();
-        ManagerScene.PinSettings(restorer);
-        restorer.Set(
-            () => DebugSettings.enableStoryteller,
-            v => DebugSettings.enableStoryteller = v,
-            false
-        );
-        restorer.Set(() => Prefs.PauseOnLoad, v => Prefs.PauseOnLoad = v, true);
-        // One designation at a time, with time to save in between.
-        var settings = ColonyManagerReduxMod.Settings;
-        restorer.Set(() => settings.OperationsPerTick, v => settings.OperationsPerTick = v, 1);
-        restorer.Set(
-            () => settings.TicksBetweenOperations,
-            v => settings.TicksBetweenOperations = v,
-            5
-        );
+        PinSettings(restorer);
         Find.TickManager.CurTimeSpeed = TimeSpeed.Paused;
         try
         {
@@ -241,6 +312,25 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         }
     }
 
+    private static void PinSettings(StateRestorer restorer)
+    {
+        ManagerScene.PinSettings(restorer);
+        restorer.Set(
+            () => DebugSettings.enableStoryteller,
+            v => DebugSettings.enableStoryteller = v,
+            false
+        );
+        restorer.Set(() => Prefs.PauseOnLoad, v => Prefs.PauseOnLoad = v, true);
+        // One designation at a time, with time to save in between.
+        var settings = ColonyManagerReduxMod.Settings;
+        restorer.Set(() => settings.OperationsPerTick, v => settings.OperationsPerTick = v, 1);
+        restorer.Set(
+            () => settings.TicksBetweenOperations,
+            v => settings.TicksBetweenOperations = v,
+            5
+        );
+    }
+
     private static int SetUp<TJob>(
         string managerDefName,
         Func<int, Map, Thing> spawnAllowed,
@@ -251,11 +341,7 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         where TJob : ManagerJob
     {
         var map = Find.CurrentMap;
-        // The map is the one the fixture's previous test left behind.
-        foreach (var existing in Tracker.Jobs.ToList())
-        {
-            Tracker.Delete(existing);
-        }
+        DeleteJobs();
         foreach (var plant in map.listerThings.ThingsInGroup(ThingRequestGroup.Plant).ToList())
         {
             plant.Destroy();
@@ -279,6 +365,15 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         addDesignation(job, new Designation(designated, JobDesignationDef));
         job.Untouch();
         return Key(designated);
+    }
+
+    // The map is the one the fixture's previous test left behind.
+    private static void DeleteJobs()
+    {
+        foreach (var existing in Tracker.Jobs.ToList())
+        {
+            Tracker.Delete(existing);
+        }
     }
 
     private static Plant SpawnPlant(ThingDef def, int index, Map map)
@@ -370,6 +465,66 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
     private static int DesignatedCount(HashSet<int> targetKeys) =>
         targetKeys.Count(key => JobDesignation(key) != null);
 
+    private static ManagerLog JobLog() =>
+        Manager
+            .For(Find.CurrentMap)
+            .CompsOfType<IJobLogger>()
+            .SelectMany(l => l.Logs)
+            .Single(l => l.IsForJob(Job));
+
+    private static IReadOnlyList<Bill_Production> ManagedBills =>
+        ((ManagerJob_Production)Job).ManagedBills;
+
+    private static int TableID(Bill_Production bill) =>
+        ((Thing)bill.billStack.billGiver).thingIDNumber;
+
+    // Returns the ID of a work table with a bill of the job's that is no longer in scope.
+    private static int SetUpProduction()
+    {
+        var map = Find.CurrentMap;
+        DeleteJobs();
+        var job = (ManagerJob_Production)
+            ManagerDefMaker.MakeManagerJob(
+                DefDatabase<ManagerDef>.GetNamed("CM_ProductionManager"),
+                Manager.For(map)
+            )!;
+        job.IsManaged = true;
+        job.Recipe = DefDatabase<RecipeDef>.GetNamed("CookMealSimple");
+        job.AssignmentMode = ManagerJob_Production.WorkbenchAssignmentMode.Specific;
+        Tracker.Add(job);
+
+        var outOfScope = SpawnStove(TargetCount, map);
+        _ = job.SpecificWorkbenches.Add(outOfScope);
+        job.TriggerThreshold.TargetCount =
+            job.TriggerThreshold.GetCurrentCount(cached: false) + (RepeatsPerTable * TargetCount);
+        WorkDataChecks.Execute(
+            job,
+            ManagerScene.NewLog(job),
+            new ManagerJob_Production.ProductionWorkData
+            {
+                MaintainStockTablesNeedingNewBill = [(outOfScope, RepeatsPerTable)],
+            },
+            new Boxed<bool>(false)
+        );
+
+        job.SpecificWorkbenches.Clear();
+        for (var i = 0; i < TargetCount; i++)
+        {
+            _ = job.SpecificWorkbenches.Add(SpawnStove(i, map));
+        }
+        job.Untouch();
+        return outOfScope.thingIDNumber;
+    }
+
+    private static Building_WorkTable SpawnStove(int index, Map map)
+    {
+        var def = DefDatabase<ThingDef>.GetNamed("FueledStove");
+        var stove = ThingMaker.MakeThing(def, GenStuff.DefaultStuffFor(def));
+        stove.SetFactionDirect(Faction.OfPlayer);
+        return (Building_WorkTable)
+            GenSpawn.Spawn(stove, map.Center + new IntVec3(index * 4, 0, 10), map);
+    }
+
     private static void ExpectFinished(HashSet<int> planned, HashSet<int> corpseIDs)
     {
         Expect.AreEqual(
@@ -391,11 +546,7 @@ internal sealed class ManagerRunSaveLoadSceneTests : IWorldGeneration
         Expect.IsNull(Tracker.Run);
 
         // Gathering again would have started a new log, without the details from before the save.
-        var log = Manager
-            .For(Find.CurrentMap)
-            .CompsOfType<IJobLogger>()
-            .SelectMany(l => l.Logs)
-            .Single(l => l.IsForJob(Job));
+        var log = JobLog();
         var targets = log.Details.SelectMany(d => d.Targets).ToList();
         Expect.AreEqual(
             TargetCount + 1 + corpseIDs.Count,

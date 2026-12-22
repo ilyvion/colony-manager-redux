@@ -276,9 +276,10 @@ internal sealed class ManagerJob_Production
 
     /// <summary>
     /// Carries the decisions made by <see cref="GatherJobDataCoroutine"/> (which doesn't touch
-    /// the game) to <see cref="ExecuteJobDataCoroutine"/> (which applies them).
+    /// the game) to <see cref="ExecuteJobDataCoroutine"/> (which applies them, and takes each one
+    /// out of here as it does, so what is saved is what remains to be done).
     /// </summary>
-    internal sealed class ProductionWorkData
+    internal sealed class ProductionWorkData : IExposable
     {
         public List<Bill_Production> DeadBillsToForget = [];
         public List<Bill_Production> OutOfScopeBillsToRemove = [];
@@ -289,9 +290,81 @@ internal sealed class ManagerJob_Production
         public List<Bill_Production> BillsNeedingIngredientRadiusUpdate = [];
         public List<Bill_Production> BillsNeedingStoreModeUpdate = [];
         public List<Bill_Production> BillsNeedingIngredientFilterUpdate = [];
-        public Dictionary<Building_WorkTable, int> MaintainStockTablesNeedingNewBill = [];
+        public List<(
+            Building_WorkTable Table,
+            int RepeatCount
+        )> MaintainStockTablesNeedingNewBill = [];
         public List<(Bill_Production Bill, int RepeatCount)> BillsNeedingRepeatCountUpdate = [];
         public List<Bill_Production> BillsNeedingForeverMode = [];
+
+        private List<SavedRepeatCount<Building_WorkTable>>? _savedNewBills;
+        private List<SavedRepeatCount<Bill_Production>>? _savedRepeatCounts;
+
+        // DeadBillsToForget isn't saved, since the job doesn't save the bills in it either.
+        public void ExposeData()
+        {
+            Scribe_WorkData.LookReferences(
+                ref OutOfScopeBillsToRemove,
+                "outOfScopeBillsToRemove",
+                IsUsable
+            );
+            Scribe_WorkData.LookReferences(
+                ref WorkTablesNeedingNewBill,
+                "workTablesNeedingNewBill",
+                IsUsable
+            );
+            Scribe_WorkData.LookReferences(ref BillsToActivate, "billsToActivate", IsUsable);
+            Scribe_WorkData.LookReferences(ref BillsToSuspend, "billsToSuspend", IsUsable);
+            Scribe_WorkData.LookReferences(
+                ref BillsNeedingSkillRangeUpdate,
+                "billsNeedingSkillRangeUpdate",
+                IsUsable
+            );
+            Scribe_WorkData.LookReferences(
+                ref BillsNeedingIngredientRadiusUpdate,
+                "billsNeedingIngredientRadiusUpdate",
+                IsUsable
+            );
+            Scribe_WorkData.LookReferences(
+                ref BillsNeedingStoreModeUpdate,
+                "billsNeedingStoreModeUpdate",
+                IsUsable
+            );
+            Scribe_WorkData.LookReferences(
+                ref BillsNeedingIngredientFilterUpdate,
+                "billsNeedingIngredientFilterUpdate",
+                IsUsable
+            );
+            Scribe_WorkData.LookReferences(
+                ref BillsNeedingForeverMode,
+                "billsNeedingForeverMode",
+                IsUsable
+            );
+            Scribe_WorkData.LookPlan(
+                ref MaintainStockTablesNeedingNewBill,
+                ref _savedNewBills,
+                "maintainStockTablesNeedingNewBill",
+                p =>
+                    IsUsable(p.Table)
+                        ? new() { Target = p.Table, RepeatCount = p.RepeatCount }
+                        : null,
+                s => s.Target is { } table ? (table, s.RepeatCount) : null
+            );
+            Scribe_WorkData.LookPlan(
+                ref BillsNeedingRepeatCountUpdate,
+                ref _savedRepeatCounts,
+                "billsNeedingRepeatCountUpdate",
+                p =>
+                    IsUsable(p.Bill)
+                        ? new() { Target = p.Bill, RepeatCount = p.RepeatCount }
+                        : null,
+                s => s.Target is { } bill ? (bill, s.RepeatCount) : null
+            );
+        }
+
+        private static bool IsUsable(Bill_Production bill) => !bill.DeletedOrDereferenced;
+
+        private static bool IsUsable(Building_WorkTable workTable) => workTable.Spawned;
     }
 
     private List<Bill_Production> _managedBills = [];
@@ -1725,7 +1798,7 @@ internal sealed class ManagerJob_Production
                     // share of the shortfall.
                     if (iterations > 0)
                     {
-                        workData.MaintainStockTablesNeedingNewBill[workTable] = iterations;
+                        workData.MaintainStockTablesNeedingNewBill.Add((workTable, iterations));
                     }
                     continue;
                 }
@@ -1780,6 +1853,20 @@ internal sealed class ManagerJob_Production
         data.Value = workData;
     }
 
+    /// <summary>
+    /// Goes through <paramref name="plan"/>, taking each decision out of it. Applying one again after
+    /// loading would add a second bill, or undo what has been produced since.
+    /// </summary>
+    private static IEnumerable<T> TakeEach<T>(List<T> plan)
+    {
+        while (plan.Count > 0)
+        {
+            var decision = plan[0];
+            plan.RemoveAt(0);
+            yield return decision;
+        }
+    }
+
     [CoroutineSettingsMethod]
     protected override Coroutine ExecuteJobDataCoroutine(
         ManagerLog jobLog,
@@ -1793,12 +1880,12 @@ internal sealed class ManagerJob_Production
                     ExecuteJobDataCoroutine
             );
 
-        foreach (var bill in data.DeadBillsToForget)
+        foreach (var bill in TakeEach(data.DeadBillsToForget))
         {
             _ = _managedBills.Remove(bill);
         }
 
-        foreach (var bill in data.OutOfScopeBillsToRemove)
+        foreach (var bill in TakeEach(data.OutOfScopeBillsToRemove))
         {
             if (!bill.DeletedOrDereferenced)
             {
@@ -1810,7 +1897,7 @@ internal sealed class ManagerJob_Production
         }
 
         // The gather ran some time ago, so tables and bills it saw may have been removed since.
-        foreach (var workTable in data.WorkTablesNeedingNewBill.Where(wt => wt.Spawned))
+        foreach (var workTable in TakeEach(data.WorkTablesNeedingNewBill).Where(wt => wt.Spawned))
         {
             var bill = AddManagedBill(workTable);
             bill.repeatMode = BillRepeatModeDefOf.Forever;
@@ -1823,7 +1910,7 @@ internal sealed class ManagerJob_Production
             yield return new ResumeAfterTicks(ticksBetweenOperations);
         }
 
-        foreach (var (workTable, repeatCount) in data.MaintainStockTablesNeedingNewBill)
+        foreach (var (workTable, repeatCount) in TakeEach(data.MaintainStockTablesNeedingNewBill))
         {
             if (!workTable.Spawned)
             {
@@ -1842,7 +1929,7 @@ internal sealed class ManagerJob_Production
             yield return new ResumeAfterTicks(ticksBetweenOperations);
         }
 
-        foreach (var (bill, repeatCount) in data.BillsNeedingRepeatCountUpdate)
+        foreach (var (bill, repeatCount) in TakeEach(data.BillsNeedingRepeatCountUpdate))
         {
             if (bill.DeletedOrDereferenced)
             {
@@ -1858,28 +1945,33 @@ internal sealed class ManagerJob_Production
             workDone.Value = true;
         }
 
-        foreach (var bill in data.BillsNeedingForeverMode.Where(b => !b.DeletedOrDereferenced))
+        foreach (
+            var bill in TakeEach(data.BillsNeedingForeverMode).Where(b => !b.DeletedOrDereferenced)
+        )
         {
             AddBillDetail(jobLog, "BillRepeatForeverSet", bill);
             bill.repeatMode = BillRepeatModeDefOf.Forever;
             workDone.Value = true;
         }
 
-        foreach (var bill in data.BillsToActivate.Where(b => !b.DeletedOrDereferenced))
+        foreach (var bill in TakeEach(data.BillsToActivate).Where(b => !b.DeletedOrDereferenced))
         {
             AddBillDetail(jobLog, "BillResumed", bill);
             bill.suspended = false;
             workDone.Value = true;
         }
 
-        foreach (var bill in data.BillsToSuspend.Where(b => !b.DeletedOrDereferenced))
+        foreach (var bill in TakeEach(data.BillsToSuspend).Where(b => !b.DeletedOrDereferenced))
         {
             AddBillDetail(jobLog, "BillSuspended", bill);
             bill.suspended = true;
             workDone.Value = true;
         }
 
-        foreach (var bill in data.BillsNeedingSkillRangeUpdate.Where(b => !b.DeletedOrDereferenced))
+        foreach (
+            var bill in TakeEach(data.BillsNeedingSkillRangeUpdate)
+                .Where(b => !b.DeletedOrDereferenced)
+        )
         {
             AddBillDetail(jobLog, "BillSkillRangeSet", bill, AllowedSkillRange.ToString());
             bill.allowedSkillRange = AllowedSkillRange;
@@ -1887,7 +1979,8 @@ internal sealed class ManagerJob_Production
         }
 
         foreach (
-            var bill in data.BillsNeedingIngredientRadiusUpdate.Where(b => !b.DeletedOrDereferenced)
+            var bill in TakeEach(data.BillsNeedingIngredientRadiusUpdate)
+                .Where(b => !b.DeletedOrDereferenced)
         )
         {
             AddBillDetail(
@@ -1900,7 +1993,10 @@ internal sealed class ManagerJob_Production
             workDone.Value = true;
         }
 
-        foreach (var bill in data.BillsNeedingStoreModeUpdate.Where(b => !b.DeletedOrDereferenced))
+        foreach (
+            var bill in TakeEach(data.BillsNeedingStoreModeUpdate)
+                .Where(b => !b.DeletedOrDereferenced)
+        )
         {
             AddBillDetail(jobLog, "BillStoreModeSet", bill, StoreModeLabel);
             bill.SetStoreMode(
@@ -1911,7 +2007,8 @@ internal sealed class ManagerJob_Production
         }
 
         foreach (
-            var bill in data.BillsNeedingIngredientFilterUpdate.Where(b => !b.DeletedOrDereferenced)
+            var bill in TakeEach(data.BillsNeedingIngredientFilterUpdate)
+                .Where(b => !b.DeletedOrDereferenced)
         )
         {
             AddBillDetail(jobLog, "BillIngredientsSet", bill);
