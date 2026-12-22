@@ -63,19 +63,11 @@ internal sealed class GameSaveLoadSceneTests : IWorldGeneration
                 yield break;
             }
 
-            GameDataSaveLoader.LoadGame(SaveName);
-            var loading = Stopwatch.StartNew();
-            while (
-                Current.ProgramState != ProgramState.Playing
-                || LongEventHandler.AnyEventNowOrWaiting
-            )
+            var loaded = new Boxed<bool>(false);
+            yield return LoadGame(SaveName, loaded);
+            if (!loaded.Value)
             {
-                if (loading.Elapsed.TotalSeconds > LoadTimeoutSeconds)
-                {
-                    Test.Fail("Timed out loading the save.");
-                    yield break;
-                }
-                yield return null;
+                yield break;
             }
 
             yield return CheckLoaded(saved);
@@ -84,6 +76,28 @@ internal sealed class GameSaveLoadSceneTests : IWorldGeneration
         {
             File.Delete(GenFilePaths.FilePathForSavedGame(SaveName));
         }
+    }
+
+    /// <summary>
+    /// Loads a save and waits until the game is being played, or fails the test and leaves
+    /// <paramref name="loaded"/> false.
+    /// </summary>
+    internal static IEnumerator LoadGame(string saveName, Boxed<bool> loaded)
+    {
+        GameDataSaveLoader.LoadGame(saveName);
+        var loading = Stopwatch.StartNew();
+        while (
+            Current.ProgramState != ProgramState.Playing || LongEventHandler.AnyEventNowOrWaiting
+        )
+        {
+            if (loading.Elapsed.TotalSeconds > LoadTimeoutSeconds)
+            {
+                Test.Fail("Timed out loading the save.");
+                yield break;
+            }
+            yield return null;
+        }
+        loaded.Value = true;
     }
 
     private static IEnumerator SetUpAndSave(Action<Saved> done)

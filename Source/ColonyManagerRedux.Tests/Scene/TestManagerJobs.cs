@@ -56,6 +56,12 @@ internal abstract class TestManagerJob : ManagerJob
 
     public override IEnumerable<object?> SettingsLeftOutOfExport => [SettingLeftOutOfExport];
 
+    /// <summary>What the gather phase passes to the execute phase.</summary>
+    public object GatheredData { get; set; } = "gathered";
+
+    /// <summary>What the execute phase was last passed.</summary>
+    public object? ExecutedData { get; private set; }
+
     public int GatherCount;
     public int ExecuteCount;
     public int LegacyCount;
@@ -170,7 +176,7 @@ internal abstract class TestManagerJob : ManagerJob
         {
             throw new InvalidOperationException("Gather failed on purpose");
         }
-        data.Value = "gathered";
+        data.Value = GatheredData;
         yield return Behavior == Mode.WaitDuringGather
             ? new ResumeWhenTrue(() => Released)
             : ResumeImmediately.Singleton;
@@ -180,11 +186,12 @@ internal abstract class TestManagerJob : ManagerJob
         ManagerLog jobLog,
         object? data,
         Boxed<bool> workDone
-    ) => Execute(workDone);
+    ) => Execute(data, workDone);
 
-    private Coroutine Execute(Boxed<bool> workDone)
+    private Coroutine Execute(object? data, Boxed<bool> workDone)
     {
         ExecuteCount++;
+        ExecutedData = data;
         if (Behavior == Mode.ThrowOnExecute)
         {
             throw new InvalidOperationException("Execute failed on purpose");
@@ -214,6 +221,27 @@ internal abstract class TestManagerJob : ManagerJob
 internal sealed class TestManagerJobA(Manager manager) : TestManagerJob(manager);
 
 internal sealed class TestManagerJobB(Manager manager) : TestManagerJob(manager);
+
+/// <summary>Work data that can be saved, and that throws in one of Scribe's modes if told to.</summary>
+internal sealed class TestWorkData : IExposable
+{
+    /// <summary>The mode in which <see cref="ExposeData"/> throws, inside a node it entered.</summary>
+    public static LoadSaveMode? ThrowIn { get; set; }
+
+    public string? Value;
+    public Thing? Thing;
+
+    public void ExposeData()
+    {
+        Scribe_Values.Look(ref Value, "value");
+        Scribe_References.Look(ref Thing, "thing");
+        if (Scribe.mode == ThrowIn)
+        {
+            _ = Scribe.EnterNode("value");
+            throw new InvalidOperationException("Work data failed on purpose");
+        }
+    }
+}
 
 /// <summary>
 /// <see cref="ManagerJob{TSettings, TWorkData}"/> whose typed gather phase throws, for checking

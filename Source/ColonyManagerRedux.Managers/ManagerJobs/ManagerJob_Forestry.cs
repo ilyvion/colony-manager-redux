@@ -51,13 +51,50 @@ internal sealed class ManagerJob_Forestry
     /// used only when Kind is ReduceDesignations and
     /// <see cref="DesignatingWorkData{TTarget}.DesignationsToAdd"/> only when it is
     /// AddDesignations.
+    /// <para>
+    /// It is saved with the game, and executed again from the top after loading, so every execute
+    /// step has to skip what is already applied.
+    /// </para>
     /// </remarks>
-    internal sealed class ForestryWorkData : DesignatingWorkData<Plant>
+    internal sealed class ForestryWorkData : DesignatingWorkData<Plant>, IExposable
     {
         public ForestryWorkKind Kind;
 
         // Kind == ClearArea
         public List<(Plant Target, Area Area)> ClearAreaDesignationsToAdd = [];
+
+        private List<SavedClearing>? _savedClearings;
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref Kind, "kind");
+            ExposeDesignatingData();
+            Scribe_WorkData.LookPlan(
+                ref ClearAreaDesignationsToAdd,
+                ref _savedClearings,
+                "clearAreaDesignationsToAdd",
+                c => SavedClearing.Of(c.Target, c.Area),
+                s => s is { Target: { } target, Area: { } area } ? (target, area) : null
+            );
+        }
+    }
+
+    /// <summary>A plant to clear from an area, in the form it is saved in.</summary>
+    internal sealed class SavedClearing : IExposable
+    {
+        public Plant? Target;
+        public Area? Area;
+
+        public static SavedClearing? Of(Plant target, Area area) =>
+            target.Spawned && area.areaManager.AllAreas.Contains(area)
+                ? new() { Target = target, Area = area }
+                : null;
+
+        public void ExposeData()
+        {
+            Scribe_References.Look(ref Target, "target");
+            Scribe_References.Look(ref Area, "area");
+        }
     }
 
     [CoroutineSettingsType]
@@ -800,9 +837,9 @@ internal sealed class ManagerJob_Forestry
         foreach (var (plant, area) in data.ClearAreaDesignationsToAdd)
         {
             // The execute phase is gated behind ~95% of the job's work timer, so the plant
-            // planned for designation during gather may have been destroyed, harvested, or
+            // planned for designation during gather may have been destroyed, harvested, uprooted, or
             // already designated by another actor by the time we get here; re-validate.
-            if (plant.DestroyedOrNull() || designationManager.AllDesignationsOn(plant).Any())
+            if (!plant.Spawned || designationManager.AllDesignationsOn(plant).Any())
             {
                 continue;
             }

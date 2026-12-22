@@ -1474,7 +1474,8 @@ public static class Utilities
         {
             for (var i = 0; i < designations.Count; i++)
             {
-                designations[i] = FindGameDesignation(designations[i], map) ?? designations[i];
+                var loaded = designations[i];
+                designations[i] = FindGameDesignation(loaded.target, loaded.def, map) ?? loaded;
             }
         }
     }
@@ -1490,25 +1491,35 @@ public static class Utilities
         ArgumentNullException.ThrowIfNull(designation);
 
         return designation.designationManager is { map: { } map }
-            && FindGameDesignation(designation, map) == designation;
+            && FindGameDesignation(designation.target, designation.def, map) == designation;
     }
 
     /// <summary>
-    /// Finds the game's own instance of a loaded designation. The def's target type decides the
-    /// lookup, since a designation the game indexes by cell can still target a thing.
+    /// Finds the game's own instance of a designation, such as one a job saved the target and def of.
+    /// The def's target type decides the lookup, since a designation the game indexes by cell can
+    /// still target a thing.
     /// </summary>
-    private static Designation? FindGameDesignation(Designation loaded, Map map)
+    /// <param name="target">What is designated.</param>
+    /// <param name="def">The designation's def. Nothing is found if it is null.</param>
+    /// <param name="map">The map the designation is on.</param>
+    /// <returns>The designation, or null if there is none.</returns>
+    public static Designation? FindGameDesignation(
+        LocalTargetInfo target,
+        DesignationDef? def,
+        Map map
+    )
     {
-        var target = loaded.target;
-        return loaded.def?.targetType switch
+        ArgumentNullException.ThrowIfNull(map);
+
+        return def?.targetType switch
         {
             TargetType.Thing when target.HasThing => map.designationManager.DesignationOn(
                 target.Thing,
-                loaded.def
+                def
             ),
             TargetType.Cell when target.Cell.InBounds(map) => map.designationManager.DesignationAt(
                 target.Cell,
-                loaded.def
+                def
             ),
             _ => null,
         };

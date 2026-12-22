@@ -1,0 +1,141 @@
+// Scribe_WorkData.cs
+// Copyright (c) 2026 Alexander Krivács Schrøder
+
+namespace ColonyManagerRedux.Managers;
+
+/// <summary>Helpers for saving what a job's gather phase planned.</summary>
+internal static class Scribe_WorkData
+{
+    /// <summary>
+    /// Saves a list of planned changes as a list of <typeparamref name="TSaved"/>.
+    /// </summary>
+    /// <param name="plan">The planned changes.</param>
+    /// <param name="saved">Holds what was loaded until <paramref name="plan"/> is made from it.</param>
+    /// <param name="label">The label to save the list under.</param>
+    /// <param name="save">Makes the saved form, or null to leave the change out.</param>
+    /// <param name="load">Makes the change from its saved form, or null to leave it out.</param>
+    internal static void LookPlan<T, TSaved>(
+        ref List<T> plan,
+        ref List<TSaved>? saved,
+        string label,
+        Func<T, TSaved?> save,
+        Func<TSaved, T?> load
+    )
+        where T : struct
+        where TSaved : class, IExposable
+    {
+        ScribeSaved(plan, ref saved, label, save);
+        if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            plan = [.. LoadedEntries(saved).Select(load).OfType<T>()];
+            saved = null;
+        }
+    }
+
+    /// <inheritdoc cref="LookPlan{T, TSaved}(ref List{T}, ref List{TSaved}, string, Func{T, TSaved}, Func{TSaved, Nullable{T}})"/>
+    internal static void LookPlan<TSaved>(
+        ref List<Designation> plan,
+        ref List<TSaved>? saved,
+        string label,
+        Func<Designation, TSaved?> save,
+        Func<TSaved, Designation?> load
+    )
+        where TSaved : class, IExposable
+    {
+        ScribeSaved(plan, ref saved, label, save);
+        if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            plan = [.. LoadedEntries(saved).Select(load).OfType<Designation>()];
+            saved = null;
+        }
+    }
+
+    private static void ScribeSaved<T, TSaved>(
+        List<T> plan,
+        ref List<TSaved>? saved,
+        string label,
+        Func<T, TSaved?> save
+    )
+        where TSaved : class, IExposable
+    {
+        if (Scribe.mode == LoadSaveMode.Saving)
+        {
+            saved = [.. plan.Select(save).OfType<TSaved>()];
+        }
+        Scribe_Collections.Look(ref saved, label, LookMode.Deep);
+        if (Scribe.mode == LoadSaveMode.Saving)
+        {
+            saved = null;
+        }
+    }
+
+    // An entry that failed to load is null.
+    private static IEnumerable<TSaved> LoadedEntries<TSaved>(List<TSaved>? saved)
+        where TSaved : class => (saved ?? []).Where(s => s != null);
+}
+
+/// <summary>A designation planned to be removed, in the form it is saved in.</summary>
+internal sealed class SavedDesignation : IExposable
+{
+    private LocalTargetInfo _target;
+    private DesignationDef? _def;
+    private Map? _map;
+
+    public int Yield;
+    public int CountAfter;
+
+    /// <summary>The saved form of a designation, or null if it is no longer in the game.</summary>
+    public static SavedDesignation? Of(Designation designation) => Of(designation, 0, 0);
+
+    /// <inheritdoc cref="Of(Designation)"/>
+    public static SavedDesignation? Of(Designation designation, int yield, int countAfter) =>
+        designation.IsInGame()
+            ? new()
+            {
+                _target = designation.target,
+                _def = designation.def,
+                _map = designation.designationManager.map,
+                Yield = yield,
+                CountAfter = countAfter,
+            }
+            : null;
+
+    /// <summary>The game's own instance of the designation, or null if there is none.</summary>
+    public Designation? Find() =>
+        _map == null ? null : Utilities.FindGameDesignation(_target, _def, _map);
+
+    public void ExposeData()
+    {
+        Scribe_TargetInfo.Look(ref _target, "target");
+        Scribe_Defs.Look(ref _def, "def");
+        Scribe_References.Look(ref _map, "map");
+        Scribe_Values.Look(ref Yield, "yield");
+        Scribe_Values.Look(ref CountAfter, "countAfter");
+    }
+}
+
+/// <summary>A thing planned to be designated, in the form it is saved in.</summary>
+internal sealed class SavedDesignationTarget : IExposable
+{
+    public Thing? Target;
+    public int Yield;
+    public int CountAfter;
+
+    /// <summary>The saved form of a target, or null if it is no longer on a map.</summary>
+    public static SavedDesignationTarget? Of(Thing target, int yield, int countAfter) =>
+        target.Spawned
+            ? new()
+            {
+                Target = target,
+                Yield = yield,
+                CountAfter = countAfter,
+            }
+            : null;
+
+    public void ExposeData()
+    {
+        Scribe_References.Look(ref Target, "target");
+        Scribe_Values.Look(ref Yield, "yield");
+        Scribe_Values.Look(ref CountAfter, "countAfter");
+    }
+}

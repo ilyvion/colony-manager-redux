@@ -14,14 +14,16 @@ internal sealed class ManagerRun
 {
     private readonly CoroutineHandle _handle;
     private ManagerJobSnapshot? _snapshot;
-    private readonly WorkClock _runClock = new();
-    private readonly WorkClock _jobClock = new();
+    private readonly WorkClock _runClock;
+    private readonly WorkClock _jobClock;
 
     internal ManagerRun(JobTracker jobTracker, ManagerJob job, bool mayExecute)
     {
         JobTracker = jobTracker;
         CurrentJob = job;
         MayExecute = mayExecute;
+        _runClock = new(0);
+        _jobClock = new(0);
         _runClock.Start();
         _handle = MultiTickCoroutineManager.StartCoroutine(
             jobTracker.DoRunWork(this),
@@ -29,10 +31,44 @@ internal sealed class ManagerRun
         );
     }
 
+    /// <summary>
+    /// Restores a run from a save. It is paused, and carries out what it had gathered once it is
+    /// continued.
+    /// </summary>
+    internal ManagerRun(JobTracker jobTracker, SavedManagerRun.Contents saved)
+    {
+        JobTracker = jobTracker;
+        CurrentJob = saved.Job;
+        PendingWork = new(saved.Job, saved.Log, saved.WasCompleted, responsibleForFlag: true)
+        {
+            Run = this,
+            GatheredData = saved.WorkData,
+        };
+        PendingWork.WorkDone.Value = saved.WorkDone;
+        HasGathered = true;
+        IsExecuting = saved.IsExecuting;
+        WorkProgress = saved.WorkProgress;
+        _runClock = new(saved.TicksWorked);
+        _jobClock = new(saved.TicksWorkedOnCurrentJob);
+        _handle = MultiTickCoroutineManager.StartCoroutine(
+            jobTracker.DoGatheredRunWork(this, PendingWork),
+            debugHandle: $"{nameof(ManagerRun)}({saved.Job.GetUniqueLoadID()}, loaded)"
+        );
+        _handle.Pause();
+        PausedAtTick = saved.PausedAtTick;
+        _snapshot = ManagerJobSnapshot.TryTake(CurrentJob);
+    }
+
     internal JobTracker JobTracker { get; }
 
     /// <summary>The job being worked on right now, which changes as the run goes on.</summary>
     internal ManagerJob CurrentJob { get; private set; }
+
+    /// <summary>
+    /// What was gathered for <see cref="CurrentJob"/>, or null while it is gathering and once the
+    /// run is done with the job.
+    /// </summary>
+    internal JobTracker.PendingJobWork? PendingWork { get; private set; }
 
     /// <summary>Whether gathering has finished and found work to execute.</summary>
     internal bool HasGathered { get; private set; }
@@ -81,13 +117,19 @@ internal sealed class ManagerRun
     internal void BeginJob(ManagerJob job)
     {
         CurrentJob = job;
+        PendingWork = null;
         IsDoneWithCurrentJob = false;
         _jobClock.Reset();
         _jobClock.Start();
     }
 
+    /// <summary>Gathering for <see cref="CurrentJob"/> has finished.</summary>
+    internal void FinishGathering(JobTracker.PendingJobWork pendingWork) =>
+        PendingWork = pendingWork;
+
     internal void FinishCurrentJob()
     {
+        PendingWork = null;
         IsDoneWithCurrentJob = true;
         _jobClock.Stop();
     }
@@ -154,8 +196,10 @@ internal sealed class ManagerRun
     /// </summary>
     internal void Cancel() => _handle.Cancel();
 
-    /// <summary>Counts the game's ticks while it is started.</summary>
-    private sealed class WorkClock
+    /// <summary>
+    /// Counts the game's ticks while it is started, on top of <paramref name="ticks"/>.
+    /// </summary>
+    private sealed class WorkClock(int ticks)
     {
         private int? _startedAtTick;
 
@@ -166,14 +210,14 @@ internal sealed class ManagerRun
                 field
                 + (_startedAtTick is { } startedAt ? Find.TickManager.TicksGame - startedAt : 0);
             private set;
-        }
+        } = ticks;
 
         internal void Start() => _startedAtTick ??= Find.TickManager.TicksGame;
 
         internal void Stop()
         {
-            var ticks = Ticks;
-            Ticks = ticks;
+            var ticksSoFar = Ticks;
+            Ticks = ticksSoFar;
             _startedAtTick = null;
         }
 

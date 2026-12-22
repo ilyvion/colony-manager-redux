@@ -271,6 +271,7 @@ public class Manager : MapComponent, ILoadReferenceable
         {
             job.FinalizeInitInt();
         }
+        _jobTracker.RestoreRun();
 
         foreach (var comp in _comps)
         {

@@ -24,6 +24,54 @@ internal abstract class DesignatingWorkData<TTarget>
 
     // Targets to designate because the target is not yet covered.
     public List<(TTarget Target, int Yield, int CountAfter)> DesignationsToAdd = [];
+
+    // Whether executing has logged that there was nothing to remove.
+    public bool HasLoggedTargetsAlreadySatisfied;
+
+    private List<SavedDesignation>? _savedAreaDesignations;
+    private List<SavedDesignation>? _savedDisallowedDesignations;
+    private List<SavedDesignation>? _savedDesignationsToRemove;
+    private List<SavedDesignationTarget>? _savedDesignationsToAdd;
+
+    /// <summary>
+    /// Saves and loads the shared part of a job's work data. Designations and targets that are gone
+    /// are left out.
+    /// </summary>
+    protected void ExposeDesignatingData()
+    {
+        Scribe_WorkData.LookPlan(
+            ref AreaDesignationsToRemove,
+            ref _savedAreaDesignations,
+            "areaDesignationsToRemove",
+            SavedDesignation.Of,
+            s => s.Find()
+        );
+        Scribe_WorkData.LookPlan(
+            ref DisallowedDesignationsToRemove,
+            ref _savedDisallowedDesignations,
+            "disallowedDesignationsToRemove",
+            SavedDesignation.Of,
+            s => s.Find()
+        );
+        Scribe_WorkData.LookPlan(
+            ref DesignationsToRemove,
+            ref _savedDesignationsToRemove,
+            "designationsToRemove",
+            d => SavedDesignation.Of(d.Designation, d.Yield, d.CountAfter),
+            s => s.Find() is { } designation ? (designation, s.Yield, s.CountAfter) : null
+        );
+        Scribe_WorkData.LookPlan(
+            ref DesignationsToAdd,
+            ref _savedDesignationsToAdd,
+            "designationsToAdd",
+            d => SavedDesignationTarget.Of(d.Target, d.Yield, d.CountAfter),
+            s => s.Target is TTarget target ? (target, s.Yield, s.CountAfter) : null
+        );
+        Scribe_Values.Look(
+            ref HasLoggedTargetsAlreadySatisfied,
+            "hasLoggedTargetsAlreadySatisfied"
+        );
+    }
 }
 
 /// <summary>
@@ -202,6 +250,16 @@ internal abstract class ManagerJob_Designating<TDefaultSettings, TWorkData, TTar
         var incorrectAreaCount = 0;
         foreach (var des in data.AreaDesignationsToRemove)
         {
+            // The designation may have been removed between planning and executing.
+            if (!des.IsInGame())
+            {
+                if (_designations.Remove(des) && !des.target.HasThing)
+                {
+                    missingThingCount++;
+                }
+                continue;
+            }
+
             // The execute phase is gated behind ~95% of the job's work timer, so re-check
             // that the condition which flagged this designation during gather still holds
             // before deleting it.
@@ -388,8 +446,9 @@ internal abstract class ManagerJob_Designating<TDefaultSettings, TWorkData, TTar
             }
         }
 
-        if (!workDone.Value)
+        if (!workDone.Value && !data.HasLoggedTargetsAlreadySatisfied)
         {
+            data.HasLoggedTargetsAlreadySatisfied = true;
             jobLog.AddDetail(LanguageData.Logs.TargetsAlreadySatisfied);
         }
     }

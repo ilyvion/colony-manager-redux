@@ -35,8 +35,8 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
 
         Scribe_Values.Look(ref workNeeded, "workNeeded", 100);
         Scribe_Values.Look(ref workDone, "workDone");
-        // phase isn't persisted, since a ManagerRun can't survive a save/load; resuming from
-        // NotStarted starts a new run.
+        // phase isn't persisted, since the run belongs to the JobTracker, which saves it if it can;
+        // resuming from NotStarted continues that run or starts a new one.
     }
 
     public override bool TryMakePreToilReservations(bool errorOnFailed) =>
@@ -312,6 +312,8 @@ internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
                     {
                         run.MayExecute = true;
                     }
+                    // Kept up to date for when the game is saved.
+                    run.WorkProgress = workDone / workNeeded;
                 }
 
                 void TickNoWorkFound()

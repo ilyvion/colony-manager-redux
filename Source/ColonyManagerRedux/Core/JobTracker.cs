@@ -144,6 +144,56 @@ public class JobTracker(Manager manager) : IExposable
             }
             CleanPriorities();
         }
+
+        ExposeRun();
+    }
+
+    // Holds the run while the game is being saved, and from loading it until RestoreRun.
+    private SavedManagerRun? _savedRun;
+
+    private void ExposeRun()
+    {
+        if (!_manager.ScribeSameMapData)
+        {
+            return;
+        }
+
+        if (Scribe.mode == LoadSaveMode.Saving)
+        {
+            _savedRun = SavedManagerRun.TryCapture(Run);
+            if (_savedRun == null)
+            {
+                return;
+            }
+        }
+        Scribe_Deep.Look(ref _savedRun, "run");
+        if (Scribe.mode == LoadSaveMode.Saving)
+        {
+            _savedRun = null;
+        }
+    }
+
+    /// <summary>
+    /// Brings back the run from the loaded save, if it has one, for the next manager to continue.
+    /// If it can't be continued, its job stays due and starts over.
+    /// </summary>
+    internal void RestoreRun()
+    {
+        if (_savedRun is not { } savedRun)
+        {
+            return;
+        }
+        _savedRun = null;
+
+        if (savedRun.LoadedContents is not { } contents || !HasJob(contents.Job))
+        {
+            ColonyManagerReduxMod.Instance.LogWarning(
+                "Could not load the work a manager was in the middle of when the game was saved. "
+                    + "The job will start over."
+            );
+            return;
+        }
+        Run = new ManagerRun(this, contents);
     }
 
     /// <summary>
@@ -265,17 +315,14 @@ public class JobTracker(Manager manager) : IExposable
     internal ManagerRun? ContinueOrStartRun(bool mayExecute)
     {
         CancelExpiredRun();
+        CancelEditedRun();
         if (Run is { IsPaused: true } paused)
         {
-            if (paused.HasUnchangedSettings())
-            {
-                ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
-                    $"Continuing the paused run of {paused.CurrentJob.GetUniqueLoadID()}, worked on for {paused.TicksWorked} ticks so far."
-                );
-                paused.Continue(mayExecute);
-                return paused;
-            }
-            CancelRun("the job's settings changed");
+            ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+                $"Continuing the paused run of {paused.CurrentJob.GetUniqueLoadID()}, worked on for {paused.TicksWorked} ticks so far."
+            );
+            paused.Continue(mayExecute);
+            return paused;
         }
 
         return Run == null && NextJob is { } job
@@ -302,6 +349,18 @@ public class JobTracker(Manager manager) : IExposable
         if (Run is { IsPaused: true } run && run.CurrentJob == job)
         {
             CancelRun(reason);
+        }
+    }
+
+    /// <summary>
+    /// Cancels the run if it is paused and its job's settings have changed since, or if that can't
+    /// be determined.
+    /// </summary>
+    internal void CancelEditedRun()
+    {
+        if (Run is { IsPaused: true } run && !run.HasUnchangedSettings())
+        {
+            CancelRun("the job's settings changed");
         }
     }
 
@@ -381,9 +440,23 @@ public class JobTracker(Manager manager) : IExposable
     }
 
     /// <summary>
+    /// The work of a <paramref name="run"/> that has gathered <paramref name="pending"/> already.
+    /// </summary>
+    internal Coroutine DoGatheredRunWork(ManagerRun run, PendingJobWork pending)
+    {
+        return DoWork(Resume(), new(pending), run);
+
+        Coroutine Resume()
+        {
+            _isRunningJobs = true;
+            yield break;
+        }
+    }
+
+    /// <summary>
     /// Gathers with <paramref name="gatherCoroutine"/> and executes the result, which it puts in
-    /// <paramref name="pendingWork"/>. A <paramref name="run"/> waits in between until
-    /// <see cref="ManagerRun.MayExecute"/>.
+    /// <paramref name="pendingWork"/>. A <paramref name="run"/> that isn't executing yet waits in
+    /// between until <see cref="ManagerRun.MayExecute"/>.
     /// </summary>
     internal Coroutine DoWork(
         Coroutine gatherCoroutine,
@@ -397,7 +470,7 @@ public class JobTracker(Manager manager) : IExposable
             yield return gatherCoroutine.ResumeWhenOtherCoroutineIsCompleted();
             if (pendingWork.Value != null)
             {
-                if (run != null)
+                if (run is { IsExecuting: false })
                 {
                     run.WaitToExecute();
                     yield return new ResumeWhenTrue(() => run.MayExecute);
@@ -452,6 +525,9 @@ public class JobTracker(Manager manager) : IExposable
         // since its body isn't guaranteed to be free of game-state mutation.
         internal bool IsLegacyFallback { get; set; }
         internal object? GatheredData { get; set; }
+
+        /// <summary>Whether executing has changed anything so far.</summary>
+        internal Boxed<bool> WorkDone { get; } = new(false);
     }
 
     /// <summary>
@@ -628,6 +704,7 @@ public class JobTracker(Manager manager) : IExposable
 
             pending.GatheredData = data.Value;
             pendingWork.Value = pending;
+            run?.FinishGathering(pending);
         }
     }
 
@@ -673,7 +750,7 @@ public class JobTracker(Manager manager) : IExposable
     {
         var job = pending.Job;
         var log = pending.Log;
-        Boxed<bool> workDone = new(false);
+        var workDone = pending.WorkDone;
 
         // Work that isn't part of a run isn't cancelled when its job is deleted or suspended.
         if (job.IsSuspended || !HasJob(job))

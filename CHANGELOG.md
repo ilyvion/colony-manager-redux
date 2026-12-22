@@ -24,10 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - For mod authors: ManagerJob.SettingsLeftOutOfExport lists the settings a job doesn't export, so that interrupted work on the job isn't continued after the player changes them. JobTracker.HasPausedRun tells whether interrupted work is waiting to be continued. See the wiki's ManagerJob page.
 - Managers no longer keep working on a job that never finishes. After 12 in-game hours of work on one job, not counting breaks, they stop and go on to the next one, and the stopped job is tried again on its next update. If it takes too long twice in a row, it's suspended and tells you why. You can change the limit, or turn it off, with the new 'Time limit for working on a job' setting on the 'Shared' settings tab.
 - For mod authors: the time limit applies to every manager job, including those from other mods. See the wiki's ManagerJob page.
+- For mod authors: a job can keep what its gather phase decided when the game is saved, so that it doesn't start over after loading, by implementing IExposable on its work data. The ManagerJob page on the wiki explains what this requires. Utilities.FindGameDesignation helps with saving designations.
 
 ### Changed
 
-- Interrupting a manager no longer throws away the work done so far. Whether the colonist left to eat or sleep, was drafted or fled, or an AI manager lost power, the next colonist or AI manager to manage on that map continues where the work stopped. The job starts over if you change its settings or force an update in the meantime, if nobody continues it within a day, or after loading a save.
+- Interrupting a manager no longer throws away the work done so far. Whether the colonist left to eat or sleep, was drafted or fled, or an AI manager lost power, the next colonist or AI manager to manage on that map continues where the work stopped. The job starts over if you change its settings or force an update in the meantime, or if nobody continues it within a day. It also starts over after loading a save, except for a Forestry job whose manager had already worked out what to do: it continues from there.
 
 ### Fixed
 
