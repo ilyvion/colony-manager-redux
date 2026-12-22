@@ -115,6 +115,78 @@ internal sealed class ManagerTabUiSmokeSceneTests
         );
     }
 
+    private static int _progressBarsDrawn;
+    private static readonly HashSet<string> _regionTooltips = [];
+
+    private static void CountProgressBar() => _progressBarsDrawn++;
+
+    private static void RecordRegionTooltip(TipSignal tip)
+    {
+        if (tip.text != null)
+        {
+            _ = _regionTooltips.Add(tip.text);
+        }
+    }
+
+    [Test]
+    public static IEnumerator JobListEntriesDrawAProgressBarOnlyWithAThreshold()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddMiningJob();
+        using var horizontalHook = new ScopedMethodHook(
+            AccessTools.Method(typeof(Trigger), "DrawHorizontalProgressBar"),
+            prefix: new HarmonyMethod(typeof(ManagerTabUiSmokeSceneTests), nameof(CountProgressBar))
+        );
+        using var verticalHook = new ScopedMethodHook(
+            AccessTools.Method(typeof(Trigger), "DrawVerticalProgressBar"),
+            prefix: new HarmonyMethod(typeof(ManagerTabUiSmokeSceneTests), nameof(CountProgressBar))
+        );
+        using var tooltipHook = new ScopedMethodHook(
+            AccessTools.Method(
+                typeof(TooltipHandler),
+                nameof(TooltipHandler.TipRegion),
+                [typeof(Rect), typeof(TipSignal)]
+            ),
+            prefix: new HarmonyMethod(
+                typeof(ManagerTabUiSmokeSceneTests),
+                nameof(RecordRegionTooltip)
+            )
+        );
+
+        foreach (
+            var op in new[] { Trigger_Threshold.Ops.LowerThan, Trigger_Threshold.Ops.NoThreshold }
+        )
+        {
+            job.TriggerThreshold.Op = op;
+            foreach (
+                var tab in new ManagerTab[]
+                {
+                    Tab<ManagerTab_Mining>(scene),
+                    Tab<ManagerTab_Overview>(scene),
+                }
+            )
+            {
+                var what = $"the {tab.Label} tab ({op})";
+                _progressBarsDrawn = 0;
+                _regionTooltips.Clear();
+                yield return DrawTab(scene, tab, job, what);
+
+                Expect.AreEqual(
+                    job.TriggerThreshold.HasThreshold,
+                    _progressBarsDrawn > 0,
+                    $"{what} drew {_progressBarsDrawn} progress bars"
+                );
+                var status = job.TriggerThreshold.WithCountFailureNote(
+                    job.TriggerThreshold.StatusTooltip
+                );
+                Expect.IsTrue(
+                    _regionTooltips.Contains(status),
+                    $"{what} has the tooltip '{status}'"
+                );
+            }
+        }
+    }
+
     [Test]
     public static void ProductionSubLabelShowsTheTargetOnlyWithAThreshold()
     {

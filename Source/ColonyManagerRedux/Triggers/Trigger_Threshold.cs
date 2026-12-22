@@ -298,7 +298,7 @@ public sealed class Trigger_Threshold : Trigger
 
     /// <summary>
     /// Gets <see cref="TargetCount"/>, or 0 when there is no threshold. Use it where a target is
-    /// recorded or drawn, such as a history chapter's target line.
+    /// recorded, such as a history chapter's target line.
     /// </summary>
     public int EffectiveTargetCount => HasThreshold ? targetCount : 0;
 
@@ -666,11 +666,17 @@ public sealed class Trigger_Threshold : Trigger
     public override void DrawVerticalProgressBars(Rect progressRect, bool active)
     {
         progressRect.xMin += progressRect.width - 10;
+        var tooltip = WithCountFailureNote(StatusTooltip);
+        if (!HasThreshold)
+        {
+            TooltipHandler.TipRegion(progressRect, tooltip);
+            return;
+        }
         DrawVerticalProgressBar(
             progressRect,
             GetCurrentCountForDisplay(),
-            EffectiveTargetCount,
-            WithCountFailureNote(StatusTooltip),
+            TargetCount,
+            tooltip,
             active,
             Resources.BarBackgroundActiveTexture,
             Job.ExpectedAdditionalCount
@@ -681,11 +687,17 @@ public sealed class Trigger_Threshold : Trigger
     public override void DrawHorizontalProgressBars(Rect progressRect, bool active)
     {
         progressRect.height = SmallIconSize;
+        var tooltip = WithCountFailureNote(StatusTooltip);
+        if (!HasThreshold)
+        {
+            TooltipHandler.TipRegion(progressRect, tooltip);
+            return;
+        }
         DrawHorizontalProgressBar(
             progressRect,
             GetCurrentCountForDisplay(),
-            EffectiveTargetCount,
-            WithCountFailureNote(StatusTooltip),
+            TargetCount,
+            tooltip,
             active,
             Resources.BarBackgroundActiveTexture,
             Job.ExpectedAdditionalCount
