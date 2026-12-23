@@ -179,7 +179,19 @@ internal sealed class Trigger_PawnKind : Trigger
                 );
             }
         }
-        Scribe_Defs.Look(ref pawnKind, "pawnKind");
+
+        if (
+            Scribe.mode == LoadSaveMode.Saving
+            && pawnKind == null
+            && ExpectedPawnKindNameRaw is { } missingName
+        )
+        {
+            // Saved the way the def would be, so the job gets its pawn kind back once that is
+            // loaded again.
+            Scribe_Values.Look(ref missingName, "pawnKind");
+            return;
+        }
+        _ = ScribeMissingUtility.LookDefOrMissingName(ref pawnKind, "pawnKind");
     }
 
     private string GetTooltip()

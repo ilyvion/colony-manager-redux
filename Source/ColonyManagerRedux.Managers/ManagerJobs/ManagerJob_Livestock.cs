@@ -456,6 +456,43 @@ internal sealed partial class ManagerJob_Livestock
     {
         base.PostImport();
         TriggerPawnKind.Job = this;
+        if (TriggerPawnKind.pawnKind == null)
+        {
+            ReportMissingPawnKind();
+        }
+    }
+
+    /// <summary>
+    /// Logs that the job's pawn kind isn't loaded and shows it as the job's error. The job isn't
+    /// suspended, so it works again when it is loaded with its pawn kind.
+    /// </summary>
+    private void ReportMissingPawnKind()
+    {
+        var errorText = new StringBuilder(
+            "Loaded Livestock job without a valid pawn kind. This most likely means "
+                + "that the mod that added this pawn kind was removed from the game. "
+        );
+        _ =
+            TriggerPawnKind.ExpectedPawnKindNameRaw != null
+                ? errorText
+                    .Append("The pawn kind was saved as '")
+                    .Append(TriggerPawnKind.ExpectedPawnKindNameRaw)
+                    .Append("'. The job will work again if that mod is added back. ")
+                : errorText
+                    .Append("The pawn kind was not saved. That usually means ")
+                    .Append("that the game was saved after this error had already ")
+                    .Append("happened in version 0.29.0 or earlier of this mod, and the ")
+                    .Append("information is therefore lost. ");
+        ColonyManagerReduxMod.Instance.LogError(
+            errorText
+                .Append("Remember to remove jobs that reference other mods' ")
+                .Append("content before removing them from your game mid-save.")
+                .ToString()
+        );
+
+        CausedException = new InvalidOperationException(
+            $"Loaded Livestock job without a valid pawn kind: {TriggerPawnKind.ExpectedPawnKindName}"
+        );
     }
 
     public ManagerJob_Livestock(Manager manager, PawnKindDef pawnKindDef)
@@ -960,9 +997,33 @@ internal sealed partial class ManagerJob_Livestock
 
     public override IEnumerable<object?> SettingsLeftOutOfExport => [Master, Trainer];
 
+    /// <summary>
+    /// Scribes the base job's data. The error of a missing pawn kind isn't saved, even if the job
+    /// is suspended, because each load looks for the pawn kind again.
+    /// </summary>
+    private void ExposeBaseData()
+    {
+        var error = CausedException;
+        if (Scribe.mode != LoadSaveMode.Saving || error == null || TriggerPawnKind.pawnKind != null)
+        {
+            base.ExposeData();
+            return;
+        }
+
+        CausedException = null;
+        try
+        {
+            base.ExposeData();
+        }
+        finally
+        {
+            CausedException = error;
+        }
+    }
+
     public override void ExposeData()
     {
-        base.ExposeData();
+        ExposeBaseData();
 
         Scribe_Values.Look(
             ref _cullingStrategy,
@@ -1021,6 +1082,14 @@ internal sealed partial class ManagerJob_Livestock
         Scribe_Values.Look(ref RespectBonds, "respectBonds", true);
 
         Scribe_Deep.Look(ref Training, "training");
+        if (Scribe.mode == LoadSaveMode.LoadingVars && Training?.MissingTargets.Count > 0)
+        {
+            ColonyManagerReduxMod.Instance.LogWarning(
+                $"Job {GetUniqueLoadID()} no longer trains "
+                    + $"{string.Join(", ", Training.MissingTargets)} (enabledTargets), "
+                    + "no longer loaded."
+            );
+        }
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
             // Exports made by 0.28.0 and earlier have no training, which leaves it null.
@@ -1078,30 +1147,7 @@ internal sealed partial class ManagerJob_Livestock
             {
                 if (TriggerPawnKind.pawnKind == null)
                 {
-                    var errorText = new StringBuilder(
-                        "Loaded Livestock job without a valid pawn kind. This most likely means "
-                            + "that the mod that added this pawn kind was removed from the game. "
-                    );
-                    _ =
-                        TriggerPawnKind.ExpectedPawnKindNameRaw != null
-                            ? errorText
-                                .Append("The pawn kind was saved as '")
-                                .Append(TriggerPawnKind.ExpectedPawnKindNameRaw)
-                                .Append("'. ")
-                            : errorText
-                                .Append("The pawn kind was not saved. That usually means ")
-                                .Append("that the game was saved after this error had already ")
-                                .Append("happened, and the information is therefore lost. ");
-                    ColonyManagerReduxMod.Instance.LogError(
-                        errorText
-                            .Append("Remember to remove jobs that reference other mods' ")
-                            .Append("content before removing them from your game mid-save.")
-                            .ToString()
-                    );
-
-                    CausedException = new InvalidOperationException(
-                        $"Loaded Livestock job without a valid pawn kind: {TriggerPawnKind.ExpectedPawnKindName}"
-                    );
+                    ReportMissingPawnKind();
                 }
 
                 // populate with all designations that weren't saved with the job.
@@ -1285,9 +1331,8 @@ internal sealed partial class ManagerJob_Livestock
     {
         if (TriggerPawnKind.pawnKind == null)
         {
-            throw new InvalidOperationException(
-                $"Loaded Livestock job without a valid pawn kind: {TriggerPawnKind.ExpectedPawnKindName}"
-            );
+            ReportMissingPawnKind();
+            yield break;
         }
 
         var ticksBetweenOperations =
@@ -2810,6 +2855,9 @@ internal sealed partial class ManagerJob_Livestock
         public bool IgnoreNearingEndOfLife;
         public float EndOfLifeThreshold = 0.8f;
 
+        /// <summary>The names of the enabled targets left out on load because they aren't loaded.</summary>
+        public IReadOnlyList<string> MissingTargets { get; private set; } = [];
+
         public bool AnyEnabled
         {
             get
@@ -2861,7 +2909,11 @@ internal sealed partial class ManagerJob_Livestock
                 Scribe.mode == LoadSaveMode.Saving
                     ? [.. TrainableDefs.Where(def => TrainingTargets[def])]
                     : null;
-            Scribe_Collections.Look(ref enabledTargets, "enabledTargets", LookMode.Def);
+            ScribeMissingUtility.LookLoadedDefs(
+                ref enabledTargets!,
+                "enabledTargets",
+                missing => MissingTargets = missing
+            );
 
             if (Scribe.mode != LoadSaveMode.LoadingVars)
             {
@@ -2877,8 +2929,7 @@ internal sealed partial class ManagerJob_Livestock
             }
 
             TrainingTargets = new();
-            // A def that doesn't exist in this game is loaded as null.
-            foreach (var def in enabledTargets.Where(def => def != null))
+            foreach (var def in enabledTargets)
             {
                 TrainingTargets[def] = true;
             }

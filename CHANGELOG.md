@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hunting, foraging, forestry and mining jobs keep working when you load a save after removing a mod whose animals, plants, minerals or buildings they allowed. The missing ones are dropped from the job, its other choices are kept, and a warning in the log names the job and what it lost. Saves already affected by this are repaired when loaded.
 - Production jobs keep working when you load a save after removing a mod whose items they allowed as ingredients. The missing ones are dropped from the job, its other choices are kept, and a warning in the log names the job and what it lost. Saves already affected by this are repaired when loaded.
 - A Production job whose recipe came from a removed mod is still removed when you load the save, but the log now names the job and the missing recipe, and no longer asks you to report it. Jobs that were linked to it lose the link. Applying a job template also logs which jobs it leaves out for this reason, and the import window shows the reason in the job's tooltip.
+- Managers no longer get stuck on a Livestock job whose animal came from a removed mod, which kept them from working on any other job. They skip it, and only the alert for jobs with errors reports it.
+- A Livestock job whose animal came from a removed mod now remembers the animal when you save the game again, export the job or save it in a template, so it works again once you add the mod back. Jobs that already lost their animal this way can't be repaired.
+- A Livestock job that trained animals in something from a removed mod now loads without errors. The missing training is dropped, the job's other training is kept, and a warning in the log names the job and what it lost.
 
 ## [0.29.0] - 2026-12-23
 

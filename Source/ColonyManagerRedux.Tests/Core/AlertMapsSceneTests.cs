@@ -151,6 +151,28 @@ internal sealed class AlertMapsSceneTests
         );
     }
 
+    // An error found while loading leaves the job unsuspended, but managers can't work on it.
+    [Test]
+    public static void OnlyTheErrorAlertReportsAnUnsuspendedJobWithAnError()
+    {
+        using var scene = new ManagerScene();
+        SetUpJobsNotUpdatingAlert(scene, showNoManagerAlert: true);
+        var settings = ColonyManagerReduxMod.Settings;
+        ShowAlert(scene, () => settings.ShowNoTableAlert, v => settings.ShowNoTableAlert = v);
+        ShowAlert(
+            scene,
+            () => settings.ShowJobsErroredAlert,
+            v => settings.ShowJobsErroredAlert = v
+        );
+        using var otherScene = new ManagerScene(scene.AddExtraMap(SettlementName));
+        AddOverdueJob(otherScene).CausedException = new InvalidOperationException("Found on load");
+
+        Expect.IsFalse(new Alert_NoManager().GetReport().active, "No manager");
+        Expect.IsFalse(new Alert_NoTable().GetReport().active, "No table");
+        Expect.IsFalse(new Alert_JobsNotUpdating().GetReport().active, "Jobs not updating");
+        Expect.IsTrue(new Alert_JobsErrored().GetReport().active, "Jobs errored");
+    }
+
     [Test]
     [ErrorsAllowed(SuspendedLog)]
     public static void JobsErroredListsAJobOnAnotherHomeMap()

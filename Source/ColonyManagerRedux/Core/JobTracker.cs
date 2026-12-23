@@ -67,7 +67,7 @@ public class JobTracker(Manager manager) : IExposable
     // Jobs is always kept physically sorted by Priority (see CleanPriorities), so this can filter
     // without a separate OrderBy.
     private IEnumerable<ManagerJob> JobsInOrderOfPriority =>
-        Jobs.Where(mj => !mj.IsSuspended && mj.ShouldDoNow);
+        Jobs.Where(mj => mj.CanBeWorkedOn && mj.ShouldDoNow);
 
     /// <summary>
     /// Gets a value indicating whether there are no jobs in the job tracker.

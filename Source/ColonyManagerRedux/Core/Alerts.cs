@@ -42,7 +42,7 @@ internal sealed class Alert_NoManager : Alert, IJobStateAlert
     /// Whether <paramref name="map"/> has manager jobs to work on, but nobody to work on them.
     /// </summary>
     internal static bool NeedsManager(Map map) =>
-        AnyUnsuspendedJobs(Manager.For(map).JobTracker.JobList.Select(j => j.IsSuspended))
+        AnyUnsuspendedJobs(Manager.For(map).JobTracker.JobList.Select(j => !j.CanBeWorkedOn))
         && !AnyConsciousManagerPawn(map);
 
     /// <summary>
@@ -100,7 +100,7 @@ internal sealed class Alert_JobsNotUpdating : Alert, IJobStateAlert
                                 Manager
                                     .For(map)
                                     .JobTracker.JobList.Select(j =>
-                                        (j.IsSuspended, j.ShouldDoNow, j.TicksSinceShouldUpdate)
+                                        (!j.CanBeWorkedOn, j.ShouldDoNow, j.TicksSinceShouldUpdate)
                                     )
                             )
                         )
@@ -240,7 +240,7 @@ internal sealed class Alert_JobsErrored : Alert, IJobStateAlert
     }
 
     /// <summary>
-    /// The jobs that were suspended because they threw an exception or went over the time limit.
+    /// The jobs that threw an exception, went over the time limit or were loaded with an error.
     /// </summary>
     internal static List<ManagerJob> ErroredJobs(IEnumerable<ManagerJob> jobs) =>
         [.. jobs.Where(j => j.CausedException != null)];
@@ -311,7 +311,7 @@ internal sealed class Alert_NoTable : Alert
 
     private static bool NeedsTable(Map map) =>
         Alert_NoManager.AnyUnsuspendedJobs(
-            Manager.For(map).JobTracker.JobsOfType<ManagerJob>().Select(j => j.IsSuspended)
+            Manager.For(map).JobTracker.JobsOfType<ManagerJob>().Select(j => !j.CanBeWorkedOn)
         ) && !AnyManagerWorkspace(map);
 
     public override AlertPriority Priority => AlertPriority.Medium;

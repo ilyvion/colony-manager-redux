@@ -128,8 +128,6 @@ internal sealed class TriggerPawnKindSceneTests
     }
 
     [Test]
-    [WarningsAllowed("Could not load reference")]
-    [ErrorsAllowed("Could not load reference")]
     public static void MissingPawnKindLoadsAsNullAndRemembersItsName()
     {
         using var scene = new ManagerScene();

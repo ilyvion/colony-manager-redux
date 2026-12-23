@@ -362,6 +362,12 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     /// </summary>
     public bool ShouldDoNow => IsManaged && ShouldUpdate;
 
+    /// <summary>
+    /// Whether managers can work on this job when it's due: it isn't suspended, and loading it
+    /// didn't find an error, which leaves <see cref="CausedException"/> set without suspending it.
+    /// </summary>
+    internal bool CanBeWorkedOn => !IsSuspended && CausedException == null;
+
     private bool ShouldUpdate =>
         ComputeShouldUpdate(
             _forceUpdateRequested,
