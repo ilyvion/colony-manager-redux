@@ -20,6 +20,16 @@ internal static class ManagerDefMaker
             );
             job._def = def;
             job.Initialize();
+            if (
+                job.Trigger is Trigger_Threshold threshold
+                && ColonyManagerReduxMod
+                    .Settings.ManagerDefaultSettingsFor<ManagerDefaultSettings>(def)
+                    ?.TargetOverride
+                    is { } targetOverride
+            )
+            {
+                threshold.ApplyDefaultTarget(targetOverride);
+            }
             job.PostMake();
             job.PostMakeComps();
             return job;

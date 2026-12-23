@@ -7,6 +7,16 @@ using static ColonyManagerRedux.Constants;
 namespace ColonyManagerRedux;
 
 /// <summary>
+/// A target whose amount per unit and base amount <see cref="ScaledTargetFields"/> edits.
+/// </summary>
+internal interface IScaledTarget
+{
+    float TargetPerUnit { get; set; }
+    int TargetBase { get; set; }
+    TargetScaler Scaler { get; }
+}
+
+/// <summary>
 /// Text fields for a scaled threshold target's amount per unit and base amount (see
 /// <see cref="Trigger_Threshold.TargetModes.Scaled"/>). Keep one instance per place they're
 /// drawn, since it holds what's being typed.
@@ -28,7 +38,11 @@ public sealed class ScaledTargetFields(string controlNamePrefix)
     public void Draw(Rect rect, Trigger_Threshold trigger)
     {
         ArgumentNullException.ThrowIfNull(trigger);
+        Draw(rect, (IScaledTarget)trigger);
+    }
 
+    private void Draw(Rect rect, IScaledTarget trigger)
+    {
         var half = (rect.width - Margin) / 2f;
         var amountRect = new Rect(rect.x, rect.y, half, rect.height);
         var baseRect = new Rect(amountRect.xMax + Margin, rect.y, half, rect.height);
@@ -52,7 +66,7 @@ public sealed class ScaledTargetFields(string controlNamePrefix)
     /// <paramref name="rect"/>, so it lines up with other labels in a column of that width, and
     /// both fields with the base field's label between them in the rest.
     /// </summary>
-    internal void Draw(Rect rect, Trigger_Threshold trigger, float amountLabelWidth)
+    internal void Draw(Rect rect, IScaledTarget trigger, float amountLabelWidth)
     {
         ArgumentNullException.ThrowIfNull(trigger);
 
@@ -76,13 +90,13 @@ public sealed class ScaledTargetFields(string controlNamePrefix)
     }
 
     // the amount field's label, which names the unit the trigger's scaler counts
-    private static string AmountLabel(Trigger_Threshold trigger) =>
+    private static string AmountLabel(IScaledTarget trigger) =>
         LanguageData.Threshold.Scaled.Amount.Self(trigger.Scaler.UnitLabel);
 
     /// <summary>
     /// The width the amount field's label needs for <paramref name="trigger"/>'s scaler.
     /// </summary>
-    internal static float AmountLabelWidth(Trigger_Threshold trigger) =>
+    internal static float AmountLabelWidth(IScaledTarget trigger) =>
         LabelWidth(AmountLabel(trigger));
 
     private static float LabelWidth(string label) => Mathf.Ceil(Text.CalcSize(label).x);
@@ -108,7 +122,7 @@ public sealed class ScaledTargetFields(string controlNamePrefix)
         Rect amountFieldRect,
         Rect baseLabelRect,
         Rect baseFieldRect,
-        Trigger_Threshold trigger
+        IScaledTarget trigger
     )
     {
         if (GUI.GetNameOfFocusedControl() != _amountControlName)

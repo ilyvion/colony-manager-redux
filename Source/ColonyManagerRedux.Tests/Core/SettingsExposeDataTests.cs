@@ -31,7 +31,8 @@ internal sealed class SettingsExposeDataTests
 
         Expect.AreEqual(GenDate.TicksPerDay, settings.DefaultUpdateIntervalTicks);
         Expect.AreEqual(UpdateInterval.Daily.Ticks, settings.DefaultUpdateInterval.Ticks);
-        Expect.AreEqual(500, settings.DefaultTargetCount);
+        Expect.AreEqual(500, settings.DefaultTarget.TargetCount);
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Fixed, settings.DefaultTarget.TargetMode);
         Expect.AreEqual(true, settings.DefaultShouldCheckReachable);
         Expect.AreEqual(false, settings.DefaultUsePathBasedDistance);
         Expect.AreEqual(false, settings.DefaultCountAllOnMap);
@@ -92,7 +93,7 @@ internal sealed class SettingsExposeDataTests
     {
         var saved = new Settings
         {
-            DefaultTargetCount = 123,
+            DefaultTarget = new() { TargetCount = 123 },
             DefaultShouldCheckReachable = false,
             DefaultUsePathBasedDistance = true,
             DefaultCountAllOnMap = true,
@@ -124,7 +125,7 @@ internal sealed class SettingsExposeDataTests
         var loaded = new Settings();
         ScribeRoundTrip.Run(saved, loaded);
 
-        Expect.AreEqual(123, loaded.DefaultTargetCount);
+        Expect.AreEqual(123, loaded.DefaultTarget.TargetCount);
         Expect.AreEqual(false, loaded.DefaultShouldCheckReachable);
         Expect.AreEqual(true, loaded.DefaultUsePathBasedDistance);
         Expect.AreEqual(true, loaded.DefaultCountAllOnMap);
@@ -157,6 +158,52 @@ internal sealed class SettingsExposeDataTests
         Expect.IsTrue(
             loaded.DisabledManagers.Contains(DefDatabase<ManagerDef>.AllDefsListForReading[0])
         );
+    }
+
+    [Test]
+    public static void SettingsSavedWithOnlyADefaultTargetCountKeepItAsAFixedTarget()
+    {
+        var settings = LoadFrom(
+            Document(
+                "<defaultTargetCount>123</defaultTargetCount>"
+                    + "<jobDefaultSettings>"
+                    + "<li Class=\"ColonyManagerRedux.Managers.ManagerDefaultSettings_Mining\">"
+                    + "<def>CM_MiningManager</def>"
+                    + "</li>"
+                    + "</jobDefaultSettings>"
+            )
+        );
+
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Fixed, settings.DefaultTarget.TargetMode);
+        Expect.AreEqual(123, settings.DefaultTarget.TargetCount);
+        Expect.IsNull(
+            settings
+                .ManagerDefaultSettingsFor<ManagerDefaultSettings>(
+                    DefDatabase<ManagerDef>.GetNamed("CM_MiningManager")
+                )!
+                .TargetOverride,
+            "Mining got a target override it didn't have."
+        );
+    }
+
+    [Test]
+    public static void AScaledDefaultTargetRoundTrips()
+    {
+        var saved = new Settings();
+        saved.DefaultTarget.ScaleWith(TargetScalerDefOf.CM_TargetScaler_Beds);
+        saved.DefaultTarget.TargetPerUnit = 1.5f;
+        saved.DefaultTarget.TargetBase = 4;
+
+        var loaded = new Settings();
+        ScribeRoundTrip.Run(saved, loaded);
+
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Scaled, loaded.DefaultTarget.TargetMode);
+        Expect.ReferencesAreEqual(
+            TargetScalerDefOf.CM_TargetScaler_Beds,
+            loaded.DefaultTarget.Scaler.def
+        );
+        Expect.AreEqual(1.5f, loaded.DefaultTarget.TargetPerUnit);
+        Expect.AreEqual(4, loaded.DefaultTarget.TargetBase);
     }
 
     [Test]

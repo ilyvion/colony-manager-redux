@@ -79,6 +79,8 @@ internal sealed class ManagerDefaultSettings_Mining : ManagerDefaultSettings
 
     public float DrawSyncFilterAndAllowed(Vector2 pos, float width)
     {
+        var targetHeight = DrawTargetOverride(pos, width);
+        pos.y += targetHeight;
         var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
 
         Utilities.DrawToggle(
@@ -88,7 +90,7 @@ internal sealed class ManagerDefaultSettings_Mining : ManagerDefaultSettings
             ref DefaultSyncFilterAndAllowed
         );
 
-        return ListEntryHeight;
+        return targetHeight + ListEntryHeight;
     }
 
     public float DrawTaskPriorityOrder(Vector2 pos, float width) =>

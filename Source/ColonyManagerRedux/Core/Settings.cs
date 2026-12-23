@@ -37,16 +37,27 @@ public class Settings : ModSettings
         internal set => _defaultUpdateIntervalTicks = value;
     }
 
-    private int _defaultTargetCount = 500;
+    private DefaultTarget _defaultTarget = new();
+    private readonly ScaledTargetFields _defaultTargetFields = new("Settings_DefaultTarget");
 
     /// <summary>
-    /// Gets the default target count for thresholds.
+    /// Gets the target a new threshold starts with, unless its job type's
+    /// <see cref="ManagerDefaultSettings.TargetOverride"/> replaces it.
     /// </summary>
-    public int DefaultTargetCount
+    public DefaultTarget DefaultTarget
     {
-        get => _defaultTargetCount;
-        internal set => _defaultTargetCount = value;
+        get => _defaultTarget;
+        internal set => _defaultTarget = value;
     }
+
+    /// <summary>
+    /// Gets the fixed target count of <see cref="DefaultTarget"/>.
+    /// </summary>
+    [Obsolete(
+        "Use DefaultTarget, which can also scale the target; "
+            + "this property will be removed in a future version."
+    )]
+    public int DefaultTargetCount => _defaultTarget.TargetCount;
 
     private bool _defaultCountAllOnMap;
 
@@ -1068,15 +1079,7 @@ public class Settings : ModSettings
     {
         var start = pos;
 
-        DrawIntSliderConfig(
-            DefaultTargetCount,
-            v => DefaultTargetCount = v,
-            DefaultMaxUpperThreshold,
-            ref pos,
-            width,
-            SliderHeight,
-            LanguageData.ManagerSettings.TargetCount(DefaultTargetCount)
-        );
+        pos.y += _defaultTarget.Draw(pos, width, _defaultTargetFields);
 
         var countAllOnMapToggleRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
         pos.y += ListEntryHeight;
@@ -1759,7 +1762,7 @@ public class Settings : ModSettings
             "defaultUpdateInterval",
             GenDate.TicksPerDay
         );
-        Scribe_Values.Look(ref _defaultTargetCount, "defaultTargetCount", 500);
+        ExposeDefaultTarget();
         Scribe_Values.Look(ref _defaultShouldCheckReachable, "defaultShouldCheckReachable", true);
         Scribe_Values.Look(ref _defaultUsePathBasedDistance, "defaultUsePathBasedDistance", false);
         Scribe_Values.Look(ref _defaultCountAllOnMap, "defaultCountAllOnMap", false);
@@ -1870,6 +1873,20 @@ public class Settings : ModSettings
             EnsureManagerSettingsAreCorrect();
             EnsureManagerDefaultSettingsAreCorrect();
         }
+    }
+
+    // Settings saved with only a fixed default target have it as "defaultTargetCount".
+    private void ExposeDefaultTarget()
+    {
+        Scribe_Deep.Look(ref _defaultTarget, "defaultTarget");
+        if (Scribe.mode != LoadSaveMode.LoadingVars || _defaultTarget != null)
+        {
+            return;
+        }
+
+        var legacyCount = DefaultTarget.InitialTargetCount;
+        Scribe_Values.Look(ref legacyCount, "defaultTargetCount", DefaultTarget.InitialTargetCount);
+        _defaultTarget = new() { TargetCount = legacyCount };
     }
 
     /// <summary>
@@ -2078,7 +2095,7 @@ public class Settings : ModSettings
         _jobTimeLimitHours = fresh._jobTimeLimitHours;
         _showInfoCardButtonsWherePossible = fresh._showInfoCardButtonsWherePossible;
 
-        _defaultTargetCount = fresh._defaultTargetCount;
+        _defaultTarget = fresh._defaultTarget;
         _defaultCountAllOnMap = fresh._defaultCountAllOnMap;
         _defaultCountInstalledBuildings = fresh._defaultCountInstalledBuildings;
         _defaultShouldCheckReachable = fresh._defaultShouldCheckReachable;

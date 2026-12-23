@@ -241,7 +241,7 @@ internal sealed class ManagerJobLivestockSceneTests
             null,
             job =>
                 Expect.AreEqual(
-                    ColonyManagerReduxMod.Settings.DefaultTargetCount,
+                    ColonyManagerReduxMod.Settings.DefaultTarget.TargetCount,
                     job.MeatThreshold.TargetCount
                 )
         );

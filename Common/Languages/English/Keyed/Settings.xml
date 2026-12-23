@@ -21,6 +21,8 @@
     <ColonyManagerRedux.ShowInfoCardButtonsWherePossible.Tip>When this setting is enabled, info card buttons will be shown for things in manager jobs where applicable, providing quick access to relevant information.</ColonyManagerRedux.ShowInfoCardButtonsWherePossible.Tip>
     <ColonyManagerRedux.ManagerSettings.DefaultThresholdSettings>Default threshold settings</ColonyManagerRedux.ManagerSettings.DefaultThresholdSettings>
     <ColonyManagerRedux.ManagerSettings.TargetCount>Active if: &lt; {0}</ColonyManagerRedux.ManagerSettings.TargetCount>
+    <ColonyManagerRedux.ManagerSettings.TargetOverride>Own default target</ColonyManagerRedux.ManagerSettings.TargetOverride>
+    <ColonyManagerRedux.ManagerSettings.TargetOverride.Tip>If enabled, new jobs of this type start with the target set here instead of the default target on the Shared tab.</ColonyManagerRedux.ManagerSettings.TargetOverride.Tip>
     <ColonyManagerRedux.ManagerSettings.DefaultTaskPriorityOrder>Default task priority</ColonyManagerRedux.ManagerSettings.DefaultTaskPriorityOrder>
     <ColonyManagerRedux.ManagerSettings.CustomUpdateIntervals>Custom update intervals</ColonyManagerRedux.ManagerSettings.CustomUpdateIntervals>
     <ColonyManagerRedux.ManagerSettings.DecreaseCustomUpdateIntervalByHour>- hour</ColonyManagerRedux.ManagerSettings.DecreaseCustomUpdateIntervalByHour>

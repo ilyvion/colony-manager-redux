@@ -25,7 +25,8 @@ internal sealed class SettingsResetTests
         settings.MaxDesignationsPerJob = 150;
         settings.JobTimeLimitHours = 7;
         settings.ShowInfoCardButtonsWherePossible = !settings.ShowInfoCardButtonsWherePossible;
-        settings.DefaultTargetCount = 1234;
+        settings.DefaultTarget.TargetCount = 1234;
+        settings.DefaultTarget.TargetMode = Trigger_Threshold.TargetModes.Scaled;
         settings.DefaultCountAllOnMap = !settings.DefaultCountAllOnMap;
         settings.DefaultCountInstalledBuildings = !settings.DefaultCountInstalledBuildings;
         settings.DefaultShouldCheckReachable = !settings.DefaultShouldCheckReachable;
@@ -67,7 +68,8 @@ internal sealed class SettingsResetTests
             fresh.ShowInfoCardButtonsWherePossible,
             settings.ShowInfoCardButtonsWherePossible
         );
-        Expect.AreEqual(fresh.DefaultTargetCount, settings.DefaultTargetCount);
+        Expect.AreEqual(fresh.DefaultTarget.TargetCount, settings.DefaultTarget.TargetCount);
+        Expect.AreEqual(fresh.DefaultTarget.TargetMode, settings.DefaultTarget.TargetMode);
         Expect.AreEqual(fresh.DefaultCountAllOnMap, settings.DefaultCountAllOnMap);
         Expect.AreEqual(
             fresh.DefaultCountInstalledBuildings,
@@ -193,12 +195,13 @@ internal sealed class SettingsResetTests
     [Test]
     public static void ResetPerformanceSettingsLeavesTheSharedTabAlone()
     {
-        var settings = new Settings { DefaultTargetCount = 1234 };
+        var settings = new Settings();
+        settings.DefaultTarget.TargetCount = 1234;
         ChangePerformanceSettings(settings);
 
         settings.ResetPerformanceSettings();
 
-        Expect.AreEqual(1234, settings.DefaultTargetCount);
+        Expect.AreEqual(1234, settings.DefaultTarget.TargetCount);
     }
 
     [Test]

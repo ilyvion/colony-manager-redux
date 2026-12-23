@@ -104,7 +104,10 @@ public abstract class TargetScaler : IExposable
     /// Gets the choices of the menus <see cref="DrawConfig"/> draws, so their buttons can be made
     /// wide enough for them.
     /// </summary>
-    public virtual IEnumerable<string> ConfigMenuChoices(Manager manager) => [];
+    /// <param name="manager">
+    /// The manager of the trigger's job, or null for a <see cref="DefaultTarget"/> outside a game.
+    /// </param>
+    public virtual IEnumerable<string> ConfigMenuChoices(Manager? manager) => [];
 
     /// <summary>
     /// Draws <see cref="ConfigRows"/> rows of the scaler's own settings, such as which animals
@@ -119,14 +122,17 @@ public abstract class TargetScaler : IExposable
     /// The width of the label column of a row with a label and a control, such as
     /// <see cref="DrawMenuRow"/>'s.
     /// </param>
-    /// <param name="manager">The manager of the trigger's job.</param>
+    /// <param name="manager">
+    /// The manager of the trigger's job; for a <see cref="DefaultTarget"/>, that of the map on
+    /// screen, or null outside a game.
+    /// </param>
     public virtual void DrawConfig(
         ref Vector2 pos,
         float width,
         float entryHeight,
         float rowGap,
         float labelWidth,
-        Manager manager
+        Manager? manager
     ) { }
 
     /// <summary>
@@ -152,6 +158,19 @@ public abstract class TargetScaler : IExposable
         IlyvionWidgets.Label(labelRect, label, tooltip, TextAnchor.MiddleLeft);
         TooltipHandler.TipRegion(buttonRect, tooltip);
         return Widgets.ButtonText(buttonRect, buttonText);
+    }
+
+    /// <summary>
+    /// Makes a scaler with the same def and settings, which counts on its own, for a new trigger
+    /// that starts from a <see cref="DefaultTarget"/>. Copies every field as it is; override it to
+    /// copy settings held in a mutable object, such as a list, and call this.
+    /// </summary>
+    public virtual TargetScaler Copy()
+    {
+        var copy = (TargetScaler)MemberwiseClone();
+        copy._count = null;
+        copy._countedManager = null;
+        return copy;
     }
 
     /// <summary>

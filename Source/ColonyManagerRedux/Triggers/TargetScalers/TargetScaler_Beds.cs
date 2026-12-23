@@ -145,7 +145,7 @@ public sealed class TargetScaler_Beds : TargetScaler
         float entryHeight,
         float rowGap,
         float labelWidth,
-        Manager manager
+        Manager? manager
     )
     {
         foreach (var kind in KindsShown.ToList())

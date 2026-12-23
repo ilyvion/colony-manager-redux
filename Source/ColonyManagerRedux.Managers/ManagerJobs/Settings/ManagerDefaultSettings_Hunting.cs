@@ -54,6 +54,7 @@ internal sealed class ManagerDefaultSettings_Hunting : ManagerDefaultSettings
     public float DrawThresholdSettings(Vector2 pos, float width)
     {
         var start = pos;
+        pos.y += DrawTargetOverride(pos, width);
         Utilities.DrawToggle(
             ref pos,
             width,

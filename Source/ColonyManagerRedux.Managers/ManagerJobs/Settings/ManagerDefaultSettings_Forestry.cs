@@ -43,6 +43,8 @@ internal sealed class ManagerDefaultSettings_Forestry : ManagerDefaultSettings
 
     public float DrawSyncFilterAndAllowed(Vector2 pos, float width)
     {
+        var targetHeight = DrawTargetOverride(pos, width);
+        pos.y += targetHeight;
         var rowRect = new Rect(pos.x, pos.y, width, ListEntryHeight);
 
         Utilities.DrawToggle(
@@ -52,7 +54,7 @@ internal sealed class ManagerDefaultSettings_Forestry : ManagerDefaultSettings
             ref DefaultSyncFilterAndAllowed
         );
 
-        return ListEntryHeight;
+        return targetHeight + ListEntryHeight;
     }
 
     public float DrawJobType(Vector2 pos, float width)

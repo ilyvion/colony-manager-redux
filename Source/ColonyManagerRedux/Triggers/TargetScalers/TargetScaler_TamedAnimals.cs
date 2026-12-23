@@ -152,13 +152,23 @@ public sealed class TargetScaler_TamedAnimals : TargetScaler
     public override IEnumerable<string> ConfigLabels =>
         [LanguageData.Threshold.Scaled.Animals.Count.Self];
 
-    // the races of the map's tamed animals, and the counted race, by label
-    private IEnumerable<ThingDef> RacesInMenu(Manager manager)
+    // the races of the map's tamed animals, or without a map every animal race, and the counted
+    // race, by label
+    internal IEnumerable<ThingDef> RacesInMenu(Manager? manager)
     {
         var races = new HashSet<ThingDef>();
-        foreach (var animal in manager.map.mapPawns.SpawnedColonyAnimals)
+        if (manager != null)
         {
-            _ = races.Add(animal.def);
+            foreach (var animal in manager.map.mapPawns.SpawnedColonyAnimals)
+            {
+                _ = races.Add(animal.def);
+            }
+        }
+        else
+        {
+            races.UnionWith(
+                DefDatabase<ThingDef>.AllDefsListForReading.Where(d => d.race?.Animal == true)
+            );
         }
         if (race != null)
         {
@@ -168,9 +178,8 @@ public sealed class TargetScaler_TamedAnimals : TargetScaler
     }
 
     /// <inheritdoc/>
-    public override IEnumerable<string> ConfigMenuChoices(Manager manager)
+    public override IEnumerable<string> ConfigMenuChoices(Manager? manager)
     {
-        ArgumentNullException.ThrowIfNull(manager);
         yield return GenText.CapitalizeFirst(def.PluralLabel);
         foreach (var menuDiet in DietsInMenu)
         {
@@ -186,7 +195,7 @@ public sealed class TargetScaler_TamedAnimals : TargetScaler
 
     /// <summary>
     /// Draws a menu to choose which tamed animals count: all of them, a diet, or the race of one
-    /// of the map's tamed animals.
+    /// of the map's tamed animals (without a map, any animal race).
     /// </summary>
     public override void DrawConfig(
         ref Vector2 pos,
@@ -194,10 +203,9 @@ public sealed class TargetScaler_TamedAnimals : TargetScaler
         float entryHeight,
         float rowGap,
         float labelWidth,
-        Manager manager
+        Manager? manager
     )
     {
-        ArgumentNullException.ThrowIfNull(manager);
         if (
             DrawMenuRow(
                 new Rect(pos.x, pos.y, width, entryHeight),

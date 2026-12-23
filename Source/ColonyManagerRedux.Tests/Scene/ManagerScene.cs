@@ -80,11 +80,7 @@ internal sealed class ManagerScene : TestScene
             v => settings.DefaultUpdateIntervalTicks = v,
             fresh.DefaultUpdateIntervalTicks
         );
-        Set(
-            () => settings.DefaultTargetCount,
-            v => settings.DefaultTargetCount = v,
-            fresh.DefaultTargetCount
-        );
+        Set(() => settings.DefaultTarget, v => settings.DefaultTarget = v, fresh.DefaultTarget);
         Set(
             () => settings.DefaultCountAllOnMap,
             v => settings.DefaultCountAllOnMap = v,

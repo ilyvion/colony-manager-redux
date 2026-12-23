@@ -13,7 +13,7 @@ namespace ColonyManagerRedux;
 /// Represents a trigger that activates based on a threshold value for a product or resource.
 /// </summary>
 [HotSwappable]
-public sealed class Trigger_Threshold : Trigger
+public sealed class Trigger_Threshold : Trigger, IScaledTarget
 {
     /// <summary>
     /// Supported comparison operations for the threshold trigger.
@@ -637,12 +637,25 @@ public sealed class Trigger_Threshold : Trigger
 
         op = DefaultOp;
         maxUpperThreshold = job.MaxUpperThreshold;
-        targetCount = settings.DefaultTargetCount;
-        scaler = TargetScalerDefOf.CM_TargetScaler_Colonists.MakeScaler();
+        ApplyDefaultTarget(settings.DefaultTarget);
 
         TryCountCurrentItems = TryCountCurrentItemsOnMap;
         CountCurrentItemsCoroutine = GetCurrentCountCoroutine;
         _countRefresh = new(0, RefreshCountCoroutine);
+    }
+
+    /// <summary>
+    /// Sets the target as <paramref name="target"/> sets it, with a copy of its scaler.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(scaler))]
+    internal void ApplyDefaultTarget(DefaultTarget target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        targetMode = target.TargetMode;
+        targetCount = target.TargetCount;
+        targetPerUnit = target.TargetPerUnit;
+        targetBase = target.TargetBase;
+        scaler = target.Scaler.Copy();
     }
 
     private void InvalidateCount()

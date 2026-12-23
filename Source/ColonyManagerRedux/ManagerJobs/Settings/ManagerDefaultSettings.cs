@@ -38,6 +38,59 @@ public abstract class ManagerDefaultSettings : IExposable, IManagerDefOwnedSetti
     /// <param name="legacy">The deserialized legacy settings instance to migrate from.</param>
     public virtual bool MigrateFrom(ManagerSettings legacy) => false;
 
+    private DefaultTarget? targetOverride;
+    private ScaledTargetFields? _targetOverrideFields;
+
+    /// <summary>
+    /// Gets or sets the target this job type's new jobs give their threshold trigger instead of
+    /// <see cref="Settings.DefaultTarget"/>, or null to use that.
+    /// </summary>
+    public DefaultTarget? TargetOverride
+    {
+        get => targetOverride;
+        set => targetOverride = value;
+    }
+
+    /// <summary>
+    /// Gets the target this job type's new jobs give their threshold trigger:
+    /// <see cref="TargetOverride"/> if set, otherwise <see cref="Settings.DefaultTarget"/>.
+    /// </summary>
+    public DefaultTarget DefaultTarget =>
+        targetOverride ?? ColonyManagerReduxMod.Settings.DefaultTarget;
+
+    /// <summary>
+    /// Draws a toggle for <see cref="TargetOverride"/> and, while it's on, the override's settings.
+    /// Call it from a section of <see cref="DoTabContents"/> if this job type's jobs have a
+    /// <see cref="Trigger_Threshold"/> as their <see cref="ManagerJob.Trigger"/>.
+    /// </summary>
+    /// <param name="pos">The position to draw at.</param>
+    /// <param name="width">The width to draw in.</param>
+    /// <returns>The height drawn.</returns>
+    public float DrawTargetOverride(Vector2 pos, float width)
+    {
+        var start = pos;
+        var overridden = targetOverride != null;
+        Utilities.DrawToggle(
+            ref pos,
+            width,
+            LanguageData.ManagerSettings.TargetOverride.Self,
+            LanguageData.ManagerSettings.TargetOverride.Tip,
+            ref overridden
+        );
+        if (overridden != (targetOverride != null))
+        {
+            targetOverride = overridden
+                ? ColonyManagerReduxMod.Settings.DefaultTarget.Copy()
+                : null;
+        }
+        if (targetOverride != null)
+        {
+            _targetOverrideFields ??= new($"{def.defName}_TargetOverride");
+            pos.y += targetOverride.Draw(pos, width, _targetOverrideFields);
+        }
+        return pos.y - start.y;
+    }
+
     private List<ManagerJobCompDefaultSettings> _compDefaultSettings = [];
 
     /// <summary>
@@ -58,6 +111,7 @@ public abstract class ManagerDefaultSettings : IExposable, IManagerDefOwnedSetti
     public virtual void ExposeData()
     {
         Scribe_Defs.Look(ref def, "def");
+        Scribe_Deep.Look(ref targetOverride, "targetOverride");
 
         Settings.RemoveEntriesOfUnknownClass<ManagerJobCompDefaultSettings>("compDefaultSettings");
         Scribe_Collections.Look(ref _compDefaultSettings, "compDefaultSettings", LookMode.Deep);

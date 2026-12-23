@@ -88,9 +88,13 @@ internal sealed class ManagerSceneTests
             interval.Ticks
         );
         restorer.Set(
-            () => live.DefaultTargetCount,
-            v => live.DefaultTargetCount = v,
-            fresh.DefaultTargetCount + 123
+            () => live.DefaultTarget,
+            v => live.DefaultTarget = v,
+            new DefaultTarget
+            {
+                TargetCount = fresh.DefaultTarget.TargetCount + 123,
+                TargetMode = Trigger_Threshold.TargetModes.Scaled,
+            }
         );
         restorer.Set(
             () => live.DefaultCountAllOnMap,
@@ -170,7 +174,8 @@ internal sealed class ManagerSceneTests
         using var scene = new ManagerScene();
         var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
 
-        Expect.AreEqual(fresh.DefaultTargetCount, job.TriggerThreshold.TargetCount);
+        Expect.AreEqual(fresh.DefaultTarget.TargetCount, job.TriggerThreshold.TargetCount);
+        Expect.AreEqual(fresh.DefaultTarget.TargetMode, job.TriggerThreshold.TargetMode);
         Expect.AreEqual(fresh.DefaultCountAllOnMap, job.TriggerThreshold.CountAllOnMap);
         Expect.AreEqual(
             fresh.DefaultCountInstalledBuildings,
@@ -205,7 +210,7 @@ internal sealed class ManagerSceneTests
         using var restorer = new StateRestorer();
         var live = SetGlobalsAwayFromFresh(restorer, fresh);
         var updateIntervalTicks = live.DefaultUpdateIntervalTicks;
-        var targetCount = live.DefaultTargetCount;
+        var defaultTarget = live.DefaultTarget;
         var countAllOnMap = live.DefaultCountAllOnMap;
         var countInstalledBuildings = live.DefaultCountInstalledBuildings;
         var shouldCheckReachable = live.DefaultShouldCheckReachable;
@@ -223,7 +228,10 @@ internal sealed class ManagerSceneTests
         using (new ManagerScene()) { }
 
         Expect.AreEqual(updateIntervalTicks, live.DefaultUpdateIntervalTicks);
-        Expect.AreEqual(targetCount, live.DefaultTargetCount);
+        Expect.IsTrue(
+            ReferenceEquals(defaultTarget, live.DefaultTarget),
+            "The saved default target wasn't brought back."
+        );
         Expect.AreEqual(countAllOnMap, live.DefaultCountAllOnMap);
         Expect.AreEqual(countInstalledBuildings, live.DefaultCountInstalledBuildings);
         Expect.AreEqual(shouldCheckReachable, live.DefaultShouldCheckReachable);

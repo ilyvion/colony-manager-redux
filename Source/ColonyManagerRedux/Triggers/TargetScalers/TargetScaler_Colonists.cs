@@ -182,7 +182,7 @@ public sealed class TargetScaler_Colonists : TargetScaler
         [LanguageData.Threshold.Scaled.People.Count.Self];
 
     /// <inheritdoc/>
-    public override IEnumerable<string> ConfigMenuChoices(Manager manager) =>
+    public override IEnumerable<string> ConfigMenuChoices(Manager? manager) =>
         CountedPeopleInMenu.Select(people =>
             (string)LanguageData.Threshold.Scaled.People.Count.Of(people)
         );
@@ -196,7 +196,7 @@ public sealed class TargetScaler_Colonists : TargetScaler
         float entryHeight,
         float rowGap,
         float labelWidth,
-        Manager manager
+        Manager? manager
     )
     {
         if (
