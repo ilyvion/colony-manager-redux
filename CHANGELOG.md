@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Livestock job logs now name a culled animal the right way around, such as 'adult female Muffalo' instead of 'Muffalo adult female'.
 - Hunting, foraging, forestry and mining jobs keep working when you load a save after removing a mod whose animals, plants, minerals or buildings they allowed. The missing ones are dropped from the job, its other choices are kept, and a warning in the log names the job and what it lost. Saves already affected by this are repaired when loaded.
+- Production jobs keep working when you load a save after removing a mod whose items they allowed as ingredients. The missing ones are dropped from the job, its other choices are kept, and a warning in the log names the job and what it lost. Saves already affected by this are repaired when loaded.
+- A Production job whose recipe came from a removed mod is still removed when you load the save, but the log now names the job and the missing recipe, and no longer asks you to report it. Jobs that were linked to it lose the link. Applying a job template also logs which jobs it leaves out for this reason, and the import window shows the reason in the job's tooltip.
 
 ## [0.29.0] - 2026-12-23
 

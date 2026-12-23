@@ -1398,7 +1398,8 @@ internal sealed class ManagerJob_Production
     {
         foreach (var bill in _managedBills)
         {
-            if (!bill.DeletedOrDereferenced)
+            // A bill whose recipe isn't loaded is dropped while loading, before it gets a bill stack.
+            if (bill is { billStack: not null, DeletedOrDereferenced: false })
             {
                 bill.billStack.Delete(bill);
             }
@@ -1448,6 +1449,14 @@ internal sealed class ManagerJob_Production
 
     public override bool IsValid => base.IsValid && Recipe != null;
 
+    // The saved name of the recipe, if it isn't loaded.
+    private string? _missingRecipeName;
+
+    public override string? InvalidReason =>
+        base.IsValid && Recipe == null && _missingRecipeName != null
+            ? $"its recipe {_missingRecipeName} is no longer loaded"
+            : base.InvalidReason;
+
     public override IEnumerable<string> Targets => Recipe != null ? [Recipe.LabelCap] : [];
 
     public override WorkTypeDef? WorkTypeDef => Recipe?.requiredGiverWorkType;
@@ -1472,7 +1481,8 @@ internal sealed class ManagerJob_Production
     {
         base.ExposeData();
 
-        Scribe_Defs.Look(ref _recipe, "recipe");
+        _missingRecipeName =
+            Utilities.Scribe_DefOrMissingName(ref _recipe, "recipe") ?? _missingRecipeName;
         Scribe_Values.Look(ref _mode, "mode", ProductionMode.MaintainStock);
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
@@ -1501,19 +1511,22 @@ internal sealed class ManagerJob_Production
         Scribe_Values.Look(ref InvertWorkbenchArea, "invertWorkbenchArea");
         Scribe_Values.Look(ref AllowedSkillRange, "allowedSkillRange", new IntRange(0, 20));
         Scribe_Values.Look(ref IngredientSearchRadius, "ingredientSearchRadius", 999f);
-        Scribe_Collections.Look(ref AllowedIngredients, "allowedIngredients", LookMode.Def);
+        Utilities.Scribe_AllowedDefs(ref AllowedIngredients, "allowedIngredients", this);
         Scribe_Values.Look(ref Sync, "sync", Utilities.SyncDirection.AllowedToFilter);
         Scribe_Values.Look(ref SyncFilterAndAllowed, "syncFilterAndAllowed", true);
         Scribe_Values.Look(ref ConsumeSurplusPerIngredient, "consumeSurplusPerIngredient");
-        Scribe_Collections.Look(
-            ref ReservedStockOverrides,
-            "reservedStockOverrides",
-            LookMode.Def,
-            LookMode.Value
-        );
+        Utilities.Scribe_ValuesByDef(ref ReservedStockOverrides, "reservedStockOverrides", this);
         ReservedStockOverrides ??= [];
-        Scribe_Defs.Look(ref StoreMode, "storeMode");
-        StoreMode ??= BillStoreModeDefOf.BestStockpile;
+        var storeMode = StoreMode;
+        if (Utilities.Scribe_DefOrMissingName(ref storeMode, "storeMode") is { } missingStoreMode)
+        {
+            ColonyManagerReduxMod.Instance.LogWarning(
+                $"Job {GetUniqueLoadID()} no longer stores its products by {missingStoreMode} "
+                    + $"(storeMode), no longer loaded. It uses "
+                    + $"{BillStoreModeDefOf.BestStockpile.defName} instead."
+            );
+        }
+        StoreMode = storeMode ?? BillStoreModeDefOf.BestStockpile;
 
         Scribe_Values.Look(ref AutoTargetFromLinks, "autoTargetFromLinks");
         Scribe_Values.Look(ref DemandAggregation, "demandAggregation", LinkedDemandAggregation.Sum);

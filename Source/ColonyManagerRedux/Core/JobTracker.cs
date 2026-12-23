@@ -134,18 +134,35 @@ public class JobTracker(Manager manager) : IExposable
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
-            if (jobs.Any(job => job == null || !job.IsValid))
-            {
-                ColonyManagerReduxMod.Instance.LogError(
-                    $"Removing {jobs.Count(j => j == null || !j.IsValid)} invalid manager jobs. "
-                        + "If this keeps happening, please report it."
-                );
-                jobs.RemoveWhere(job => job == null || !job.IsValid);
-            }
+            RemoveInvalidJobs();
             CleanPriorities();
         }
 
         ExposeRun();
+    }
+
+    private static bool IsInvalidWithoutReason(ManagerJob? job) =>
+        job == null || (!job.IsValid && job.InvalidReason == null);
+
+    private void RemoveInvalidJobs()
+    {
+        var withoutReason = jobs.Count(IsInvalidWithoutReason);
+        if (withoutReason > 0)
+        {
+            ColonyManagerReduxMod.Instance.LogError(
+                $"Removing {withoutReason} invalid manager jobs. "
+                    + "If this keeps happening, please report it."
+            );
+            jobs.RemoveWhere(IsInvalidWithoutReason);
+        }
+
+        foreach (var job in jobs.Where(job => !job.IsValid).ToList())
+        {
+            ColonyManagerReduxMod.Instance.LogWarning(
+                $"Removing job {job.GetUniqueLoadID()} ({job.Label}): {job.InvalidReason}."
+            );
+            Delete(job);
+        }
     }
 
     // Holds the run while the game is being saved, and from loading it until RestoreRun.
@@ -185,12 +202,18 @@ public class JobTracker(Manager manager) : IExposable
         }
         _savedRun = null;
 
-        if (savedRun.LoadedContents is not { } contents || !HasJob(contents.Job))
+        if (savedRun.LoadedContents is not { } contents)
         {
             ColonyManagerReduxMod.Instance.LogWarning(
                 "Could not load the work a manager was in the middle of when the game was saved. "
                     + "The job will start over."
             );
+            return;
+        }
+
+        // The job was removed because it is invalid, which has been logged.
+        if (!HasJob(contents.Job))
+        {
             return;
         }
         Run = new ManagerRun(this, contents);

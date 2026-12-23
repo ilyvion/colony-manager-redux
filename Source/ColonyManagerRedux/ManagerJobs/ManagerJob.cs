@@ -327,6 +327,16 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     public virtual bool IsValid => Manager != null;
 
     /// <summary>
+    /// Gets why this manager job isn't valid, for the log, such as "its recipe 'X' is no longer
+    /// loaded". Null if the job is valid or the reason isn't known.
+    /// </summary>
+    /// <remarks>
+    /// An invalid job is removed when a saved game is loaded. With a reason, that is logged as a
+    /// warning that names the job; without one, as an error that asks for a report.
+    /// </remarks>
+    public virtual string? InvalidReason => null;
+
+    /// <summary>
     /// Gets the display label for this manager job.
     /// </summary>
     public virtual string Label => _def.label.CapitalizeFirst();

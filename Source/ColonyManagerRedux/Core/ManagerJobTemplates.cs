@@ -142,8 +142,19 @@ public static class ManagerJobTemplates
     private static int AddJobs(Manager manager, List<ManagerJob> jobs)
     {
         var addedCount = 0;
-        foreach (var job in jobs.Where(j => j.IsValid))
+        foreach (var job in jobs)
         {
+            if (!job.IsValid)
+            {
+                if (job.InvalidReason is { } reason)
+                {
+                    ColonyManagerReduxMod.Instance.LogWarning(
+                        $"Leaving out a job of a template ({job.Label}): {reason}."
+                    );
+                }
+                continue;
+            }
+
             job.PreImport();
             manager.JobTracker.Add(job);
             job.PostImportInt();

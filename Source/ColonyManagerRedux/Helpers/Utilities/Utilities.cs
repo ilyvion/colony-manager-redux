@@ -2,6 +2,7 @@
 // Copyright Karel Kroeze, 2020-2020
 // Copyright (c) 2024–2026 Alexander Krivács Schrøder
 
+using System.Xml;
 using ilyvion.Laboratory.Collections;
 using ilyvion.Laboratory.UI;
 using static ColonyManagerRedux.Constants;
@@ -1811,6 +1812,86 @@ public static class Utilities
                         + $"({label}), no longer loaded."
                 )
         );
+    }
+
+    /// <summary>
+    /// Saves and loads the values a job has for some defs, such as amounts per item. While loading,
+    /// the values of defs that aren't loaded, such as those of a mod that is no longer active, are
+    /// left out with one warning that names the job and the defs.
+    /// </summary>
+    /// <typeparam name="TDef">The type of the defs.</typeparam>
+    /// <typeparam name="TValue">The type of the values, which are saved by value.</typeparam>
+    /// <param name="values">The values to be scribed.</param>
+    /// <param name="label">The label used for scribing.</param>
+    /// <param name="job">The job the values belong to, whose own data has been scribed already.</param>
+    public static void Scribe_ValuesByDef<TDef, TValue>(
+        ref Dictionary<TDef, TValue> values,
+        string label,
+        ManagerJob job
+    )
+        where TDef : Def
+    {
+        ArgumentNullException.ThrowIfNull(job);
+
+        List<string> missing = [];
+        if (
+            Scribe.mode == LoadSaveMode.LoadingVars
+            && Scribe.loader.curXmlParent?[label] is { } node
+            && node["keys"] is { } keysNode
+            && node["values"] is { } valuesNode
+        )
+        {
+            var savedKeys = keysNode.ChildNodes.OfType<XmlElement>().ToList();
+            var savedValues = valuesNode.ChildNodes.OfType<XmlElement>().ToList();
+            for (var i = 0; i < Math.Min(savedKeys.Count, savedValues.Count); i++)
+            {
+                if (ScribeMissingUtility.IsMissingDef<TDef>(savedKeys[i]))
+                {
+                    missing.Add(savedKeys[i].InnerText);
+                    _ = keysNode.RemoveChild(savedKeys[i]);
+                    _ = valuesNode.RemoveChild(savedValues[i]);
+                }
+            }
+        }
+
+        Scribe_Collections.Look(ref values, label, LookMode.Def, LookMode.Value);
+
+        if (missing.Count > 0)
+        {
+            ColonyManagerReduxMod.Instance.LogWarning(
+                $"Job {job.GetUniqueLoadID()} no longer has values for "
+                    + $"{string.Join(", ", missing)} ({label}), no longer loaded."
+            );
+        }
+    }
+
+    /// <summary>
+    /// Saves and loads a def a job refers to. While loading, a def that isn't loaded, such as one
+    /// of a mod that is no longer active, is loaded as null without an error.
+    /// </summary>
+    /// <typeparam name="T">The type of the def.</typeparam>
+    /// <param name="def">The def to be scribed.</param>
+    /// <param name="label">The label used for scribing.</param>
+    /// <returns>
+    /// The saved name of the def if it isn't loaded; null otherwise, or if no def was saved.
+    /// </returns>
+    public static string? Scribe_DefOrMissingName<T>(ref T? def, string label)
+        where T : Def, new()
+    {
+        string? missing = null;
+        if (
+            Scribe.mode == LoadSaveMode.LoadingVars
+            && Scribe.loader.curXmlParent?[label] is { } node
+            && ScribeMissingUtility.IsMissingDef<T>(node)
+        )
+        {
+            // Scribe saves a null def as "null", which names no def.
+            missing = node.InnerText == "null" ? null : node.InnerText;
+            _ = Scribe.loader.curXmlParent.RemoveChild(node);
+        }
+
+        Scribe_Defs.Look(ref def, label);
+        return missing;
     }
 
     /// <summary>
