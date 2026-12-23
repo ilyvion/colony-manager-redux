@@ -4,6 +4,7 @@
     <ColonyManagerRedux.Production.NoRecipesFound>No recipes found.</ColonyManagerRedux.Production.NoRecipesFound>
     <ColonyManagerRedux.Production.GroupByWorkbench>Group by workbench</ColonyManagerRedux.Production.GroupByWorkbench>
     <ColonyManagerRedux.Production.GroupByWorkbench.Tip>Group the available recipes by the workbench they're made at. A recipe usable at more than one workbench will be listed under each of them.</ColonyManagerRedux.Production.GroupByWorkbench.Tip>
+    <!-- params: {0}: count -->
     <ColonyManagerRedux.Production.ManagedBillCount>Managed bills: {0}</ColonyManagerRedux.Production.ManagedBillCount>
     <ColonyManagerRedux.Production.Mode>Mode</ColonyManagerRedux.Production.Mode>
     <!-- group: ColonyManagerRedux.Production.Mode.{mode: ManagerJob_Production.ProductionMode} as Production.Mode.Of -->
@@ -17,6 +18,7 @@
     <ColonyManagerRedux.Production.ConsumeSurplusPerIngredient>Check each ingredient</ColonyManagerRedux.Production.ConsumeSurplusPerIngredient>
     <ColonyManagerRedux.Production.ConsumeSurplusPerIngredient.Tip>Check the threshold against each of the recipe's ingredients separately, and only run when every one of them meets it, instead of checking their combined total. E.g. with 50 cloth and 100 chemfuel, 'more than 100' is not met because there's only 50 cloth.</ColonyManagerRedux.Production.ConsumeSurplusPerIngredient.Tip>
     <ColonyManagerRedux.Production.NoIngredientChoices>This recipe has no ingredients to choose from.</ColonyManagerRedux.Production.NoIngredientChoices>
+    <!-- params: {0}: category -->
     <ColonyManagerRedux.Production.IngredientCategory.Tip>Toggle all {0} ingredients</ColonyManagerRedux.Production.IngredientCategory.Tip>
     <ColonyManagerRedux.Production.WorkbenchScope>Workbenches</ColonyManagerRedux.Production.WorkbenchScope>
     <!-- group: ColonyManagerRedux.Production.WorkbenchScope.{mode: ManagerJob_Production.WorkbenchAssignmentMode} as Production.WorkbenchScope.Of -->
@@ -29,36 +31,57 @@
     <ColonyManagerRedux.Production.WorkbenchScope.Specific.Tip>Only the workbenches you explicitly select are managed by this job.</ColonyManagerRedux.Production.WorkbenchScope.Specific.Tip>
     <ColonyManagerRedux.Production.WorkbenchScope.NoEligibleWorkbenches>No eligible workbenches built yet.</ColonyManagerRedux.Production.WorkbenchScope.NoEligibleWorkbenches>
     <ColonyManagerRedux.Production.JobSettings>Job settings</ColonyManagerRedux.Production.JobSettings>
+    <!-- params: {0}: skill -->
     <ColonyManagerRedux.Production.SkillRange.Label>{0} skill range:</ColonyManagerRedux.Production.SkillRange.Label>
+    <!-- params: {0}: currentCount, {1}: targetCount -->
     <ColonyManagerRedux.Production.Logs.CurrentCount>Current count / target: {0} / {1}</ColonyManagerRedux.Production.Logs.CurrentCount>
+    <!-- params: {0}: recipe, {1}: workbench -->
     <ColonyManagerRedux.Production.Logs.BillAdded>Added a {0} bill to {1}.</ColonyManagerRedux.Production.Logs.BillAdded>
+    <!-- params: {0}: recipe, {1}: workbench -->
     <ColonyManagerRedux.Production.Logs.BillRemoved>Removed the {0} bill from {1}, which is no longer one of the job's workbenches.</ColonyManagerRedux.Production.Logs.BillRemoved>
+    <!-- params: {0}: recipe, {1}: workbench, {2}: repeatCount -->
     <ColonyManagerRedux.Production.Logs.BillRepeatCountSet>Set the {0} bill on {1} to repeat {2} times.</ColonyManagerRedux.Production.Logs.BillRepeatCountSet>
     <!-- params: {0}: recipe, {1}: workTable -->
     <ColonyManagerRedux.Production.Logs.BillRepeatForeverSet>Set the {0} bill on {1} to repeat forever.</ColonyManagerRedux.Production.Logs.BillRepeatForeverSet>
+    <!-- params: {0}: recipe, {1}: workbench -->
     <ColonyManagerRedux.Production.Logs.BillResumed>Resumed the {0} bill on {1}.</ColonyManagerRedux.Production.Logs.BillResumed>
+    <!-- params: {0}: recipe, {1}: workbench -->
     <ColonyManagerRedux.Production.Logs.BillSuspended>Suspended the {0} bill on {1}.</ColonyManagerRedux.Production.Logs.BillSuspended>
+    <!-- params: {0}: recipe, {1}: workbench, {2}: skillRange -->
     <ColonyManagerRedux.Production.Logs.BillSkillRangeSet>Set the allowed skill range of the {0} bill on {1} to {2}.</ColonyManagerRedux.Production.Logs.BillSkillRangeSet>
+    <!-- params: {0}: recipe, {1}: workbench, {2}: radius -->
     <ColonyManagerRedux.Production.Logs.BillIngredientRadiusSet>Set the ingredient search radius of the {0} bill on {1} to {2}.</ColonyManagerRedux.Production.Logs.BillIngredientRadiusSet>
+    <!-- params: {0}: recipe, {1}: workbench, {2}: storeMode -->
     <ColonyManagerRedux.Production.Logs.BillStoreModeSet>Set the {0} bill on {1} to: {2}.</ColonyManagerRedux.Production.Logs.BillStoreModeSet>
+    <!-- params: {0}: recipe, {1}: workbench -->
     <ColonyManagerRedux.Production.Logs.BillIngredientsSet>Updated the allowed ingredients of the {0} bill on {1}.</ColonyManagerRedux.Production.Logs.BillIngredientsSet>
+    <!-- params: {0}: recipe -->
     <ColonyManagerRedux.Production.ManagedByJob>Managed by Colony Manager Production Job ({0})</ColonyManagerRedux.Production.ManagedByJob>
     <ColonyManagerRedux.Production.OtherRecipesAvailable>Other recipes available</ColonyManagerRedux.Production.OtherRecipesAvailable>
     <ColonyManagerRedux.Production.OtherRecipesAvailable.Tip>Switch to a different recipe that produces the same end product, keeping this job's trigger and history unchanged.</ColonyManagerRedux.Production.OtherRecipesAvailable.Tip>
+    <!-- params: {0}: job -->
     <ColonyManagerRedux.Production.Unlink>Unlink: {0}</ColonyManagerRedux.Production.Unlink>
+    <!-- params: {0}: job -->
     <ColonyManagerRedux.Production.LinkToExisting>Link to: {0}</ColonyManagerRedux.Production.LinkToExisting>
+    <!-- params: {0}: recipe -->
     <ColonyManagerRedux.Production.CreateLinkedJob>Create new job: {0}</ColonyManagerRedux.Production.CreateLinkedJob>
+    <!-- params: {0}: jobs -->
     <ColonyManagerRedux.Production.IngredientLinked.Tip>Linked to: {0}\n\nLinking a job covers every allowed ingredient it produces, not just this one.\n\nClick to change or unlink.</ColonyManagerRedux.Production.IngredientLinked.Tip>
     <ColonyManagerRedux.Production.IngredientNotLinked.Tip>Not linked to a production job.\n\nClick to link this ingredient to a job that produces it, so that job's target count is driven by how much this job needs. Linking covers every allowed ingredient the linked job produces, not just this one.</ColonyManagerRedux.Production.IngredientNotLinked.Tip>
     <ColonyManagerRedux.Production.LinkedJobs>Linked jobs</ColonyManagerRedux.Production.LinkedJobs>
+    <!-- params: {0}: ingredients -->
     <ColonyManagerRedux.Production.LinkedRow.Supplies>Supplies: {0}</ColonyManagerRedux.Production.LinkedRow.Supplies>
+    <!-- params: {0}: ingredients, {1}: demand -->
     <ColonyManagerRedux.Production.LinkedRow.SuppliesWithDemand>Supplies: {0} (needs {1})</ColonyManagerRedux.Production.LinkedRow.SuppliesWithDemand>
+    <!-- params: {0}: ingredients, {1}: moreCount -->
     <ColonyManagerRedux.Production.LinkedRow.SuppliesMore>{0}, and {1} more</ColonyManagerRedux.Production.LinkedRow.SuppliesMore>
     <ColonyManagerRedux.Production.QualityRange.Tip>Only items within this quality range count toward the target. Items outside it are left alone, and more will be made until enough items within the range are in stock.</ColonyManagerRedux.Production.QualityRange.Tip>
+    <!-- params: {0}: bufferCount -->
     <ColonyManagerRedux.Production.LinkedDemandBufferCount>Keep linked stock for: {0}</ColonyManagerRedux.Production.LinkedDemandBufferCount>
     <ColonyManagerRedux.Production.LinkedDemandBufferCount.Tip>How many of this job's own target a linked producer should keep enough ingredient stock to build from empty, instead of sizing stock to fully refill this job's entire target from scratch. Lower keeps less raw material sitting around; higher smooths over bigger gaps between the producer job's own runs.</ColonyManagerRedux.Production.LinkedDemandBufferCount.Tip>
     <ColonyManagerRedux.Production.AutoTargetFromLinks>Auto-set target from linked jobs</ColonyManagerRedux.Production.AutoTargetFromLinks>
     <ColonyManagerRedux.Production.AutoTargetFromLinks.Tip>Automatically compute this job's target count from how much every job linking to it currently needs, instead of setting it manually.</ColonyManagerRedux.Production.AutoTargetFromLinks.Tip>
+    <!-- params: {0}: targetCount -->
     <ColonyManagerRedux.Production.AutoTargetFromLinks.ComputedTarget>Target (auto): {0}</ColonyManagerRedux.Production.AutoTargetFromLinks.ComputedTarget>
     <ColonyManagerRedux.Production.AutoTargetFromLinks.ComputedTarget.Tip>Computed from every linked job's current demand. Only updates when this job is next processed by the manager, not instantly as linked jobs change - turn off "Auto-set target from linked jobs" to set this manually instead.</ColonyManagerRedux.Production.AutoTargetFromLinks.ComputedTarget.Tip>
     <ColonyManagerRedux.Production.AutoRestrictIngredientsFromLinks>Restrict ingredients to what's needed</ColonyManagerRedux.Production.AutoRestrictIngredientsFromLinks>

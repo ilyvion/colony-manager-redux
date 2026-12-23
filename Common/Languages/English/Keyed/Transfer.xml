@@ -3,28 +3,37 @@
     <ColonyManagerRedux.SelectExportJobs>Select which jobs to export</ColonyManagerRedux.SelectExportJobs>
     <ColonyManagerRedux.SelectImportJobs>Select which jobs to import</ColonyManagerRedux.SelectImportJobs>
     <ColonyManagerRedux.ManagerExport>Export</ColonyManagerRedux.ManagerExport>
+    <!-- params: {0}: name -->
     <ColonyManagerRedux.ManagerConfirmOverwrite>{0} exists.\n\nAre you sure you want to overwrite?</ColonyManagerRedux.ManagerConfirmOverwrite>
+    <!-- params: {0}: count -->
     <ColonyManagerRedux.ManagerJobsExported>{0} jobs exported</ColonyManagerRedux.ManagerJobsExported>
+    <!-- params: {0}: count -->
     <ColonyManagerRedux.ManagerJobsImported>{0} jobs imported</ColonyManagerRedux.ManagerJobsImported>
     <ColonyManagerRedux.ManagerImport>Import</ColonyManagerRedux.ManagerImport>
     <ColonyManagerRedux.ManagerNoSaves>No exports found.</ColonyManagerRedux.ManagerNoSaves>
     <ColonyManagerRedux.DeleteThisManagerFile>Delete this export file.</ColonyManagerRedux.DeleteThisManagerFile>
+    <!-- params: {0}: fileType, {1}: fileName, {2}: error -->
     <ColonyManagerRedux.ProblemLoadingFile>There was a problem loading the {0} '{1}':\n\n{2}\n\nSee error log for more information.</ColonyManagerRedux.ProblemLoadingFile>
+    <!-- params: {0}: job -->
     <ColonyManagerRedux.InvalidJob>Cannot import job '{0}' because it has an error.</ColonyManagerRedux.InvalidJob>
 
     <ColonyManagerRedux.ManagerImportExport.JobSaves>Job saves</ColonyManagerRedux.ManagerImportExport.JobSaves>
     <ColonyManagerRedux.ManagerImportExport.Templates>Templates</ColonyManagerRedux.ManagerImportExport.Templates>
     <ColonyManagerRedux.SelectTemplateJobs>Select which jobs to include in the template</ColonyManagerRedux.SelectTemplateJobs>
     <ColonyManagerRedux.SaveAsTemplate>Save as template</ColonyManagerRedux.SaveAsTemplate>
+    <!-- params: {0}: count -->
     <ColonyManagerRedux.ManagerTemplateSaved>Template saved with {0} jobs</ColonyManagerRedux.ManagerTemplateSaved>
     <ColonyManagerRedux.ManagerApplyTemplate>Apply</ColonyManagerRedux.ManagerApplyTemplate>
     <ColonyManagerRedux.ManagerSetTemplateAsDefault>Set as default</ColonyManagerRedux.ManagerSetTemplateAsDefault>
     <ColonyManagerRedux.ManagerSetTemplateAsDefault.Tip>The default template is automatically applied the first time a manager station is built on a new map, if enabled in the mod settings.</ColonyManagerRedux.ManagerSetTemplateAsDefault.Tip>
     <ColonyManagerRedux.ManagerTemplateIsDefault>Default ✓</ColonyManagerRedux.ManagerTemplateIsDefault>
+    <!-- params: {0}: addedCount, {1}: templateName -->
     <ColonyManagerRedux.DefaultTemplateApplied>Applied default job template '{1}': {0} jobs added</ColonyManagerRedux.DefaultTemplateApplied>
+    <!-- params: {0}: templateName -->
     <ColonyManagerRedux.Templates.DefaultTemplateSkippedModMismatch>Default manager job template '{0}' was not applied automatically because it was saved with a different set of mods active. Apply it manually from the manager tab's import/export screen if you still want its jobs.</ColonyManagerRedux.Templates.DefaultTemplateSkippedModMismatch>
     <ColonyManagerRedux.Templates.FileTypeTemplate>template</ColonyManagerRedux.Templates.FileTypeTemplate>
     <ColonyManagerRedux.Templates.FileTypeJobSave>job save</ColonyManagerRedux.Templates.FileTypeJobSave>
     <ColonyManagerRedux.Templates.ModMismatchTitle>Manager job mods mismatch</ColonyManagerRedux.Templates.ModMismatchTitle>
+    <!-- params: {0}: fileType, {1}: name -->
     <ColonyManagerRedux.Templates.ModMismatchHeader>The {0} '{1}' was saved with a different set of mods active than you currently have running. Some jobs in it may fail to load, or reference content that no longer exists.</ColonyManagerRedux.Templates.ModMismatchHeader>
 </LanguageData>

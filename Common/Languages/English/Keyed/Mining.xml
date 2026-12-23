@@ -36,7 +36,15 @@
     <ColonyManagerRedux.Mining.CheckRoomDivision.Tip>Managers will try to prevent breaching walls that divide rooms, or that would create shortcuts.</ColonyManagerRedux.Mining.CheckRoomDivision.Tip>
     <ColonyManagerRedux.Mining.SyncFilterAndAllowed.Tip>Enabling this will try to synchronize the counted materials in the threshold filter with the resources and buildings allowed for mining/deconstruction, and vice versa. Note that because a lot of building parts can be built out of every resource, enabling 'walls,' e.g., will enable every resource that can be used to build walls.</ColonyManagerRedux.Mining.SyncFilterAndAllowed.Tip>
     <!-- cur, chunks, designated, target -->
+    <!-- params: {0}: currentCount, {1}: chunkCount, {2}: designatedCount, {3}: targetCount -->
     <ColonyManagerRedux.Mining.TargetCount>Active if: {0} {3} (+{1}+{2} expected)</ColonyManagerRedux.Mining.TargetCount>
+    <!-- params:
+        {0}: currentCount
+        {1}: chunkCount
+        {2}: designatedCount
+        {3}: targetCount
+        {4}: chunkSource
+    -->
     <ColonyManagerRedux.Mining.TargetCount.Tip>{0} in storage\nJob is active if {3} in storage\n{1} expected from {4}\n{2} expected from current designations.</ColonyManagerRedux.Mining.TargetCount.Tip>
     <!-- group: ColonyManagerRedux.Mining.TargetCount.Tip.{kind: ChunkProcessingKind} as Mining.TargetCount.Tip.Of -->
     <ColonyManagerRedux.Mining.TargetCount.Tip.Stonecutting>stonecutting</ColonyManagerRedux.Mining.TargetCount.Tip.Stonecutting>
@@ -64,6 +72,7 @@
     <ColonyManagerRedux.Mining.ChunkYielding.Tip>Toggle all mineables that yield chunks, which must be hauled and then smelted or stonecut</ColonyManagerRedux.Mining.ChunkYielding.Tip>
     <ColonyManagerRedux.Mining.DirectYielding>Direct</ColonyManagerRedux.Mining.DirectYielding>
     <ColonyManagerRedux.Mining.DirectYielding.Tip>Toggle all mineables that yield their resource directly, without chunks</ColonyManagerRedux.Mining.DirectYielding.Tip>
+    <!-- params: {0}: category -->
     <ColonyManagerRedux.Mining.BuildingCategory.Tip>Toggle all buildings in the {0} category</ColonyManagerRedux.Mining.BuildingCategory.Tip>
     <!-- settings -->
     <ColonyManagerRedux.Mining.ManagerSettings.DefaultMining>Default mining</ColonyManagerRedux.Mining.ManagerSettings.DefaultMining>
@@ -77,8 +86,12 @@
     <ColonyManagerRedux.Mining.Logs.Rock>rock</ColonyManagerRedux.Mining.Logs.Rock>
     <ColonyManagerRedux.Mining.Logs.Rocks>rocks</ColonyManagerRedux.Mining.Logs.Rocks>
     <ColonyManagerRedux.Mining.Logs.Targets>rocks and buildings</ColonyManagerRedux.Mining.Logs.Targets>
+    <!-- params: {0}: mineCount, {1}: deconstructCount, {2}: haulCount -->
     <ColonyManagerRedux.Mining.Logs.AddRelevantGameDesignations>Found and added {0} mining designations, {1} deconstruction designations and {2} hauling designations that weren't already being tracked</ColonyManagerRedux.Mining.Logs.AddRelevantGameDesignations>
+    <!-- params: {0}: count -->
     <ColonyManagerRedux.Mining.Logs.SkippedAncientDangerBuildings>Skipped adding {0} deconstruction designations on buildings belonging to the ancient danger structure</ColonyManagerRedux.Mining.Logs.SkippedAncientDangerBuildings>
+    <!-- params: {0}: resource -->
     <ColonyManagerRedux.Mining.Logs.SkipForbiddenDeepDrill>Skipping deep drill that produces {0} because it's marked as forbidden</ColonyManagerRedux.Mining.Logs.SkipForbiddenDeepDrill>
+    <!-- params: {0}: resource, {1}: onOrOff -->
     <ColonyManagerRedux.Mining.Logs.FlickedDeepDrill>Set deep drill producing {0} to be flicked {1}</ColonyManagerRedux.Mining.Logs.FlickedDeepDrill>
 </LanguageData>

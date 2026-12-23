@@ -18,7 +18,9 @@
     <ColonyManagerRedux.Hunting.UseKillForMe>Use Kill For Me</ColonyManagerRedux.Hunting.UseKillForMe>
     <ColonyManagerRedux.Hunting.UseKillForMe.Tip>Mark this job's animals to be killed by your Kill For Me animal packs instead of marking them to be hunted by your colonists. Animals you've marked as 'Dont kill' are skipped.\n\nChanging this removes the marks this job has already placed. It places new ones the next time it's managed.</ColonyManagerRedux.Hunting.UseKillForMe.Tip>
     <ColonyManagerRedux.Hunting.Animals>Allowed animals</ColonyManagerRedux.Hunting.Animals>
+    <!-- params: {0}: currentCount, {1}: corpseCount, {2}: designatedCount, {3}: targetCount -->
     <ColonyManagerRedux.Hunting.TargetCount>Active if: {0} {3} (+{1}+{2} expected)</ColonyManagerRedux.Hunting.TargetCount>
+    <!-- params: {0}: currentCount, {1}: corpseCount, {2}: designatedCount, {3}: targetCount -->
     <ColonyManagerRedux.Hunting.TargetCountTooltip>{0} in storage\nJob is active if {3} in storage\n{1} expected from butchery\n{2} expected from current designations.</ColonyManagerRedux.Hunting.TargetCountTooltip>
     <ColonyManagerRedux.Hunting.Predators>Predators</ColonyManagerRedux.Hunting.Predators>
     <ColonyManagerRedux.Hunting.Predators.Tip>Toggle all predators</ColonyManagerRedux.Hunting.Predators.Tip>
@@ -40,6 +42,7 @@
     <ColonyManagerRedux.Hunting.Aggressive>Aggressive</ColonyManagerRedux.Hunting.Aggressive>
     <ColonyManagerRedux.Hunting.Aggressive.Tip>Toggle all aggressive animals</ColonyManagerRedux.Hunting.Aggressive.Tip>
     <ColonyManagerRedux.Hunting.SyncFilterAndAllowed.Tip>Enabling this will try to synchronize the counted materials in the threshold filter with the animals allowed for hunting, and vice versa.</ColonyManagerRedux.Hunting.SyncFilterAndAllowed.Tip>
+    <!-- params: {0}: allOrSome -->
     <ColonyManagerRedux.Hunting.VeneratedAnimal.Tip>Animal is venerated by {0} of your colonists. Colonists who venerate an animal won't hunt it, will be upset if the animal is slaughtered, and upset if they eat the animal.</ColonyManagerRedux.Hunting.VeneratedAnimal.Tip>
     <!-- params: {0}: resource -->
     <ColonyManagerRedux.Hunting.NoTargetResource.Tip>Animal yields no {0}. Hunting it won't count toward the threshold.</ColonyManagerRedux.Hunting.NoTargetResource.Tip>
@@ -54,5 +57,6 @@
     <!-- Logging -->
     <ColonyManagerRedux.Hunting.Logs.Animal>animal</ColonyManagerRedux.Hunting.Logs.Animal>
     <ColonyManagerRedux.Hunting.Logs.Animals>animals</ColonyManagerRedux.Hunting.Logs.Animals>
+    <!-- params: {0}: corpse, {1}: yieldAmount, {2}: expectedCount, {3}: targetCount -->
     <ColonyManagerRedux.Hunting.Logs.UnforbidCorpse>Unforbid corpse {0} with expected yield {1}, bringing expected count / target to {2} / {3}</ColonyManagerRedux.Hunting.Logs.UnforbidCorpse>
 </LanguageData>

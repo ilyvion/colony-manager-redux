@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
     <ColonyManagerRedux.Energy.PeriodShown>Period</ColonyManagerRedux.Energy.PeriodShown>
+    <!-- params: {0}: period -->
     <ColonyManagerRedux.Energy.PeriodShownTooltip>Currently showing power production and consumption for the last {0}.\n\nClick to change the period.</ColonyManagerRedux.Energy.PeriodShownTooltip>
+    <!-- params: {0}: producerCount, {1}: consumerCount, {2}: batteryCount -->
     <ColonyManagerRedux.Energy.SubLabel>{0} producers, {1} consumers, {2} batteries</ColonyManagerRedux.Energy.SubLabel>
     <ColonyManagerRedux.Energy.NotResearched>Power management has not been researched</ColonyManagerRedux.Energy.NotResearched>
     <ColonyManagerRedux.Energy.NoPoweredStation>No managing station has power</ColonyManagerRedux.Energy.NoPoweredStation>
@@ -9,6 +11,13 @@
     <ColonyManagerRedux.AutoSuspendPowerJobOnNonHomeMaps>Auto-suspend Power job on non-home maps</ColonyManagerRedux.AutoSuspendPowerJobOnNonHomeMaps>
     <ColonyManagerRedux.AutoSuspendPowerJobOnNonHomeMaps.Tip>The Power manager job is created automatically on every map once Power Management is researched, including maps you're only visiting (quest sites, ambushes, etc.). With this setting enabled, it starts suspended (and silent) on non-home maps — you can un-suspend it manually from the Overview tab. Disable this if you want it to always start active, even on visited maps.</ColonyManagerRedux.AutoSuspendPowerJobOnNonHomeMaps.Tip>
     <!-- Logging -->
+    <!-- params:
+        {0}: tradersBefore
+        {1}: batteriesBefore
+        {2}: tradersAfter
+        {3}: batteriesAfter
+    -->
     <ColonyManagerRedux.Energy.Logs.InventoriedBuildings>Inventoried buildings involved in the power grid. Was tracking {0} consumers/producers and {1} batteries before, now tracking {2} and {3}, respectively.</ColonyManagerRedux.Energy.Logs.InventoriedBuildings>
+    <!-- params: {0}: traders, {1}: batteries -->
     <ColonyManagerRedux.Energy.Logs.InventoriedBuildingPerType>Inventoried consumers/producers and batteries per type.\n\nConsumers/producers:\n{0}\n\nBatteries:\n{1}</ColonyManagerRedux.Energy.Logs.InventoriedBuildingPerType>
 </LanguageData>

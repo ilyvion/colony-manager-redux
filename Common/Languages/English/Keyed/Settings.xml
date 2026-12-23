@@ -11,6 +11,7 @@
     <ColonyManagerRedux.NewJobsShouldBeResourceLocked>New jobs should be resource locked</ColonyManagerRedux.NewJobsShouldBeResourceLocked>
     <ColonyManagerRedux.NewJobsShouldBeResourceLocked.Tip>When this setting is enabled, new jobs that let you select which map resources to gather start out locked to only allow you from choosing the resources that map can possibly provide. Otherwise, new jobs will start out letting you pick from all the resources registered with the game, even those not normally possible on the map.</ColonyManagerRedux.NewJobsShouldBeResourceLocked.Tip>
     <ColonyManagerRedux.ManagerSettings.NoMaxDesignationsPerJob>Jobs can manage as many designations as they need to meet targets</ColonyManagerRedux.ManagerSettings.NoMaxDesignationsPerJob>
+    <!-- params: {0}: maxDesignations -->
     <ColonyManagerRedux.ManagerSettings.MaxDesignationsPerJob>Jobs can only manage up to {0} designations at any time</ColonyManagerRedux.ManagerSettings.MaxDesignationsPerJob>
     <ColonyManagerRedux.ManagerSettings.MaxDesignationsPerJob.Tip>A manager will only maintain as many designations as this setting allows for, even if it's fewer than it would take to meet a job target. Note that not necessarily all types of manager jobs can or will respect this setting.</ColonyManagerRedux.ManagerSettings.MaxDesignationsPerJob.Tip>
     <!-- params: {0}: period -->
@@ -20,6 +21,7 @@
     <ColonyManagerRedux.ShowInfoCardButtonsWherePossible>Show info card buttons where possible</ColonyManagerRedux.ShowInfoCardButtonsWherePossible>
     <ColonyManagerRedux.ShowInfoCardButtonsWherePossible.Tip>When this setting is enabled, info card buttons will be shown for things in manager jobs where applicable, providing quick access to relevant information.</ColonyManagerRedux.ShowInfoCardButtonsWherePossible.Tip>
     <ColonyManagerRedux.ManagerSettings.DefaultThresholdSettings>Default threshold settings</ColonyManagerRedux.ManagerSettings.DefaultThresholdSettings>
+    <!-- params: {0}: targetCount -->
     <ColonyManagerRedux.ManagerSettings.TargetCount>Active if: &lt; {0}</ColonyManagerRedux.ManagerSettings.TargetCount>
     <ColonyManagerRedux.ManagerSettings.TargetOverride>Own default target</ColonyManagerRedux.ManagerSettings.TargetOverride>
     <ColonyManagerRedux.ManagerSettings.TargetOverride.Tip>If enabled, new jobs of this type start with the target set here instead of the default target on the Shared tab.</ColonyManagerRedux.ManagerSettings.TargetOverride.Tip>
@@ -47,6 +49,7 @@
     <ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Explanation>Colony Manager Redux 0.26.0 mixed up the work priorities of saves made with an earlier version: from the 'manage' work type onwards, including work types added by mods loaded after this one, every work type got the priority of the one after it. If you loaded such a save with 0.26.0 and saved it again, the mixed-up priorities are now part of the save. Use this button once on such a save to put them back. Don't use it on a save started with 0.26.0 or later, or one whose priorities you already fixed by hand, or it will mix them up instead.</ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Explanation>
     <ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Button>Repair work priorities in this game</ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Button>
     <ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Confirm>This moves the work priorities of every pawn in this game back by one work type, from the 'trade' work type onwards. Only do this once, on a save that was made with an earlier version, loaded with 0.26.0 and saved again. Pawns that joined since will have their priorities mixed up instead. Save your game first so you can go back if the result isn't right.\n\nRepair work priorities now?</ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Confirm>
+    <!-- params: {0}: pawnCount -->
     <ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Done>Repaired the work priorities of {0} pawns.</ColonyManagerRedux.ManagerSettings.WorkPriorityRepair.Done>
     <ColonyManagerRedux.ManagerSettings.Integrations>Mod integrations</ColonyManagerRedux.ManagerSettings.Integrations>
     <ColonyManagerRedux.ManagerSettings.Integrations.Explanation>Colony Manager Redux works together with these mods when they're active.</ColonyManagerRedux.ManagerSettings.Integrations.Explanation>
@@ -80,8 +83,11 @@
     <ColonyManagerRedux.ManagerSettings.AlertSettings.ShowJobsErroredAlert.Tip>Show an alert when manager jobs have been suspended because they ran into an error or kept taking longer than the time limit, so they don't silently stop working.</ColonyManagerRedux.ManagerSettings.AlertSettings.ShowJobsErroredAlert.Tip>
     <ColonyManagerRedux.ManagerSettings.AlertSettings.ShowJobsNotUpdatingAlert>Show an alert when manager jobs are not updating</ColonyManagerRedux.ManagerSettings.AlertSettings.ShowJobsNotUpdatingAlert>
     <ColonyManagerRedux.ManagerSettings.AlertSettings.ShowJobsNotUpdatingAlert.Tip>Show an alert when manager jobs are not updating, which can happen if pawns assigned to managing are otherwise occupied with other things for too long or are otherwise incapacitated.</ColonyManagerRedux.ManagerSettings.AlertSettings.ShowJobsNotUpdatingAlert.Tip>
+    <!-- params: {0}: days -->
     <ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingAlert>Days before showing alert: {0}</ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingAlert>
+    <!-- params: {0}: days -->
     <ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingHighAlert>Days before showing high alert: {0}</ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingHighAlert>
+    <!-- params: {0}: days -->
     <ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingCriticalAlert>Days before showing critical alert: {0}</ColonyManagerRedux.ManagerSettings.AlertSettings.DaysBeforeShowingCriticalAlert>
     <!-- params: {0}: tab -->
     <ColonyManagerRedux.ManagerSettings.Reset.Tab>Reset '{0}' to defaults</ColonyManagerRedux.ManagerSettings.Reset.Tab>
@@ -96,8 +102,10 @@
     <ColonyManagerRedux.ManagerSettings.Reset.All>Reset all settings</ColonyManagerRedux.ManagerSettings.Reset.All>
     <ColonyManagerRedux.ManagerSettings.Reset.All.Confirm>Reset every Colony Manager Redux setting, on every tab, to its default value? This can't be undone.</ColonyManagerRedux.ManagerSettings.Reset.All.Confirm>
     <ColonyManagerRedux.PerformanceSettingsTabLabel>Performance</ColonyManagerRedux.PerformanceSettingsTabLabel>
+    <!-- params: {0}: operations -->
     <ColonyManagerRedux.PerformanceSettings.OperationsPerTick>Operations per tick: {0}</ColonyManagerRedux.PerformanceSettings.OperationsPerTick>
     <ColonyManagerRedux.PerformanceSettings.OperationsPerTick.Tip>Controls how many operations can be performed per game tick. What exactly counts as an operation is decided on a case-by-case basis. Lower values may help improve performance but also increases the time it takes for jobs to complete. Very low values can make jobs take extremely long to complete.</ColonyManagerRedux.PerformanceSettings.OperationsPerTick.Tip>
+    <!-- params: {0}: ticks -->
     <ColonyManagerRedux.PerformanceSettings.TicksBetweenOperations>Ticks between operations: {0}</ColonyManagerRedux.PerformanceSettings.TicksBetweenOperations>
     <ColonyManagerRedux.PerformanceSettings.TicksBetweenOperations.Tip>Controls how many ticks must pass between doing operations. Higher values may help improve performance but also increases the time it takes for jobs to complete. Very high values can make jobs take extremely long to complete.</ColonyManagerRedux.PerformanceSettings.TicksBetweenOperations.Tip>
     <ColonyManagerRedux.PerformanceSettings.AdvancedPerformanceSettings>Advanced: Enable per-operation performance settings</ColonyManagerRedux.PerformanceSettings.AdvancedPerformanceSettings>

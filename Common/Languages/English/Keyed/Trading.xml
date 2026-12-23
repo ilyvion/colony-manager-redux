@@ -9,6 +9,7 @@
     <ColonyManagerRedux.Trading.Mode.PreTrade>Pre-trade</ColonyManagerRedux.Trading.Mode.PreTrade>
     <ColonyManagerRedux.Trading.Mode.PreTrade.Tip>The trade dialog is opened, pre-filled with the desired trade, for you to review and accept (or cancel/edit) before it goes through.</ColonyManagerRedux.Trading.Mode.PreTrade.Tip>
     <ColonyManagerRedux.Trading.ReserveSilver.Heading>Reserve silver</ColonyManagerRedux.Trading.ReserveSilver.Heading>
+    <!-- params: {0}: silver -->
     <ColonyManagerRedux.Trading.ReserveSilver>Reserve silver: {0}</ColonyManagerRedux.Trading.ReserveSilver>
     <ColonyManagerRedux.Trading.ReserveSilver.Tip>Auto-buying will never cause a trade that would leave the colony with less silver than this.</ColonyManagerRedux.Trading.ReserveSilver.Tip>
     <ColonyManagerRedux.Trading.ExcludeImpairedPawns>Exclude pawns with diminished trading ability</ColonyManagerRedux.Trading.ExcludeImpairedPawns>
@@ -19,7 +20,9 @@
     <ColonyManagerRedux.Trading.Sell>Sell</ColonyManagerRedux.Trading.Sell>
     <ColonyManagerRedux.Trading.Buy>Buy</ColonyManagerRedux.Trading.Buy>
     <!-- group: ColonyManagerRedux.Trading.Add{direction: TradeDirection}.Tip -->
+    <!-- params: {0}: target -->
     <ColonyManagerRedux.Trading.AddSell.Tip>Add an entry that sells {0}.</ColonyManagerRedux.Trading.AddSell.Tip>
+    <!-- params: {0}: target -->
     <ColonyManagerRedux.Trading.AddBuy.Tip>Add an entry that buys {0}.</ColonyManagerRedux.Trading.AddBuy.Tip>
     <ColonyManagerRedux.Trading.SellOver>Sell over</ColonyManagerRedux.Trading.SellOver>
     <ColonyManagerRedux.Trading.SellOver.Tip>The colony sells items until its stock of this entry is down to this amount. Anything above it is offered to traders. Items that can't be sold (rotten, tainted by a corpse or biocoded) don't count. Must not be lower than the buy under amount of a buy entry for the same target, unless no item can be in both entries' quality and hit points ranges.</ColonyManagerRedux.Trading.SellOver.Tip>
@@ -28,19 +31,29 @@
     <ColonyManagerRedux.Trading.CountUnsellable>Count unsellable items as stock</ColonyManagerRedux.Trading.CountUnsellable>
     <ColonyManagerRedux.Trading.CountUnsellable.Tip>Whether rotten items, apparel tainted by a corpse and biocoded items count toward the buy under amount. When turned off, the colony buys as if it didn't have them. Traders don't buy such items, so they never count toward a sell over amount.</ColonyManagerRedux.Trading.CountUnsellable.Tip>
     <!-- group: ColonyManagerRedux.Trading.ConflictWarning.{direction: TradeDirection} -->
+    <!-- params: {0}: entry, {1}: otherCount -->
     <ColonyManagerRedux.Trading.ConflictWarning.Sell>Conflict: A buy entry for {0} buys up to {1}, more than this entry sells down to, so items sold here would be bought back.</ColonyManagerRedux.Trading.ConflictWarning.Sell>
+    <!-- params: {0}: entry, {1}: otherCount -->
     <ColonyManagerRedux.Trading.ConflictWarning.Buy>Conflict: A sell entry for {0} sells down to {1}, less than this entry buys up to, so items bought here would be sold again.</ColonyManagerRedux.Trading.ConflictWarning.Buy>
     <!-- group: ColonyManagerRedux.Trading.{direction: TradeDirection}Filter.Tip -->
     <ColonyManagerRedux.Trading.SellFilter.Tip>Only items within these quality and hit points ranges count toward the sell over amount, and only they are sold.</ColonyManagerRedux.Trading.SellFilter.Tip>
     <ColonyManagerRedux.Trading.BuyFilter.Tip>Only items within these quality and hit points ranges count toward the buy under amount, and only they are bought.</ColonyManagerRedux.Trading.BuyFilter.Tip>
+    <!-- params: {0}: entry -->
     <ColonyManagerRedux.Trading.OverlapWarning>Warning: {0} is also covered by a category entry.</ColonyManagerRedux.Trading.OverlapWarning>
+    <!-- params: {0}: entry -->
     <ColonyManagerRedux.Trading.CategoryOverlapWarning>Warning: An item in {0} is already managed individually by an item entry.</ColonyManagerRedux.Trading.CategoryOverlapWarning>
+    <!-- params: {0}: entry -->
     <ColonyManagerRedux.Trading.NestedCategoryOverlapWarning>Warning: Some items in {0} are also covered by another category entry, so they count toward both.</ColonyManagerRedux.Trading.NestedCategoryOverlapWarning>
+    <!-- params: {0}: entry -->
     <ColonyManagerRedux.Trading.SameTargetOverlapNote>Note: Some items in {0} fit the ranges of both this entry and another {0} entry, so they count toward both.</ColonyManagerRedux.Trading.SameTargetOverlapNote>
+    <!-- params: {0}: entry -->
     <ColonyManagerRedux.Trading.SameTargetOverlapNote.NoQuality>Note: Some items in {0} have no quality, so they fit the ranges of both this entry and another {0} entry, and count toward both.</ColonyManagerRedux.Trading.SameTargetOverlapNote.NoQuality>
+    <!-- params: {0}: entry -->
     <ColonyManagerRedux.Trading.SameTargetOverlapNote.NoHitPoints>Note: Some items in {0} have no hit points, so they fit the ranges of both this entry and another {0} entry, and count toward both.</ColonyManagerRedux.Trading.SameTargetOverlapNote.NoHitPoints>
+    <!-- params: {0}: entry -->
     <ColonyManagerRedux.Trading.SameTargetOverlapNote.NoQualityOrHitPoints>Note: Some items in {0} have neither quality nor hit points, so they fit the ranges of both this entry and another {0} entry, and count toward both.</ColonyManagerRedux.Trading.SameTargetOverlapNote.NoQualityOrHitPoints>
     <ColonyManagerRedux.Trading.SameTargetOverlapNote.Tip>Items that count toward both entries:</ColonyManagerRedux.Trading.SameTargetOverlapNote.Tip>
+    <!-- params: {0}: moreCount -->
     <ColonyManagerRedux.Trading.SameTargetOverlapNote.TipMore>...and {0} more.</ColonyManagerRedux.Trading.SameTargetOverlapNote.TipMore>
     <ColonyManagerRedux.Trading.Presence.Quality.Any>With or without quality</ColonyManagerRedux.Trading.Presence.Quality.Any>
     <ColonyManagerRedux.Trading.Presence.Quality.OnlyWith>Only items with quality</ColonyManagerRedux.Trading.Presence.Quality.OnlyWith>
@@ -58,16 +71,30 @@
     <ColonyManagerRedux.Trading.DecreasePriority.Sell>Decrease selling priority\n\nWhen a trader can't pay for everything the colony wants to sell, entries higher in the list are sold first.</ColonyManagerRedux.Trading.DecreasePriority.Sell>
     <ColonyManagerRedux.Trading.DecreasePriority.Buy>Decrease buying priority\n\nWhen the colony can't afford everything it wants to buy, entries higher in the list are bought first.</ColonyManagerRedux.Trading.DecreasePriority.Buy>
     <ColonyManagerRedux.Trading.SubLabel.TradePending>trader present, trade pending</ColonyManagerRedux.Trading.SubLabel.TradePending>
+    <!-- params: {0}: entryCount -->
     <ColonyManagerRedux.Trading.SubLabel.Idle>{0} entries</ColonyManagerRedux.Trading.SubLabel.Idle>
+    <!-- params: {0}: category -->
     <ColonyManagerRedux.Trading.CategoryLabel>Category: {0}</ColonyManagerRedux.Trading.CategoryLabel>
     <ColonyManagerRedux.Trading.NoTargetsFound>No tradeable things or categories found.</ColonyManagerRedux.Trading.NoTargetsFound>
     <ColonyManagerRedux.Trading.SendAutoTradeLetter>Send a letter for each auto-trade</ColonyManagerRedux.Trading.SendAutoTradeLetter>
     <ColonyManagerRedux.Trading.SendAutoTradeLetter.Tip>In Auto-trade mode, also send a letter listing everything that was bought and sold in each trade.</ColonyManagerRedux.Trading.SendAutoTradeLetter.Tip>
+    <!-- params: {0}: period -->
     <ColonyManagerRedux.Trading.RefusedCommsRetry>Call refusing ships again after: {0}</ColonyManagerRedux.Trading.RefusedCommsRetry>
     <ColonyManagerRedux.Trading.RefusedCommsRetry.Tip>When an orbital trader refuses to open comms, colonists stop calling it for this long, and call other orbital traders in the meantime. Applies to every Trading job.</ColonyManagerRedux.Trading.RefusedCommsRetry.Tip>
+    <!-- params: {0}: pawn, {1}: trader, {2}: soldCount, {3}: soldValue -->
     <ColonyManagerRedux.Trading.Messages.AutoTradeSold>{0} automatically traded with {1}: sold {2} items for {3}.</ColonyManagerRedux.Trading.Messages.AutoTradeSold>
+    <!-- params: {0}: pawn, {1}: trader, {2}: boughtCount, {3}: boughtValue -->
     <ColonyManagerRedux.Trading.Messages.AutoTradeBought>{0} automatically traded with {1}: bought {2} items for {3}.</ColonyManagerRedux.Trading.Messages.AutoTradeBought>
+    <!-- params:
+        {0}: pawn
+        {1}: trader
+        {2}: soldCount
+        {3}: soldValue
+        {4}: boughtCount
+        {5}: boughtValue
+    -->
     <ColonyManagerRedux.Trading.Messages.AutoTradeSoldAndBought>{0} automatically traded with {1}: sold {2} items for {3} and bought {4} items for {5}.</ColonyManagerRedux.Trading.Messages.AutoTradeSoldAndBought>
+    <!-- params: {0}: pawn, {1}: trader -->
     <ColonyManagerRedux.Trading.Messages.NothingToTrade>{0} talked to {1}, but there was nothing to trade.</ColonyManagerRedux.Trading.Messages.NothingToTrade>
     <!-- group: ColonyManagerRedux.Trading.Messages.TradeFailed.{reason: JobDriver_Trading.TradeFailure} -->
     <!-- params: {0}: pawn, {1}: trader -->
@@ -76,32 +103,60 @@
     <ColonyManagerRedux.Trading.Messages.TradeFailed.TraderCannotPay>{0} talked to {1}, but the trade fell through: {1} couldn't pay for it.</ColonyManagerRedux.Trading.Messages.TradeFailed.TraderCannotPay>
     <!-- params: {0}: pawn, {1}: trader -->
     <ColonyManagerRedux.Trading.Messages.TradeFailed.Refused>{0} talked to {1}, but the trade fell through.</ColonyManagerRedux.Trading.Messages.TradeFailed.Refused>
+    <!-- params: {0}: trader -->
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Label>Auto-trade: {0}</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Label>
+    <!-- params: {0}: pawn, {1}: trader -->
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Text>{0} completed an automatic trade with {1}.</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Text>
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Sold>Sold</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Sold>
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Bought>Bought</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Bought>
+    <!-- params: {0}: count, {1}: item, {2}: price -->
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Item>{0}x {1} for {2}</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.Item>
+    <!-- params: {0}: silver -->
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalReceived>Total received: {0}</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalReceived>
+    <!-- params: {0}: silver -->
     <ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalPaid>Total paid: {0}</ColonyManagerRedux.Trading.Letters.AutoTradeCompleted.TotalPaid>
     <!-- Auto-trades whose goods change hands later, once the trade is delivered -->
+    <!-- params: {0}: pawn, {1}: trader, {2}: soldCount, {3}: soldValue -->
     <ColonyManagerRedux.Trading.Messages.AutoTradeAgreedSold>{0} automatically agreed to a trade with {1}: selling {2} items for {3}.</ColonyManagerRedux.Trading.Messages.AutoTradeAgreedSold>
+    <!-- params: {0}: pawn, {1}: trader, {2}: boughtCount, {3}: boughtValue -->
     <ColonyManagerRedux.Trading.Messages.AutoTradeAgreedBought>{0} automatically agreed to a trade with {1}: buying {2} items for {3}.</ColonyManagerRedux.Trading.Messages.AutoTradeAgreedBought>
+    <!-- params:
+        {0}: pawn
+        {1}: trader
+        {2}: soldCount
+        {3}: soldValue
+        {4}: boughtCount
+        {5}: boughtValue
+    -->
     <ColonyManagerRedux.Trading.Messages.AutoTradeAgreedSoldAndBought>{0} automatically agreed to a trade with {1}: selling {2} items for {3} and buying {4} items for {5}.</ColonyManagerRedux.Trading.Messages.AutoTradeAgreedSoldAndBought>
+    <!-- params: {0}: pawn, {1}: trader -->
     <ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Text>{0} agreed to an automatic trade with {1}. The goods change hands once the trade is delivered.</ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Text>
     <ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Sold>Selling</ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Sold>
     <ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Bought>Buying</ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.Bought>
+    <!-- params: {0}: silver -->
     <ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.TotalReceived>Total to receive: {0}</ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.TotalReceived>
+    <!-- params: {0}: silver -->
     <ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.TotalPaid>Total to pay: {0}</ColonyManagerRedux.Trading.Letters.AutoTradeAgreed.TotalPaid>
     <!-- Logging -->
+    <!-- params: {0}: trader -->
     <ColonyManagerRedux.Trading.Logs.TradeCompletedWith>Completed a trade with {0}</ColonyManagerRedux.Trading.Logs.TradeCompletedWith>
+    <!-- params: {0}: count, {1}: item, {2}: price -->
     <ColonyManagerRedux.Trading.Logs.Sold>Sold {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.Sold>
+    <!-- params: {0}: count, {1}: item, {2}: price -->
     <ColonyManagerRedux.Trading.Logs.Bought>Bought {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.Bought>
+    <!-- params: {0}: silver -->
     <ColonyManagerRedux.Trading.Logs.TotalEarned>Total amount of silver earned from this trade: {0}</ColonyManagerRedux.Trading.Logs.TotalEarned>
+    <!-- params: {0}: silver -->
     <ColonyManagerRedux.Trading.Logs.TotalSpent>Total amount of silver spent on this trade: {0}</ColonyManagerRedux.Trading.Logs.TotalSpent>
+    <!-- params: {0}: trader -->
     <ColonyManagerRedux.Trading.Logs.TradeAgreedWith>Agreed to a trade with {0}</ColonyManagerRedux.Trading.Logs.TradeAgreedWith>
+    <!-- params: {0}: count, {1}: item, {2}: price -->
     <ColonyManagerRedux.Trading.Logs.AgreedToSell>Agreed to sell {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.AgreedToSell>
+    <!-- params: {0}: count, {1}: item, {2}: price -->
     <ColonyManagerRedux.Trading.Logs.AgreedToBuy>Agreed to buy {0}x {1} for {2}</ColonyManagerRedux.Trading.Logs.AgreedToBuy>
+    <!-- params: {0}: silver -->
     <ColonyManagerRedux.Trading.Logs.AgreedTotalEarned>Total amount of silver that will be earned from this trade: {0}</ColonyManagerRedux.Trading.Logs.AgreedTotalEarned>
+    <!-- params: {0}: silver -->
     <ColonyManagerRedux.Trading.Logs.AgreedTotalSpent>Total amount of silver that will be spent on this trade: {0}</ColonyManagerRedux.Trading.Logs.AgreedTotalSpent>
     <!-- params: {0}: trader -->
     <ColonyManagerRedux.Trading.Logs.TradeFailedWith>A trade with {0} fell through</ColonyManagerRedux.Trading.Logs.TradeFailedWith>

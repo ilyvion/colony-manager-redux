@@ -43,8 +43,11 @@
     <ColonyManagerRedux.Livestock.MinimumCounts>Minimum counts</ColonyManagerRedux.Livestock.MinimumCounts>
     <ColonyManagerRedux.Livestock.MinimumCounts.Tip>Butchering for meat never takes a group below these counts.</ColonyManagerRedux.Livestock.MinimumCounts.Tip>
     <ColonyManagerRedux.Livestock.DisabledBecauseNotButchering>Only available when culling by butchering.</ColonyManagerRedux.Livestock.DisabledBecauseNotButchering>
+    <!-- params: {0}: cullingAction -->
     <ColonyManagerRedux.Livestock.WhetherAnimalIsCulledBy>Whether an animal is culled by {0}</ColonyManagerRedux.Livestock.WhetherAnimalIsCulledBy>
+    <!-- params: {0}: cullingAction -->
     <ColonyManagerRedux.Livestock.AnimalIsCulling>Animal is currently being culled by {0}</ColonyManagerRedux.Livestock.AnimalIsCulling>
+    <!-- params: {0}: culledAction -->
     <ColonyManagerRedux.Livestock.AnimalIsCulled>Animal has already been culled by {0} and is not counting towards target</ColonyManagerRedux.Livestock.AnimalIsCulled>
     <ColonyManagerRedux.Livestock.Trained>trained</ColonyManagerRedux.Livestock.Trained>
     <ColonyManagerRedux.Livestock.CullTrained>Trained</ColonyManagerRedux.Livestock.CullTrained>
@@ -55,9 +58,11 @@
     <ColonyManagerRedux.Livestock.CullBonded.Tip>Are bonded animals allowed to be culled?</ColonyManagerRedux.Livestock.CullBonded.Tip>
     <ColonyManagerRedux.Livestock.AvoidCullingMilkable>Avoid culling milkable animals close to producing</ColonyManagerRedux.Livestock.AvoidCullingMilkable>
     <ColonyManagerRedux.Livestock.AvoidCullingMilkable.Tip>Should milkable animals past a certain threshold be protected from culling?</ColonyManagerRedux.Livestock.AvoidCullingMilkable.Tip>
+    <!-- params: {0}: threshold -->
     <ColonyManagerRedux.Livestock.AvoidCullingMilkableThreshold>Don't cull above {0} milk progress</ColonyManagerRedux.Livestock.AvoidCullingMilkableThreshold>
     <ColonyManagerRedux.Livestock.AvoidCullingShearable>Avoid culling shearable animals close to producing</ColonyManagerRedux.Livestock.AvoidCullingShearable>
     <ColonyManagerRedux.Livestock.AvoidCullingShearable.Tip>Should shearable animals past a certain threshold be protected from culling?</ColonyManagerRedux.Livestock.AvoidCullingShearable.Tip>
+    <!-- params: {0}: threshold -->
     <ColonyManagerRedux.Livestock.AvoidCullingShearableThreshold>Don't cull above {0} wool progress</ColonyManagerRedux.Livestock.AvoidCullingShearableThreshold>
     <ColonyManagerRedux.Livestock.AvoidCullingNamed>Named</ColonyManagerRedux.Livestock.AvoidCullingNamed>
     <ColonyManagerRedux.Livestock.AvoidCullingNamed.Tip>Should animals with a real (non-numerical) name be protected from culling?</ColonyManagerRedux.Livestock.AvoidCullingNamed.Tip>
@@ -66,18 +71,33 @@
     <ColonyManagerRedux.Livestock.TamePastTargets>Tame animals even when targets are met</ColonyManagerRedux.Livestock.TamePastTargets>
     <ColonyManagerRedux.Livestock.TamePastTargets.Tip>Should the manager keep designating wild animals to be tamed, even when targets are met?</ColonyManagerRedux.Livestock.TamePastTargets.Tip>
     <ColonyManagerRedux.Livestock.TameArea>Allow taming in:</ColonyManagerRedux.Livestock.TameArea>
+    <!-- params: {0}: currentCount, {1}: targetCount, {2}: ageAndSex -->
     <ColonyManagerRedux.Livestock.ListEntryAgeAndSexCount>{0}/{1} {2}</ColonyManagerRedux.Livestock.ListEntryAgeAndSexCount>
+    <!-- params: {0}: currentCount, {1}: targetCount, {2}: ageAndSex, {3}: culledCount -->
     <ColonyManagerRedux.Livestock.ListEntryAgeAndSexCount.WithCulling>{0}/{1} {2} (+ {3} culled)</ColonyManagerRedux.Livestock.ListEntryAgeAndSexCount.WithCulling>
+    <!-- params:
+        {PAWNKIND}: pawnKind
+        {1}: adultFemale
+        {2}: adultMale
+        {3}: juvenileFemale
+        {4}: juvenileMale
+        {5}: wild
+    -->
     <ColonyManagerRedux.Livestock.ListEntryTooltip>{PAWNKIND_labelPlural}:\n{1}\n{2}\n{3}\n{4}\n{5}</ColonyManagerRedux.Livestock.ListEntryTooltip>
+    <!-- params: {0}: count -->
     <ColonyManagerRedux.Livestock.TameCount>{0} tamed</ColonyManagerRedux.Livestock.TameCount>
+    <!-- params: {0}: count -->
     <ColonyManagerRedux.Livestock.WildCount>{0} in the wild</ColonyManagerRedux.Livestock.WildCount>
+    <!-- params: {0}: type, {1}: pawnKind -->
     <ColonyManagerRedux.Livestock.NoAnimals>no {0} {1}</ColonyManagerRedux.Livestock.NoAnimals>
     <ColonyManagerRedux.Livestock.GenderHeader>Gender</ColonyManagerRedux.Livestock.GenderHeader>
     <ColonyManagerRedux.Livestock.AgeHeader>Age (Lifestage)</ColonyManagerRedux.Livestock.AgeHeader>
     <ColonyManagerRedux.Livestock.MeatHeader>Expected meat amount when butchered</ColonyManagerRedux.Livestock.MeatHeader>
     <ColonyManagerRedux.Livestock.MilkHeader>Progress till next milking</ColonyManagerRedux.Livestock.MilkHeader>
     <ColonyManagerRedux.Livestock.WoolHeader>Progress till next shearing</ColonyManagerRedux.Livestock.WoolHeader>
+    <!-- params: {0}: product, {1}: amount -->
     <ColonyManagerRedux.Livestock.Yields>Expected yield: {0} x{1}</ColonyManagerRedux.Livestock.Yields>
+    <!-- params: {0}: product, {1}: amount, {2}: days -->
     <ColonyManagerRedux.Livestock.YieldsInterval>Expected yield: {0} x{1} every {2} day(s)</ColonyManagerRedux.Livestock.YieldsInterval>
     <ColonyManagerRedux.Livestock.UnassignTraining>Unassign other training</ColonyManagerRedux.Livestock.UnassignTraining>
     <ColonyManagerRedux.Livestock.UnassignTraining.Tip>Unassign other existing training targets for animals that don't match these settings</ColonyManagerRedux.Livestock.UnassignTraining.Tip>
@@ -96,6 +116,7 @@
     <ColonyManagerRedux.Livestock.PrioritizeBonded.Tip>Pick animals bonded to a colonist before other animals</ColonyManagerRedux.Livestock.PrioritizeBonded.Tip>
     <ColonyManagerRedux.Livestock.IgnoreNearingEndOfLife>Ignore animals nearing end of life</ColonyManagerRedux.Livestock.IgnoreNearingEndOfLife>
     <ColonyManagerRedux.Livestock.IgnoreNearingEndOfLife.Tip>Animals that are close to their natural lifespan don't count toward the training limit, freeing up their slot for other animals, and are not picked for new training. Their existing training is left alone.</ColonyManagerRedux.Livestock.IgnoreNearingEndOfLife.Tip>
+    <!-- params: {0}: threshold -->
     <ColonyManagerRedux.Livestock.EndOfLifeThreshold>Ignore animals older than {0} of their lifespan</ColonyManagerRedux.Livestock.EndOfLifeThreshold>
     <ColonyManagerRedux.Livestock.SendToCullingArea>Restrict animals marked for culling</ColonyManagerRedux.Livestock.SendToCullingArea>
     <ColonyManagerRedux.Livestock.SendToCullingArea.Tip>Restrict animals designated for culling to a specific area</ColonyManagerRedux.Livestock.SendToCullingArea.Tip>
@@ -114,16 +135,22 @@
     <ColonyManagerRedux.Livestock.CullingExceptionsHeader>Culling exceptions</ColonyManagerRedux.Livestock.CullingExceptionsHeader>
     <ColonyManagerRedux.Livestock.MeatTargetHeader>Meat</ColonyManagerRedux.Livestock.MeatTargetHeader>
     <ColonyManagerRedux.Livestock.TamingHeader>Taming</ColonyManagerRedux.Livestock.TamingHeader>
+    <!-- params: {0}: designation -->
     <ColonyManagerRedux.Livestock.AnimalIsDesignatedFor>The animal is designated for {0}</ColonyManagerRedux.Livestock.AnimalIsDesignatedFor>
     <ColonyManagerRedux.Livestock.Tame>tame</ColonyManagerRedux.Livestock.Tame>
     <ColonyManagerRedux.Livestock.Wild>wild</ColonyManagerRedux.Livestock.Wild>
+    <!-- params: {0}: type, {1}: pawnKind -->
     <ColonyManagerRedux.Livestock.AnimalsHeader>{0} {1}</ColonyManagerRedux.Livestock.AnimalsHeader>
     <ColonyManagerRedux.Livestock.NoPawnKindSelected>No animal selected</ColonyManagerRedux.Livestock.NoPawnKindSelected>
     <ColonyManagerRedux.Livestock.DisabledBecauseCullExcessDisabled>Disabled because excess livestock is not being culled.</ColonyManagerRedux.Livestock.DisabledBecauseCullExcessDisabled>
     <ColonyManagerRedux.Livestock.DisabledBecauseNoTrainingSet>Disabled because no training target is set.</ColonyManagerRedux.Livestock.DisabledBecauseNoTrainingSet>
+    <!-- params: {0}: pawnKind -->
     <ColonyManagerRedux.Livestock.CannotTrainTooSmall>{0} are too small to train this.</ColonyManagerRedux.Livestock.CannotTrainTooSmall>
+    <!-- params: {0}: pawnKind -->
     <ColonyManagerRedux.Livestock.DisabledBecauseRoamingAnimal>{0} cannot be restricted</ColonyManagerRedux.Livestock.DisabledBecauseRoamingAnimal>
+    <!-- params: {0}: pawnKind -->
     <ColonyManagerRedux.Livestock.DisabledBecauseRoamingAnimalTip>{0} cannot be restricted to an area because they are a roaming animal. Try penning them in an enclosure instead.</ColonyManagerRedux.Livestock.DisabledBecauseRoamingAnimalTip>
+    <!-- params: {0}: allOrSome -->
     <ColonyManagerRedux.Livestock.VeneratedAnimal.Tip>Animal is venerated by {0} of your colonists. Colonists who venerate the animal will be upset if the animal is slaughtered, upset if they eat the animal, and upset if the tame animal dies.</ColonyManagerRedux.Livestock.VeneratedAnimal.Tip>
     <!-- following -->
     <ColonyManagerRedux.Livestock.FollowHeader>Following</ColonyManagerRedux.Livestock.FollowHeader>
@@ -142,6 +169,7 @@
     <ColonyManagerRedux.Livestock.FollowTraining.Tip>Make animals marked for training try to follow their trainer.</ColonyManagerRedux.Livestock.FollowTraining.Tip>
     <ColonyManagerRedux.Livestock.MasterTraining>Assign trainer(s)</ColonyManagerRedux.Livestock.MasterTraining>
     <ColonyManagerRedux.Livestock.MasterTraining.Tip>Assign animals marked for training to a specific master (trainer), or to all trainers. May overwrite user settings when enabled.</ColonyManagerRedux.Livestock.MasterTraining.Tip>
+    <!-- params: {0}: pawn, {1}: skillLevel -->
     <ColonyManagerRedux.Livestock.Master>{0} ({1})</ColonyManagerRedux.Livestock.Master>
     <ColonyManagerRedux.Livestock.MasterUnavailable>Unavailable</ColonyManagerRedux.Livestock.MasterUnavailable>
     <!-- 0; pawn name, 1; skill level -->
@@ -156,6 +184,7 @@
     <ColonyManagerRedux.Livestock.MasterMode.NonViolent>Non-violent</ColonyManagerRedux.Livestock.MasterMode.NonViolent>
     <ColonyManagerRedux.Livestock.MasterMode.All>All</ColonyManagerRedux.Livestock.MasterMode.All>
     <!-- Age and sex classifications -->
+    <!-- params: {0}: age, {1}: sex -->
     <ColonyManagerRedux.AgeAndSex.Order>{0} {1}</ColonyManagerRedux.AgeAndSex.Order>
     <ColonyManagerRedux.AgeAndSex.Adult>adult</ColonyManagerRedux.AgeAndSex.Adult>
     <ColonyManagerRedux.AgeAndSex.Juvenile>juvenile</ColonyManagerRedux.AgeAndSex.Juvenile>
@@ -185,14 +214,27 @@
     <ColonyManagerRedux.Livestock.ManagerSettings.DefaultFollowHeader>Default following</ColonyManagerRedux.Livestock.ManagerSettings.DefaultFollowHeader>
     <ColonyManagerRedux.Livestock.ManagerSettings.Default>Defaults</ColonyManagerRedux.Livestock.ManagerSettings.Default>
     <ColonyManagerRedux.Livestock.ManagerSettings.AddOverride>Add override settings for specific animal</ColonyManagerRedux.Livestock.ManagerSettings.AddOverride>
+    <!-- params: {0}: pawnKind -->
     <ColonyManagerRedux.Livestock.ManagerSettings.DeleteOverrideFor>Delete override settings for {0}</ColonyManagerRedux.Livestock.ManagerSettings.DeleteOverrideFor>
     <!-- Logging -->
+    <!-- params: {0}: count -->
     <ColonyManagerRedux.Livestock.Logs.TooMany>{0} too many</ColonyManagerRedux.Livestock.Logs.TooMany>
+    <!-- params: {0}: count -->
     <ColonyManagerRedux.Livestock.Logs.TooFew>{0} too few</ColonyManagerRedux.Livestock.Logs.TooFew>
     <ColonyManagerRedux.Livestock.Logs.Nobody>nobody</ColonyManagerRedux.Livestock.Logs.Nobody>
     <ColonyManagerRedux.Livestock.Logs.Not>not</ColonyManagerRedux.Livestock.Logs.Not>
     <ColonyManagerRedux.Livestock.Logs.Drafted>drafted</ColonyManagerRedux.Livestock.Logs.Drafted>
     <ColonyManagerRedux.Livestock.Logs.FieldWork>field work</ColonyManagerRedux.Livestock.Logs.FieldWork>
+    <!-- params:
+        {0}: cullingAction
+        {1}: pawnKind
+        {2}: ageAndSex
+        {3}: currentCount
+        {4}: targetCount
+        {5}: markedCount
+        {6}: markedAction
+        {7}: difference
+    -->
     <ColonyManagerRedux.Livestock.Logs.CurrentCountCulling>Checking if we should {0} any {1} {2}: count / target is {3} / {4} with {5} already being marked for {6}, leaving us with {7}</ColonyManagerRedux.Livestock.Logs.CurrentCountCulling>
     <!-- params: {0}: storedMeat, {1}: corpseMeat, {2}: designatedMeat, {3}: target -->
     <ColonyManagerRedux.Livestock.Logs.MeatCount>Counting meat: {0} in storage, {1} expected from corpses and {2} expected from animals already marked for slaughter; butchering for meat while the total is {3}</ColonyManagerRedux.Livestock.Logs.MeatCount>
@@ -205,18 +247,35 @@
     <ColonyManagerRedux.Livestock.Logs.Sterilize.Culled>sterilization</ColonyManagerRedux.Livestock.Logs.Sterilize.Culled>
     <ColonyManagerRedux.Livestock.Logs.Trade>trade away</ColonyManagerRedux.Livestock.Logs.Trade>
     <ColonyManagerRedux.Livestock.Logs.Trade.Action>trade</ColonyManagerRedux.Livestock.Logs.Trade.Action>
+    <!-- params: {0}: action, {1}: ageAndSex, {2}: animal, {3}: expectedCount, {4}: targetCount -->
     <ColonyManagerRedux.Livestock.Logs.AddDesignation>Added new {0} designation for {1} {2}, bringing expected count / target to {3} / {4}</ColonyManagerRedux.Livestock.Logs.AddDesignation>
+    <!-- params: {0}: action, {1}: ageAndSex, {2}: animal, {3}: expectedCount, {4}: targetCount -->
     <ColonyManagerRedux.Livestock.Logs.RemoveDesignation>Removed excess {0} designation for {1} {2}, bringing expected count / target to {3} / {4}</ColonyManagerRedux.Livestock.Logs.RemoveDesignation>
     <!-- params: {0}: action, {1}: animal -->
     <ColonyManagerRedux.Livestock.Logs.RemoveOutdatedDesignation>Removed {0} designation for {1}, because the job's culling strategy was changed</ColonyManagerRedux.Livestock.Logs.RemoveOutdatedDesignation>
     <!-- params: {0}: action, {1}: animal -->
     <ColonyManagerRedux.Livestock.Logs.RemoveOutdatedTamingDesignation>Removed {0} designation for {1}, because the job no longer tames animals</ColonyManagerRedux.Livestock.Logs.RemoveOutdatedTamingDesignation>
+    <!-- params: {0}: training, {1}: animal -->
     <ColonyManagerRedux.Livestock.Logs.AddTraining>Set {1} to train {0}</ColonyManagerRedux.Livestock.Logs.AddTraining>
+    <!-- params: {0}: training, {1}: animal -->
     <ColonyManagerRedux.Livestock.Logs.RemoveTraining>Set {1} to no longer train {0}</ColonyManagerRedux.Livestock.Logs.RemoveTraining>
+    <!-- params: {0}: animal, {1}: area -->
     <ColonyManagerRedux.Livestock.Logs.AssigningToArea>Assigning {0} to area {1}</ColonyManagerRedux.Livestock.Logs.AssigningToArea>
+    <!-- params: {0}: animal, {1}: area, {2}: purpose -->
     <ColonyManagerRedux.Livestock.Logs.AssigningToAreaFor>Assigning {0} to area {1} for {2}</ColonyManagerRedux.Livestock.Logs.AssigningToAreaFor>
+    <!-- params: {0}: master, {1}: animal -->
     <ColonyManagerRedux.Livestock.Logs.AssigningMasterOf>Assigning {0} as master of {1}</ColonyManagerRedux.Livestock.Logs.AssigningMasterOf>
+    <!-- params: {0}: animal, {1}: not, {2}: activity -->
     <ColonyManagerRedux.Livestock.Logs.SetFollow>Set {0} to {1} follow their master when {2}</ColonyManagerRedux.Livestock.Logs.SetFollow>
+    <!-- params:
+        {0}: pawnKind
+        {1}: ageAndSex
+        {2}: currentCount
+        {3}: targetCount
+        {4}: markedCount
+        {5}: difference
+    -->
     <ColonyManagerRedux.Livestock.Logs.CurrentCountTame>Checking if we should tame any {0} {1}: count / target is {2} / {3} with {4} already being marked for taming, leaving us with {5}</ColonyManagerRedux.Livestock.Logs.CurrentCountTame>
+    <!-- params: {0}: settingLabel, {1}: ageAndSex -->
     <ColonyManagerRedux.Livestock.Logs.TamePastTargets>Setting '{0}' is enabled, so we're going to mark as many animals as possible for taming, even if it puts us over the target; currently checking if we can tame {1}</ColonyManagerRedux.Livestock.Logs.TamePastTargets>
 </LanguageData>

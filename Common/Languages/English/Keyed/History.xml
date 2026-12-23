@@ -5,6 +5,7 @@
     <ColonyManagerRedux.History.ShowHideLegend>Show/Hide legend</ColonyManagerRedux.History.ShowHideLegend>
     <ColonyManagerRedux.History.Show>show</ColonyManagerRedux.History.Show>
     <ColonyManagerRedux.History.Hide>hide</ColonyManagerRedux.History.Hide>
+    <!-- params: {0}: action, {1}: label -->
     <ColonyManagerRedux.History.ClickToEnable>Click to {0} {1} in plot.\nRight click to show only {1}.</ColonyManagerRedux.History.ClickToEnable>
     <ColonyManagerRedux.History.NoChapters>Nothing to show!</ColonyManagerRedux.History.NoChapters>
     <!-- group: ColonyManagerRedux.History.PeriodShown.{period: Period} -->

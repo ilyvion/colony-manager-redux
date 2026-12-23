@@ -4,11 +4,13 @@
     <ColonyManagerRedux.Overview.Activity>Current activity</ColonyManagerRedux.Overview.Activity>
     <ColonyManagerRedux.Overview.WorkEnabled>Enabled</ColonyManagerRedux.Overview.WorkEnabled>
     <ColonyManagerRedux.Overview.WorkPriority>Priority</ColonyManagerRedux.Overview.WorkPriority>
+    <!-- params: {0}: target -->
     <ColonyManagerRedux.Overview.ClickToJumpTo>Click to jump to {0}</ColonyManagerRedux.Overview.ClickToJumpTo>
     <ColonyManagerRedux.Overview.NoJobSelected>No job selected</ColonyManagerRedux.Overview.NoJobSelected>
     <ColonyManagerRedux.Overview.NoJobDetails>No job details</ColonyManagerRedux.Overview.NoJobDetails>
     <ColonyManagerRedux.Overview.NoCurrentJob>no current job</ColonyManagerRedux.Overview.NoCurrentJob>
     <ColonyManagerRedux.Overview.NoMatchingJobs>No jobs match the current search and filters.</ColonyManagerRedux.Overview.NoMatchingJobs>
+    <!-- params: {0}: groupMode -->
     <ColonyManagerRedux.Overview.GroupBy>Group by: {0}</ColonyManagerRedux.Overview.GroupBy>
     <!-- group: ColonyManagerRedux.Overview.GroupBy.{mode: ManagerTab_Overview.OverviewGroupMode} as Overview.GroupBy.Of -->
     <ColonyManagerRedux.Overview.GroupBy.None>None</ColonyManagerRedux.Overview.GroupBy.None>
@@ -19,7 +21,9 @@
     <ColonyManagerRedux.Overview.CollapseAllGroups.ExpandAll>Expand all groups</ColonyManagerRedux.Overview.CollapseAllGroups.ExpandAll>
     <ColonyManagerRedux.Overview.JobTypeFilter.HideAll>Hide all job types</ColonyManagerRedux.Overview.JobTypeFilter.HideAll>
     <ColonyManagerRedux.Overview.JobTypeFilter.ShowAll>Show all job types</ColonyManagerRedux.Overview.JobTypeFilter.ShowAll>
+    <!-- params: {0}: jobType -->
     <ColonyManagerRedux.Overview.JobTypeFilter.Show>{0} jobs: show</ColonyManagerRedux.Overview.JobTypeFilter.Show>
+    <!-- params: {0}: jobType -->
     <ColonyManagerRedux.Overview.JobTypeFilter.Hide>{0} jobs: hide</ColonyManagerRedux.Overview.JobTypeFilter.Hide>
     <ColonyManagerRedux.Overview.Status.NeedsAttention>Needs attention</ColonyManagerRedux.Overview.Status.NeedsAttention>
     <ColonyManagerRedux.Overview.Status.Active>Active</ColonyManagerRedux.Overview.Status.Active>
@@ -28,8 +32,10 @@
     <ColonyManagerRedux.Overview.ManualGroup.Ungrouped>Ungrouped</ColonyManagerRedux.Overview.ManualGroup.Ungrouped>
     <ColonyManagerRedux.Overview.ManualGroup.NewGroup>New group...</ColonyManagerRedux.Overview.ManualGroup.NewGroup>
     <ColonyManagerRedux.Overview.ManualGroup.RemoveFromGroup>Remove from group</ColonyManagerRedux.Overview.ManualGroup.RemoveFromGroup>
+    <!-- params: {0}: group -->
     <ColonyManagerRedux.Overview.ManualGroup.AssignedTooltip>In group: {0}\n\nClick to change this job's group.</ColonyManagerRedux.Overview.ManualGroup.AssignedTooltip>
     <ColonyManagerRedux.Overview.ManualGroup.UnassignedTooltip>Not in a group.\n\nClick to assign this job to a group.</ColonyManagerRedux.Overview.ManualGroup.UnassignedTooltip>
+    <!-- params: {0}: name -->
     <ColonyManagerRedux.Overview.ManualGroup.NameInUse>A group named '{0}' already exists.</ColonyManagerRedux.Overview.ManualGroup.NameInUse>
     <ColonyManagerRedux.Overview.ManualGroup.CreateGroup>Create group</ColonyManagerRedux.Overview.ManualGroup.CreateGroup>
     <ColonyManagerRedux.Overview.ManualGroup.RenameGroup>Rename group</ColonyManagerRedux.Overview.ManualGroup.RenameGroup>
@@ -38,5 +44,6 @@
     <ColonyManagerRedux.Overview.GroupActions.ResumeAll>Resume all jobs in this group</ColonyManagerRedux.Overview.GroupActions.ResumeAll>
     <ColonyManagerRedux.Overview.GroupActions.ForceUpdateAll>Force update all jobs in this group now</ColonyManagerRedux.Overview.GroupActions.ForceUpdateAll>
     <ColonyManagerRedux.Overview.GroupActions.SetUpdateIntervalAll>Set the update interval for all jobs in this group</ColonyManagerRedux.Overview.GroupActions.SetUpdateIntervalAll>
+    <!-- params: {0}: updateInterval -->
     <ColonyManagerRedux.Overview.GroupActions.SetUpdateIntervalAllTo>Set update interval to {0} for all jobs in this group</ColonyManagerRedux.Overview.GroupActions.SetUpdateIntervalAllTo>
 </LanguageData>

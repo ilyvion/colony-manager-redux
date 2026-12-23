@@ -2,7 +2,9 @@
 <LanguageData>
     <ColonyManagerRedux.Foraging.NewForagingJob>New job</ColonyManagerRedux.Foraging.NewForagingJob>
     <ColonyManagerRedux.Foraging.NewForagingJobTooltip>Create a new foraging job</ColonyManagerRedux.Foraging.NewForagingJobTooltip>
+    <!-- params: {0}: currentCount, {1}: expectedCount, {2}: targetCount -->
     <ColonyManagerRedux.Foraging.TargetCount>Active if: {0} {2} (+ {1} expected)</ColonyManagerRedux.Foraging.TargetCount>
+    <!-- params: {0}: currentCount, {1}: expectedCount, {2}: targetCount -->
     <ColonyManagerRedux.Foraging.TargetCountTooltip>{0} in storage\nJob is active if {2} in storage\n{1} expected from current designations.</ColonyManagerRedux.Foraging.TargetCountTooltip>
     <ColonyManagerRedux.Foraging.ForceFullyMature>Only fully matured plants</ColonyManagerRedux.Foraging.ForceFullyMature>
     <ColonyManagerRedux.Foraging.ForceFullyMature.Tip>Should foraging be limited to fully mature plants only?</ColonyManagerRedux.Foraging.ForceFullyMature.Tip>
