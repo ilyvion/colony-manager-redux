@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The default target new jobs start with, in the mod settings' Shared tab, can now scale with the colony too, such as 8 per colonist plus 10, with the same choices as a job's own target. Hunting, forestry, foraging and mining can each have a default target of their own in the Job Defaults tab, used instead of the shared one for new jobs of that type. Your current default target is kept.
 - Production now has a page in the Job Defaults tab. It can give new Production jobs a default target of their own instead of the shared one, and can give specific recipes their own default targets. A new job starts with its recipe's target; switching an existing job to another recipe keeps the job's target.
 
+### Fixed
+
+- Livestock job logs now name a culled animal the right way around, such as 'adult female Muffalo' instead of 'Muffalo adult female'.
+
 ## [0.29.0] - 2026-12-23
 
 ### Dependencies

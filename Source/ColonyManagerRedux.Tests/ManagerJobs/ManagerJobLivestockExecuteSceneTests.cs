@@ -42,6 +42,63 @@ internal sealed class ManagerJobLivestockExecuteSceneTests
         );
     }
 
+    // The culling log lines used to name the animal before its age and sex.
+    [Test]
+    public static void CullingLogsTheAgeAndSexBeforeTheAnimal()
+    {
+        using var scene = new ManagerScene();
+        var job = NewJob(scene);
+        var animal = Tame(scene, 0);
+        var log = ManagerScene.NewLog(job);
+
+        _ = ExecuteCulling(job, animal, log);
+
+        Expect.AreEqual(
+            LanguageData
+                .Livestock.Logs.AddDesignation(
+                    action: job.CullingStrategyAction.ActionText,
+                    ageAndSex: AgeAndSex.AdultFemale.GetLabel(),
+                    animal: animal.Label,
+                    expectedCount: 1,
+                    targetCount: 1
+                )
+                .Resolve(),
+            log.Details.Single().Text
+        );
+    }
+
+    [Test]
+    public static void StoppingCullingLogsTheAgeAndSexBeforeTheAnimal()
+    {
+        using var scene = new ManagerScene();
+        var job = NewJob(scene);
+        var animal = Tame(scene, 0);
+        var log = ManagerScene.NewLog(job);
+        job.CullingStrategyAction.Cull(animal);
+
+        ManagerScene.RunToCompletion(
+            job.ExecuteCullingJobs(
+                log,
+                job.CullingStrategyAction,
+                new LivestockWorkData { CullingsToStop = [(animal, AgeAndSex.AdultFemale, 1, 1)] },
+                new Boxed<bool>()
+            )
+        );
+
+        Expect.AreEqual(
+            LanguageData
+                .Livestock.Logs.RemoveDesignation(
+                    action: job.CullingStrategyAction.ActionText,
+                    ageAndSex: AgeAndSex.AdultFemale.GetLabel(),
+                    animal: animal.Label,
+                    expectedCount: 1,
+                    targetCount: 1
+                )
+                .Resolve(),
+            log.Details.Single().Text
+        );
+    }
+
     // Marking an animal twice logs an error, which fails the test.
     [Test]
     public static void CullingSkipsAnAnimalThePlayerMarked()

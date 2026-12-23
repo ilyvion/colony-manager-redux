@@ -2322,8 +2322,8 @@ internal sealed partial class ManagerJob_Livestock
                 jobLog.AddDetail(
                     LanguageData.Livestock.Logs.AddDesignation(
                         cullingAction.ActionText,
-                        animal.Label,
                         ageSex.GetLabel(),
+                        animal.Label,
                         animalCountAfter,
                         target
                     ),
@@ -2350,8 +2350,8 @@ internal sealed partial class ManagerJob_Livestock
                 jobLog.AddDetail(
                     LanguageData.Livestock.Logs.RemoveDesignation(
                         cullingAction.ActionText,
-                        animal.Label,
                         ageSex.GetLabel(),
+                        animal.Label,
                         animalCountAfter,
                         target
                     ),
