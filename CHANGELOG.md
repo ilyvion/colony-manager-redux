@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Livestock job logs now name a culled animal the right way around, such as 'adult female Muffalo' instead of 'Muffalo adult female'.
+- Hunting, foraging, forestry and mining jobs keep working when you load a save after removing a mod whose animals, plants, minerals or buildings they allowed. The missing ones are dropped from the job, its other choices are kept, and a warning in the log names the job and what it lost. Saves already affected by this are repaired when loaded.
 
 ## [0.29.0] - 2026-12-23
 

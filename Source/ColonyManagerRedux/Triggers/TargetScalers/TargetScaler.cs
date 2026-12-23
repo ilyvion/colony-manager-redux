@@ -226,13 +226,5 @@ public abstract class TargetScaler : IExposable
     /// Gets whether <paramref name="node"/>, a saved scaler, names a def that isn't loaded.
     /// </summary>
     private static bool HasUnknownDef(XmlElement node) =>
-        node["def"] is { } defNode
-        && DefDatabase<TargetScalerDef>.GetNamedSilentFail(
-            BackCompatibility.BackCompatibleDefName(
-                typeof(TargetScalerDef),
-                defNode.InnerText,
-                forDefInjections: false,
-                defNode
-            )
-        ) == null;
+        node["def"] is { } defNode && Utilities.IsMissingDef<TargetScalerDef>(defNode);
 }
