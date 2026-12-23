@@ -8,7 +8,7 @@ A change that adds a setting must also pin it in the test scenes, so no test run
 
 ## Seeding new jobs from default settings
 
-Every public field of a built-in job's default settings class (`ManagerDefaultSettings_*`, Livestock's `PawnKindSettings`) must be listed in that job's static `DefaultSeeds` (`ManagerJob_*.DefaultSeeds`), as a `.Seed(...)` that `PostMake` applies or as a `.Custom(...)` that `PostMake` handles itself; `DefaultSeedsTests` fails otherwise.
+Every public field of a built-in job's default settings class (`ManagerDefaultSettings_*`, Livestock's `PawnKindSettings`) must be listed in that job's static `DefaultSeeds` (`ManagerJob_*.DefaultSeeds`), as a `.Seed(...)` that `PostMake` applies or as a `.Custom(...)` that the job applies itself; `DefaultSeedsTests` fails otherwise.
 
 ## Keeping the wiki up to date
 

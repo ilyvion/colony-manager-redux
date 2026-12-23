@@ -117,8 +117,9 @@ public sealed class DefaultTarget : IExposable, IScaledTarget
     /// <param name="width">The width to draw in.</param>
     /// <param name="fields">The amount and base fields, kept by the caller.</param>
     /// <returns>The height drawn.</returns>
-    internal float Draw(Vector2 pos, float width, ScaledTargetFields fields)
+    public float Draw(Vector2 pos, float width, ScaledTargetFields fields)
     {
+        ArgumentNullException.ThrowIfNull(fields);
         var start = pos;
         var manager = CurrentManager;
         var inset = new Vector2(pos.x + Margin, pos.y);

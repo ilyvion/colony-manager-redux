@@ -9,8 +9,8 @@ namespace ColonyManagerRedux.Managers;
 /// How each field of a default settings class <typeparamref name="TSettings"/> seeds a new
 /// <typeparamref name="TJob"/>. Every public instance field of <typeparamref name="TSettings"/>
 /// must be listed exactly once, either as a <see cref="Seed{TValue}"/> applied by
-/// <see cref="Apply"/> or as <see cref="Custom{TValue}"/> when the job's <c>PostMake</c> applies
-/// it itself; <c>DefaultSeedsTests</c> checks this.
+/// <see cref="Apply"/> or as <see cref="Custom{TValue}"/> when the job applies it itself;
+/// <c>DefaultSeedsTests</c> checks this.
 /// </summary>
 internal sealed class DefaultSeeds<TSettings, TJob>
 {
@@ -36,8 +36,8 @@ internal sealed class DefaultSeeds<TSettings, TJob>
     }
 
     /// <summary>
-    /// Lists <paramref name="field"/> as applied by the job's <c>PostMake</c> rather than by
-    /// <see cref="Apply"/>.
+    /// Lists <paramref name="field"/> as applied by the job itself (in its <c>PostMake</c> or
+    /// elsewhere) rather than by <see cref="Apply"/>.
     /// </summary>
     public DefaultSeeds<TSettings, TJob> Custom<TValue>(Expression<Func<TSettings, TValue>> field)
     {

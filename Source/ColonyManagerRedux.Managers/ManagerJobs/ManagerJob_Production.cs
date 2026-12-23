@@ -6,7 +6,11 @@ namespace ColonyManagerRedux.Managers;
 [HotSwappable]
 [CoroutineSettingsType]
 internal sealed class ManagerJob_Production
-    : ManagerJob<ManagerSettings_Production, ManagerJob_Production.ProductionWorkData>
+    : ManagerJob<
+        ManagerSettings_Production,
+        ManagerDefaultSettings_Production,
+        ManagerJob_Production.ProductionWorkData
+    >
 {
     /// <summary>
     /// The decision for a single eligible bill giver, computed by
@@ -429,6 +433,19 @@ internal sealed class ManagerJob_Production
 
     private RecipeDef? _recipe;
 
+    internal static readonly DefaultSeeds<
+        ManagerDefaultSettings_Production,
+        ManagerJob_Production
+    > DefaultSeeds = new DefaultSeeds<
+        ManagerDefaultSettings_Production,
+        ManagerJob_Production
+    >().Custom(s => s.RecipeTargets);
+
+    /// <summary>
+    /// Gets or sets the recipe this job makes bills for. The first recipe a job is given sets its
+    /// target to that recipe's <see cref="ManagerDefaultSettings_Production.RecipeTargets"/> entry,
+    /// if it has one.
+    /// </summary>
     public RecipeDef? Recipe
     {
         get => _recipe;
@@ -439,8 +456,17 @@ internal sealed class ManagerJob_Production
                 return;
             }
 
+            var isFirstRecipe = _recipe == null;
             RemoveAllManagedBills();
             _recipe = value;
+            if (
+                isFirstRecipe
+                && value != null
+                && ManagerDefaultSettings.RecipeTargetFor(value) is { } recipeTarget
+            )
+            {
+                TriggerThreshold.ApplyDefaultTarget(recipeTarget);
+            }
             _consumeSurplusFilterInitialized = false;
             ConfigureThresholdTriggerFilter();
             ResetAllowedIngredientsToDefault();

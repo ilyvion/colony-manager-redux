@@ -68,6 +68,12 @@ internal sealed class DefaultSeedsTests
             ManagerJob_Trading.DefaultSeeds.Fields
         );
 
+    [Test]
+    public static void ProductionSeedsEveryDefault() =>
+        ExpectCoversEveryField<ManagerDefaultSettings_Production>(
+            ManagerJob_Production.DefaultSeeds.Fields
+        );
+
     // DefaultSeeds itself
 
     private sealed class Settings

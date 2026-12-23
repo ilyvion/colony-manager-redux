@@ -5,6 +5,7 @@
         <order>750</order>
         <managerJobClass>ColonyManagerRedux.Managers.ManagerJob_Production</managerJobClass>
         <managerSettingsClass>ColonyManagerRedux.Managers.ManagerSettings_Production</managerSettingsClass>
+        <managerDefaultSettingsClass>ColonyManagerRedux.Managers.ManagerDefaultSettings_Production</managerDefaultSettingsClass>
         <managerTabClass>ColonyManagerRedux.Managers.ManagerTab_Production</managerTabClass>
         <managerTabConceptDef>CMR_Tab_Production</managerTabConceptDef>
         <label>production</label>

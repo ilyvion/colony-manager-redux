@@ -75,4 +75,12 @@
     <ColonyManagerRedux.Production.ReservedStock.JobOverride.Tip>How much of this ingredient this job's bills should never consume. Defaults to the default reserved stock amount until edited here.</ColonyManagerRedux.Production.ReservedStock.JobOverride.Tip>
     <ColonyManagerRedux.Production.ReservedStock.ResetToGlobal>Reset to the default reserved stock amount</ColonyManagerRedux.Production.ReservedStock.ResetToGlobal>
     <ColonyManagerRedux.Production.ReservedStock.Remove>Remove this job's reserved stock amount</ColonyManagerRedux.Production.ReservedStock.Remove>
+    <!-- Job Defaults -->
+    <ColonyManagerRedux.Production.DefaultSettings.Defaults>Defaults</ColonyManagerRedux.Production.DefaultSettings.Defaults>
+    <ColonyManagerRedux.Production.DefaultSettings.AddRecipeTarget>Add a default target for a specific recipe</ColonyManagerRedux.Production.DefaultSettings.AddRecipeTarget>
+    <!-- params: {0}: recipe -->
+    <ColonyManagerRedux.Production.DefaultSettings.RecipeTarget>Default target for {0}</ColonyManagerRedux.Production.DefaultSettings.RecipeTarget>
+    <ColonyManagerRedux.Production.DefaultSettings.RecipeTarget.Tip>New jobs start with this target when they're given this recipe. Switching an existing job to this recipe keeps the job's target.</ColonyManagerRedux.Production.DefaultSettings.RecipeTarget.Tip>
+    <!-- params: {0}: recipe -->
+    <ColonyManagerRedux.Production.DefaultSettings.DeleteRecipeTarget>Delete the default target for {0}</ColonyManagerRedux.Production.DefaultSettings.DeleteRecipeTarget>
 </LanguageData>

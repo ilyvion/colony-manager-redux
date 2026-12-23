@@ -120,6 +120,106 @@ internal sealed class DefaultTargetSceneTests
         Expect.AreEqual(64, job.TriggerThreshold.TargetCount);
     }
 
+    private static RecipeDef CookMealSimple => DefDatabase<RecipeDef>.GetNamed("CookMealSimple");
+
+    private static RecipeDef CookMealFine => DefDatabase<RecipeDef>.GetNamed("CookMealFine");
+
+    private static ManagerDefaultSettings_Production ProductionDefaults =>
+        ManagerScene.DefaultSettings<ManagerDefaultSettings_Production>("CM_ProductionManager");
+
+    private static void SetRecipeTarget(RecipeDef recipe, DefaultTarget target)
+    {
+        ProductionDefaults.AddRecipeTarget(recipe);
+        ProductionDefaults.RecipeTargets[recipe] = target;
+    }
+
+    [Test]
+    public static void ProductionsOverrideReplacesTheSharedTarget()
+    {
+        using var scene = new ManagerScene();
+        SetSharedTarget(scene, new DefaultTarget { TargetCount = 321 });
+        ProductionDefaults.TargetOverride = new DefaultTarget { TargetCount = 64 };
+
+        var job = scene.AddJob<ManagerJob_Production>("CM_ProductionManager");
+        job.Recipe = CookMealSimple;
+
+        Expect.AreEqual(64, job.TriggerThreshold.TargetCount);
+    }
+
+    [Test]
+    public static void AProductionJobsFirstRecipeGivesItThatRecipesTarget()
+    {
+        using var scene = new ManagerScene();
+        SetSharedTarget(scene, new DefaultTarget { TargetCount = 321 });
+        ProductionDefaults.TargetOverride = new DefaultTarget { TargetCount = 64 };
+        SetRecipeTarget(CookMealSimple, ScaledByMuffalo(4f, 2));
+
+        var job = scene.AddJob<ManagerJob_Production>("CM_ProductionManager");
+        job.Recipe = CookMealSimple;
+
+        ExpectScaledByMuffalo(job.TriggerThreshold, 4f, 2);
+    }
+
+    [Test]
+    public static void ARecipeWithoutATargetOfItsOwnKeepsTheJobTypesTarget()
+    {
+        using var scene = new ManagerScene();
+        SetSharedTarget(scene, new DefaultTarget { TargetCount = 321 });
+        ProductionDefaults.TargetOverride = new DefaultTarget { TargetCount = 64 };
+        SetRecipeTarget(CookMealSimple, new DefaultTarget { TargetCount = 10 });
+
+        var job = scene.AddJob<ManagerJob_Production>("CM_ProductionManager");
+        job.Recipe = CookMealFine;
+
+        Expect.AreEqual(64, job.TriggerThreshold.TargetCount);
+    }
+
+    [Test]
+    public static void SwitchingAJobToARecipeWithATargetKeepsTheJobsTarget()
+    {
+        using var scene = new ManagerScene();
+        SetSharedTarget(scene, new DefaultTarget { TargetCount = 321 });
+        SetRecipeTarget(CookMealSimple, new DefaultTarget { TargetCount = 10 });
+        var job = scene.AddJob<ManagerJob_Production>("CM_ProductionManager");
+        job.Recipe = CookMealFine;
+        job.TriggerThreshold.TargetCount = 77;
+
+        job.Recipe = CookMealSimple;
+
+        Expect.AreEqual(77, job.TriggerThreshold.TargetCount);
+    }
+
+    [Test]
+    public static void AJobsTargetIsACopyOfItsRecipesTarget()
+    {
+        using var scene = new ManagerScene();
+        SetRecipeTarget(CookMealSimple, ScaledByMuffalo(4f, 2));
+        var job = scene.AddJob<ManagerJob_Production>("CM_ProductionManager");
+        job.Recipe = CookMealSimple;
+
+        ((TargetScaler_TamedAnimals)job.TriggerThreshold.Scaler).SelectAll();
+        job.TriggerThreshold.TargetPerUnit = 9f;
+
+        var recipeTarget = ProductionDefaults.RecipeTargetFor(CookMealSimple)!;
+        Expect.AreEqual(
+            TargetScaler_TamedAnimals.AnimalSelection.Race,
+            ((TargetScaler_TamedAnimals)recipeTarget.Scaler).Selection
+        );
+        Expect.AreEqual(4f, recipeTarget.TargetPerUnit);
+    }
+
+    [Test]
+    public static IEnumerator ProductionsJobDefaultsPageDrawsARecipeTarget()
+    {
+        using var scene = new ManagerScene();
+        SetRecipeTarget(CookMealSimple, ScaledByMuffalo(3f, 7));
+
+        yield return UiSmoke.Draw(
+            ProductionDefaults.DoTabContents,
+            "production's job defaults with a recipe target selected"
+        );
+    }
+
     [Test]
     public static IEnumerator TheSharedTabDrawsAScaledDefaultTarget()
     {
@@ -142,6 +242,7 @@ internal sealed class DefaultTargetSceneTests
                 "CM_ForestryManager",
                 "CM_ForagingManager",
                 "CM_MiningManager",
+                "CM_ProductionManager",
             }
         )
         {

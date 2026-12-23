@@ -647,8 +647,9 @@ public sealed class Trigger_Threshold : Trigger, IScaledTarget
     /// <summary>
     /// Sets the target as <paramref name="target"/> sets it, with a copy of its scaler.
     /// </summary>
+    /// <param name="target">The default target to take the target from.</param>
     [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(scaler))]
-    internal void ApplyDefaultTarget(DefaultTarget target)
+    public void ApplyDefaultTarget(DefaultTarget target)
     {
         ArgumentNullException.ThrowIfNull(target);
         targetMode = target.TargetMode;
