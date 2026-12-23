@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
     <ColonyManagerRedux.Overview.NoJobs>No jobs set.</ColonyManagerRedux.Overview.NoJobs>
-    <ColonyManagerRedux.Overview.Activity>Current activity</ColonyManagerRedux.Overview.Activity>
     <ColonyManagerRedux.Overview.WorkEnabled>Enabled</ColonyManagerRedux.Overview.WorkEnabled>
     <ColonyManagerRedux.Overview.WorkPriority>Priority</ColonyManagerRedux.Overview.WorkPriority>
-    <!-- params: {0}: target -->
-    <ColonyManagerRedux.Overview.ClickToJumpTo>Click to jump to {0}</ColonyManagerRedux.Overview.ClickToJumpTo>
     <ColonyManagerRedux.Overview.NoJobSelected>No job selected</ColonyManagerRedux.Overview.NoJobSelected>
     <ColonyManagerRedux.Overview.NoJobDetails>No job details</ColonyManagerRedux.Overview.NoJobDetails>
     <ColonyManagerRedux.Overview.NoCurrentJob>no current job</ColonyManagerRedux.Overview.NoCurrentJob>
