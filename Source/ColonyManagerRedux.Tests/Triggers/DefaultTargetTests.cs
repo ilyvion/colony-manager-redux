@@ -170,14 +170,21 @@ internal sealed class DefaultTargetTests
         );
     }
 
-    [Test]
+    [TestCase(false)]
+    [TestCase(true)]
     [WarningsAllowed(RemovedModScaler.Warning)]
-    public static void DefaultTargetsScaledByARemovedModsScalerLoadScaledWithColonistsWithoutErrors()
+    public static void DefaultTargetsScaledByARemovedModsScalerLoadScaledWithColonistsWithoutErrors(
+        bool classIsLoaded
+    )
     {
         var saved = new Settings { DefaultTarget = ScaledByMuffalo() };
         saved.ManagerDefaultSettingsFor<ManagerDefaultSettings>(MiningDef)!.TargetOverride =
             ScaledByMuffalo();
-        var xml = RemovedModScaler.ReplaceScalersIn(ScribeRoundTrip.Save(saved), expectedCount: 2);
+        var xml = RemovedModScaler.ReplaceScalersIn(
+            ScribeRoundTrip.Save(saved),
+            classIsLoaded,
+            expectedCount: 2
+        );
 
         var loaded = new Settings();
         var errors = LogCapture.Errors(() => ScribeRoundTrip.Load(xml, loaded));

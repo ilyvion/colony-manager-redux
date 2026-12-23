@@ -16,25 +16,39 @@ internal static class RemovedModScaler
     /// </summary>
     public const string Warning = "target scaler of .* is no longer loaded";
 
+    private const string SavedDef = "<def>RemovedMod_TargetScaler_Turrets</def>";
+
     private const string SavedScaler =
-        "<targetScaler Class=\"RemovedMod.TargetScaler_Turrets\">"
-        + "<def>RemovedMod_TargetScaler_Turrets</def>"
-        + "</targetScaler>";
+        "<targetScaler Class=\"RemovedMod.TargetScaler_Turrets\">" + SavedDef + "</targetScaler>";
 
     /// <summary>
     /// Replaces each of the <paramref name="expectedCount"/> scalers saved in
-    /// <paramref name="xml"/> with one whose class no loaded assembly defines.
+    /// <paramref name="xml"/> with one whose def isn't loaded.
     /// </summary>
-    public static string ReplaceScalersIn(string xml, int expectedCount = 1)
+    /// <param name="xml">The saved data.</param>
+    /// <param name="classIsLoaded">
+    /// Whether the scaler keeps its loaded class, or gets one no loaded assembly defines.
+    /// </param>
+    /// <param name="expectedCount">The number of scalers saved in the data.</param>
+    public static string ReplaceScalersIn(string xml, bool classIsLoaded, int expectedCount = 1)
     {
         var count = 0;
         var replaced = Regex.Replace(
             xml,
             @"<targetScaler\b.*?</targetScaler>",
-            _ =>
+            scaler =>
             {
                 count++;
-                return SavedScaler;
+                if (!classIsLoaded)
+                {
+                    return SavedScaler;
+                }
+                var withUnknownDef = Regex.Replace(scaler.Value, "<def>.*?</def>", SavedDef);
+                Expect.IsTrue(
+                    withUnknownDef.Contains(SavedDef, StringComparison.Ordinal),
+                    scaler.Value
+                );
+                return withUnknownDef;
             },
             RegexOptions.Singleline
         );

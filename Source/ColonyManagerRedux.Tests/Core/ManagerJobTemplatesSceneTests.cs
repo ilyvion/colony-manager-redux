@@ -145,9 +145,12 @@ internal sealed class ManagerJobTemplatesSceneTests
         );
     }
 
-    [Test]
+    [TestCase(false)]
+    [TestCase(true)]
     [WarningsAllowed(LoadingVarsWarning, RemovedModScaler.Warning)]
-    public static void TemplateScaledByARemovedModsScalerLoadsScaledWithColonistsWithoutErrors()
+    public static void TemplateScaledByARemovedModsScalerLoadsScaledWithColonistsWithoutErrors(
+        bool classIsLoaded
+    )
     {
         using var scene = new ManagerScene();
         var name = scene.NewTemplateName();
@@ -158,7 +161,10 @@ internal sealed class ManagerJobTemplatesSceneTests
         job.SetTrigger(trigger);
         ManagerJobTemplates.SaveTemplate(scene.Manager, name, [job]);
         var path = ManagerJobTemplates.FilePath(name);
-        File.WriteAllText(path, RemovedModScaler.ReplaceScalersIn(File.ReadAllText(path)));
+        File.WriteAllText(
+            path,
+            RemovedModScaler.ReplaceScalersIn(File.ReadAllText(path), classIsLoaded)
+        );
 
         List<ManagerJob>? loaded = null;
         var errors = ManagerScene.CaptureErrors(() =>
