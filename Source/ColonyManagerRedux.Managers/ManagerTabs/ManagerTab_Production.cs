@@ -31,6 +31,7 @@ internal sealed class ManagerTab_Production(Manager manager)
     private List<RecipeDef> _visibleRecipes = [];
     private readonly ScrollViewStatus _availableScrollViewStatus = new();
     private string _targetCountInput = "";
+    private readonly PerColonistTargetFields _perColonistFields = new("ManagerTab_Production");
     private bool _groupByWorkbench;
     private readonly HashSet<ThingDef> _collapsedWorkbenchGroups = [];
 
@@ -98,7 +99,7 @@ internal sealed class ManagerTab_Production(Manager manager)
             productionJob.Mode == ManagerJob_Production.ProductionMode.MaintainStock
             || !trigger.HasThreshold
                 ? trigger.TargetCountLabel
-                : trigger.TargetLabel;
+                : trigger.ShortTargetLabel;
         return $"{subLabel} | {LanguageData.Production.Mode.Of(productionJob.Mode)} ({target})";
     }
 
@@ -757,6 +758,13 @@ internal sealed class ManagerTab_Production(Manager manager)
             );
             pos.y += ListEntryHeight;
         }
+        else if (trigger.IsPerColonist)
+        {
+            trigger.DrawTargetSlider(new Rect(pos.x, pos.y, width, SliderHeight));
+            pos.y += SliderHeight;
+            _perColonistFields.Draw(new Rect(pos.x, pos.y, width, ListEntryHeight), trigger);
+            pos.y += ListEntryHeight;
+        }
         else
         {
             var sliderRect = new Rect(pos.x, pos.y, width, SliderHeight);
@@ -806,6 +814,10 @@ internal sealed class ManagerTab_Production(Manager manager)
         if (noThreshold == hadThreshold)
         {
             trigger.Op = noThreshold ? Trigger_Threshold.Ops.NoThreshold : trigger.DefaultOp;
+        }
+        if (!job.AutoTargetFromLinks)
+        {
+            trigger.DrawPerColonistConfig(ref pos, width, ListEntryHeight);
         }
 
         var countAllOnMapRect = new Rect(pos.x, pos.y, width, ListEntryHeight);

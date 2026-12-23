@@ -478,6 +478,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
         _ = designationsCache.DoUpdateIfNeeded();
         var designatedCount = designationsCache.CountLabel();
         var targetLabel = job.TriggerThreshold.TargetLabel;
+        var shortTargetLabel = job.TriggerThreshold.ShortTargetLabel;
 
         job.TriggerThreshold.DrawTriggerConfig(
             ref pos,
@@ -493,7 +494,7 @@ internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJo
                 currentCount,
                 corpseCount,
                 designatedCount,
-                targetLabel
+                shortTargetLabel
             ),
             job.Designations,
             delegate

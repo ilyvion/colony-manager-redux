@@ -1463,6 +1463,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
             _ = job.MeatInSlaughterDesignationsCache.DoUpdateIfNeeded();
             var meatInDesignations = job.MeatInSlaughterDesignationsCache.CountLabel();
             var targetLabel = job.MeatThreshold.TargetLabel;
+            var shortTargetLabel = job.MeatThreshold.ShortTargetLabel;
 
             job.MeatThreshold.DrawTriggerConfig(
                 ref pos,
@@ -1478,7 +1479,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
                     storedMeat,
                     meatInCorpses,
                     meatInDesignations,
-                    targetLabel
+                    shortTargetLabel
                 ),
                 []
             );

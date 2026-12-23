@@ -722,4 +722,252 @@ internal sealed class TriggerThresholdSceneTests
 
         Expect.IsNull(loaded!.Stockpile);
     }
+
+    // Per-colonist targets
+
+    private static Faction OtherHumanlikeFaction() =>
+        Find.FactionManager.AllFactionsListForReading.First(f =>
+            !f.IsPlayer && !f.Hidden && f.def.humanlikeFaction && !f.defeated
+        );
+
+    private static Pawn SpawnHosted(ManagerScene scene, GuestStatus status, int index)
+    {
+        var pawn = PawnGenerator.GeneratePawn(PawnKindDefOf.Villager, OtherHumanlikeFaction());
+        pawn.guest.SetGuestStatus(Faction.OfPlayer, status);
+        return scene.SpawnPawn(pawn, scene.Cells(1, 1, 30 + index, 30).First());
+    }
+
+    private static Pawn SpawnVisitor(ManagerScene scene) =>
+        scene.SpawnPawn(
+            PawnGenerator.GeneratePawn(PawnKindDefOf.Villager, OtherHumanlikeFaction()),
+            scene.Cells(1, 1, 36, 30).First()
+        );
+
+    private static Trigger_Threshold AddPerColonistTrigger(
+        ManagerScene scene,
+        out TestManagerJobA job,
+        float perColonist,
+        int baseCount
+    )
+    {
+        var trigger = AddTrigger(scene, out job);
+        trigger.TargetMode = Trigger_Threshold.TargetModes.PerColonist;
+        trigger.TargetPerColonist = perColonist;
+        trigger.TargetBase = baseCount;
+        scene.Manager.Population.Invalidate();
+        return trigger;
+    }
+
+    [Test]
+    public static void PerColonistTargetGrowsWithTheColony()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddPerColonistTrigger(scene, out _, 2f, 3);
+        var colonists = scene.Manager.Population.Colonists;
+        Expect.AreEqual((2 * colonists) + 3, trigger.TargetCount);
+
+        _ = scene.SpawnColonist(scene.Cells(1, 1, 30, 32).First());
+        scene.Manager.Population.Invalidate();
+
+        Expect.AreEqual(colonists + 1, trigger.Population);
+        Expect.AreEqual((2 * (colonists + 1)) + 3, trigger.TargetCount);
+        Expect.AreEqual((2 * (colonists + 1)) + 3, trigger.EffectiveTargetCount);
+    }
+
+    [Test]
+    public static void PerColonistPopulationIsCachedUntilInvalidated()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddPerColonistTrigger(scene, out _, 1f, 0);
+        var before = trigger.Population;
+
+        _ = scene.SpawnColonist(scene.Cells(1, 1, 30, 32).First());
+
+        Expect.AreEqual(before, trigger.Population);
+        scene.Manager.Population.Invalidate();
+        Expect.AreEqual(before + 1, trigger.Population);
+    }
+
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    public static void PerColonistTargetCountsPrisonersAndGuestsOnlyWhenAskedTo(
+        bool prisoners,
+        bool guests
+    )
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddPerColonistTrigger(scene, out _, 1f, 0);
+        var colonists = scene.Manager.Population.Colonists;
+        var population = scene.Manager.Population;
+        var prisonersBefore = population.Prisoners;
+        var guestsBefore = population.Guests;
+        _ = SpawnHosted(scene, GuestStatus.Prisoner, 0);
+        _ = SpawnHosted(scene, GuestStatus.Prisoner, 1);
+        _ = SpawnHosted(scene, GuestStatus.Guest, 2);
+        _ = SpawnVisitor(scene);
+        population.Invalidate();
+
+        trigger.PerColonistCountsPrisoners = prisoners;
+        trigger.PerColonistCountsGuests = guests;
+
+        Expect.AreEqual(colonists, population.Colonists, "Hosted pawns aren't colonists");
+        Expect.AreEqual(prisonersBefore + 2, population.Prisoners);
+        Expect.AreEqual(guestsBefore + 1, population.Guests, "A visitor isn't a guest");
+        var expected =
+            colonists + (prisoners ? prisonersBefore + 2 : 0) + (guests ? guestsBefore + 1 : 0);
+        Expect.AreEqual(expected, trigger.Population);
+        Expect.AreEqual(expected, trigger.TargetCount);
+    }
+
+    [Test]
+    public static void PerColonistFormulaNamesTheCountedPeople()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddPerColonistTrigger(scene, out _, 15f, 10);
+        var colonists = scene.Manager.Population.Colonists;
+
+        var formula = trigger.PerColonistFormula;
+        Expect.IsTrue(
+            formula.Contains(
+                $"15 × {colonists} colonists + 10 = {trigger.TargetCount}",
+                StringComparison.Ordinal
+            ),
+            formula
+        );
+
+        trigger.PerColonistCountsPrisoners = true;
+        formula = trigger.PerColonistFormula;
+        Expect.IsTrue(formula.Contains("prisoners", StringComparison.Ordinal), formula);
+        Expect.IsTrue(formula.EndsWith($"= {trigger.TargetCount}", StringComparison.Ordinal));
+    }
+
+    [TestCase(false, false, Trigger_Threshold.CountedPeople.Colonists)]
+    [TestCase(true, false, Trigger_Threshold.CountedPeople.ColonistsAndPrisoners)]
+    [TestCase(false, true, Trigger_Threshold.CountedPeople.ColonistsAndGuests)]
+    [TestCase(true, true, Trigger_Threshold.CountedPeople.Everyone)]
+    public static void CountedPeopleMatchesThePrisonerAndGuestSettings(
+        bool prisoners,
+        bool guests,
+        Trigger_Threshold.CountedPeople people
+    )
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddPerColonistTrigger(scene, out _, 1f, 0);
+
+        trigger.PerColonistCountsPrisoners = prisoners;
+        trigger.PerColonistCountsGuests = guests;
+        Expect.AreEqual(people, trigger.PerColonistCountedPeople);
+
+        trigger.PerColonistCountsPrisoners = !prisoners;
+        trigger.PerColonistCountsGuests = !guests;
+        trigger.PerColonistCountedPeople = people;
+        Expect.AreEqual(prisoners, trigger.PerColonistCountsPrisoners);
+        Expect.AreEqual(guests, trigger.PerColonistCountsGuests);
+    }
+
+    [Test]
+    public static void TargetLabelSaysHowAPerColonistTargetIsSet()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddPerColonistTrigger(scene, out _, 10f, 5);
+        trigger.Op = Trigger_Threshold.Ops.LowerThan;
+        var op = trigger.OpString;
+
+        var colonists = scene.Manager.Population.Colonists;
+        var people = colonists == 1 ? "1 colonist" : $"{colonists} colonists";
+        Expect.AreEqual(
+            $"{op} {trigger.TargetCount} (10 × {people} (={trigger.TargetCount - 5}) + 5)",
+            trigger.TargetLabel
+        );
+        Expect.AreEqual($"{op} {trigger.TargetCount}", trigger.ShortTargetLabel);
+
+        trigger.TargetCount = 35;
+
+        Expect.AreEqual($"{op} 35", trigger.TargetLabel);
+        Expect.AreEqual($"{op} 35", trigger.ShortTargetLabel);
+    }
+
+    [Test]
+    public static void StateComparesTheCountWithThePerColonistTarget()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddPerColonistTrigger(scene, out _, 0f, 61);
+        _ = CountSynchronously(trigger, 60);
+        trigger.Op = Trigger_Threshold.Ops.LowerThan;
+        Expect.IsTrue(trigger.State);
+
+        trigger.TargetBase = 60;
+
+        Expect.IsFalse(trigger.State);
+    }
+
+    [Test]
+    public static void SettingTheTargetCountSwitchesToAFixedTarget()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddPerColonistTrigger(scene, out _, 5f, 0);
+
+        trigger.TargetCount = 42;
+
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Fixed, trigger.TargetMode);
+        Expect.AreEqual(42, trigger.TargetCount);
+    }
+
+    [Test]
+    public static void SwitchingTargetModesKeepsTheTargetAboutWhereItIs()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out _);
+        _ = scene.SpawnColonist(scene.Cells(1, 1, 30, 32).First());
+        scene.Manager.Population.Invalidate();
+        var population = trigger.Population;
+        trigger.TargetCount = 10 * population;
+
+        trigger.TargetMode = Trigger_Threshold.TargetModes.PerColonist;
+
+        Expect.AreEqual(Trigger_Threshold.TargetModes.PerColonist, trigger.TargetMode);
+        Expect.AreEqual(0, trigger.TargetBase);
+        Expect.AreEqual(10 * population, trigger.TargetCount);
+
+        trigger.TargetBase = 7;
+        var perColonistTarget = trigger.TargetCount;
+        trigger.TargetMode = Trigger_Threshold.TargetModes.Fixed;
+
+        Expect.AreEqual(perColonistTarget, trigger.TargetCount);
+    }
+
+    [Test]
+    public static void PerColonistTargetIsSavedAndLoaded()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddPerColonistTrigger(scene, out var job, 1.5f, 12);
+        trigger.PerColonistCountsPrisoners = true;
+        trigger.PerColonistCountsGuests = true;
+
+        var (xml, _) = SaveTriggerJob(scene, trigger, job);
+        var loaded = LoadTrigger(scene, xml);
+
+        Expect.AreEqual(Trigger_Threshold.TargetModes.PerColonist, loaded!.TargetMode);
+        Expect.AreEqual(1.5f, loaded.TargetPerColonist);
+        Expect.AreEqual(12, loaded.TargetBase);
+        Expect.IsTrue(loaded.PerColonistCountsPrisoners);
+        Expect.IsTrue(loaded.PerColonistCountsGuests);
+    }
+
+    [Test]
+    public static void JobSavedWithoutATargetModeLoadsWithItsFixedTarget()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out var job);
+        trigger.TargetCount = 77;
+        var (xml, _) = SaveTriggerJob(scene, trigger, job);
+        Expect.IsFalse(xml.Contains("<targetMode>", StringComparison.Ordinal));
+
+        var loaded = LoadTrigger(scene, xml);
+
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Fixed, loaded!.TargetMode);
+        Expect.AreEqual(77, loaded.TargetCount);
+    }
 }

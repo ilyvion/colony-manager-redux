@@ -84,6 +84,35 @@ internal sealed class ManagerJobTemplatesSceneTests
     }
 
     [Test]
+    [WarningsAllowed(LoadingVarsWarning)]
+    public static void TemplateKeepsAPerColonistTarget()
+    {
+        using var scene = new ManagerScene();
+        var name = scene.NewTemplateName();
+        var job = scene.AddJob<TestManagerJobA>();
+        var trigger = new Trigger_Threshold(job)
+        {
+            TargetMode = Trigger_Threshold.TargetModes.PerColonist,
+            TargetPerColonist = 2.5f,
+            TargetBase = 4,
+            PerColonistCountsGuests = true,
+        };
+        job.SetTrigger(trigger);
+
+        ManagerJobTemplates.SaveTemplate(scene.Manager, name, [job]);
+        List<ManagerJob>? loaded = null;
+        ManagerJobTemplates.LoadTemplateJobs(scene.Manager, name, jobs => loaded = jobs);
+
+        var loadedTrigger = loaded?.Single().Trigger as Trigger_Threshold;
+        Expect.IsNotNull(loadedTrigger);
+        Expect.AreEqual(Trigger_Threshold.TargetModes.PerColonist, loadedTrigger!.TargetMode);
+        Expect.AreEqual(2.5f, loadedTrigger.TargetPerColonist);
+        Expect.AreEqual(4, loadedTrigger.TargetBase);
+        Expect.IsFalse(loadedTrigger.PerColonistCountsPrisoners);
+        Expect.IsTrue(loadedTrigger.PerColonistCountsGuests);
+    }
+
+    [Test]
     public static void MissingTemplateReportsFileNotFoundWithoutError()
     {
         using var scene = new ManagerScene();

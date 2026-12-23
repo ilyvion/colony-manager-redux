@@ -615,6 +615,7 @@ internal sealed partial class ManagerTab_Mining(Manager manager)
         _ = job.DesignatedCachedValue.DoUpdateIfNeeded();
         var designatedCount = job.DesignatedCachedValue.CountLabel();
         var targetLabel = job.TriggerThreshold.TargetLabel;
+        var shortTargetLabel = job.TriggerThreshold.ShortTargetLabel;
         var chunkProductKind = job.GetChunkProductKind();
 
         job.TriggerThreshold.DrawTriggerConfig(
@@ -631,7 +632,7 @@ internal sealed partial class ManagerTab_Mining(Manager manager)
                 currentCount,
                 chunkCount,
                 designatedCount,
-                targetLabel,
+                shortTargetLabel,
                 LanguageData.Mining.TargetCount.Tip.Of(chunkProductKind)
             ),
             job.Designations,

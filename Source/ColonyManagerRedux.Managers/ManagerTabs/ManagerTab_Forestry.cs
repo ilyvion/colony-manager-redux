@@ -250,13 +250,18 @@ internal sealed class ManagerTab_Forestry(Manager manager)
         _ = job.CachedCurrentDesignatedCount.DoUpdateIfNeeded();
         var designatedCount = job.CachedCurrentDesignatedCount.CountLabel();
         var targetLabel = job.TriggerThreshold.TargetLabel;
+        var shortTargetLabel = job.TriggerThreshold.ShortTargetLabel;
 
         job.TriggerThreshold.DrawTriggerConfig(
             ref pos,
             width,
             ListEntryHeight,
             LanguageData.Forestry.TargetCount(currentCount, designatedCount, targetLabel),
-            LanguageData.Forestry.TargetCountTooltip(currentCount, designatedCount, targetLabel),
+            LanguageData.Forestry.TargetCountTooltip(
+                currentCount,
+                designatedCount,
+                shortTargetLabel
+            ),
             job.Designations,
             delegate
             {

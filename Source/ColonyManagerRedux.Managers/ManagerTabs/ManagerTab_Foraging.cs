@@ -248,6 +248,7 @@ internal sealed class ManagerTab_Foraging(Manager manager)
         _ = job.CachedCurrentDesignatedCount.DoUpdateIfNeeded();
         var designatedCount = job.CachedCurrentDesignatedCount.CountLabel();
         var targetLabel = job.TriggerThreshold.TargetLabel;
+        var shortTargetLabel = job.TriggerThreshold.ShortTargetLabel;
         var start = pos;
 
         job.TriggerThreshold.DrawTriggerConfig(
@@ -255,7 +256,11 @@ internal sealed class ManagerTab_Foraging(Manager manager)
             width,
             ListEntryHeight,
             LanguageData.Foraging.TargetCount(currentCount, designatedCount, targetLabel),
-            LanguageData.Foraging.TargetCountTooltip(currentCount, designatedCount, targetLabel),
+            LanguageData.Foraging.TargetCountTooltip(
+                currentCount,
+                designatedCount,
+                shortTargetLabel
+            ),
             job.Designations,
             () => job.Sync = Utilities.SyncDirection.FilterToAllowed,
             job.DesignationLabel

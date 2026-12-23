@@ -103,6 +103,57 @@
     <ColonyManagerRedux.Threshold.NoThreshold>No threshold</ColonyManagerRedux.Threshold.NoThreshold>
     <ColonyManagerRedux.Threshold.NoThreshold.Tip>The job will always be active, no matter how many of the selected items there are, unless it's suspended.</ColonyManagerRedux.Threshold.NoThreshold.Tip>
     <ColonyManagerRedux.Threshold.NoThreshold.Inline>no threshold</ColonyManagerRedux.Threshold.NoThreshold.Inline>
+    <ColonyManagerRedux.Threshold.PerColonist>Target per colonist</ColonyManagerRedux.Threshold.PerColonist>
+    <ColonyManagerRedux.Threshold.PerColonist.Tip>If enabled, the target is an amount per colonist plus a base amount, so it grows and shrinks with the colony. Slaves count as colonists. The slider sets the amount per colonist in whole numbers. Type an exact amount, or a base amount to add, in the fields under the slider.</ColonyManagerRedux.Threshold.PerColonist.Tip>
+    <!-- params: {0}: perColonist, {1}: people -->
+    <ColonyManagerRedux.Threshold.PerColonist.Summary>{0} × {1}</ColonyManagerRedux.Threshold.PerColonist.Summary>
+    <!-- params: {0}: perColonist, {1}: people, {2}: product, {3}: baseCount -->
+    <ColonyManagerRedux.Threshold.PerColonist.SummaryWithBase>{0} × {1} (={2}) + {3}</ColonyManagerRedux.Threshold.PerColonist.SummaryWithBase>
+    <ColonyManagerRedux.Threshold.PerColonist.FormulaTip>How the target is calculated from the colony's current population. The amount per colonist times the number of people is rounded up.</ColonyManagerRedux.Threshold.PerColonist.FormulaTip>
+    <!-- params: {0}: perColonist, {1}: people, {2}: target -->
+    <ColonyManagerRedux.Threshold.PerColonist.Formula>Target: {0} × {1} = {2}</ColonyManagerRedux.Threshold.PerColonist.Formula>
+    <!-- params: {0}: perColonist, {1}: people, {2}: baseCount, {3}: target -->
+    <ColonyManagerRedux.Threshold.PerColonist.FormulaWithBase>Target: {0} × {1} + {2} = {3}</ColonyManagerRedux.Threshold.PerColonist.FormulaWithBase>
+    <!-- params: {0}: count -->
+    <ColonyManagerRedux.Threshold.PerColonist.Colonist>{0} colonist</ColonyManagerRedux.Threshold.PerColonist.Colonist>
+    <!-- params: {0}: count -->
+    <ColonyManagerRedux.Threshold.PerColonist.Colonists>{0} colonists</ColonyManagerRedux.Threshold.PerColonist.Colonists>
+    <!-- params: {0}: count -->
+    <ColonyManagerRedux.Threshold.PerColonist.Prisoner>{0} prisoner</ColonyManagerRedux.Threshold.PerColonist.Prisoner>
+    <!-- params: {0}: count -->
+    <ColonyManagerRedux.Threshold.PerColonist.Prisoners>{0} prisoners</ColonyManagerRedux.Threshold.PerColonist.Prisoners>
+    <!-- params: {0}: count -->
+    <ColonyManagerRedux.Threshold.PerColonist.Guest>{0} guest</ColonyManagerRedux.Threshold.PerColonist.Guest>
+    <!-- params: {0}: count -->
+    <ColonyManagerRedux.Threshold.PerColonist.Guests>{0} guests</ColonyManagerRedux.Threshold.PerColonist.Guests>
+    <!-- params: {0}: count -->
+    <ColonyManagerRedux.Threshold.PerColonist.Person>{0} person</ColonyManagerRedux.Threshold.PerColonist.Person>
+    <!-- params: {0}: count -->
+    <ColonyManagerRedux.Threshold.PerColonist.Persons>{0} people</ColonyManagerRedux.Threshold.PerColonist.Persons>
+    <!-- params: {0}: total, {1}: parts -->
+    <ColonyManagerRedux.Threshold.PerColonist.People>{0} ({1})</ColonyManagerRedux.Threshold.PerColonist.People>
+    <ColonyManagerRedux.Threshold.PerColonist.Amount>Per colonist</ColonyManagerRedux.Threshold.PerColonist.Amount>
+    <ColonyManagerRedux.Threshold.PerColonist.Amount.Tip>The target amount for each colonist. Can have decimals, such as 1.5.</ColonyManagerRedux.Threshold.PerColonist.Amount.Tip>
+    <ColonyManagerRedux.Threshold.PerColonist.Base>Plus</ColonyManagerRedux.Threshold.PerColonist.Base>
+    <ColonyManagerRedux.Threshold.PerColonist.Base.Tip>An amount added to the target however many colonists there are.</ColonyManagerRedux.Threshold.PerColonist.Base.Tip>
+    <ColonyManagerRedux.Threshold.PerColonist.CountPrisoners>Count prisoners</ColonyManagerRedux.Threshold.PerColonist.CountPrisoners>
+    <ColonyManagerRedux.Threshold.PerColonist.CountPrisoners.Tip>If enabled, the colony's prisoners count toward the target as well as its colonists.</ColonyManagerRedux.Threshold.PerColonist.CountPrisoners.Tip>
+    <ColonyManagerRedux.Threshold.PerColonist.CountGuests>Count guests</ColonyManagerRedux.Threshold.PerColonist.CountGuests>
+    <ColonyManagerRedux.Threshold.PerColonist.CountGuests.Tip>If enabled, the guests the colony hosts, such as quest lodgers, count toward the target as well as its colonists. Visitors and traders passing through don't count.</ColonyManagerRedux.Threshold.PerColonist.CountGuests.Tip>
+    <ColonyManagerRedux.Threshold.PerColonist.Count>Count</ColonyManagerRedux.Threshold.PerColonist.Count>
+    <ColonyManagerRedux.Threshold.PerColonist.Count.Tip>Who counts toward the target. Slaves count as colonists. Guests are those the colony hosts, such as quest lodgers; visitors and traders passing through don't count.</ColonyManagerRedux.Threshold.PerColonist.Count.Tip>
+    <!-- group: ColonyManagerRedux.Threshold.PerColonist.Count.{people: Trigger_Threshold.CountedPeople} as Threshold.PerColonist.Count.Of -->
+    <ColonyManagerRedux.Threshold.PerColonist.Count.Colonists>Colonists</ColonyManagerRedux.Threshold.PerColonist.Count.Colonists>
+    <ColonyManagerRedux.Threshold.PerColonist.Count.ColonistsAndPrisoners>Colonists and prisoners</ColonyManagerRedux.Threshold.PerColonist.Count.ColonistsAndPrisoners>
+    <ColonyManagerRedux.Threshold.PerColonist.Count.ColonistsAndGuests>Colonists and guests</ColonyManagerRedux.Threshold.PerColonist.Count.ColonistsAndGuests>
+    <ColonyManagerRedux.Threshold.PerColonist.Count.Everyone>Colonists, prisoners and guests</ColonyManagerRedux.Threshold.PerColonist.Count.Everyone>
+    <ColonyManagerRedux.Threshold.TargetMode>Target</ColonyManagerRedux.Threshold.TargetMode>
+    <ColonyManagerRedux.Threshold.TargetMode.Tip>How the target is set: a fixed amount, or an amount per colonist plus a base amount, which grows and shrinks with the colony.</ColonyManagerRedux.Threshold.TargetMode.Tip>
+    <!-- group: ColonyManagerRedux.Threshold.TargetMode.{mode: Trigger_Threshold.TargetModes} as Threshold.TargetMode.Of -->
+    <ColonyManagerRedux.Threshold.TargetMode.Fixed>Fixed amount</ColonyManagerRedux.Threshold.TargetMode.Fixed>
+    <ColonyManagerRedux.Threshold.TargetMode.PerColonist>Per colonist</ColonyManagerRedux.Threshold.TargetMode.PerColonist>
+    <ColonyManagerRedux.Threshold.Slider.Tip>Drag to set the target. Click the label above to type an exact target, or to set a target per colonist.</ColonyManagerRedux.Threshold.Slider.Tip>
+    <ColonyManagerRedux.Threshold.Slider.PerColonistTip>Drag to set the amount per colonist in whole numbers. Click the label above to type an exact amount, add a base amount, or choose who counts.</ColonyManagerRedux.Threshold.Slider.PerColonistTip>
     <ColonyManagerRedux.SyncFilterAndAllowed>Synchronize threshold</ColonyManagerRedux.SyncFilterAndAllowed>
     <ColonyManagerRedux.AnyStockpile>Any stockpile</ColonyManagerRedux.AnyStockpile>
     <ColonyManagerRedux.InvertArea>Invert area</ColonyManagerRedux.InvertArea>

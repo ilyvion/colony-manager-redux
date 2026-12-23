@@ -13,23 +13,57 @@ namespace ColonyManagerRedux;
 public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
 {
     private const string TargetCountControlName = "WindowTriggerThresholdDetails_TargetCount";
+    private const float ContentPadding = 6f;
 
     private string _input = "";
+    private float? _width;
     private readonly Trigger_Threshold _trigger = trigger;
 
     private readonly ThingFilterUI.UIState _uIState = new();
 
+    private readonly PerColonistTargetFields _perColonistFields = new(
+        "WindowTriggerThresholdDetails"
+    );
+
+    // the window grows by the rows a per-colonist target adds, so the filter list keeps its size,
+    // and widens if a target mode or count choice wouldn't fit its button
     /// <inheritdoc/>
-    public override Vector2 InitialSize => new(300f, 500);
+    public override Vector2 InitialSize =>
+        new(
+            _width ??= Mathf.Max(
+                300f,
+                Trigger_Threshold.TargetModeConfigMinWidth + (2 * ContentPadding) + (2 * Margin)
+            ),
+            500f
+                + (
+                    _trigger.HasThreshold
+                        ? (_trigger.TargetModeConfigRows - 1) * (Margin + Constants.ListEntryHeight)
+                        : 0f
+                )
+        );
 
     /// <inheritdoc/>
     public override void DoWindowContents(Rect inRect)
     {
+        var size = InitialSize;
+        if (
+            !Mathf.Approximately(windowRect.width, size.x)
+            || !Mathf.Approximately(windowRect.height, size.y)
+        )
+        {
+            windowRect.size = size;
+            windowRect.x = Mathf.Clamp(windowRect.x, 0f, Math.Max(0f, UI.screenWidth - size.x));
+            windowRect.y = Mathf.Clamp(windowRect.y, 0f, Math.Max(0f, UI.screenHeight - size.y));
+        }
+
         var zoneRectHeight = StockpileGUI.SelectorsHeight(_trigger.Job.Manager.map);
+        var drawPerColonistFields = _trigger.HasThreshold && _trigger.IsPerColonist;
+        var targetModeRows = _trigger.HasThreshold ? _trigger.TargetModeConfigRows : 0;
 
         // set up rects
-        var filterRect = new Rect(inRect.ContractedBy(6f));
+        var filterRect = new Rect(inRect.ContractedBy(ContentPadding));
         filterRect.height -= (2 * Margin) + zoneRectHeight + Constants.ListEntryHeight;
+        filterRect.height -= targetModeRows * (Margin + Constants.ListEntryHeight);
         var zoneRect = new Rect(
             filterRect.xMin,
             filterRect.yMax + Margin,
@@ -135,11 +169,36 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
         };
         TooltipHandler.TipRegion(buttonRect, opTooltip);
 
-        if (_trigger.HasThreshold)
+        if (drawPerColonistFields)
+        {
+            // the target count is computed, so its field shows the result without editing it
+            var targetRect = buttonRect;
+            targetRect.x = buttonRect.xMax + Margin;
+            IlyvionWidgets.Label(
+                targetRect,
+                _trigger.TargetCount.ToString(CultureInfo.InvariantCulture),
+                _trigger.PerColonistFormula,
+                TextAnchor.MiddleCenter
+            );
+        }
+        else if (_trigger.HasThreshold)
         {
             // move operator button canvas for count input
-            buttonRect.x = buttonRect.xMax + Margin;
-            DrawTargetCountInput(buttonRect, opTooltip);
+            var countRect = buttonRect;
+            countRect.x = buttonRect.xMax + Margin;
+            DrawTargetCountInput(countRect, opTooltip);
+        }
+
+        if (_trigger.HasThreshold)
+        {
+            var pos = new Vector2(filterRect.xMin, buttonRect.yMax + Margin);
+            _trigger.DrawTargetModeConfig(
+                ref pos,
+                filterRect.width,
+                Constants.ListEntryHeight,
+                Margin,
+                _perColonistFields
+            );
         }
 
         // close on enter

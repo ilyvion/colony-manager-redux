@@ -256,6 +256,46 @@ internal sealed class ManagerTabUiSmokeSceneTests
     }
 
     [Test]
+    public static IEnumerator PerColonistTargetsDrawAndStayPerColonist()
+    {
+        using var scene = new ManagerScene();
+        _ = scene.SpawnBuilding(Stove, Cell(scene, 0));
+        var production = scene.AddJob<ManagerJob_Production>("CM_ProductionManager");
+        production.Recipe = CookSimpleMeal;
+        var mining = scene.AddMiningJob();
+
+        foreach (var mode in Enum.GetValues<ManagerJob_Production.ProductionMode>())
+        {
+            production.Mode = mode;
+            var trigger = production.TriggerThreshold;
+            trigger.TargetMode = Trigger_Threshold.TargetModes.PerColonist;
+            trigger.TargetPerColonist = 1.5f;
+            trigger.TargetBase = 4;
+            trigger.PerColonistCountsPrisoners = true;
+            var what = $"the Production tab ({mode}) with a per-colonist target";
+            yield return DrawTab(scene, Tab<ManagerTab_Production>(scene), production, what);
+
+            Expect.AreEqual(Trigger_Threshold.TargetModes.PerColonist, trigger.TargetMode, what);
+            Expect.AreEqual(1.5f, trigger.TargetPerColonist, what);
+            Expect.AreEqual(4, trigger.TargetBase, what);
+        }
+
+        mining.TriggerThreshold.TargetMode = Trigger_Threshold.TargetModes.PerColonist;
+        mining.TriggerThreshold.TargetPerColonist = 2.25f;
+        yield return DrawTab(
+            scene,
+            Tab<ManagerTab_Mining>(scene),
+            mining,
+            "the Mining tab with a per-colonist target"
+        );
+        Expect.AreEqual(
+            Trigger_Threshold.TargetModes.PerColonist,
+            mining.TriggerThreshold.TargetMode
+        );
+        Expect.AreEqual(2.25f, mining.TriggerThreshold.TargetPerColonist);
+    }
+
+    [Test]
     public static IEnumerator ThresholdsThatAllowBuildingsDraw()
     {
         using var scene = new ManagerScene();

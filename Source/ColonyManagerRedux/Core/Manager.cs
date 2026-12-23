@@ -113,6 +113,7 @@ public class Manager : MapComponent, ILoadReferenceable
         ArgumentNullException.ThrowIfNull(map);
 
         _jobTracker = new(this);
+        Population = new(map);
 
         _tabs =
         [
@@ -159,6 +160,12 @@ public class Manager : MapComponent, ILoadReferenceable
     /// Gets the job tracker associated with this manager instance.
     /// </summary>
     public JobTracker JobTracker => _jobTracker ??= new JobTracker(this);
+
+    /// <summary>
+    /// Gets the cached counts of the people this map's colony looks after, which per-colonist
+    /// threshold targets scale with.
+    /// </summary>
+    public ColonyPopulation Population { get; }
 
     /// <inheritdoc/>
     public string GetUniqueLoadID() => $"ColonyManagerRedux_{id}";

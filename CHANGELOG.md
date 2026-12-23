@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Threshold targets can now be set per colonist, so they grow and shrink with the colony. In a job's threshold details, set the target to 'Per colonist', type an exact amount (decimals allowed) and a base amount to add, and choose whether prisoners, hosted guests or both count as well as colonists; slaves count as colonists. The slider then sets the amount per colonist, and the label above it shows how the target is calculated, such as '< 115 (15 × 7 colonists (=105) + 10)'. Production jobs that maintain stock have these settings under their slider. Per-colonist targets are kept in saved games and in job templates.
+
 ## [0.29.0] - 2026-12-23
 
 ### Dependencies
