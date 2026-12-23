@@ -2,7 +2,6 @@
 // Copyright Karel Kroeze, 2020-2020
 // Copyright (c) 2024–2026 Alexander Krivács Schrøder
 
-using System.Xml;
 using ilyvion.Laboratory.Collections;
 using ilyvion.Laboratory.UI;
 using static ColonyManagerRedux.Constants;
@@ -1803,53 +1802,16 @@ public static class Utilities
     {
         ArgumentNullException.ThrowIfNull(job);
 
-        List<string> missing = [];
-        if (
-            Scribe.mode == LoadSaveMode.LoadingVars
-            && Scribe.loader.curXmlParent?[label] is { } list
-        )
-        {
-            foreach (var entry in list.ChildNodes.OfType<XmlElement>().ToList())
-            {
-                if (!IsMissingDef<T>(entry))
-                {
-                    continue;
-                }
-
-                // Scribe saves a null def as "null", which names nothing to warn about.
-                if (entry.InnerText != "null")
-                {
-                    missing.Add(entry.InnerText);
-                }
-                _ = list.RemoveChild(entry);
-            }
-        }
-
-        Scribe_Collections.Look(ref defs, label, LookMode.Def);
-
-        if (missing.Count > 0)
-        {
-            ColonyManagerReduxMod.Instance.LogWarning(
-                $"Job {job.GetUniqueLoadID()} no longer allows {string.Join(", ", missing)} "
-                    + $"({label}), no longer loaded."
-            );
-        }
+        ScribeMissingUtility.LookLoadedDefs(
+            ref defs,
+            label,
+            missing =>
+                ColonyManagerReduxMod.Instance.LogWarning(
+                    $"Job {job.GetUniqueLoadID()} no longer allows {string.Join(", ", missing)} "
+                        + $"({label}), no longer loaded."
+                )
+        );
     }
-
-    /// <summary>
-    /// Gets whether <paramref name="node"/>, a saved <typeparamref name="T"/>, names a def that
-    /// isn't loaded.
-    /// </summary>
-    internal static bool IsMissingDef<T>(XmlNode node)
-        where T : Def =>
-        DefDatabase<T>.GetNamedSilentFail(
-            BackCompatibility.BackCompatibleDefName(
-                typeof(T),
-                node.InnerText,
-                forDefInjections: false,
-                node
-            )
-        ) == null;
 
     /// <summary>
     /// Determines whether the specified pawn is incapable of performing all tasks in the given work type.

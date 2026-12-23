@@ -1,7 +1,6 @@
 // TargetScaler.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
-using System.Xml;
 using ilyvion.Laboratory.UI;
 using static ColonyManagerRedux.Constants;
 
@@ -194,7 +193,10 @@ public abstract class TargetScaler : IExposable
         if (
             Scribe.mode == LoadSaveMode.LoadingVars
             && Scribe.loader.curXmlParent?[Label] is { } node
-            && (Settings.IsOfUnknownClass<TargetScaler>(node) || HasUnknownDef(node))
+            && (
+                ScribeMissingUtility.IsOfUnknownClass<TargetScaler>(node)
+                || ScribeMissingUtility.HasMissingDef<TargetScalerDef>(node, "def")
+            )
         )
         {
             _ = Scribe.loader.curXmlParent.RemoveChild(node);
@@ -221,10 +223,4 @@ public abstract class TargetScaler : IExposable
             );
         }
     }
-
-    /// <summary>
-    /// Gets whether <paramref name="node"/>, a saved scaler, names a def that isn't loaded.
-    /// </summary>
-    private static bool HasUnknownDef(XmlElement node) =>
-        node["def"] is { } defNode && Utilities.IsMissingDef<TargetScalerDef>(defNode);
 }

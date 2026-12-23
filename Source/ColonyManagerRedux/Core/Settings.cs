@@ -1894,41 +1894,15 @@ public class Settings : ModSettings
     /// <c>Class</c> no loaded assembly defines, such as the settings of a manager feature added
     /// by a mod that is no longer active, so Scribe skips them instead of logging errors.
     /// </summary>
-    internal static void RemoveEntriesOfUnknownClass<T>(string label)
-    {
-        if (
-            Scribe.mode != LoadSaveMode.LoadingVars
-            || Scribe.loader.curXmlParent?[label] is not { } list
-        )
-        {
-            return;
-        }
-
-        foreach (var entry in list.ChildNodes.OfType<XmlElement>().ToList())
-        {
-            if (!IsOfUnknownClass<T>(entry))
-            {
-                continue;
-            }
-
-            ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
-                $"Skipping {label} entry of class {entry.GetAttribute("Class")}, "
-                + "which no active mod defines"
-            );
-            _ = list.RemoveChild(entry);
-        }
-    }
-
-    /// <summary>
-    /// Gets whether <paramref name="node"/>, a deep-saved <typeparamref name="T"/>, has a
-    /// <c>Class</c> that no loaded assembly defines.
-    /// </summary>
-    internal static bool IsOfUnknownClass<T>(XmlElement node)
-    {
-        var className = node.GetAttribute("Class");
-        return !className.NullOrEmpty()
-            && BackCompatibility.GetBackCompatibleType(typeof(T), className, node) == null;
-    }
+    internal static void RemoveEntriesOfUnknownClass<T>(string label) =>
+        ScribeMissingUtility.RemoveEntriesOfUnknownClass<T>(
+            label,
+            classNames =>
+                ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
+                    $"Skipping {label} entries of classes no active mod defines: "
+                    + string.Join(", ", classNames)
+                )
+        );
 
     /// <summary>
     /// One-time migration for a save written before default-value settings for a job (target
