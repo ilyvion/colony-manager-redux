@@ -8,9 +8,11 @@ namespace ColonyManagerRedux.Tests;
 
 /// <summary>
 /// A manager's work on a job through real saves and loads of the whole game. The fixture generates a
-/// world of its own, which DevTools replaces with the shared one for the fixtures after it.
+/// world of its own, and runs after the other <c>Playing</c> fixtures, so
+/// none needs the shared one generated again after it.
 /// </summary>
 [TestFixture(TestType.Playing)]
+[ExecutionPriority(DevTools.Testing.Priority.Last)]
 [System.Diagnostics.CodeAnalysis.SuppressMessage(
     "Maintainability",
     "CA1506:Avoid excessive class coupling",

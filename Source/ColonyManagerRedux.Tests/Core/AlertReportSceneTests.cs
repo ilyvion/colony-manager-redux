@@ -12,6 +12,9 @@ namespace ColonyManagerRedux.Tests;
 [TestFixture(TestType.Playing)]
 internal sealed class AlertReportSceneTests
 {
+    [OneTimeTearDown]
+    public static void RemoveExtraMaps() => ExtraMapPool.RemoveAll();
+
     private const string SettlementName = "CMR alert report test settlement";
     private const string OtherSettlementName = "CMR alert report other settlement";
     private const string SuspendedLog = "Suspending manager job";

@@ -13,6 +13,9 @@ namespace ColonyManagerRedux.Tests;
 [TestFixture(TestType.Playing)]
 internal sealed class ManagerJobProductionSceneTests
 {
+    [OneTimeTearDown]
+    public static void RemoveExtraMaps() => ExtraMapPool.RemoveAll();
+
     private const int TargetCount = 30;
 
     private static readonly ThingDef Stove = DefDatabase<ThingDef>.GetNamed("FueledStove");

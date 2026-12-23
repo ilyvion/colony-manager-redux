@@ -13,6 +13,9 @@ namespace ColonyManagerRedux.Tests;
 [TestFixture(TestType.Playing)]
 internal sealed class ManagerJobMiningDeepResourceSceneTests
 {
+    [OneTimeTearDown]
+    public static void RemoveExtraMaps() => ExtraMapPool.RemoveAll();
+
     private static ThingDef UraniumVein => DefDatabase<ThingDef>.GetNamed("MineableUranium");
     private static ThingDef SilverVein => DefDatabase<ThingDef>.GetNamed("MineableSilver");
 
@@ -27,8 +30,17 @@ internal sealed class ManagerJobMiningDeepResourceSceneTests
         return map;
     }
 
-    private static void AddLump(Map map, ThingDef vein) =>
-        map.deepResourceGrid.SetAt(map.Center, vein.building.mineableThing, 100);
+    /// <summary>Puts a lump of <paramref name="vein"/>'s mineral at the map's centre until dispose.</summary>
+    private static void AddLump(ManagerScene scene, Map map, ThingDef vein)
+    {
+        var grid = map.deepResourceGrid;
+        var cell = map.Center;
+        scene.Set(
+            () => (grid.ThingDefAt(cell), grid.CountAt(cell)),
+            v => grid.SetAt(cell, v.Item1, v.Item2),
+            (vein.building.mineableThing, 100)
+        );
+    }
 
     [Test]
     public static void MineralOfADeepResourceIsListedWithoutASurfaceVein()
@@ -37,7 +49,7 @@ internal sealed class ManagerJobMiningDeepResourceSceneTests
         var map = MapWithoutVeins(scene, UraniumVein);
         Expect.IsFalse(Utilities_Mining.GetMinerals(map).Contains(UraniumVein));
 
-        AddLump(map, UraniumVein);
+        AddLump(scene, map, UraniumVein);
 
         Expect.AreEqual(1, Utilities_Mining.GetMinerals(map).Count(d => d == UraniumVein));
     }
@@ -52,7 +64,7 @@ internal sealed class ManagerJobMiningDeepResourceSceneTests
             thing.Destroy();
         }
 
-        AddLump(map, SilverVein);
+        AddLump(scene, map, SilverVein);
 
         var minerals = Utilities_Mining.GetMinerals(map).ToList();
         Expect.IsTrue(minerals.Contains(SilverVein));
@@ -64,7 +76,7 @@ internal sealed class ManagerJobMiningDeepResourceSceneTests
     {
         using var scene = new ManagerScene();
         var map = MapWithoutVeins(scene, UraniumVein);
-        AddLump(map, UraniumVein);
+        AddLump(scene, map, UraniumVein);
 
         map.deepResourceGrid.SetAt(map.Center, UraniumVein.building.mineableThing, 0);
 
@@ -82,7 +94,7 @@ internal sealed class ManagerJobMiningDeepResourceSceneTests
         job.RefreshAllBuildingsAndMinerals();
         Expect.IsFalse(job.AllMinerals.Contains(UraniumVein));
 
-        AddLump(map, UraniumVein);
+        AddLump(scene, map, UraniumVein);
         job.RefreshAllBuildingsAndMinerals();
 
         Expect.IsTrue(job.AllMinerals.Contains(UraniumVein));

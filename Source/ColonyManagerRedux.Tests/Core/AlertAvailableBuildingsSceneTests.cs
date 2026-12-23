@@ -12,6 +12,9 @@ namespace ColonyManagerRedux.Tests;
 [TestFixture(TestType.Playing)]
 internal sealed class AlertAvailableBuildingsSceneTests
 {
+    [OneTimeTearDown]
+    public static void RemoveExtraMaps() => ExtraMapPool.RemoveAll();
+
     private const string SettlementName = "CMR alert buildings test settlement";
     private const string OtherSettlementName = "CMR alert buildings other settlement";
 

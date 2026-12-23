@@ -12,6 +12,9 @@ namespace ColonyManagerRedux.Tests;
 [TestFixture(TestType.Playing)]
 internal sealed class AlertMapsSceneTests
 {
+    [OneTimeTearDown]
+    public static void RemoveExtraMaps() => ExtraMapPool.RemoveAll();
+
     private const string SettlementName = "CMR alert test settlement";
     private const string SuspendedLog = "Suspending manager job";
 
@@ -206,9 +209,10 @@ internal sealed class AlertMapsSceneTests
         var otherMap = scene.AddExtraMap(SettlementName);
         using var otherScene = new ManagerScene(otherMap);
         var cow = DefDatabase<PawnKindDef>.GetNamed("Cow");
-        otherMap.autoSlaughterManager.configs.Add(
-            new AutoSlaughterConfig { animal = cow.race, maxTotal = 5 }
-        );
+        var configs = otherMap.autoSlaughterManager.configs;
+        var config = new AutoSlaughterConfig { animal = cow.race, maxTotal = 5 };
+        configs.Add(config);
+        otherScene.OnDispose(() => _ = configs.Remove(config));
         var job = otherScene.AddJob<ManagerJob_Livestock>("CM_LivestockManager");
         job.TriggerPawnKind.pawnKind = cow;
 

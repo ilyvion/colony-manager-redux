@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
 using DevTools.Testing;
-using RimWorld.Planet;
 
 namespace ColonyManagerRedux.Tests;
 
@@ -21,7 +20,7 @@ internal sealed class ManagerScene : TestScene
     private readonly List<Zone> _zones = [];
     private readonly List<Area> _areas = [];
     private readonly List<string> _templates = [];
-    private readonly List<(Map Map, MapParent Parent)> _extraMaps = [];
+    private readonly List<(Map Map, TestScene Sweeper)> _extraMaps = [];
     private readonly HashSet<ManagerLog> _logsBefore;
 
     public Manager Manager { get; }
@@ -29,6 +28,7 @@ internal sealed class ManagerScene : TestScene
     public ManagerScene(Map? map = null)
         : base(map ?? Find.CurrentMap)
     {
+        ExtraMapPool.Claim();
         Manager = Manager.For(Map);
 
         Expect.IsTrue(
@@ -351,60 +351,21 @@ internal sealed class ManagerScene : TestScene
     }
 
     /// <summary>
-    /// Generates a small extra player map without wild animals on its own world tile and removes it
-    /// again on dispose.
-    /// The map is a player home (a settlement named <paramref name="settlementName"/>) when that
-    /// is given, otherwise a camp, which isn't one.
+    /// A small extra player map without wild animals on its own world tile, from
+    /// <see cref="ExtraMapPool"/>. It is a player home (a settlement named
+    /// <paramref name="settlementName"/>) when that is given, otherwise a camp, which isn't one.
     /// </summary>
+    /// <remarks>
+    /// On dispose, every new thing on the map is destroyed and the map goes back to the pool for the
+    /// fixture's later tests. A test that changes the map in other ways puts it back itself.
+    /// </remarks>
     public Map AddExtraMap(string? settlementName = null)
     {
-        PlanetTile tile = default;
-        var found = false;
-        for (var i = 0; i < Find.WorldGrid.TilesCount && !found; i++)
-        {
-            var candidate = new PlanetTile(i, Find.WorldGrid.Surface);
-            if (
-                !Find.World.Impassable(candidate)
-                && !Find.WorldObjects.AnyWorldObjectAt(candidate)
-                && Find.WorldGrid[candidate].PrimaryBiome.canBuildBase
-                && !HasRoad(candidate)
-            )
-            {
-                tile = candidate;
-                found = true;
-            }
-        }
-        Expect.IsTrue(found, "No free world tile for an extra map.");
-
-        MapParent parent;
-        if (settlementName != null)
-        {
-            var settlement = (Settlement)
-                WorldObjectMaker.MakeWorldObject(WorldObjectDefOf.Settlement);
-            settlement.Name = settlementName;
-            parent = settlement;
-        }
-        else
-        {
-            parent = (MapParent)WorldObjectMaker.MakeWorldObject(WorldObjectDefOf.Camp);
-        }
-        parent.Tile = tile;
-        parent.SetFaction(Faction.OfPlayer);
-        Find.WorldObjects.Add(parent);
-        var map = AnimalFreeMapGenerator.Generate(new IntVec3(50, 1, 50), parent);
-        _extraMaps.Add((map, parent));
+        var map = ExtraMapPool.Take(settlementName);
+#pragma warning disable CA2000 // CleanUp disposes it.
+        _extraMaps.Add((map, new TestScene(map)));
+#pragma warning restore CA2000
         return map;
-    }
-
-    /// <summary>
-    /// Whether a road crosses <paramref name="tile"/>. Road generation logs an error when a small
-    /// map has no valid road exit.
-    /// </summary>
-    private static bool HasRoad(PlanetTile tile)
-    {
-        List<PlanetTile> neighbors = [];
-        Find.WorldGrid.GetTileNeighbors(tile, neighbors);
-        return neighbors.Any(n => Find.WorldGrid.GetRoadDef(tile, n) != null);
     }
 
     /// <summary>
@@ -465,10 +426,11 @@ internal sealed class ManagerScene : TestScene
         }
         _templates.Clear();
 
-        foreach (var (map, parent) in _extraMaps)
+        for (var i = _extraMaps.Count - 1; i >= 0; i--)
         {
-            Current.Game.DeinitAndRemoveMap(map, notifyPlayer: false);
-            Find.WorldObjects.Remove(parent);
+            var (map, sweeper) = _extraMaps[i];
+            sweeper.Dispose();
+            ExtraMapPool.Release(map);
         }
         _extraMaps.Clear();
     }

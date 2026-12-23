@@ -4,6 +4,7 @@
 using ColonyManagerRedux.Managers;
 using DevTools;
 using DevTools.Testing;
+using RimWorld.Planet;
 
 namespace ColonyManagerRedux.Tests;
 
@@ -14,6 +15,9 @@ namespace ColonyManagerRedux.Tests;
 [TestFixture(TestType.Playing)]
 internal sealed class ManagerSceneTests
 {
+    [OneTimeTearDown]
+    public static void RemoveExtraMaps() => ExtraMapPool.RemoveAll();
+
     private static ManagerDef MiningDef => DefDatabase<ManagerDef>.GetNamed("CM_MiningManager");
 
     private static ManagerDefaultSettings_Mining LiveMiningDefaults =>
@@ -374,6 +378,102 @@ internal sealed class ManagerSceneTests
                 && genSteps.SequenceEqual(genStepsBefore),
             "The Encounter map generator's gen steps weren't brought back."
         );
+    }
+
+    [Test]
+    public static void ExtraMapIsReusedByALaterScene()
+    {
+        Map first;
+        using (var scene = new ManagerScene())
+        {
+            first = scene.AddExtraMap();
+        }
+
+        using var laterScene = new ManagerScene();
+        Expect.ReferencesAreEqual(first, laterScene.AddExtraMap(), "The later scene's extra map");
+    }
+
+    [Test]
+    public static void ExtraMapsInUseAtOnceAreDifferentMaps()
+    {
+        using var scene = new ManagerScene();
+        var first = scene.AddExtraMap("CMRTest first");
+        var second = scene.AddExtraMap("CMRTest second");
+
+        Expect.IsFalse(ReferenceEquals(first, second), "Both extra maps are the same map.");
+    }
+
+    [Test]
+    public static void ReusedExtraMapIsASettlementWithTheNewNameOrACamp()
+    {
+        using (var scene = new ManagerScene())
+        {
+            _ = scene.AddExtraMap("CMRTest old name");
+        }
+
+        using (var settlementScene = new ManagerScene())
+        {
+            var map = settlementScene.AddExtraMap("CMRTest new name");
+            Expect.IsTrue(map.IsPlayerHome, "The settlement map is a player home.");
+            Expect.AreEqual("CMRTest new name", (map.Parent as Settlement)?.Name, "Settlement");
+        }
+
+        using var campScene = new ManagerScene();
+        var camp = campScene.AddExtraMap();
+        Expect.IsTrue(camp.Parent is Camp, $"The map's parent is a camp; it is {camp.Parent}.");
+        Expect.IsFalse(camp.IsPlayerHome, "The camp map is a player home.");
+    }
+
+    [Test]
+    public static void ExtraMapNoSceneUsesIsNoHomeAndKeepsNoWorldObjectOfItsTest()
+    {
+        Map map;
+        MapParent parent;
+        using (var scene = new ManagerScene())
+        {
+            map = scene.AddExtraMap("CMRTest settlement");
+            parent = map.Parent;
+        }
+
+        Expect.IsFalse(map.IsPlayerHome, "The free extra map is a player home.");
+        Expect.IsFalse(
+            Find.WorldObjects.Contains(parent),
+            "The settlement the test made is still in the world."
+        );
+        Expect.AreEqual(
+            1,
+            Find.WorldObjects.AllWorldObjects.Count(o => o.Tile == map.Tile),
+            "World objects on the free map's tile"
+        );
+    }
+
+    [Test]
+    public static void ThingsSpawnedOnAnExtraMapAreDestroyedOnDispose()
+    {
+        Thing steel;
+        using (var scene = new ManagerScene())
+        {
+            var map = scene.AddExtraMap();
+            steel = GenSpawn.Spawn(ThingDefOf.Steel, map.Center, map);
+        }
+
+        Expect.IsTrue(steel.Destroyed, "The steel spawned on the extra map is still there.");
+    }
+
+    [Test]
+    public static void RemovingExtraMapsRemovesThemAndTheirWorldObjects()
+    {
+        Map map;
+        using (var scene = new ManagerScene())
+        {
+            map = scene.AddExtraMap();
+        }
+        var parent = map.Parent;
+
+        ExtraMapPool.RemoveAll();
+
+        Expect.IsFalse(Find.Maps.Contains(map), "The extra map is still in the game.");
+        Expect.IsFalse(Find.WorldObjects.Contains(parent), "Its camp is still in the world.");
     }
 
     /// <summary>

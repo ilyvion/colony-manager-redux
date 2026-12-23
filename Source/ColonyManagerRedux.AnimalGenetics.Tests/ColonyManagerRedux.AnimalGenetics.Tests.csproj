@@ -57,6 +57,10 @@
             Link="AnimalFreeMapGenerator.cs"
         />
         <Compile
+            Include="..\ColonyManagerRedux.Tests\Scene\ExtraMapPool.cs"
+            Link="ExtraMapPool.cs"
+        />
+        <Compile
             Include="..\ColonyManagerRedux.Tests\Scene\ScribeRoundTrip.cs"
             Link="ScribeRoundTrip.cs"
         />

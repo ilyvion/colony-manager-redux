@@ -9,9 +9,11 @@ namespace ColonyManagerRedux.Tests;
 
 /// <summary>
 /// Manager state through a real save and load of the whole game. The fixture generates a world of
-/// its own, which DevTools replaces with the shared one for the fixtures after it.
+/// its own, and runs after the other <c>Playing</c> fixtures, so
+/// none needs the shared one generated again after it.
 /// </summary>
 [TestFixture(TestType.Playing)]
+[ExecutionPriority(DevTools.Testing.Priority.Last)]
 internal sealed class GameSaveLoadSceneTests : IWorldGeneration
 {
     private const string SaveName = "ColonyManagerRedux_GameSaveLoadSceneTests";
