@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Threshold targets can now be set per colonist, so they grow and shrink with the colony. In a job's threshold details, set the target to 'Per colonist', type an exact amount (decimals allowed) and a base amount to add, and choose whether prisoners, hosted guests or both count as well as colonists; slaves count as colonists. The slider then sets the amount per colonist, and the label above it shows how the target is calculated, such as '< 115 (15 × 7 colonists (=105) + 10)'. Production jobs that maintain stock have these settings under their slider. Per-colonist targets are kept in saved games and in job templates.
+- Threshold targets can now scale with the colony, so they grow and shrink as it does. In a job's threshold details, set the target to 'Per colonist', 'Per tamed animal', 'Per bed' or, with Odyssey, 'Per colonist on the gravship', then type an exact amount (decimals allowed) and a base amount to add. Per colonist, choose whether prisoners, hosted guests or both count as well; slaves count as colonists. Per tamed animal, count all of them, those of a diet such as herbivores, or one kind of animal, so a hay target can follow the herd. Per bed, choose which beds count: colonist, prisoner, slave, medical and animal beds and cribs; a double bed counts twice. The slider then sets the amount per unit, and the label above it shows how the target is calculated, such as '< 115 (15 × 7 colonists (=105) + 10)'. Production jobs that maintain stock have these settings under their slider. Scaled targets are kept in saved games and in job templates. Other mods can add their own things to scale targets with.
 
 ## [0.29.0] - 2026-12-23
 

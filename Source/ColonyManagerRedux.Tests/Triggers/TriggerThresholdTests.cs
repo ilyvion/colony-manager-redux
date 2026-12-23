@@ -260,78 +260,71 @@ internal sealed class TriggerThresholdTests
     [TestCase(0.1f, 30, 0, 3)]
     [TestCase(0f, 5, 3, 3)]
     [TestCase(8f, 0, 10, 10)]
-    public static void PerColonistTargetIsTheAmountTimesThePopulationRoundedUpPlusTheBase(
-        float perColonist,
-        int population,
+    public static void ScaledTargetIsTheAmountTimesTheCountRoundedUpPlusTheBase(
+        float perUnit,
+        int count,
         int baseCount,
         int expected
     ) =>
-        Expect.AreEqual(
-            expected,
-            Trigger_Threshold.ComputePerColonistTarget(perColonist, population, baseCount)
-        );
+        Expect.AreEqual(expected, Trigger_Threshold.ComputeScaledTarget(perUnit, count, baseCount));
 
     [Test]
-    public static void PerColonistTargetDoesNotOverflow() =>
+    public static void ScaledTargetDoesNotOverflow() =>
         Expect.AreEqual(
             int.MaxValue,
-            Trigger_Threshold.ComputePerColonistTarget(1e9f, 1000, int.MaxValue)
+            Trigger_Threshold.ComputeScaledTarget(1e9f, 1000, int.MaxValue)
         );
 
     [TestCase(-3f, 0f)]
     [TestCase(1.234f, 1.23f)]
     [TestCase(2.5f, 2.5f)]
     [TestCase(float.NaN, 0f)]
-    public static void TargetPerColonistIsNonNegativeAndRoundedToTwoDecimals(
+    public static void TargetPerUnitIsNonNegativeAndRoundedToTwoDecimals(
         float value,
         float expected
-    ) => Expect.AreEqual(expected, Trigger_Threshold.ClampTargetPerColonist(value));
+    ) => Expect.AreEqual(expected, Trigger_Threshold.ClampTargetPerUnit(value));
 
     [TestCase(70, 7, 10f)]
     [TestCase(80, 7, 11.43f)]
     [TestCase(0, 5, 0f)]
-    public static void PerColonistAmountForAFixedTargetIsItsShareOfThePopulation(
+    public static void AmountPerUnitForAFixedTargetIsItsShareOfTheCount(
         int targetCount,
-        int population,
+        int count,
         float expected
-    ) =>
-        Expect.AreEqual(
-            (expected, 0),
-            Trigger_Threshold.PerColonistTargetFor(targetCount, population, 3f)
-        );
+    ) => Expect.AreEqual((expected, 0), Trigger_Threshold.ScaledTargetFor(targetCount, count, 3f));
 
     [Test]
-    public static void FixedTargetBecomesTheBaseWhenThereIsNobodyToCount()
+    public static void FixedTargetBecomesTheBaseWhenThereIsNothingToCount()
     {
-        var (perColonist, baseCount) = Trigger_Threshold.PerColonistTargetFor(100, 0, 3f);
+        var (perUnit, baseCount) = Trigger_Threshold.ScaledTargetFor(100, 0, 3f);
 
-        Expect.AreEqual(3f, perColonist);
+        Expect.AreEqual(3f, perUnit);
         Expect.AreEqual(100, baseCount);
-        Expect.AreEqual(100, Trigger_Threshold.ComputePerColonistTarget(perColonist, 0, baseCount));
+        Expect.AreEqual(100, Trigger_Threshold.ComputeScaledTarget(perUnit, 0, baseCount));
     }
 
     [TestCase(1000, 7, 0f, 143)]
     [TestCase(1000, 0, 0f, 1000)]
     [TestCase(10, 20, 0f, 1)]
     [TestCase(10, 20, 5.5f, 6)]
-    public static void PerColonistSliderReachesTheMaxUpperThresholdAndTheCurrentAmount(
+    public static void ScaledSliderReachesTheMaxUpperThresholdAndTheCurrentAmount(
         int maxUpperThreshold,
-        int population,
+        int count,
         float current,
         int expected
     ) =>
         Expect.AreEqual(
             expected,
-            Trigger_Threshold.PerColonistSliderMax(maxUpperThreshold, population, current)
+            Trigger_Threshold.ScaledSliderMax(maxUpperThreshold, count, current)
         );
 
     [TestCase("1.5", 1.5f)]
     [TestCase("1,5", 1.5f)]
     [TestCase("15", 15f)]
     [TestCase("0", 0f)]
-    public static void PerColonistAmountFieldReadsDecimals(string input, float expected)
+    public static void ScaledAmountFieldReadsDecimals(string input, float expected)
     {
-        Expect.IsTrue(PerColonistTargetFields.TryParseAmount(input, out var amount));
+        Expect.IsTrue(ScaledTargetFields.TryParseAmount(input, out var amount));
         Expect.AreEqual(expected, amount);
     }
 
@@ -339,69 +332,108 @@ internal sealed class TriggerThresholdTests
     [TestCase("-1")]
     [TestCase("abc")]
     [TestCase("1.5.2")]
-    public static void PerColonistAmountFieldRejectsWhatIsNotAnAmount(string input) =>
-        Expect.IsFalse(PerColonistTargetFields.TryParseAmount(input, out _));
+    public static void ScaledAmountFieldRejectsWhatIsNotAnAmount(string input) =>
+        Expect.IsFalse(ScaledTargetFields.TryParseAmount(input, out _));
 
     [TestCase("10", true)]
     [TestCase("0", true)]
     [TestCase("-3", false)]
     [TestCase("1.5", false)]
     [TestCase("", false)]
-    public static void PerColonistBaseFieldReadsOnlyWholeNonNegativeNumbers(
-        string input,
-        bool valid
-    ) => Expect.AreEqual(valid, PerColonistTargetFields.TryParseBase(input, out _));
+    public static void ScaledBaseFieldReadsOnlyWholeNonNegativeNumbers(string input, bool valid) =>
+        Expect.AreEqual(valid, ScaledTargetFields.TryParseBase(input, out _));
 
     [Test]
-    public static void PerColonistFormulaWithOnlyColonistsShowsTheCalculation() =>
+    public static void ScaledFormulaShowsTheCalculation() =>
         Expect.AreEqual(
             "Target: 15 × 7 colonists + 10 = 115",
-            Trigger_Threshold.FormatPerColonistFormula(15f, 7, null, null, 10)
+            Trigger_Threshold.FormatScaledFormula(15f, "7 colonists", 7, 10)
         );
 
     [Test]
-    public static void PerColonistFormulaWithoutABaseLeavesItOut() =>
+    public static void ScaledFormulaWithoutABaseLeavesItOut() =>
         Expect.AreEqual(
-            "Target: 1.5 × 3 colonists = 5",
-            Trigger_Threshold.FormatPerColonistFormula(1.5f, 3, null, null, 0)
+            "Target: 1.5 × 3 beds = 5",
+            Trigger_Threshold.FormatScaledFormula(1.5f, "3 beds", 3, 0)
         );
 
-    [Test]
-    public static void PerColonistFormulaBreaksDownPrisonersAndGuests() =>
-        Expect.AreEqual(
-            "Target: 2 × 10 (7 colonists, 2 prisoners, 1 guest) = 20",
-            Trigger_Threshold.FormatPerColonistFormula(2f, 7, 2, 1, 0)
-        );
-
-    [Test]
-    public static void PerColonistFormulaNamesOneOfEachInTheSingular() =>
-        Expect.AreEqual(
-            "Target: 2 × 3 (1 colonist, 1 prisoner, 1 guest) = 6",
-            Trigger_Threshold.FormatPerColonistFormula(2f, 1, 1, 1, 0)
-        );
-
-    [TestCase(20f, 3, null, null, 50, "20 × 3 colonists (=60) + 50")]
-    [TestCase(1.5f, 3, null, null, 10, "1.5 × 3 colonists (=5) + 10")]
-    [TestCase(1.5f, 3, null, null, 0, "1.5 × 3 colonists")]
-    [TestCase(4f, 1, null, null, 0, "4 × 1 colonist")]
-    [TestCase(2f, 7, 2, 1, 5, "2 × 10 people (=20) + 5")]
-    [TestCase(2f, 1, 0, null, 0, "2 × 1 person")]
-    public static void PerColonistSummarySpellsOutTheCalculation(
-        float perColonist,
-        int colonists,
-        int? prisoners,
-        int? guests,
+    [TestCase(20f, "3 colonists", 3, 50, "20 × 3 colonists (=60) + 50")]
+    [TestCase(1.5f, "3 muffalo", 3, 10, "1.5 × 3 muffalo (=5) + 10")]
+    [TestCase(1.5f, "3 colonists", 3, 0, "1.5 × 3 colonists")]
+    public static void ScaledSummarySpellsOutTheCalculation(
+        float perUnit,
+        string countLabel,
+        int count,
         int baseCount,
         string expected
     ) =>
         Expect.AreEqual(
             expected,
-            Trigger_Threshold.FormatPerColonistSummary(
-                perColonist,
-                colonists,
-                prisoners,
-                guests,
-                baseCount
-            )
+            Trigger_Threshold.FormatScaledSummary(perUnit, countLabel, count, baseCount)
         );
+
+    [Test]
+    public static void ColonistBreakdownWithOnlyColonistsNamesThem() =>
+        Expect.AreEqual("7 colonists", TargetScaler_Colonists.FormatBreakdown(7, null, null));
+
+    [Test]
+    public static void ColonistBreakdownListsPrisonersAndGuests() =>
+        Expect.AreEqual(
+            "10 (7 colonists, 2 prisoners, 1 guest)",
+            TargetScaler_Colonists.FormatBreakdown(7, 2, 1)
+        );
+
+    [Test]
+    public static void ColonistBreakdownNamesOneOfEachInTheSingular() =>
+        Expect.AreEqual(
+            "3 (1 colonist, 1 prisoner, 1 guest)",
+            TargetScaler_Colonists.FormatBreakdown(1, 1, 1)
+        );
+
+    [TestCase(3, false, "3 colonists")]
+    [TestCase(1, false, "1 colonist")]
+    [TestCase(10, true, "10 people")]
+    [TestCase(1, true, "1 person")]
+    public static void ColonistCountSaysPeopleWhenOthersCount(
+        int count,
+        bool countsOthers,
+        string expected
+    ) => Expect.AreEqual(expected, TargetScaler_Colonists.FormatCount(count, countsOthers));
+
+    [TestCase(false, true, false, BedOwnerType.Colonist, TargetScaler_Beds.BedKinds.Colonist)]
+    [TestCase(false, true, false, BedOwnerType.Prisoner, TargetScaler_Beds.BedKinds.Prisoner)]
+    [TestCase(false, true, false, BedOwnerType.Slave, TargetScaler_Beds.BedKinds.Slave)]
+    [TestCase(true, true, false, BedOwnerType.Prisoner, TargetScaler_Beds.BedKinds.Medical)]
+    [TestCase(true, false, false, BedOwnerType.Colonist, TargetScaler_Beds.BedKinds.Medical)]
+    [TestCase(false, false, false, BedOwnerType.Colonist, TargetScaler_Beds.BedKinds.Animal)]
+    [TestCase(false, true, true, BedOwnerType.Colonist, TargetScaler_Beds.BedKinds.Crib)]
+    [TestCase(true, true, true, BedOwnerType.Colonist, TargetScaler_Beds.BedKinds.Medical)]
+    public static void EachBedIsOfOneKind(
+        bool medical,
+        bool humanlike,
+        bool forHumanBabies,
+        BedOwnerType ownerType,
+        TargetScaler_Beds.BedKinds expected
+    ) =>
+        Expect.AreEqual(
+            expected,
+            TargetScaler_Beds.KindOf(medical, humanlike, forHumanBabies, ownerType)
+        );
+
+    [Test]
+    public static void ScalerDefNeedsAConcreteScalerClass()
+    {
+        Expect.AreEqual(1, TargetScalerDef.ValidateScalerClass(null).Count());
+        Expect.AreEqual(1, TargetScalerDef.ValidateScalerClass(typeof(string)).Count());
+        Expect.AreEqual(1, TargetScalerDef.ValidateScalerClass(typeof(TargetScaler)).Count());
+        Expect.AreEqual(0, TargetScalerDef.ValidateScalerClass(typeof(TargetScaler_Beds)).Count());
+    }
+
+    [TestCase("Fixed", Trigger_Threshold.TargetModes.Fixed)]
+    [TestCase("Scaled", Trigger_Threshold.TargetModes.Scaled)]
+    [TestCase("PerColonist", Trigger_Threshold.TargetModes.Scaled)]
+    [TestCase(null, Trigger_Threshold.TargetModes.Fixed)]
+    [TestCase("Nonsense", Trigger_Threshold.TargetModes.Fixed)]
+    public static void SavedTargetModesAreRead(string? name, Trigger_Threshold.TargetModes mode) =>
+        Expect.AreEqual(mode, Trigger_Threshold.ParseTargetMode(name));
 }

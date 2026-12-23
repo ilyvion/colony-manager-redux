@@ -92,11 +92,11 @@ internal sealed class ManagerJobTemplatesSceneTests
         var job = scene.AddJob<TestManagerJobA>();
         var trigger = new Trigger_Threshold(job)
         {
-            TargetMode = Trigger_Threshold.TargetModes.PerColonist,
-            TargetPerColonist = 2.5f,
+            TargetMode = Trigger_Threshold.TargetModes.Scaled,
+            TargetPerUnit = 2.5f,
             TargetBase = 4,
-            PerColonistCountsGuests = true,
         };
+        ((TargetScaler_Colonists)trigger.Scaler).CountsGuests = true;
         job.SetTrigger(trigger);
 
         ManagerJobTemplates.SaveTemplate(scene.Manager, name, [job]);
@@ -105,11 +105,44 @@ internal sealed class ManagerJobTemplatesSceneTests
 
         var loadedTrigger = loaded?.Single().Trigger as Trigger_Threshold;
         Expect.IsNotNull(loadedTrigger);
-        Expect.AreEqual(Trigger_Threshold.TargetModes.PerColonist, loadedTrigger!.TargetMode);
-        Expect.AreEqual(2.5f, loadedTrigger.TargetPerColonist);
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Scaled, loadedTrigger!.TargetMode);
+        Expect.AreEqual(2.5f, loadedTrigger.TargetPerUnit);
         Expect.AreEqual(4, loadedTrigger.TargetBase);
-        Expect.IsFalse(loadedTrigger.PerColonistCountsPrisoners);
-        Expect.IsTrue(loadedTrigger.PerColonistCountsGuests);
+        var colonists = loadedTrigger.Scaler as TargetScaler_Colonists;
+        Expect.IsNotNull(colonists);
+        Expect.IsFalse(colonists!.CountsPrisoners);
+        Expect.IsTrue(colonists.CountsGuests);
+    }
+
+    [Test]
+    [WarningsAllowed(LoadingVarsWarning)]
+    public static void TemplateKeepsATargetScaledWithBeds()
+    {
+        using var scene = new ManagerScene();
+        var name = scene.NewTemplateName();
+        var job = scene.AddJob<TestManagerJobA>();
+        var trigger = new Trigger_Threshold(job);
+        trigger.ScaleWith(TargetScalerDefOf.CM_TargetScaler_Beds);
+        trigger.TargetPerUnit = 3f;
+        var beds = (TargetScaler_Beds)trigger.Scaler;
+        beds.Counted = TargetScaler_Beds.BedKinds.Prisoner | TargetScaler_Beds.BedKinds.Medical;
+        job.SetTrigger(trigger);
+
+        ManagerJobTemplates.SaveTemplate(scene.Manager, name, [job]);
+        List<ManagerJob>? loaded = null;
+        ManagerJobTemplates.LoadTemplateJobs(scene.Manager, name, jobs => loaded = jobs);
+
+        var loadedTrigger = loaded?.Single().Trigger as Trigger_Threshold;
+        Expect.IsNotNull(loadedTrigger);
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Scaled, loadedTrigger!.TargetMode);
+        Expect.AreEqual(3f, loadedTrigger.TargetPerUnit);
+        var loadedBeds = loadedTrigger.Scaler as TargetScaler_Beds;
+        Expect.IsNotNull(loadedBeds);
+        Expect.AreEqual(TargetScalerDefOf.CM_TargetScaler_Beds, loadedBeds!.def);
+        Expect.AreEqual(
+            TargetScaler_Beds.BedKinds.Prisoner | TargetScaler_Beds.BedKinds.Medical,
+            loadedBeds.Counted
+        );
     }
 
     [Test]

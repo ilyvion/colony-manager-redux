@@ -111,15 +111,15 @@ internal sealed class TriggerThresholdConfigUiSmokeSceneTests
         foreach (var (tab, job, trigger) in TabsWithAThreshold(scene))
         {
             trigger.Op = Trigger_Threshold.Ops.LowerThan;
-            trigger.TargetMode = Trigger_Threshold.TargetModes.PerColonist;
-            trigger.TargetPerColonist = 20f;
+            trigger.TargetMode = Trigger_Threshold.TargetModes.Scaled;
+            trigger.TargetPerUnit = 20f;
             trigger.TargetBase = 50;
             scene.Manager.Population.Invalidate();
 
             _tooltips.Clear();
             yield return UiSmoke.DrawManagerTab(scene, tab, job, $"the {tab.Label} tab");
 
-            var formula = trigger.PerColonistFormula;
+            var formula = trigger.ScaledFormula;
             var configTooltips = _tooltips
                 .Where(t => t.Contains(formula, StringComparison.Ordinal))
                 .ToList();

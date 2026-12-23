@@ -4,8 +4,8 @@
 namespace ColonyManagerRedux;
 
 /// <summary>
-/// The number of people a map's colony looks after, as counted by a per-colonist threshold target
-/// (see <see cref="Trigger_Threshold.TargetModes.PerColonist"/>). Each count is cached for
+/// The number of people a map's colony looks after, as counted by a threshold target scaled with
+/// colonists (see <see cref="TargetScaler_Colonists"/>). Each count is cached for
 /// <see cref="UpdateInterval"/> ticks, since counting walks every pawn on the map, including
 /// those inside containers.
 /// </summary>

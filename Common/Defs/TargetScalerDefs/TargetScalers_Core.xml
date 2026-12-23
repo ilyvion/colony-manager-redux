@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+    <ColonyManagerRedux.TargetScalerDef>
+        <defName>CM_TargetScaler_Colonists</defName>
+        <label>colonist</label>
+        <labelPlural>colonists</labelPlural>
+        <description>The target grows and shrinks with the colony's colonists on the map. Slaves count as colonists, and the colony's prisoners and the guests it hosts can count too.</description>
+        <scalerClass>ColonyManagerRedux.TargetScaler_Colonists</scalerClass>
+        <order>0</order>
+    </ColonyManagerRedux.TargetScalerDef>
+    <ColonyManagerRedux.TargetScalerDef>
+        <defName>CM_TargetScaler_TamedAnimals</defName>
+        <label>tamed animal</label>
+        <labelPlural>tamed animals</labelPlural>
+        <description>The target grows and shrinks with the colony's tamed animals on the map: all of them, those of a diet, such as herbivores, or those of one kind.</description>
+        <scalerClass>ColonyManagerRedux.TargetScaler_TamedAnimals</scalerClass>
+        <order>100</order>
+    </ColonyManagerRedux.TargetScalerDef>
+    <ColonyManagerRedux.TargetScalerDef>
+        <defName>CM_TargetScaler_Beds</defName>
+        <label>bed</label>
+        <labelPlural>beds</labelPlural>
+        <description>The target grows and shrinks with the colony's beds on the map, of the kinds you choose. A bed counts once for each person it sleeps, so a double bed counts twice.</description>
+        <scalerClass>ColonyManagerRedux.TargetScaler_Beds</scalerClass>
+        <order>200</order>
+    </ColonyManagerRedux.TargetScalerDef>
+</Defs>

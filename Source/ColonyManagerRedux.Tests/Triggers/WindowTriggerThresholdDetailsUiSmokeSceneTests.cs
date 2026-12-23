@@ -38,10 +38,11 @@ internal sealed class WindowTriggerThresholdDetailsUiSmokeSceneTests
         _ = scene.AddStockpile(scene.Cells(3, 3));
         var job = scene.AddMiningJob();
         var trigger = job.TriggerThreshold;
-        trigger.TargetMode = Trigger_Threshold.TargetModes.PerColonist;
-        trigger.TargetPerColonist = 1.75f;
+        trigger.TargetMode = Trigger_Threshold.TargetModes.Scaled;
+        trigger.TargetPerUnit = 1.75f;
         trigger.TargetBase = 9;
-        trigger.PerColonistCountedPeople = Trigger_Threshold.CountedPeople.ColonistsAndGuests;
+        var colonists = (TargetScaler_Colonists)trigger.Scaler;
+        colonists.Counted = TargetScaler_Colonists.CountedPeople.ColonistsAndGuests;
 
         var window = trigger.DetailsWindow;
         yield return UiSmoke.DrawWindow(
@@ -50,13 +51,44 @@ internal sealed class WindowTriggerThresholdDetailsUiSmokeSceneTests
             "the threshold details window with a per-colonist target"
         );
 
-        Expect.AreEqual(Trigger_Threshold.TargetModes.PerColonist, trigger.TargetMode);
-        Expect.AreEqual(1.75f, trigger.TargetPerColonist);
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Scaled, trigger.TargetMode);
+        Expect.AreEqual(1.75f, trigger.TargetPerUnit);
         Expect.AreEqual(9, trigger.TargetBase);
-        Expect.AreEqual(
-            Trigger_Threshold.CountedPeople.ColonistsAndGuests,
-            trigger.PerColonistCountedPeople
+        Expect.AreEqual(TargetScaler_Colonists.CountedPeople.ColonistsAndGuests, colonists.Counted);
+    }
+
+    [Test]
+    public static IEnumerator DetailsWindowDrawsEachScalerAndKeepsIt()
+    {
+        using var scene = new ManagerScene();
+        _ = scene.AddStockpile(scene.Cells(3, 3));
+        _ = scene.SpawnAnimal(
+            PawnKindDefOf.Muffalo,
+            scene.Cells(1, 1, offsetX: -10).First(),
+            Faction.OfPlayer
         );
+        var job = scene.AddMiningJob();
+        var trigger = job.TriggerThreshold;
+
+        foreach (var def in TargetScalerDef.AllInOrder)
+        {
+            trigger.ScaleWith(def);
+            var window = trigger.DetailsWindow;
+            yield return UiSmoke.DrawWindow(
+                window,
+                () => Find.WindowStack.Add(window),
+                $"the threshold details window with a target per {def.label}"
+            );
+
+            Expect.AreEqual(Trigger_Threshold.TargetModes.Scaled, trigger.TargetMode);
+            Expect.AreEqual(def, trigger.Scaler.def);
+            Expect.IsTrue(
+                window.windowRect.width - (2 * Window.StandardMargin) - 12f
+                    >= trigger.TargetModeConfigMinWidth,
+                $"the window ({window.windowRect.width}) fits every choice's button "
+                    + $"({trigger.TargetModeConfigMinWidth}) for a target per {def.label}"
+            );
+        }
     }
 
     [Test]
@@ -81,7 +113,7 @@ internal sealed class WindowTriggerThresholdDetailsUiSmokeSceneTests
             () =>
             {
                 Find.WindowStack.Add(window);
-                trigger.TargetMode = Trigger_Threshold.TargetModes.PerColonist;
+                trigger.ScaleWith(TargetScalerDefOf.CM_TargetScaler_Colonists);
             },
             "the threshold details window switched to a per-colonist target"
         );
@@ -90,10 +122,23 @@ internal sealed class WindowTriggerThresholdDetailsUiSmokeSceneTests
         // the window's content, less its padding, fits the widest target mode and count choice
         Expect.IsTrue(
             window.windowRect.width - (2 * Window.StandardMargin) - 12f
-                >= Trigger_Threshold.TargetModeConfigMinWidth,
+                >= trigger.TargetModeConfigMinWidth,
             $"the window ({window.windowRect.width}) fits every choice's button "
-                + $"({Trigger_Threshold.TargetModeConfigMinWidth})"
+                + $"({trigger.TargetModeConfigMinWidth})"
         );
+
+        yield return UiSmoke.DrawWindow(
+            window,
+            () =>
+            {
+                Find.WindowStack.Add(window);
+                trigger.ScaleWith(TargetScalerDefOf.CM_TargetScaler_Beds);
+            },
+            "the threshold details window switched to a per-bed target"
+        );
+        var bedRows =
+            (1 + trigger.Scaler.ConfigRows) * (Window.StandardMargin + Constants.ListEntryHeight);
+        Expect.AreEqual(fixedHeight + bedRows, window.windowRect.height);
 
         yield return UiSmoke.DrawWindow(
             window,

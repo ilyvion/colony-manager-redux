@@ -94,6 +94,24 @@ internal static class ManagerMainButtonDefOf
 }
 
 [DefOf]
+internal static class TargetScalerDefOf
+{
+    public static TargetScalerDef CM_TargetScaler_Colonists;
+    public static TargetScalerDef CM_TargetScaler_TamedAnimals;
+    public static TargetScalerDef CM_TargetScaler_Beds;
+
+#if !v1_5
+    [MayRequireOdyssey]
+    public static TargetScalerDef CM_TargetScaler_GravshipCrew;
+#endif
+
+    static TargetScalerDefOf()
+    {
+        DefOfHelper.EnsureInitializedInCtor(typeof(TargetScalerDefOf));
+    }
+}
+
+[DefOf]
 internal static class ManagerConceptDefOf
 {
     public static ConceptDef CMR_ManagerWindow;

@@ -1,4 +1,4 @@
-// PerColonistTargetFields.cs
+// ScaledTargetFields.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
 using ilyvion.Laboratory.UI;
@@ -7,17 +7,17 @@ using static ColonyManagerRedux.Constants;
 namespace ColonyManagerRedux;
 
 /// <summary>
-/// Text fields for a per-colonist threshold target's amount per colonist and base amount (see
-/// <see cref="Trigger_Threshold.TargetModes.PerColonist"/>). Keep one instance per place they're
+/// Text fields for a scaled threshold target's amount per unit and base amount (see
+/// <see cref="Trigger_Threshold.TargetModes.Scaled"/>). Keep one instance per place they're
 /// drawn, since it holds what's being typed.
 /// </summary>
 /// <param name="controlNamePrefix">
 /// Prefix for the fields' control names, unique to the place they're drawn.
 /// </param>
-public sealed class PerColonistTargetFields(string controlNamePrefix)
+public sealed class ScaledTargetFields(string controlNamePrefix)
 {
-    private readonly string _amountControlName = controlNamePrefix + "_PerColonistAmount";
-    private readonly string _baseControlName = controlNamePrefix + "_PerColonistBase";
+    private readonly string _amountControlName = controlNamePrefix + "_ScaledAmount";
+    private readonly string _baseControlName = controlNamePrefix + "_ScaledBase";
     private string _amountInput = "";
     private string _baseInput = "";
 
@@ -34,13 +34,13 @@ public sealed class PerColonistTargetFields(string controlNamePrefix)
         var baseRect = new Rect(amountRect.xMax + Margin, rect.y, half, rect.height);
         SplitLabelAndField(
             amountRect,
-            Math.Min(LabelWidth(LanguageData.Threshold.PerColonist.Amount.Self), half / 2f),
+            Math.Min(AmountLabelWidth(trigger), half / 2f),
             out var amountLabelRect,
             out var amountFieldRect
         );
         SplitLabelAndField(
             baseRect,
-            Math.Min(LabelWidth(LanguageData.Threshold.PerColonist.Base.Self), half / 2f),
+            Math.Min(LabelWidth(LanguageData.Threshold.Scaled.Base.Self), half / 2f),
             out var baseLabelRect,
             out var baseFieldRect
         );
@@ -56,7 +56,7 @@ public sealed class PerColonistTargetFields(string controlNamePrefix)
     {
         ArgumentNullException.ThrowIfNull(trigger);
 
-        var baseLabelWidth = LabelWidth(LanguageData.Threshold.PerColonist.Base.Self);
+        var baseLabelWidth = LabelWidth(LanguageData.Threshold.Scaled.Base.Self);
         var fieldWidth = (rect.width - amountLabelWidth - baseLabelWidth - (3 * Margin)) / 2f;
         var amountLabelRect = new Rect(rect.x, rect.y, amountLabelWidth, rect.height);
         var amountFieldRect = new Rect(
@@ -75,11 +75,15 @@ public sealed class PerColonistTargetFields(string controlNamePrefix)
         Draw(amountLabelRect, amountFieldRect, baseLabelRect, baseFieldRect, trigger);
     }
 
+    // the amount field's label, which names the unit the trigger's scaler counts
+    private static string AmountLabel(Trigger_Threshold trigger) =>
+        LanguageData.Threshold.Scaled.Amount.Self(trigger.Scaler.UnitLabel);
+
     /// <summary>
-    /// The width the amount field's label needs.
+    /// The width the amount field's label needs for <paramref name="trigger"/>'s scaler.
     /// </summary>
-    internal static float AmountLabelWidth =>
-        LabelWidth(LanguageData.Threshold.PerColonist.Amount.Self);
+    internal static float AmountLabelWidth(Trigger_Threshold trigger) =>
+        LabelWidth(AmountLabel(trigger));
 
     private static float LabelWidth(string label) => Mathf.Ceil(Text.CalcSize(label).x);
 
@@ -109,23 +113,24 @@ public sealed class PerColonistTargetFields(string controlNamePrefix)
     {
         if (GUI.GetNameOfFocusedControl() != _amountControlName)
         {
-            _amountInput = trigger.TargetPerColonist.ToString("0.##", CultureInfo.InvariantCulture);
+            _amountInput = trigger.TargetPerUnit.ToString("0.##", CultureInfo.InvariantCulture);
         }
         if (GUI.GetNameOfFocusedControl() != _baseControlName)
         {
             _baseInput = trigger.TargetBase.ToString(CultureInfo.InvariantCulture);
         }
 
+        var unit = trigger.Scaler.UnitLabel;
         var amountValid = TryParseAmount(_amountInput, out var amount);
         if (amountValid)
         {
-            trigger.TargetPerColonist = amount;
+            trigger.TargetPerUnit = amount;
         }
         _amountInput = DrawField(
             amountLabelRect,
             amountFieldRect,
-            LanguageData.Threshold.PerColonist.Amount.Self,
-            LanguageData.Threshold.PerColonist.Amount.Tip,
+            AmountLabel(trigger),
+            LanguageData.Threshold.Scaled.Amount.Tip(unit),
             _amountInput,
             _amountControlName,
             amountValid
@@ -139,8 +144,8 @@ public sealed class PerColonistTargetFields(string controlNamePrefix)
         _baseInput = DrawField(
             baseLabelRect,
             baseFieldRect,
-            LanguageData.Threshold.PerColonist.Base.Self,
-            LanguageData.Threshold.PerColonist.Base.Tip,
+            LanguageData.Threshold.Scaled.Base.Self,
+            LanguageData.Threshold.Scaled.Base.Tip(trigger.Scaler.UnitLabelPlural),
             _baseInput,
             _baseControlName,
             baseValid
@@ -171,8 +176,7 @@ public sealed class PerColonistTargetFields(string controlNamePrefix)
     }
 
     /// <summary>
-    /// Reads a non-negative amount per colonist, with either a point or a comma before the
-    /// decimals.
+    /// Reads a non-negative amount per unit, with either a point or a comma before the decimals.
     /// </summary>
     internal static bool TryParseAmount(string input, out float amount) =>
         float.TryParse(

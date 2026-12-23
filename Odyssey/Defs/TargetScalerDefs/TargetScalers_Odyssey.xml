@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+    <ColonyManagerRedux.TargetScalerDef>
+        <defName>CM_TargetScaler_GravshipCrew</defName>
+        <label>colonist on the gravship</label>
+        <labelPlural>colonists on the gravship</labelPlural>
+        <description>The target grows and shrinks with the colonists on board the colony's gravship on the map, those standing on its substructure. It changes as they come and go.</description>
+        <scalerClass>ColonyManagerRedux.TargetScaler_GravshipCrew</scalerClass>
+        <order>300</order>
+    </ColonyManagerRedux.TargetScalerDef>
+</Defs>

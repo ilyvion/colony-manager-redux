@@ -294,18 +294,18 @@ public sealed class Trigger_Threshold : Trigger
         Fixed,
 
         /// <summary>
-        /// The target is <see cref="TargetPerColonist"/> for each colonist (and, if asked for,
-        /// each prisoner and guest), rounded up, plus <see cref="TargetBase"/>.
+        /// The target is <see cref="TargetPerUnit"/> for each unit <see cref="Scaler"/> counts
+        /// (such as each colonist or bed), rounded up, plus <see cref="TargetBase"/>.
         /// </summary>
-        PerColonist,
+        Scaled,
     }
 
     private int targetCount;
 
     /// <summary>
-    /// Gets or sets the target count for the threshold. In
-    /// <see cref="TargetModes.PerColonist"/> mode, it's computed from the colony's current
-    /// population. Setting it switches the trigger to <see cref="TargetModes.Fixed"/> mode.
+    /// Gets or sets the target count for the threshold. In <see cref="TargetModes.Scaled"/> mode,
+    /// it's computed from <see cref="Scaler"/>'s current count. Setting it switches the trigger to
+    /// <see cref="TargetModes.Fixed"/> mode.
     /// Negative values are clamped to 0 - a negative target has no sensible meaning here and
     /// would otherwise flow unchanged into shortfall/scheduling math that assumes a non-negative
     /// count.
@@ -313,8 +313,8 @@ public sealed class Trigger_Threshold : Trigger
     public int TargetCount
     {
         get =>
-            targetMode == TargetModes.PerColonist
-                ? ComputePerColonistTarget(targetPerColonist, Population, targetBase)
+            targetMode == TargetModes.Scaled
+                ? ComputeScaledTarget(targetPerUnit, ScaleCount, targetBase)
                 : targetCount;
         set
         {
@@ -333,11 +333,11 @@ public sealed class Trigger_Threshold : Trigger
 
     /// <summary>
     /// Gets or sets how the target count is set. Switching modes keeps the target about where it
-    /// is: switching to <see cref="TargetModes.PerColonist"/> sets
-    /// <see cref="TargetPerColonist"/> to the fixed target divided by the population, with no
-    /// <see cref="TargetBase"/> (or, with nobody to count, makes the fixed target the
-    /// <see cref="TargetBase"/>), and switching to <see cref="TargetModes.Fixed"/> sets the fixed
-    /// target to the per-colonist target's current value.
+    /// is: switching to <see cref="TargetModes.Scaled"/> sets <see cref="TargetPerUnit"/> to the
+    /// fixed target divided by <see cref="ScaleCount"/>, with no <see cref="TargetBase"/> (or,
+    /// with nothing to count, makes the fixed target the <see cref="TargetBase"/>), and switching
+    /// to <see cref="TargetModes.Fixed"/> sets the fixed target to the scaled target's current
+    /// value.
     /// </summary>
     public TargetModes TargetMode
     {
@@ -348,12 +348,12 @@ public sealed class Trigger_Threshold : Trigger
             {
                 return;
             }
-            if (value == TargetModes.PerColonist)
+            if (value == TargetModes.Scaled)
             {
-                (targetPerColonist, targetBase) = PerColonistTargetFor(
+                (targetPerUnit, targetBase) = ScaledTargetFor(
                     targetCount,
-                    Population,
-                    targetPerColonist
+                    ScaleCount,
+                    targetPerUnit
                 );
             }
             else
@@ -365,27 +365,73 @@ public sealed class Trigger_Threshold : Trigger
     }
 
     /// <summary>
-    /// Gets whether the target count scales with the colony's population.
+    /// Gets whether the target count scales with what <see cref="Scaler"/> counts.
     /// </summary>
-    public bool IsPerColonist => targetMode == TargetModes.PerColonist;
+    public bool IsScaled => targetMode == TargetModes.Scaled;
 
-    private float targetPerColonist = 1f;
+    private TargetScaler scaler;
 
     /// <summary>
-    /// Gets or sets the target amount per colonist in <see cref="TargetModes.PerColonist"/>
-    /// mode. Rounded to two decimals; negative values are clamped to 0.
+    /// Gets or sets what a scaled target is multiplied by; a new trigger scales with colonists.
+    /// Setting it in <see cref="TargetModes.Scaled"/> mode keeps the target about where it is,
+    /// as switching to that mode does.
     /// </summary>
-    public float TargetPerColonist
+    /// <exception cref="ArgumentNullException">Thrown if the value is null.</exception>
+    public TargetScaler Scaler
     {
-        get => targetPerColonist;
-        set => targetPerColonist = ClampTargetPerColonist(value);
+        get => scaler;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            if (!IsScaled)
+            {
+                scaler = value;
+                return;
+            }
+            var target = TargetCount;
+            scaler = value;
+            (targetPerUnit, targetBase) = ScaledTargetFor(target, ScaleCount, targetPerUnit);
+        }
+    }
+
+    /// <summary>
+    /// Scales the target with a new scaler of <paramref name="def"/>, unless it already does.
+    /// Keeps the target about where it is, as <see cref="TargetMode"/> and <see cref="Scaler"/> do.
+    /// </summary>
+    public void ScaleWith(TargetScalerDef def)
+    {
+        ArgumentNullException.ThrowIfNull(def);
+        if (scaler.def != def)
+        {
+            Scaler = def.MakeScaler();
+        }
+        TargetMode = TargetModes.Scaled;
+    }
+
+    /// <summary>
+    /// Gets the count a scaled target is multiplied by: <see cref="Scaler"/>'s count on the job's
+    /// map, which it caches.
+    /// </summary>
+    public int ScaleCount => scaler.Count(Job.Manager);
+
+    private float targetPerUnit = 1f;
+
+    /// <summary>
+    /// Gets or sets the target amount per unit <see cref="Scaler"/> counts in
+    /// <see cref="TargetModes.Scaled"/> mode. Rounded to two decimals; negative values are clamped
+    /// to 0.
+    /// </summary>
+    public float TargetPerUnit
+    {
+        get => targetPerUnit;
+        set => targetPerUnit = ClampTargetPerUnit(value);
     }
 
     private int targetBase;
 
     /// <summary>
-    /// Gets or sets the amount added to the per-colonist target in
-    /// <see cref="TargetModes.PerColonist"/> mode. Negative values are clamped to 0.
+    /// Gets or sets the amount added to the scaled target in <see cref="TargetModes.Scaled"/>
+    /// mode. Negative values are clamped to 0.
     /// </summary>
     public int TargetBase
     {
@@ -393,121 +439,42 @@ public sealed class Trigger_Threshold : Trigger
         set => targetBase = ClampTargetCount(value);
     }
 
-    private bool perColonistCountsPrisoners;
-
     /// <summary>
-    /// Gets or sets whether a per-colonist target counts the colony's prisoners as well.
+    /// Computes a scaled target: <paramref name="perUnit"/> times <paramref name="count"/>,
+    /// rounded up, plus <paramref name="baseCount"/>.
     /// </summary>
-    public bool PerColonistCountsPrisoners
-    {
-        get => perColonistCountsPrisoners;
-        set => perColonistCountsPrisoners = value;
-    }
-
-    private bool perColonistCountsGuests;
-
-    /// <summary>
-    /// Gets or sets whether a per-colonist target counts the colony's guests as well.
-    /// </summary>
-    public bool PerColonistCountsGuests
-    {
-        get => perColonistCountsGuests;
-        set => perColonistCountsGuests = value;
-    }
-
-    /// <summary>
-    /// Who a per-colonist target counts.
-    /// </summary>
-    public enum CountedPeople
-    {
-        /// <summary>
-        /// Only the colonists.
-        /// </summary>
-        Colonists,
-
-        /// <summary>
-        /// The colonists and the colony's prisoners.
-        /// </summary>
-        ColonistsAndPrisoners,
-
-        /// <summary>
-        /// The colonists and the colony's guests.
-        /// </summary>
-        ColonistsAndGuests,
-
-        /// <summary>
-        /// The colonists, prisoners and guests.
-        /// </summary>
-        Everyone,
-    }
-
-    /// <summary>
-    /// Gets or sets <see cref="PerColonistCountsPrisoners"/> and
-    /// <see cref="PerColonistCountsGuests"/> together.
-    /// </summary>
-    public CountedPeople PerColonistCountedPeople
-    {
-        get =>
-            (perColonistCountsPrisoners, perColonistCountsGuests) switch
-            {
-                (true, true) => CountedPeople.Everyone,
-                (true, false) => CountedPeople.ColonistsAndPrisoners,
-                (false, true) => CountedPeople.ColonistsAndGuests,
-                _ => CountedPeople.Colonists,
-            };
-        set
-        {
-            perColonistCountsPrisoners =
-                value is CountedPeople.ColonistsAndPrisoners or CountedPeople.Everyone;
-            perColonistCountsGuests =
-                value is CountedPeople.ColonistsAndGuests or CountedPeople.Everyone;
-        }
-    }
-
-    /// <summary>
-    /// Gets the number of people a per-colonist target is multiplied by: the colonists, plus the
-    /// prisoners and guests if <see cref="PerColonistCountsPrisoners"/> and
-    /// <see cref="PerColonistCountsGuests"/> say so.
-    /// </summary>
-    public int Population =>
-        Job.Manager.Population.Count(perColonistCountsPrisoners, perColonistCountsGuests);
-
-    /// <summary>
-    /// Computes a per-colonist target: <paramref name="perColonist"/> times
-    /// <paramref name="population"/>, rounded up, plus <paramref name="baseCount"/>.
-    /// </summary>
-    internal static int ComputePerColonistTarget(float perColonist, int population, int baseCount)
+    internal static int ComputeScaledTarget(float perUnit, int count, int baseCount)
     {
         // Rounded to two decimals first, so float error such as 1.1 × 10 = 11.0000002 doesn't
         // round up a whole extra item.
-        var scaled = Math.Ceiling(Math.Round((double)perColonist * population, 2));
+        var scaled = Math.Ceiling(Math.Round((double)perUnit * count, 2));
         return (int)Math.Min(Math.Max(scaled + baseCount, 0), int.MaxValue);
     }
 
-    internal static float ClampTargetPerColonist(float value) =>
+    internal static float ClampTargetPerUnit(float value) =>
         float.IsNaN(value) ? 0f : (float)Math.Round(Math.Max(0f, value), 2);
 
-    // The per-colonist amount and base whose target is closest to targetCount without going under
-    // it. With nobody to count, the target becomes the base and the amount is left as it is.
-    internal static (float PerColonist, int Base) PerColonistTargetFor(
+    // The amount per unit and base whose target is closest to targetCount without going under it.
+    // With nothing to count, the target becomes the base and the amount is left as it is.
+    internal static (float PerUnit, int Base) ScaledTargetFor(
         int targetCount,
-        int population,
-        float currentPerColonist
+        int count,
+        float currentPerUnit
     )
     {
-        if (population <= 0)
+        if (count <= 0)
         {
-            return (currentPerColonist, targetCount);
+            return (currentPerUnit, targetCount);
         }
-        var amount = (float)Math.Ceiling(targetCount * 100.0 / population) / 100f;
-        return (ClampTargetPerColonist(amount), 0);
+        var amount = (float)Math.Ceiling(targetCount * 100.0 / count) / 100f;
+        return (ClampTargetPerUnit(amount), 0);
     }
 
-    // A slider over the per-colonist amount reaches about MaxUpperThreshold at the current
-    // population, and always reaches the current amount.
-    internal static int PerColonistSliderMax(int maxUpperThreshold, int population, float current)
+    // A slider over the amount per unit reaches about MaxUpperThreshold at the current count, and
+    // always reaches the current amount.
+    internal static int ScaledSliderMax(int maxUpperThreshold, int count, float current)
     {
-        var max = (int)Math.Ceiling((double)maxUpperThreshold / Math.Max(1, population));
+        var max = (int)Math.Ceiling((double)maxUpperThreshold / Math.Max(1, count));
         return Math.Max(Math.Max(1, max), (int)Math.Ceiling(current));
     }
 
@@ -538,24 +505,23 @@ public sealed class Trigger_Threshold : Trigger
 
     /// <summary>
     /// Gets a label representing the operation and target count, followed in
-    /// <see cref="TargetModes.PerColonist"/> mode by how it's calculated (such as "&lt; 35 (10 ×
+    /// <see cref="TargetModes.Scaled"/> mode by how it's calculated (such as "&lt; 35 (10 ×
     /// 3 colonists (=30) + 5)"), or saying that there is no threshold.
     /// </summary>
     public string TargetLabel =>
         !HasThreshold ? $"({TargetCountLabel})"
-        : IsPerColonist ? $"{OpString} {TargetCount} ({PerColonistSummary})"
+        : IsScaled ? $"{OpString} {TargetCount} ({ScaledSummary})"
         : $"{OpString} {TargetCount}";
 
-    private string PerColonistSummary
+    private string ScaledSummary
     {
         get
         {
-            var population = Job.Manager.Population;
-            return FormatPerColonistSummary(
-                targetPerColonist,
-                population.Colonists,
-                perColonistCountsPrisoners ? population.Prisoners : null,
-                perColonistCountsGuests ? population.Guests : null,
+            var count = ScaleCount;
+            return FormatScaledSummary(
+                targetPerUnit,
+                scaler.CountLabel(Job.Manager, count),
+                count,
                 targetBase
             );
         }
@@ -568,41 +534,24 @@ public sealed class Trigger_Threshold : Trigger
     public string ShortTargetLabel =>
         HasThreshold ? $"{OpString} {TargetCount}" : $"({TargetCountLabel})";
 
-    // the calculation without its result; people counted besides colonists are summed up as people
-    internal static string FormatPerColonistSummary(
-        float perColonist,
-        int colonists,
-        int? prisoners,
-        int? guests,
+    // the calculation without its result
+    internal static string FormatScaledSummary(
+        float perUnit,
+        string countLabel,
+        int count,
         int baseCount
     )
     {
-        var amount = perColonist.ToString("0.##", CultureInfo.InvariantCulture);
-        var total = colonists + (prisoners ?? 0) + (guests ?? 0);
-        var people =
-            prisoners == null && guests == null
-                ? CountOf(
-                    colonists,
-                    n => LanguageData.Threshold.PerColonist.Colonist(n),
-                    n => LanguageData.Threshold.PerColonist.Colonists(n)
-                )
-                : CountOf(
-                    total,
-                    n => LanguageData.Threshold.PerColonist.Person(n),
-                    n => LanguageData.Threshold.PerColonist.Persons(n)
-                );
+        var amount = perUnit.ToString("0.##", CultureInfo.InvariantCulture);
         return baseCount > 0
-            ? LanguageData.Threshold.PerColonist.SummaryWithBase(
+            ? LanguageData.Threshold.Scaled.SummaryWithBase(
                 amount,
-                people,
-                ComputePerColonistTarget(perColonist, total, 0),
+                countLabel,
+                ComputeScaledTarget(perUnit, count, 0),
                 baseCount
             )
-            : LanguageData.Threshold.PerColonist.Summary(amount, people);
+            : LanguageData.Threshold.Scaled.Summary(amount, countLabel);
     }
-
-    private static string CountOf(int count, Func<int, string> one, Func<int, string> many) =>
-        count == 1 ? one(count) : many(count);
 
     /// <summary>
     /// Gets a label for the target count alone, or one saying that there is no threshold.
@@ -689,6 +638,7 @@ public sealed class Trigger_Threshold : Trigger
         op = DefaultOp;
         maxUpperThreshold = job.MaxUpperThreshold;
         targetCount = settings.DefaultTargetCount;
+        scaler = TargetScalerDefOf.CM_TargetScaler_Colonists.MakeScaler();
 
         TryCountCurrentItems = TryCountCurrentItemsOnMap;
         CountCurrentItemsCoroutine = GetCurrentCountCoroutine;
@@ -1010,9 +960,9 @@ public sealed class Trigger_Threshold : Trigger
             );
         }
 
-        if (HasThreshold && IsPerColonist)
+        if (HasThreshold && IsScaled)
         {
-            tooltip += "\n\n" + PerColonistFormula;
+            tooltip += "\n\n" + ScaledFormula;
         }
 
         // target threshold; the label's text stays clear of the cog, and the row grows to fit it
@@ -1193,8 +1143,8 @@ public sealed class Trigger_Threshold : Trigger
             DrawTargetSlider(thresholdRect);
             TooltipHandler.TipRegion(
                 thresholdRect,
-                IsPerColonist
-                    ? LanguageData.Threshold.Slider.PerColonistTip
+                IsScaled
+                    ? LanguageData.Threshold.Slider.ScaledTip(scaler.UnitLabel)
                     : LanguageData.Threshold.Slider.Tip
             );
         }
@@ -1202,123 +1152,84 @@ public sealed class Trigger_Threshold : Trigger
 
     /// <summary>
     /// Draws a slider over the target: the fixed target count, from 0 to
-    /// <see cref="MaxUpperThreshold"/>, or in <see cref="TargetModes.PerColonist"/> mode the
-    /// whole amount per colonist.
+    /// <see cref="MaxUpperThreshold"/>, or in <see cref="TargetModes.Scaled"/> mode the whole
+    /// amount per unit.
     /// </summary>
     /// <param name="rect">Where to draw the slider.</param>
     public void DrawTargetSlider(Rect rect)
     {
-        if (!IsPerColonist)
+        if (!IsScaled)
         {
             targetCount = (int)Widgets.HorizontalSlider(rect, targetCount, 0, maxUpperThreshold);
             return;
         }
 
-        var max = PerColonistSliderMax(maxUpperThreshold, Population, targetPerColonist);
-        var value = Widgets.HorizontalSlider(rect, targetPerColonist, 0, max);
+        var max = ScaledSliderMax(maxUpperThreshold, ScaleCount, targetPerUnit);
+        var value = Widgets.HorizontalSlider(rect, targetPerUnit, 0, max);
         // Moving the slider snaps to whole amounts; leaving it alone keeps a typed decimal amount.
-        if (value != targetPerColonist)
+        if (value != targetPerUnit)
         {
-            TargetPerColonist = Mathf.Round(value);
+            TargetPerUnit = Mathf.Round(value);
         }
     }
 
     /// <summary>
-    /// Gets the per-colonist target's calculation, such as "15 × 7 colonists + 10 = 115".
+    /// Gets the scaled target's calculation, such as "Target: 15 × 7 colonists + 10 = 115".
     /// </summary>
-    public string PerColonistFormula
+    public string ScaledFormula
     {
         get
         {
-            var population = Job.Manager.Population;
-            return FormatPerColonistFormula(
-                targetPerColonist,
-                population.Colonists,
-                perColonistCountsPrisoners ? population.Prisoners : null,
-                perColonistCountsGuests ? population.Guests : null,
+            var count = ScaleCount;
+            return FormatScaledFormula(
+                targetPerUnit,
+                scaler.FormulaCountLabel(Job.Manager, count),
+                count,
                 targetBase
             );
         }
     }
 
-    internal static string FormatPerColonistFormula(
-        float perColonist,
-        int colonists,
-        int? prisoners,
-        int? guests,
+    internal static string FormatScaledFormula(
+        float perUnit,
+        string countLabel,
+        int count,
         int baseCount
     )
     {
-        var amount = perColonist.ToString("0.##", CultureInfo.InvariantCulture);
-        var people = CountOf(
-            colonists,
-            n => LanguageData.Threshold.PerColonist.Colonist(n),
-            n => LanguageData.Threshold.PerColonist.Colonists(n)
-        );
-        if (prisoners != null || guests != null)
-        {
-            List<string> parts = [people];
-            if (prisoners != null)
-            {
-                parts.Add(
-                    CountOf(
-                        prisoners.Value,
-                        n => LanguageData.Threshold.PerColonist.Prisoner(n),
-                        n => LanguageData.Threshold.PerColonist.Prisoners(n)
-                    )
-                );
-            }
-            if (guests != null)
-            {
-                parts.Add(
-                    CountOf(
-                        guests.Value,
-                        n => LanguageData.Threshold.PerColonist.Guest(n),
-                        n => LanguageData.Threshold.PerColonist.Guests(n)
-                    )
-                );
-            }
-            people = LanguageData.Threshold.PerColonist.People(
-                colonists + (prisoners ?? 0) + (guests ?? 0),
-                parts.ToCommaList()
-            );
-        }
-        var total = ComputePerColonistTarget(
-            perColonist,
-            colonists + (prisoners ?? 0) + (guests ?? 0),
-            baseCount
-        );
+        var amount = perUnit.ToString("0.##", CultureInfo.InvariantCulture);
+        var total = ComputeScaledTarget(perUnit, count, baseCount);
         return baseCount > 0
-            ? LanguageData.Threshold.PerColonist.FormulaWithBase(amount, people, baseCount, total)
-            : LanguageData.Threshold.PerColonist.Formula(amount, people, total);
+            ? LanguageData.Threshold.Scaled.FormulaWithBase(amount, countLabel, baseCount, total)
+            : LanguageData.Threshold.Scaled.Formula(amount, countLabel, total);
     }
 
     /// <summary>
-    /// Draws the toggle for <see cref="TargetModes.PerColonist"/> mode and, while it's on, the
-    /// target's calculation and the toggles for <see cref="PerColonistCountsPrisoners"/> and
-    /// <see cref="PerColonistCountsGuests"/>, indented under it. Draws nothing if there is no
-    /// threshold. For a tab with no threshold details window to hold these settings.
+    /// Draws the toggle for <see cref="TargetModes.Scaled"/> mode and, while it's on, a menu to
+    /// choose the <see cref="Scaler"/>, the target's calculation and the scaler's own settings,
+    /// indented under it. Draws nothing if there is no threshold. For a tab with no threshold
+    /// details window to hold these settings.
     /// </summary>
     /// <param name="pos">The position to draw at, moved below what's drawn.</param>
     /// <param name="width">The width to draw in.</param>
     /// <param name="entryHeight">The height of each row.</param>
-    public void DrawPerColonistConfig(ref Vector2 pos, float width, float entryHeight)
+    public void DrawScaledConfig(ref Vector2 pos, float width, float entryHeight)
     {
         if (!HasThreshold)
         {
             return;
         }
 
-        var perColonist = IsPerColonist;
+        var scaled = IsScaled;
         Utilities.DrawToggle(
             ref pos,
             width,
-            LanguageData.Threshold.PerColonist.Self,
-            LanguageData.Threshold.PerColonist.Tip,
-            ref perColonist
+            LanguageData.Threshold.Scaled.Self,
+            LanguageData.Threshold.Scaled.Tip,
+            ref scaled
         );
-        TargetMode = perColonist ? TargetModes.PerColonist : TargetModes.Fixed;
-        if (!perColonist)
+        TargetMode = scaled ? TargetModes.Scaled : TargetModes.Fixed;
+        if (!scaled)
         {
             return;
         }
@@ -1326,38 +1237,28 @@ public sealed class Trigger_Threshold : Trigger
         const float Indent = Margin * 3;
         var indented = new Vector2(pos.x + Indent, pos.y);
         var indentedWidth = width - Indent;
+        var labelWidth = ScaledLabelWidth;
+
+        DrawScalerMenuRow(
+            new Rect(indented.x, indented.y, indentedWidth, entryHeight),
+            labelWidth,
+            includeFixed: false
+        );
+        indented.y += entryHeight;
 
         var formulaRect = new Rect(indented.x, indented.y, indentedWidth, entryHeight);
         indented.y += entryHeight;
-        IlyvionWidgets.Label(
-            formulaRect,
-            PerColonistFormula,
-            TextAnchor.MiddleLeft,
-            leftMargin: Margin
-        );
-        TooltipHandler.TipRegion(formulaRect, LanguageData.Threshold.PerColonist.FormulaTip);
+        IlyvionWidgets.Label(formulaRect, ScaledFormula, TextAnchor.MiddleLeft, leftMargin: Margin);
+        TooltipHandler.TipRegion(formulaRect, LanguageData.Threshold.Scaled.FormulaTip);
 
-        Utilities.DrawToggle(
-            ref indented,
-            indentedWidth,
-            LanguageData.Threshold.PerColonist.CountPrisoners.Self,
-            LanguageData.Threshold.PerColonist.CountPrisoners.Tip,
-            ref perColonistCountsPrisoners
-        );
-        Utilities.DrawToggle(
-            ref indented,
-            indentedWidth,
-            LanguageData.Threshold.PerColonist.CountGuests.Self,
-            LanguageData.Threshold.PerColonist.CountGuests.Tip,
-            ref perColonistCountsGuests
-        );
+        scaler.DrawConfig(ref indented, indentedWidth, entryHeight, 0f, labelWidth, Job.Manager);
         pos.y = indented.y;
     }
 
     /// <summary>
     /// Draws the threshold details window's rows for how the target is set: a menu to choose its
-    /// <see cref="TargetMode"/> and, in <see cref="TargetModes.PerColonist"/> mode, the amount
-    /// and base fields and a menu to choose <see cref="PerColonistCountedPeople"/>.
+    /// <see cref="TargetMode"/> and <see cref="Scaler"/> and, in <see cref="TargetModes.Scaled"/>
+    /// mode, the amount and base fields and the scaler's own settings.
     /// </summary>
     /// <param name="pos">The position to draw at, moved below what's drawn.</param>
     /// <param name="width">The width to draw in.</param>
@@ -1369,33 +1270,19 @@ public sealed class Trigger_Threshold : Trigger
         float width,
         float entryHeight,
         float rowGap,
-        PerColonistTargetFields fields
+        ScaledTargetFields fields
     )
     {
         var labelWidth = TargetModeLabelWidth;
 
-        if (
-            DrawLabeledMenuButton(
-                new Rect(pos.x, pos.y, width, entryHeight),
-                labelWidth,
-                LanguageData.Threshold.TargetMode.Self,
-                LanguageData.Threshold.TargetMode.Of(targetMode),
-                LanguageData.Threshold.TargetMode.Tip
-            )
-        )
-        {
-            Find.WindowStack.Add(
-                new FloatMenu([
-                    .. TargetModesInMenu.Select(mode => new FloatMenuOption(
-                        LanguageData.Threshold.TargetMode.Of(mode),
-                        () => TargetMode = mode
-                    )),
-                ])
-            );
-        }
+        DrawScalerMenuRow(
+            new Rect(pos.x, pos.y, width, entryHeight),
+            labelWidth,
+            includeFixed: true
+        );
         pos.y += entryHeight + rowGap;
 
-        if (!IsPerColonist)
+        if (!IsScaled)
         {
             return;
         }
@@ -1403,67 +1290,74 @@ public sealed class Trigger_Threshold : Trigger
         fields.Draw(new Rect(pos.x, pos.y, width, entryHeight), this, labelWidth);
         pos.y += entryHeight + rowGap;
 
+        scaler.DrawConfig(ref pos, width, entryHeight, rowGap, labelWidth, Job.Manager);
+    }
+
+    // the label of the target menu's choice for scaling with def
+    private static string ScaledChoiceLabel(TargetScalerDef def) =>
+        LanguageData.Threshold.TargetMode.Per(def.label);
+
+    // the target menu, offering a fixed target if asked for and each scaler
+    private void DrawScalerMenuRow(Rect rect, float labelWidth, bool includeFixed)
+    {
+        var current = IsScaled
+            ? ScaledChoiceLabel(scaler.def)
+            : (string)LanguageData.Threshold.TargetMode.Fixed;
+        var tooltip = IsScaled
+            ? $"{LanguageData.Threshold.TargetMode.Tip}\n\n{scaler.Description}"
+            : (string)LanguageData.Threshold.TargetMode.Tip;
         if (
-            DrawLabeledMenuButton(
-                new Rect(pos.x, pos.y, width, entryHeight),
+            !TargetScaler.DrawMenuRow(
+                rect,
                 labelWidth,
-                LanguageData.Threshold.PerColonist.Count.Self,
-                LanguageData.Threshold.PerColonist.Count.Of(PerColonistCountedPeople),
-                LanguageData.Threshold.PerColonist.Count.Tip
+                LanguageData.Threshold.TargetMode.Self,
+                current,
+                tooltip
             )
         )
         {
-            Find.WindowStack.Add(
-                new FloatMenu([
-                    .. CountedPeopleInMenu.Select(people => new FloatMenuOption(
-                        LanguageData.Threshold.PerColonist.Count.Of(people),
-                        () => PerColonistCountedPeople = people
-                    )),
-                ])
+            return;
+        }
+
+        List<FloatMenuOption> options = [];
+        if (includeFixed)
+        {
+            options.Add(
+                new(LanguageData.Threshold.TargetMode.Fixed, () => TargetMode = TargetModes.Fixed)
             );
         }
-        pos.y += entryHeight + rowGap;
+        foreach (var def in TargetScalerDef.AllInOrder)
+        {
+            options.Add(new(ScaledChoiceLabel(def), () => ScaleWith(def)));
+        }
+        Find.WindowStack.Add(new FloatMenu(options));
     }
-
-    private static readonly TargetModes[] TargetModesInMenu =
-    [
-        TargetModes.Fixed,
-        TargetModes.PerColonist,
-    ];
-
-    private static readonly CountedPeople[] CountedPeopleInMenu =
-    [
-        CountedPeople.Colonists,
-        CountedPeople.ColonistsAndPrisoners,
-        CountedPeople.ColonistsAndGuests,
-        CountedPeople.Everyone,
-    ];
 
     /// <summary>
     /// The number of rows <see cref="DrawTargetModeConfig"/> draws.
     /// </summary>
-    internal int TargetModeConfigRows => IsPerColonist ? 3 : 1;
+    internal int TargetModeConfigRows => IsScaled ? 2 + scaler.ConfigRows : 1;
 
-    // the width of the label column of DrawTargetModeConfig's rows
-    private static float TargetModeLabelWidth =>
+    // the width of the label column of the target menu, the amount field and the scaler's rows
+    private float ScaledLabelWidth =>
         Mathf.Ceil(
-            Math.Max(
-                Math.Max(
-                    Text.CalcSize(LanguageData.Threshold.TargetMode.Self).x,
-                    Text.CalcSize(LanguageData.Threshold.PerColonist.Count.Self).x
-                ),
-                PerColonistTargetFields.AmountLabelWidth
-            )
+            scaler
+                .ConfigLabels.Select(label => Text.CalcSize(label).x)
+                .Append(Text.CalcSize((string)LanguageData.Threshold.TargetMode.Self).x)
+                .Max()
         );
+
+    private float TargetModeLabelWidth =>
+        Mathf.Max(ScaledLabelWidth, ScaledTargetFields.AmountLabelWidth(this));
 
     // the space a menu button needs beside its text
     private const float MenuButtonPadding = 2 * Margin;
 
     /// <summary>
     /// The width <see cref="DrawTargetModeConfig"/> needs for every menu choice to fit its button,
-    /// in the small font.
+    /// in the small font, with the current <see cref="Scaler"/>.
     /// </summary>
-    internal static float TargetModeConfigMinWidth
+    internal float TargetModeConfigMinWidth
     {
         get
         {
@@ -1471,13 +1365,10 @@ public sealed class Trigger_Threshold : Trigger
             Text.Font = GameFont.Small;
             try
             {
-                var choices = TargetModesInMenu
-                    .Select(mode => (string)LanguageData.Threshold.TargetMode.Of(mode))
-                    .Concat(
-                        CountedPeopleInMenu.Select(people =>
-                            (string)LanguageData.Threshold.PerColonist.Count.Of(people)
-                        )
-                    );
+                var choices = TargetScalerDef
+                    .AllInOrder.Select(ScaledChoiceLabel)
+                    .Append((string)LanguageData.Threshold.TargetMode.Fixed)
+                    .Concat(scaler.ConfigMenuChoices(Job.Manager));
                 var widestChoice = choices.Max(choice => Text.CalcSize(choice).x);
                 return TargetModeLabelWidth + Margin + Mathf.Ceil(widestChoice) + MenuButtonPadding;
             }
@@ -1486,26 +1377,6 @@ public sealed class Trigger_Threshold : Trigger
                 Text.Font = oldFont;
             }
         }
-    }
-
-    private static bool DrawLabeledMenuButton(
-        Rect rect,
-        float labelWidth,
-        string label,
-        string buttonText,
-        string tooltip
-    )
-    {
-        var labelRect = new Rect(rect.x, rect.y, labelWidth, rect.height);
-        var buttonRect = new Rect(
-            labelRect.xMax + Margin,
-            rect.y,
-            rect.width - labelWidth - Margin,
-            rect.height
-        );
-        IlyvionWidgets.Label(labelRect, label, tooltip, TextAnchor.MiddleLeft);
-        TooltipHandler.TipRegion(buttonRect, tooltip);
-        return Widgets.ButtonText(buttonRect, buttonText);
     }
 
     /// <summary>
@@ -1537,11 +1408,7 @@ public sealed class Trigger_Threshold : Trigger
     {
         base.ExposeData();
         Scribe_Values.Look(ref targetCount, "count");
-        Scribe_Values.Look(ref targetMode, "targetMode", TargetModes.Fixed);
-        Scribe_Values.Look(ref targetPerColonist, "targetPerColonist", 1f);
-        Scribe_Values.Look(ref targetBase, "targetBase");
-        Scribe_Values.Look(ref perColonistCountsPrisoners, "perColonistCountsPrisoners");
-        Scribe_Values.Look(ref perColonistCountsGuests, "perColonistCountsGuests");
+        ExposeScaledTarget();
         Scribe_Values.Look(ref maxUpperThreshold, "maxUpperThreshold");
         Scribe_Values.Look(ref op, "operator");
         Scribe_Deep.Look(
@@ -1575,6 +1442,57 @@ public sealed class Trigger_Threshold : Trigger
                 ) as Zone_Stockpile;
         }
     }
+
+    // Jobs saved with a target per colonist only have the target mode "PerColonist", the amount as
+    // "targetPerColonist" and who counts as "perColonistCountsPrisoners"/"perColonistCountsGuests".
+    private const string LegacyPerColonistMode = "PerColonist";
+
+    private void ExposeScaledTarget()
+    {
+        var modeName = targetMode.ToString();
+        Scribe_Values.Look(ref modeName, "targetMode", nameof(TargetModes.Fixed));
+        Scribe_Values.Look(ref targetPerUnit, "targetPerUnit", 1f);
+        Scribe_Values.Look(ref targetBase, "targetBase");
+        Scribe_Deep.Look(ref scaler, "targetScaler");
+
+        if (Scribe.mode != LoadSaveMode.LoadingVars)
+        {
+            return;
+        }
+
+        targetMode = ParseTargetMode(modeName);
+        var legacyPerColonist = float.NaN;
+        Scribe_Values.Look(ref legacyPerColonist, "targetPerColonist", float.NaN);
+        if (!float.IsNaN(legacyPerColonist))
+        {
+            targetPerUnit = legacyPerColonist;
+        }
+
+        if (scaler?.def == null)
+        {
+            if (scaler != null)
+            {
+                ColonyManagerReduxMod.Instance.LogWarning(
+                    $"The target scaler of job {Job.GetUniqueLoadID()} is no longer loaded; "
+                        + "scaling its target with colonists instead."
+                );
+            }
+            var colonists = (TargetScaler_Colonists)
+                TargetScalerDefOf.CM_TargetScaler_Colonists.MakeScaler();
+            var countsPrisoners = false;
+            var countsGuests = false;
+            Scribe_Values.Look(ref countsPrisoners, "perColonistCountsPrisoners");
+            Scribe_Values.Look(ref countsGuests, "perColonistCountsGuests");
+            colonists.CountsPrisoners = countsPrisoners;
+            colonists.CountsGuests = countsGuests;
+            scaler = colonists;
+        }
+    }
+
+    internal static TargetModes ParseTargetMode(string? name) =>
+        name == LegacyPerColonistMode ? TargetModes.Scaled
+        : Enum.TryParse<TargetModes>(name, out var mode) ? mode
+        : TargetModes.Fixed;
 
     /// <summary>
     /// Determines whether the given count meets the target based on the current operation.

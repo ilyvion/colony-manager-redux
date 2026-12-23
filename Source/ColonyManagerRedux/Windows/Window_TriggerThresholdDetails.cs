@@ -21,19 +21,17 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
 
     private readonly ThingFilterUI.UIState _uIState = new();
 
-    private readonly PerColonistTargetFields _perColonistFields = new(
-        "WindowTriggerThresholdDetails"
-    );
+    private readonly ScaledTargetFields _scaledFields = new("WindowTriggerThresholdDetails");
 
-    // the window grows by the rows a per-colonist target adds, so the filter list keeps its size,
-    // and widens if a target mode or count choice wouldn't fit its button
+    // the target mode and scaler the width was worked out for
+    private (bool Scaled, TargetScaler Scaler)? _widthFor;
+
+    // the window grows by the rows a scaled target adds, so the filter list keeps its size, and
+    // widens if a choice of the target's menus wouldn't fit its button
     /// <inheritdoc/>
     public override Vector2 InitialSize =>
         new(
-            _width ??= Mathf.Max(
-                300f,
-                Trigger_Threshold.TargetModeConfigMinWidth + (2 * ContentPadding) + (2 * Margin)
-            ),
+            Width,
             500f
                 + (
                     _trigger.HasThreshold
@@ -41,6 +39,23 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
                         : 0f
                 )
         );
+
+    private float Width
+    {
+        get
+        {
+            var widthFor = (_trigger.IsScaled, _trigger.Scaler);
+            if (_width == null || _widthFor != widthFor)
+            {
+                _widthFor = widthFor;
+                _width = Mathf.Max(
+                    300f,
+                    _trigger.TargetModeConfigMinWidth + (2 * ContentPadding) + (2 * Margin)
+                );
+            }
+            return _width.Value;
+        }
+    }
 
     /// <inheritdoc/>
     public override void DoWindowContents(Rect inRect)
@@ -57,7 +72,7 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
         }
 
         var zoneRectHeight = StockpileGUI.SelectorsHeight(_trigger.Job.Manager.map);
-        var drawPerColonistFields = _trigger.HasThreshold && _trigger.IsPerColonist;
+        var drawScaledTarget = _trigger.HasThreshold && _trigger.IsScaled;
         var targetModeRows = _trigger.HasThreshold ? _trigger.TargetModeConfigRows : 0;
 
         // set up rects
@@ -169,7 +184,7 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
         };
         TooltipHandler.TipRegion(buttonRect, opTooltip);
 
-        if (drawPerColonistFields)
+        if (drawScaledTarget)
         {
             // the target count is computed, so its field shows the result without editing it
             var targetRect = buttonRect;
@@ -177,7 +192,7 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
             IlyvionWidgets.Label(
                 targetRect,
                 _trigger.TargetCount.ToString(CultureInfo.InvariantCulture),
-                _trigger.PerColonistFormula,
+                _trigger.ScaledFormula,
                 TextAnchor.MiddleCenter
             );
         }
@@ -197,7 +212,7 @@ public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
                 filterRect.width,
                 Constants.ListEntryHeight,
                 Margin,
-                _perColonistFields
+                _scaledFields
             );
         }
 

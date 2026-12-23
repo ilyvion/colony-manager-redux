@@ -1,6 +1,7 @@
 // TriggerThresholdSceneTests.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
+using System.Text.RegularExpressions;
 using DevTools.Testing;
 
 namespace ColonyManagerRedux.Tests;
@@ -751,11 +752,40 @@ internal sealed class TriggerThresholdSceneTests
     )
     {
         var trigger = AddTrigger(scene, out job);
-        trigger.TargetMode = Trigger_Threshold.TargetModes.PerColonist;
-        trigger.TargetPerColonist = perColonist;
+        trigger.TargetMode = Trigger_Threshold.TargetModes.Scaled;
+        trigger.TargetPerUnit = perColonist;
         trigger.TargetBase = baseCount;
         scene.Manager.Population.Invalidate();
         return trigger;
+    }
+
+    private static TargetScaler_Colonists Colonists(Trigger_Threshold trigger) =>
+        (TargetScaler_Colonists)trigger.Scaler;
+
+    private static Trigger_Threshold AddScaledTrigger<T>(
+        ManagerScene scene,
+        TargetScalerDef def,
+        out T scaler
+    )
+        where T : TargetScaler
+    {
+        var trigger = AddTrigger(scene, out _);
+        trigger.ScaleWith(def);
+        trigger.TargetPerUnit = 1f;
+        trigger.TargetBase = 0;
+        scaler = (T)trigger.Scaler;
+        return trigger;
+    }
+
+    [Test]
+    public static void NewTriggerScalesWithColonists()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out _);
+
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Fixed, trigger.TargetMode);
+        Expect.AreEqual(TargetScalerDefOf.CM_TargetScaler_Colonists, trigger.Scaler.def);
+        Expect.IsTrue(trigger.Scaler is TargetScaler_Colonists);
     }
 
     [Test]
@@ -769,7 +799,7 @@ internal sealed class TriggerThresholdSceneTests
         _ = scene.SpawnColonist(scene.Cells(1, 1, 30, 32).First());
         scene.Manager.Population.Invalidate();
 
-        Expect.AreEqual(colonists + 1, trigger.Population);
+        Expect.AreEqual(colonists + 1, trigger.ScaleCount);
         Expect.AreEqual((2 * (colonists + 1)) + 3, trigger.TargetCount);
         Expect.AreEqual((2 * (colonists + 1)) + 3, trigger.EffectiveTargetCount);
     }
@@ -779,13 +809,202 @@ internal sealed class TriggerThresholdSceneTests
     {
         using var scene = new ManagerScene();
         var trigger = AddPerColonistTrigger(scene, out _, 1f, 0);
-        var before = trigger.Population;
+        var before = trigger.ScaleCount;
 
         _ = scene.SpawnColonist(scene.Cells(1, 1, 30, 32).First());
 
-        Expect.AreEqual(before, trigger.Population);
+        Expect.AreEqual(before, trigger.ScaleCount);
         scene.Manager.Population.Invalidate();
-        Expect.AreEqual(before + 1, trigger.Population);
+        Expect.AreEqual(before + 1, trigger.ScaleCount);
+    }
+
+    [Test]
+    public static void TamedAnimalTargetCountsTheColonysAnimalsOfTheChosenKind()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddScaledTrigger<TargetScaler_TamedAnimals>(
+            scene,
+            TargetScalerDefOf.CM_TargetScaler_TamedAnimals,
+            out var animals
+        );
+        var muffalo = PawnKindDefOf.Muffalo;
+        var tamedBefore = trigger.ScaleCount;
+        animals.SelectRace(muffalo.race);
+        var muffaloBefore = trigger.ScaleCount;
+        animals.SelectDiet(DietCategory.Carnivorous);
+        var carnivoresBefore = trigger.ScaleCount;
+
+        var cells = scene.Cells(4, 1, 30, 34).ToList();
+        _ = scene.SpawnAnimal(muffalo, cells[0], Faction.OfPlayer);
+        _ = scene.SpawnAnimal(muffalo, cells[1], Faction.OfPlayer);
+        var wolf = PawnKindDef.Named("Wolf_Timber");
+        _ = scene.SpawnAnimal(wolf, cells[2], Faction.OfPlayer);
+        _ = scene.SpawnAnimal(muffalo, cells[3]);
+
+        animals.SelectAll();
+        Expect.AreEqual(tamedBefore + 3, trigger.ScaleCount, "A wild muffalo isn't tamed");
+        animals.SelectRace(muffalo.race);
+        Expect.AreEqual(muffaloBefore + 2, trigger.ScaleCount);
+        Expect.AreEqual(trigger.ScaleCount, trigger.TargetCount);
+        animals.SelectDiet(DietCategory.Carnivorous);
+        Expect.AreEqual(
+            DietCategory.Carnivorous,
+            wolf.race.race.ResolvedDietCategory,
+            "The timber wolf the test spawns is a carnivore"
+        );
+        Expect.AreEqual(carnivoresBefore + 1, trigger.ScaleCount);
+    }
+
+    [Test]
+    public static void TamedAnimalCountIsCachedUntilInvalidated()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddScaledTrigger<TargetScaler_TamedAnimals>(
+            scene,
+            TargetScalerDefOf.CM_TargetScaler_TamedAnimals,
+            out var animals
+        );
+        var before = trigger.ScaleCount;
+
+        _ = scene.SpawnAnimal(
+            PawnKindDefOf.Muffalo,
+            scene.Cells(1, 1, 30, 34).First(),
+            Faction.OfPlayer
+        );
+
+        Expect.AreEqual(before, trigger.ScaleCount);
+        animals.Invalidate();
+        Expect.AreEqual(before + 1, trigger.ScaleCount);
+    }
+
+    [Test]
+    public static void TamedAnimalTargetNamesTheChosenKind()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddScaledTrigger<TargetScaler_TamedAnimals>(
+            scene,
+            TargetScalerDefOf.CM_TargetScaler_TamedAnimals,
+            out var animals
+        );
+        trigger.TargetPerUnit = 3f;
+
+        Expect.AreEqual("tamed animal", animals.UnitLabel);
+        animals.SelectDiet(DietCategory.Herbivorous);
+        Expect.AreEqual("herbivore", animals.UnitLabel);
+        Expect.AreEqual("herbivores", animals.UnitLabelPlural);
+        animals.SelectRace(PawnKindDefOf.Muffalo.race);
+        Expect.AreEqual(PawnKindDefOf.Muffalo.race.label, animals.UnitLabel);
+        Expect.IsTrue(
+            trigger.ScaledFormula.StartsWith("Target: 3 × ", StringComparison.Ordinal),
+            trigger.ScaledFormula
+        );
+    }
+
+    [Test]
+    public static void BedTargetCountsTheSleepingPlacesOfTheChosenKinds()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddScaledTrigger<TargetScaler_Beds>(
+            scene,
+            TargetScalerDefOf.CM_TargetScaler_Beds,
+            out var beds
+        );
+        Expect.AreEqual(TargetScaler_Beds.BedKinds.Colonist, beds.Counted);
+        var colonistBefore = trigger.ScaleCount;
+        beds.Counted = TargetScaler_Beds.BedKinds.Prisoner;
+        var prisonerBefore = trigger.ScaleCount;
+        beds.Counted = TargetScaler_Beds.BedKinds.Medical;
+        var medicalBefore = trigger.ScaleCount;
+
+        IntVec3 Cell(int index)
+        {
+            return scene.Cells(1, 1, -20 + (3 * index), -20).First();
+        }
+
+        var single = (Building_Bed)scene.SpawnBuilding(ThingDefOf.Bed, Cell(0));
+        var doubleBed = (Building_Bed)scene.SpawnBuilding(ThingDef.Named("DoubleBed"), Cell(1));
+        var prisonerBed = (Building_Bed)scene.SpawnBuilding(ThingDefOf.Bed, Cell(2));
+        prisonerBed.ForOwnerType = BedOwnerType.Prisoner;
+        var medicalBed = (Building_Bed)scene.SpawnBuilding(ThingDefOf.Bed, Cell(3));
+        medicalBed.Medical = true;
+        Expect.AreEqual(2, doubleBed.SleepingSlotsCount, "A double bed sleeps two");
+        Expect.AreEqual(TargetScaler_Beds.BedKinds.Colonist, TargetScaler_Beds.KindOf(single));
+
+        beds.Counted = TargetScaler_Beds.BedKinds.Colonist;
+        Expect.AreEqual(colonistBefore + 3, trigger.ScaleCount, "One single and one double bed");
+        beds.Counted = TargetScaler_Beds.BedKinds.Prisoner;
+        Expect.AreEqual(prisonerBefore + 1, trigger.ScaleCount);
+        beds.Counted = TargetScaler_Beds.BedKinds.Medical;
+        Expect.AreEqual(medicalBefore + 1, trigger.ScaleCount);
+        beds.Counted = TargetScaler_Beds.BedKinds.Colonist | TargetScaler_Beds.BedKinds.Medical;
+        Expect.AreEqual(colonistBefore + medicalBefore + 4, trigger.ScaleCount);
+        Expect.AreEqual(trigger.ScaleCount, trigger.TargetCount);
+    }
+
+#if !v1_5
+    [Test]
+    public static void GravshipTargetCountsNobodyWithoutAGravEngine()
+    {
+        if (!ModsConfig.OdysseyActive)
+        {
+            Test.Skip("Odyssey isn't active.");
+        }
+        using var scene = new ManagerScene();
+        Expect.IsNull(
+            GravshipUtility.GetPlayerGravEngine_NewTemp(scene.Map),
+            "The test map has no grav engine"
+        );
+        var trigger = AddScaledTrigger<TargetScaler_GravshipCrew>(
+            scene,
+            TargetScalerDefOf.CM_TargetScaler_GravshipCrew,
+            out _
+        );
+        trigger.TargetBase = 5;
+
+        Expect.AreEqual(0, trigger.ScaleCount);
+        Expect.AreEqual(5, trigger.TargetCount);
+    }
+#endif
+
+    [Test]
+    public static void ChangingTheScalerKeepsTheTargetAboutWhereItIs()
+    {
+        using var scene = new ManagerScene();
+        var cells = scene.Cells(6, 1, 30, 36).ToList();
+        for (var i = 0; i < 4; i++)
+        {
+            _ = scene.SpawnAnimal(PawnKindDefOf.Muffalo, cells[i], Faction.OfPlayer);
+        }
+        var trigger = AddTrigger(scene, out _);
+        trigger.TargetCount = 100;
+        trigger.ScaleWith(TargetScalerDefOf.CM_TargetScaler_Colonists);
+        var target = trigger.TargetCount;
+
+        trigger.ScaleWith(TargetScalerDefOf.CM_TargetScaler_TamedAnimals);
+
+        Expect.AreEqual(TargetScalerDefOf.CM_TargetScaler_TamedAnimals, trigger.Scaler.def);
+        Expect.IsTrue(trigger.ScaleCount >= 4);
+        Expect.IsTrue(
+            trigger.TargetCount >= target && trigger.TargetCount < target + trigger.ScaleCount,
+            $"the target ({trigger.TargetCount}) stays at about {target}"
+        );
+    }
+
+    [Test]
+    public static void ScalingWithTheSameScalerKeepsItsSettings()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddScaledTrigger<TargetScaler_Beds>(
+            scene,
+            TargetScalerDefOf.CM_TargetScaler_Beds,
+            out var beds
+        );
+        beds.Counted = TargetScaler_Beds.BedKinds.Animal;
+
+        trigger.ScaleWith(TargetScalerDefOf.CM_TargetScaler_Beds);
+
+        Expect.IsTrue(ReferenceEquals(beds, trigger.Scaler), "the scaler is kept");
+        Expect.AreEqual(TargetScaler_Beds.BedKinds.Animal, beds.Counted);
     }
 
     [TestCase(false, false)]
@@ -809,15 +1028,15 @@ internal sealed class TriggerThresholdSceneTests
         _ = SpawnVisitor(scene);
         population.Invalidate();
 
-        trigger.PerColonistCountsPrisoners = prisoners;
-        trigger.PerColonistCountsGuests = guests;
+        Colonists(trigger).CountsPrisoners = prisoners;
+        Colonists(trigger).CountsGuests = guests;
 
         Expect.AreEqual(colonists, population.Colonists, "Hosted pawns aren't colonists");
         Expect.AreEqual(prisonersBefore + 2, population.Prisoners);
         Expect.AreEqual(guestsBefore + 1, population.Guests, "A visitor isn't a guest");
         var expected =
             colonists + (prisoners ? prisonersBefore + 2 : 0) + (guests ? guestsBefore + 1 : 0);
-        Expect.AreEqual(expected, trigger.Population);
+        Expect.AreEqual(expected, trigger.ScaleCount);
         Expect.AreEqual(expected, trigger.TargetCount);
     }
 
@@ -828,7 +1047,7 @@ internal sealed class TriggerThresholdSceneTests
         var trigger = AddPerColonistTrigger(scene, out _, 15f, 10);
         var colonists = scene.Manager.Population.Colonists;
 
-        var formula = trigger.PerColonistFormula;
+        var formula = trigger.ScaledFormula;
         Expect.IsTrue(
             formula.Contains(
                 $"15 × {colonists} colonists + 10 = {trigger.TargetCount}",
@@ -837,34 +1056,34 @@ internal sealed class TriggerThresholdSceneTests
             formula
         );
 
-        trigger.PerColonistCountsPrisoners = true;
-        formula = trigger.PerColonistFormula;
+        Colonists(trigger).CountsPrisoners = true;
+        formula = trigger.ScaledFormula;
         Expect.IsTrue(formula.Contains("prisoners", StringComparison.Ordinal), formula);
         Expect.IsTrue(formula.EndsWith($"= {trigger.TargetCount}", StringComparison.Ordinal));
     }
 
-    [TestCase(false, false, Trigger_Threshold.CountedPeople.Colonists)]
-    [TestCase(true, false, Trigger_Threshold.CountedPeople.ColonistsAndPrisoners)]
-    [TestCase(false, true, Trigger_Threshold.CountedPeople.ColonistsAndGuests)]
-    [TestCase(true, true, Trigger_Threshold.CountedPeople.Everyone)]
+    [TestCase(false, false, TargetScaler_Colonists.CountedPeople.Colonists)]
+    [TestCase(true, false, TargetScaler_Colonists.CountedPeople.ColonistsAndPrisoners)]
+    [TestCase(false, true, TargetScaler_Colonists.CountedPeople.ColonistsAndGuests)]
+    [TestCase(true, true, TargetScaler_Colonists.CountedPeople.Everyone)]
     public static void CountedPeopleMatchesThePrisonerAndGuestSettings(
         bool prisoners,
         bool guests,
-        Trigger_Threshold.CountedPeople people
+        TargetScaler_Colonists.CountedPeople people
     )
     {
         using var scene = new ManagerScene();
-        var trigger = AddPerColonistTrigger(scene, out _, 1f, 0);
+        var colonists = Colonists(AddPerColonistTrigger(scene, out _, 1f, 0));
 
-        trigger.PerColonistCountsPrisoners = prisoners;
-        trigger.PerColonistCountsGuests = guests;
-        Expect.AreEqual(people, trigger.PerColonistCountedPeople);
+        colonists.CountsPrisoners = prisoners;
+        colonists.CountsGuests = guests;
+        Expect.AreEqual(people, colonists.Counted);
 
-        trigger.PerColonistCountsPrisoners = !prisoners;
-        trigger.PerColonistCountsGuests = !guests;
-        trigger.PerColonistCountedPeople = people;
-        Expect.AreEqual(prisoners, trigger.PerColonistCountsPrisoners);
-        Expect.AreEqual(guests, trigger.PerColonistCountsGuests);
+        colonists.CountsPrisoners = !prisoners;
+        colonists.CountsGuests = !guests;
+        colonists.Counted = people;
+        Expect.AreEqual(prisoners, colonists.CountsPrisoners);
+        Expect.AreEqual(guests, colonists.CountsGuests);
     }
 
     [Test]
@@ -922,12 +1141,12 @@ internal sealed class TriggerThresholdSceneTests
         var trigger = AddTrigger(scene, out _);
         _ = scene.SpawnColonist(scene.Cells(1, 1, 30, 32).First());
         scene.Manager.Population.Invalidate();
-        var population = trigger.Population;
+        var population = trigger.ScaleCount;
         trigger.TargetCount = 10 * population;
 
-        trigger.TargetMode = Trigger_Threshold.TargetModes.PerColonist;
+        trigger.TargetMode = Trigger_Threshold.TargetModes.Scaled;
 
-        Expect.AreEqual(Trigger_Threshold.TargetModes.PerColonist, trigger.TargetMode);
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Scaled, trigger.TargetMode);
         Expect.AreEqual(0, trigger.TargetBase);
         Expect.AreEqual(10 * population, trigger.TargetCount);
 
@@ -943,17 +1162,75 @@ internal sealed class TriggerThresholdSceneTests
     {
         using var scene = new ManagerScene();
         var trigger = AddPerColonistTrigger(scene, out var job, 1.5f, 12);
-        trigger.PerColonistCountsPrisoners = true;
-        trigger.PerColonistCountsGuests = true;
+        Colonists(trigger).CountsPrisoners = true;
+        Colonists(trigger).CountsGuests = true;
 
         var (xml, _) = SaveTriggerJob(scene, trigger, job);
         var loaded = LoadTrigger(scene, xml);
 
-        Expect.AreEqual(Trigger_Threshold.TargetModes.PerColonist, loaded!.TargetMode);
-        Expect.AreEqual(1.5f, loaded.TargetPerColonist);
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Scaled, loaded!.TargetMode);
+        Expect.AreEqual(1.5f, loaded.TargetPerUnit);
         Expect.AreEqual(12, loaded.TargetBase);
-        Expect.IsTrue(loaded.PerColonistCountsPrisoners);
-        Expect.IsTrue(loaded.PerColonistCountsGuests);
+        Expect.IsTrue(Colonists(loaded).CountsPrisoners);
+        Expect.IsTrue(Colonists(loaded).CountsGuests);
+    }
+
+    [Test]
+    public static void TamedAnimalTargetIsSavedAndLoaded()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out var job);
+        trigger.ScaleWith(TargetScalerDefOf.CM_TargetScaler_TamedAnimals);
+        trigger.TargetPerUnit = 4.5f;
+        ((TargetScaler_TamedAnimals)trigger.Scaler).SelectRace(PawnKindDefOf.Muffalo.race);
+
+        var (xml, _) = SaveTriggerJob(scene, trigger, job);
+        var loaded = LoadTrigger(scene, xml);
+
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Scaled, loaded!.TargetMode);
+        Expect.AreEqual(4.5f, loaded.TargetPerUnit);
+        var animals = loaded.Scaler as TargetScaler_TamedAnimals;
+        Expect.IsNotNull(animals);
+        Expect.AreEqual(TargetScaler_TamedAnimals.AnimalSelection.Race, animals!.Selection);
+        Expect.AreEqual(PawnKindDefOf.Muffalo.race, animals.Race);
+
+        animals.SelectDiet(DietCategory.Omnivorous);
+        (xml, _) = SaveTriggerJob(scene, loaded, job);
+        animals = LoadTrigger(scene, xml)!.Scaler as TargetScaler_TamedAnimals;
+        Expect.AreEqual(TargetScaler_TamedAnimals.AnimalSelection.Diet, animals!.Selection);
+        Expect.AreEqual(DietCategory.Omnivorous, animals.Diet);
+    }
+
+    [Test]
+    public static void TargetSavedPerColonistBeforeScalersLoadsScaledWithColonists()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddPerColonistTrigger(scene, out var job, 2.5f, 8);
+        var (xml, _) = SaveTriggerJob(scene, trigger, job);
+        // the format a target per colonist was saved in before it could scale with anything else
+        var legacy = Regex
+            .Replace(
+                xml,
+                @"<targetScaler\b.*?</targetScaler>",
+                "<perColonistCountsGuests>True</perColonistCountsGuests>",
+                RegexOptions.Singleline
+            )
+            .Replace(
+                "<targetMode>Scaled</targetMode>",
+                "<targetMode>PerColonist</targetMode>",
+                StringComparison.Ordinal
+            )
+            .Replace("targetPerUnit>", "targetPerColonist>", StringComparison.Ordinal);
+        Expect.IsTrue(legacy.Contains("<targetPerColonist>2.5<", StringComparison.Ordinal), legacy);
+        Expect.IsFalse(legacy.Contains("targetScaler", StringComparison.Ordinal), legacy);
+
+        var loaded = LoadTrigger(scene, legacy);
+
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Scaled, loaded!.TargetMode);
+        Expect.AreEqual(2.5f, loaded.TargetPerUnit);
+        Expect.AreEqual(8, loaded.TargetBase);
+        Expect.IsFalse(Colonists(loaded).CountsPrisoners);
+        Expect.IsTrue(Colonists(loaded).CountsGuests);
     }
 
     [Test]
