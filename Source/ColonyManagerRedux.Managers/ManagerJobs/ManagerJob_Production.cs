@@ -1482,7 +1482,7 @@ internal sealed class ManagerJob_Production
         base.ExposeData();
 
         _missingRecipeName =
-            Utilities.Scribe_DefOrMissingName(ref _recipe, "recipe") ?? _missingRecipeName;
+            ScribeMissingUtility.LookDefOrMissingName(ref _recipe, "recipe") ?? _missingRecipeName;
         Scribe_Values.Look(ref _mode, "mode", ProductionMode.MaintainStock);
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
@@ -1515,10 +1515,21 @@ internal sealed class ManagerJob_Production
         Scribe_Values.Look(ref Sync, "sync", Utilities.SyncDirection.AllowedToFilter);
         Scribe_Values.Look(ref SyncFilterAndAllowed, "syncFilterAndAllowed", true);
         Scribe_Values.Look(ref ConsumeSurplusPerIngredient, "consumeSurplusPerIngredient");
-        Utilities.Scribe_ValuesByDef(ref ReservedStockOverrides, "reservedStockOverrides", this);
+        ScribeMissingUtility.LookValuesByDef(
+            ref ReservedStockOverrides,
+            "reservedStockOverrides",
+            missing =>
+                ColonyManagerReduxMod.Instance.LogWarning(
+                    $"Job {GetUniqueLoadID()} no longer has values for "
+                        + $"{string.Join(", ", missing)} (reservedStockOverrides), no longer loaded."
+                )
+        );
         ReservedStockOverrides ??= [];
         var storeMode = StoreMode;
-        if (Utilities.Scribe_DefOrMissingName(ref storeMode, "storeMode") is { } missingStoreMode)
+        if (
+            ScribeMissingUtility.LookDefOrMissingName(ref storeMode, "storeMode") is
+            { } missingStoreMode
+        )
         {
             ColonyManagerReduxMod.Instance.LogWarning(
                 $"Job {GetUniqueLoadID()} no longer stores its products by {missingStoreMode} "
