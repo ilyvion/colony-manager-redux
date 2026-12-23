@@ -58,7 +58,8 @@ internal static class Verse_WorldComponent_GravshipController_LandingEnded
 
     /// <summary>
     /// Loads the jobs that were exported into <paramref name="compManagerDatabase"/> at takeoff
-    /// and clears the transfer data. Returns an empty list when loading fails.
+    /// and clears the transfer data. Jobs that can't be loaded or aren't valid are left out, and a
+    /// message tells the player how many. Returns an empty list when loading fails.
     /// </summary>
     internal static List<ManagerJob> LoadJobs(
         CompManagerDatabase compManagerDatabase,
@@ -83,8 +84,16 @@ internal static class Verse_WorldComponent_GravshipController_LandingEnded
                 ScribeMetaHeaderUtility.ScribeHeaderMode.None,
                 logVersionConflictWarning: true
             );
-            Scribe_Collections.Look(ref jobList, "jobList", LookMode.Deep, manager);
+            var leftOutCount = ManagerJobScribe.LookJobs(ref jobList, "jobList", manager);
             Scribe.loader.FinalizeLoading();
+            leftOutCount += ManagerJobScribe.RemoveInvalidJobs(jobList, "a gravship");
+            if (leftOutCount > 0)
+            {
+                Messages.Message(
+                    LanguageData.Gravship.JobsLeftOut(leftOutCount),
+                    MessageTypeDefOf.CautionInput
+                );
+            }
         }
         catch (Exception ex)
         {

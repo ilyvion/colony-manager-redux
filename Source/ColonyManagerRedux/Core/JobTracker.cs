@@ -116,7 +116,7 @@ public class JobTracker(Manager manager) : IExposable
     /// <inheritdoc/>
     public void ExposeData()
     {
-        Scribe_Collections.Look(ref jobs, "jobs", LookMode.Deep, _manager);
+        _ = ManagerJobScribe.LookJobs(ref jobs, "jobs", _manager);
 
         if (Scribe.mode == LoadSaveMode.LoadingVars)
         {

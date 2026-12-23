@@ -73,20 +73,28 @@ public static class ManagerJobTemplates
         ArgumentNullException.ThrowIfNull(manager);
         ArgumentNullException.ThrowIfNull(onLoaded);
 
-        if (!TemplateExists(name))
+        if (ExistsOrFails(name, onFailed))
         {
-            onFailed?.Invoke(
-                new FileNotFoundException($"Template '{name}' does not exist.", FilePath(name))
-            );
-            return;
+            JobFile.Load(manager, name, onLoaded, onFailed);
         }
+    }
 
-        JobFile.Load(manager, name, onLoaded, onFailed);
+    private static bool ExistsOrFails(string name, Action<Exception>? onFailed)
+    {
+        if (TemplateExists(name))
+        {
+            return true;
+        }
+        onFailed?.Invoke(
+            new FileNotFoundException($"Template '{name}' does not exist.", FilePath(name))
+        );
+        return false;
     }
 
     /// <summary>
     /// Loads and directly applies (adds to the map's job tracker) every valid job in the named
-    /// template, then passes the number of jobs added to <paramref name="onApplied"/>. Loading
+    /// template, then passes the number of jobs added to <paramref name="onApplied"/>. If any jobs
+    /// can't be loaded or aren't valid, a message tells the player how many were left out. Loading
     /// behaves as in <see cref="LoadTemplateJobs"/>: a template saved with a different mod list
     /// is only applied once the player confirms, and a missing or unloadable template is passed
     /// to <paramref name="onFailed"/>.
@@ -101,7 +109,23 @@ public static class ManagerJobTemplates
         ArgumentNullException.ThrowIfNull(manager);
         ArgumentNullException.ThrowIfNull(onApplied);
 
-        LoadTemplateJobs(manager, name, jobs => onApplied(AddJobs(manager, jobs)), onFailed);
+        if (!ExistsOrFails(name, onFailed))
+        {
+            return;
+        }
+
+        JobFile.LoadAndCountLeftOut(
+            manager,
+            name,
+            (jobs, leftOutCount) =>
+            {
+                leftOutCount += ManagerJobScribe.RemoveInvalidJobs(jobs, "a template");
+                JobFile.ShowLeftOutMessage(name, leftOutCount);
+                AddJobs(manager, jobs);
+                onApplied(jobs.Count);
+            },
+            onFailed
+        );
     }
 
     /// <summary>
@@ -135,32 +159,17 @@ public static class ManagerJobTemplates
     public static int? ApplyTemplate(Manager manager, string name)
     {
         int? addedCount = null;
-        LoadTemplateJobs(manager, name, jobs => addedCount = AddJobs(manager, jobs));
+        ApplyTemplate(manager, name, count => addedCount = count);
         return addedCount;
     }
 
-    private static int AddJobs(Manager manager, List<ManagerJob> jobs)
+    private static void AddJobs(Manager manager, List<ManagerJob> jobs)
     {
-        var addedCount = 0;
         foreach (var job in jobs)
         {
-            if (!job.IsValid)
-            {
-                if (job.InvalidReason is { } reason)
-                {
-                    ColonyManagerReduxMod.Instance.LogWarning(
-                        $"Leaving out a job of a template ({job.Label}): {reason}."
-                    );
-                }
-                continue;
-            }
-
             job.PreImport();
             manager.JobTracker.Add(job);
             job.PostImportInt();
-            addedCount++;
         }
-
-        return addedCount;
     }
 }

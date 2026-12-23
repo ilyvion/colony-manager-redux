@@ -325,6 +325,8 @@
     <ColonyManagerRedux.Gravship.ChooseIndividually>Choose individually...</ColonyManagerRedux.Gravship.ChooseIndividually>
     <ColonyManagerRedux.Gravship.KeptLocalJobsMessage>Keeping local manager jobs only, as per the chosen settings.</ColonyManagerRedux.Gravship.KeptLocalJobsMessage>
     <ColonyManagerRedux.Gravship.KeptGravshipJobsMessage>Keeping gravship manager jobs only, as per the chosen settings.</ColonyManagerRedux.Gravship.KeptGravshipJobsMessage>
+    <!-- params: {0}: count -->
+    <ColonyManagerRedux.Gravship.JobsLeftOut>Manager jobs the gravship carried that were left out because they could not be loaded: {0}. This usually means that a mod they need isn't active. See the log for details.</ColonyManagerRedux.Gravship.JobsLeftOut>
     <ColonyManagerRedux.Gravship.JobPickerTitle>Choose manager jobs to keep</ColonyManagerRedux.Gravship.JobPickerTitle>
     <ColonyManagerRedux.Gravship.JobPickerText>Check off which of the map's local manager jobs and which of the gravship's manager jobs to keep. Unchecked jobs will be discarded.</ColonyManagerRedux.Gravship.JobPickerText>
     <ColonyManagerRedux.Gravship.LocalJobs>Local jobs</ColonyManagerRedux.Gravship.LocalJobs>

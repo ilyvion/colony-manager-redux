@@ -17,7 +17,7 @@ internal sealed class Dialog_ImportJobs : Window
 
     private static readonly Vector2 ButtonSize = new(175f, 38f);
 
-    private IEnumerable<ManagerJob> SelectedJobs => SelectImportable(_jobs, _selectedJobs);
+    internal IEnumerable<ManagerJob> SelectedJobs => SelectImportable(_jobs, _selectedJobs);
 
     /// <summary>The jobs whose checkbox is fully checked.</summary>
     internal static IEnumerable<T> SelectImportable<T>(
@@ -33,7 +33,10 @@ internal sealed class Dialog_ImportJobs : Window
     {
         _manager = manager;
         _jobs = jobs;
-        _selectedJobs = [.. jobs.Select(_ => MultiCheckboxState.On)];
+        _selectedJobs =
+        [
+            .. jobs.Select(job => job.IsValid ? MultiCheckboxState.On : MultiCheckboxState.Off),
+        ];
 
         _onImport = onImport;
 

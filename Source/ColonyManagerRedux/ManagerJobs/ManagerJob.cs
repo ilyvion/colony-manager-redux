@@ -324,7 +324,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     /// <summary>
     /// Gets a value indicating whether this manager job is valid.
     /// </summary>
-    public virtual bool IsValid => Manager != null;
+    public virtual bool IsValid => Manager != null && _def != null;
 
     /// <summary>
     /// Gets why this manager job isn't valid, for the log, such as "its recipe 'X' is no longer

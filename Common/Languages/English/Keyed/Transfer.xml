@@ -33,6 +33,8 @@
     <ColonyManagerRedux.Templates.DefaultTemplateSkippedModMismatch>Default manager job template '{0}' was not applied automatically because it was saved with a different set of mods active. Apply it manually from the manager tab's import/export screen if you still want its jobs.</ColonyManagerRedux.Templates.DefaultTemplateSkippedModMismatch>
     <ColonyManagerRedux.Templates.FileTypeTemplate>template</ColonyManagerRedux.Templates.FileTypeTemplate>
     <ColonyManagerRedux.Templates.FileTypeJobSave>job save</ColonyManagerRedux.Templates.FileTypeJobSave>
+    <!-- params: {0}: count, {1}: fileType, {2}: name -->
+    <ColonyManagerRedux.Templates.JobsLeftOut>Jobs left out of the {1} '{2}' because they could not be loaded: {0}. This usually means that a mod they need isn't active. See the log for details.</ColonyManagerRedux.Templates.JobsLeftOut>
     <ColonyManagerRedux.Templates.ModMismatchTitle>Manager job mods mismatch</ColonyManagerRedux.Templates.ModMismatchTitle>
     <!-- params: {0}: fileType, {1}: name -->
     <ColonyManagerRedux.Templates.ModMismatchHeader>The {0} '{1}' was saved with a different set of mods active than you currently have running. Some jobs in it may fail to load, or reference content that no longer exists.</ColonyManagerRedux.Templates.ModMismatchHeader>

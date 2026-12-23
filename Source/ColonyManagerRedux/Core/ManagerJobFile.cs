@@ -235,14 +235,55 @@ public sealed class ManagerJobFile(
     /// Loads (but does not apply) the jobs in the file named <paramref name="name"/> and passes
     /// them to <paramref name="onLoaded"/>. If the file was saved with a different mod list, the
     /// player is first asked to confirm loading it, and <paramref name="onLoaded"/> only runs
-    /// once they do. If loading fails, the error is logged and passed to
-    /// <paramref name="onFailed"/> instead.
+    /// once they do. Jobs that can't be loaded, such as those of a mod that isn't active, are left
+    /// out, and a message tells the player how many. If loading the file fails, the error is
+    /// logged and passed to <paramref name="onFailed"/> instead.
     /// </summary>
     public void Load(
         Manager manager,
         string name,
         Action<List<ManagerJob>> onLoaded,
         Action<Exception>? onFailed = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(onLoaded);
+
+        LoadAndCountLeftOut(
+            manager,
+            name,
+            (jobs, leftOutCount) =>
+            {
+                ShowLeftOutMessage(name, leftOutCount);
+                onLoaded(jobs);
+            },
+            onFailed
+        );
+    }
+
+    /// <summary>
+    /// Tells the player that <paramref name="count"/> jobs of the file named
+    /// <paramref name="name"/> were left out, if there are any.
+    /// </summary>
+    internal void ShowLeftOutMessage(string name, int count)
+    {
+        if (count > 0)
+        {
+            Messages.Message(
+                LanguageData.Templates.JobsLeftOut(count, FileTypeLabel, name),
+                MessageTypeDefOf.CautionInput
+            );
+        }
+    }
+
+    /// <summary>
+    /// As <see cref="Load"/>, but passes the number of jobs that were left out to
+    /// <paramref name="onLoaded"/> instead of telling the player.
+    /// </summary>
+    internal void LoadAndCountLeftOut(
+        Manager manager,
+        string name,
+        Action<List<ManagerJob>, int> onLoaded,
+        Action<Exception>? onFailed
     )
     {
         ArgumentNullException.ThrowIfNull(manager);
@@ -274,13 +315,15 @@ public sealed class ManagerJobFile(
             () =>
             {
                 List<ManagerJob> jobs = [];
+                var leftOutCount = 0;
                 try
                 {
                     using var transfer = new TransferScribing(manager);
                     ScribeFileUtility.Load(
                         filePath,
-                        () => Scribe_Collections.Look(ref jobs, "jobs", LookMode.Deep, manager)
+                        () => leftOutCount = ManagerJobScribe.LookJobs(ref jobs, "jobs", manager)
                     );
+                    leftOutCount += jobs.RemoveAll(job => job == null);
                 }
                 catch (Exception ex)
                 {
@@ -288,7 +331,7 @@ public sealed class ManagerJobFile(
                     return;
                 }
 
-                onLoaded(jobs);
+                onLoaded(jobs, leftOutCount);
             }
         );
     }

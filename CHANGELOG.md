@@ -31,6 +31,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Livestock job whose animal came from a removed mod now remembers the animal when you save the game again, export the job or save it in a template, so it works again once you add the mod back. Jobs that already lost their animal this way can't be repaired.
 - A Livestock job that trained animals in something from a removed mod now loads without errors. The missing training is dropped, the job's other training is kept, and a warning in the log names the job and what it lost.
 - Mod settings for things from a mod that isn't active are now kept, so switching between mod lists no longer loses them. This covers the Livestock defaults of specific animals and their training, and Production's default targets of recipes and reserved stock. They're hidden while the mod is inactive, no longer cause errors in the log, and are back once the mod is active again.
+- Applying a job template no longer stops at a job from a removed mod. The template's other jobs are added, and a message says how many were left out. This also covers the default template, importing a job save and jobs a gravship carries.
+- Loading a save with manager jobs from a removed mod no longer logs errors that ask you to report them, and no longer keeps a broken job in the list. A warning in the log names what is missing.
+- The import window no longer imports jobs it shows as having an error.
 
 ## [0.29.0] - 2026-12-23
 
