@@ -164,6 +164,7 @@ internal static class TradingReport
                     direction = e.Direction.ToString(),
                     target = e.Thing?.defName
                         ?? (e.Category != null ? $"category:{e.Category.defName}" : null),
+                    missingTarget = e.MissingTargetName,
                     count = e.Count,
                     quality = e.QualityPresence.ToString(),
                     hitPoints = e.HitPointsPresence.ToString(),

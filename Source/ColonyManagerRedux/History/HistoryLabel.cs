@@ -83,7 +83,7 @@ public class DirectHistoryLabel : HistoryLabel
 public class DefHistoryLabel<T> : HistoryLabel
     where T : Def, new()
 {
-    private T def;
+    private T? def;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DefHistoryLabel{T}"/> class with the specified Def.
@@ -94,13 +94,10 @@ public class DefHistoryLabel<T> : HistoryLabel
         this.def = def;
     }
 
-#pragma warning disable CS8618 // Used by scribe
     /// <summary>
     /// Initializes a new instance of the <see cref="DefHistoryLabel{T}"/> class for scribing.
     /// </summary>
-    public DefHistoryLabel()
-#pragma warning restore CS8618
-    { }
+    public DefHistoryLabel() { }
 
     /// <summary>
     /// Gets the label string from the Def instance.
@@ -111,7 +108,8 @@ public class DefHistoryLabel<T> : HistoryLabel
     /// <summary>
     /// Exposes data for saving and loading the Def label.
     /// </summary>
-    public override void ExposeData() => Scribe_Defs.Look(ref def, "def");
+    public override void ExposeData() =>
+        _ = ScribeMissingUtility.LookDefOrMissingName(ref def, "def");
 
 #pragma warning disable CA2225 // Operator overloads have named alternates
     /// <summary>

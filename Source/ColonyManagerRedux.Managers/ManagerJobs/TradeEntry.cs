@@ -74,8 +74,25 @@ public sealed class TradeEntry : IExposable
     /// </summary>
     public bool CountUnsellable { get; set; } = true;
 
-    /// <summary>Gets a label describing this entry's target, for use in the tab UI.</summary>
-    public string Label => LabelFor(Thing, Category);
+    private string? _missingThingName;
+    private string? _missingCategoryName;
+
+    /// <summary>
+    /// The saved def name of the <see cref="Thing"/> or <see cref="Category"/> this entry was
+    /// loaded with, if that def isn't loaded. It is saved again, so the entry gets its target back
+    /// once the def is loaded.
+    /// </summary>
+    internal string? MissingTargetName =>
+        Thing == null && Category == null ? _missingThingName ?? _missingCategoryName : null;
+
+    /// <summary>
+    /// Gets a label describing this entry's target, for use in the tab UI. A target that isn't
+    /// loaded is described by its def name.
+    /// </summary>
+    public string Label =>
+        MissingTargetName is not { } missingName ? LabelFor(Thing, Category)
+        : _missingThingName != null ? missingName
+        : LanguageData.Trading.CategoryLabel(missingName);
 
     /// <summary>
     /// Gets the label for a trade target: a thing's name, or a category's full path prefixed to
@@ -132,6 +149,8 @@ public sealed class TradeEntry : IExposable
         {
             _thing = _thing,
             _category = _category,
+            _missingThingName = _missingThingName,
+            _missingCategoryName = _missingCategoryName,
             _direction = _direction,
             _count = _count,
             Filter = Filter,
@@ -140,9 +159,20 @@ public sealed class TradeEntry : IExposable
             CountUnsellable = CountUnsellable,
         };
 
-    /// <summary>Whether this entry and <paramref name="other"/> target the same thing or category.</summary>
+    /// <summary>
+    /// Whether this entry and <paramref name="other"/> target the same thing or category, which
+    /// doesn't have to be loaded.
+    /// </summary>
     public bool SharesTargetWith(TradeEntry other) =>
-        other != null && HasTarget && Thing == other.Thing && Category == other.Category;
+        other != null
+        && (
+            HasTarget
+                ? Thing == other.Thing && Category == other.Category
+                : MissingTargetName != null
+                    && other.MissingTargetName != null
+                    && _missingThingName == other._missingThingName
+                    && _missingCategoryName == other._missingCategoryName
+        );
 
     /// <summary>
     /// Whether <paramref name="def"/> is the silver trades are paid with, which no entry covers.
@@ -172,8 +202,9 @@ public sealed class TradeEntry : IExposable
     /// <inheritdoc/>
     public void ExposeData()
     {
-        Scribe_Defs.Look(ref _thing, "thing");
-        Scribe_Defs.Look(ref _category, "category");
+        var isTargetMissing = MissingTargetName != null;
+        LookTarget(ref _thing, ref _missingThingName, "thing", isTargetMissing);
+        LookTarget(ref _category, ref _missingCategoryName, "category", isTargetMissing);
         Scribe_Values.Look(ref _direction, "direction");
         Scribe_Values.Look(ref _count, "count");
         var qualities = Filter.Qualities;
@@ -190,6 +221,23 @@ public sealed class TradeEntry : IExposable
         var countUnsellable = CountUnsellable;
         Scribe_Values.Look(ref countUnsellable, "countUnsellable", true);
         CountUnsellable = countUnsellable;
+    }
+
+    private static void LookTarget<T>(
+        ref T? def,
+        ref string? missingName,
+        string label,
+        bool isTargetMissing
+    )
+        where T : Def, new()
+    {
+        if (Scribe.mode == LoadSaveMode.Saving && isTargetMissing && missingName != null)
+        {
+            // Saved the way the def would be.
+            Scribe_Values.Look(ref missingName, label);
+            return;
+        }
+        missingName = ScribeMissingUtility.LookDefOrMissingName(ref def, label) ?? missingName;
     }
 
     /// <summary>

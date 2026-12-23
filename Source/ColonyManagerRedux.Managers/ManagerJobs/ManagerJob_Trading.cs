@@ -1234,9 +1234,9 @@ internal sealed class ManagerJob_Trading
     {
         base.PostImport();
 
-        // The file can come from a game with mods this one doesn't have.
-        _ = _sellEntries.RemoveAll(e => !e.HasTarget);
-        _ = _buyEntries.RemoveAll(e => !e.HasTarget);
+        // Entries whose target isn't loaded are kept as long as it's known what they're for.
+        _ = _sellEntries.RemoveAll(e => !e.HasTarget && e.MissingTargetName == null);
+        _ = _buyEntries.RemoveAll(e => !e.HasTarget && e.MissingTargetName == null);
 
         // A map has only one trading job. One that's already there and has entries stays, and
         // takes over this job's entries for targets it doesn't cover.
@@ -1264,7 +1264,8 @@ internal sealed class ManagerJob_Trading
         var ownEntries = AllEntries.ToList();
         bool IsNewTarget(TradeEntry entry)
         {
-            return entry.HasTarget && !ownEntries.Any(entry.SharesTargetWith);
+            return (entry.HasTarget || entry.MissingTargetName != null)
+                && !ownEntries.Any(entry.SharesTargetWith);
         }
 
         _sellEntries.AddRange(other._sellEntries.Where(IsNewTarget));
@@ -1335,6 +1336,19 @@ internal sealed class ManagerJob_Trading
             _ = _suppressedTraders.RemoveWhere(p => p == null);
             _ = _suppressedTradeShips.RemoveWhere(s => s == null);
             tradeVolumeHistory.UpdateThingDefs(AllResolvedThingDefs, removalsExpected: true);
+
+            var missing = AllEntries
+                .Select(e => e.MissingTargetName)
+                .OfType<string>()
+                .Distinct()
+                .ToList();
+            if (missing.Count > 0)
+            {
+                ColonyManagerReduxMod.Instance.LogWarning(
+                    $"Job {GetUniqueLoadID()} can't trade {string.Join(", ", missing)}, "
+                        + "no longer loaded. Its entries for them are kept."
+                );
+            }
         }
     }
 }

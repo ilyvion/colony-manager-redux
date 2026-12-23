@@ -304,17 +304,24 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
     }
 
     /// <summary>
-    /// The overlap warning shown under <paramref name="entry"/>, one line per kind of overlap:
-    /// <paramref name="overlapsItemOrCategoryEntry"/> when an item entry and a category entry
-    /// containing it overlap, <paramref name="overlapsCategoryEntry"/> when it is a category entry
-    /// sharing items with another one. <see langword="null"/> when there's neither.
+    /// The warning shown under <paramref name="entry"/>: that its target isn't loaded, or one line
+    /// per kind of overlap: <paramref name="overlapsItemOrCategoryEntry"/> when an item entry and a
+    /// category entry containing it overlap, <paramref name="overlapsCategoryEntry"/> when it is a
+    /// category entry sharing items with another one. <see langword="null"/> when there's none.
     /// </summary>
-    internal static string? OverlapWarning(
+    internal static string? EntryWarning(
         TradeEntry entry,
         bool overlapsItemOrCategoryEntry,
         bool overlapsCategoryEntry
     )
     {
+        if (!entry.HasTarget)
+        {
+            return entry.MissingTargetName != null
+                ? LanguageData.Trading.MissingTargetWarning
+                : LanguageData.Trading.UnknownTargetWarning;
+        }
+
         List<string> lines = [];
         if (overlapsItemOrCategoryEntry)
         {
@@ -376,7 +383,7 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
                 entries.Count,
                 ref cur,
                 scrollView.ViewRect.width,
-                OverlapWarning(entry, hasOverlap, hasCategoryOverlap),
+                EntryWarning(entry, hasOverlap, hasCategoryOverlap),
                 ConflictingCount(entry, otherEntries),
                 sameTargetOverlap,
                 (from, to) => swap = (from, to),
@@ -515,10 +522,13 @@ internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJo
             ListEntryHeight
         );
 
-        Widgets.DefIcon(
-            new Rect(labelRect.x, labelRect.y, ListEntryHeight, ListEntryHeight),
-            entry.Thing != null ? entry.Thing : entry.Category
-        );
+        if (entry.HasTarget)
+        {
+            Widgets.DefIcon(
+                new Rect(labelRect.x, labelRect.y, ListEntryHeight, ListEntryHeight),
+                entry.Thing != null ? entry.Thing : entry.Category
+            );
+        }
         IlyvionWidgets.Label(
             labelRect.TrimLeft(ListEntryHeight + Margin),
             entry.Label,

@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Applying a job template no longer stops at a job from a removed mod. The template's other jobs are added, and a message says how many were left out. This also covers the default template, importing a job save and jobs a gravship carries.
 - Loading a save with manager jobs from a removed mod no longer logs errors that ask you to report them, and no longer keeps a broken job in the list. A warning in the log names what is missing.
 - The import window no longer imports jobs it shows as having an error.
+- Trading jobs now keep sell and buy entries for items and categories from a removed mod. Such an entry shows the saved name of what it was for instead of '?', with a warning that it trades nothing, and works again once you add the mod back. This also covers exported jobs, templates and jobs a gravship carries. Entries that already show '?' can't be recovered, and can be deleted.
+- Loading a save after removing a mod no longer logs errors about its items in the Trading tab's stock graph or its buildings in the Power tab's graph.
 
 ## [0.29.0] - 2026-12-23
 

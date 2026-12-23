@@ -106,7 +106,8 @@ public partial class History
             Scribe_Values.Look(ref entriesPerInterval, "entriesPerInterval", 100);
             Scribe_Values.Look(ref _lineColor, "lineColor", Color.white);
             Scribe_Values.Look(ref ThingDefCount.count, "count");
-            Scribe_Defs.Look(ref ThingDefCount.thingDef, "thingDef");
+            // The owner of the history removes chapters whose def isn't loaded.
+            _ = ScribeMissingUtility.LookDefOrMissingName(ref ThingDefCount.thingDef, "thingDef");
 
             Scribe_Values.Look(ref _observedMax, "observedMax");
             Scribe_Values.Look(ref _specificMax, "specificMax");

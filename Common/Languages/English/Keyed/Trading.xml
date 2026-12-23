@@ -44,6 +44,8 @@
     <ColonyManagerRedux.Trading.CategoryOverlapWarning>Warning: An item in {0} is already managed individually by an item entry.</ColonyManagerRedux.Trading.CategoryOverlapWarning>
     <!-- params: {0}: entry -->
     <ColonyManagerRedux.Trading.NestedCategoryOverlapWarning>Warning: Some items in {0} are also covered by another category entry, so they count toward both.</ColonyManagerRedux.Trading.NestedCategoryOverlapWarning>
+    <ColonyManagerRedux.Trading.MissingTargetWarning>Warning: This isn't loaded, most likely because its mod was removed or isn't active. The entry trades nothing until it's back.</ColonyManagerRedux.Trading.MissingTargetWarning>
+    <ColonyManagerRedux.Trading.UnknownTargetWarning>Warning: What this entry was for is lost, most likely because its mod was removed. The entry trades nothing, so you can delete it.</ColonyManagerRedux.Trading.UnknownTargetWarning>
     <!-- params: {0}: entry -->
     <ColonyManagerRedux.Trading.SameTargetOverlapNote>Note: Some items in {0} fit the ranges of both this entry and another {0} entry, so they count toward both.</ColonyManagerRedux.Trading.SameTargetOverlapNote>
     <!-- params: {0}: entry -->

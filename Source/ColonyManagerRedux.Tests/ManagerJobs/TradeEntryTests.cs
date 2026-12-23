@@ -259,7 +259,7 @@ internal sealed class TradeEntryTests
     {
         var category = MakeCategory("CMR_TestOverlapWarningNone");
         Expect.IsNull(
-            ManagerTab_Trading.OverlapWarning(
+            ManagerTab_Trading.EntryWarning(
                 new TradeEntry(category, TradeDirection.Sell),
                 false,
                 false
@@ -277,7 +277,7 @@ internal sealed class TradeEntryTests
             "ColonyManagerRedux.Trading.NestedCategoryOverlapWarning"
                 .Translate(entry.Label)
                 .Resolve(),
-            ManagerTab_Trading.OverlapWarning(entry, false, true)
+            ManagerTab_Trading.EntryWarning(entry, false, true)
         );
     }
 
@@ -293,7 +293,7 @@ internal sealed class TradeEntryTests
                 + "ColonyManagerRedux.Trading.NestedCategoryOverlapWarning"
                     .Translate(entry.Label)
                     .Resolve(),
-            ManagerTab_Trading.OverlapWarning(entry, true, true)
+            ManagerTab_Trading.EntryWarning(entry, true, true)
         );
     }
 
