@@ -27,6 +27,18 @@ internal sealed class ManagerSettings_Logs : ManagerSettings
 
     public float DrawLogSettings(Vector2 cur, float width)
     {
+        var start = cur;
+
+        Utilities.DrawToggle(
+            ref cur,
+            width,
+            LanguageData.Logs.ManagerSettings.ShowLogsWithNoWorkDone.Self,
+            LanguageData.Logs.ManagerSettings.ShowLogsWithNoWorkDone.Tip(
+                LanguageData.Logs.NoWorkDone
+            ),
+            ref ShowLogsWithNoWorkDone
+        );
+
         Settings.DrawIntSliderConfig(
             KeepLogCount,
             v => KeepLogCount = v,
@@ -38,7 +50,7 @@ internal sealed class ManagerSettings_Logs : ManagerSettings
             LanguageData.Logs.ManagerSettings.KeepLogCount.Tip
         );
 
-        return cur.y;
+        return cur.y - start.y;
     }
 
     public override void ExposeData()
