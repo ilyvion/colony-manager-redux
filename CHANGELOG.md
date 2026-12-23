@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-23
+
 ### Dependencies
 
 - ilyvion's Laboratory: v0.32.0
@@ -1009,7 +1011,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Various caches used game-specific values that would persist between saves/loads and even different games that led to various odd/hard to understand bugs. These caches have been made to be per-game instance instead.
 - Properly handle areas that are in use being deleted by setting them to null/unrestricted.
 
-[Unreleased]: https://github.com/ilyvion/colony-manager-redux/compare/v0.28.1...HEAD
+[Unreleased]: https://github.com/ilyvion/colony-manager-redux/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/ilyvion/colony-manager-redux/compare/v0.28.1..v0.29.0
 [0.28.1]: https://github.com/ilyvion/colony-manager-redux/compare/v0.28.0..v0.28.1
 [0.28.0]: https://github.com/ilyvion/colony-manager-redux/compare/v0.27.0..v0.28.0
 [0.27.0]: https://github.com/ilyvion/colony-manager-redux/compare/v0.26.1..v0.27.0
