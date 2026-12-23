@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Managers no longer get stuck on a Livestock job whose animal came from a removed mod, which kept them from working on any other job. They skip it, and only the alert for jobs with errors reports it.
 - A Livestock job whose animal came from a removed mod now remembers the animal when you save the game again, export the job or save it in a template, so it works again once you add the mod back. Jobs that already lost their animal this way can't be repaired.
 - A Livestock job that trained animals in something from a removed mod now loads without errors. The missing training is dropped, the job's other training is kept, and a warning in the log names the job and what it lost.
+- Mod settings for things from a mod that isn't active are now kept, so switching between mod lists no longer loses them. This covers the Livestock defaults of specific animals and their training, and Production's default targets of recipes and reserved stock. They're hidden while the mod is inactive, no longer cause errors in the log, and are back once the mod is active again.
 
 ## [0.29.0] - 2026-12-23
 

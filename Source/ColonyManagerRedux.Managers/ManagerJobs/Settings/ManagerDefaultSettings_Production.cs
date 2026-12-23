@@ -14,6 +14,7 @@ internal sealed class ManagerDefaultSettings_Production : ManagerDefaultSettings
     /// has one. A job whose first recipe isn't listed keeps the job type's target.
     /// </summary>
     public Dictionary<RecipeDef, DefaultTarget> RecipeTargets = [];
+    private readonly MissingDefEntries _missingRecipeTargets = new();
 
     private readonly Dictionary<RecipeDef, ScaledTargetFields> _recipeTargetFields = [];
     private readonly List<TabRecord> _tmpTabRecords = [];
@@ -190,7 +191,7 @@ internal sealed class ManagerDefaultSettings_Production : ManagerDefaultSettings
     {
         base.ExposeData();
 
-        Scribe_Collections.Look(ref RecipeTargets, "recipeTargets", LookMode.Def, LookMode.Deep);
+        _missingRecipeTargets.LookSettings(ref RecipeTargets, "recipeTargets", LookMode.Deep);
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {

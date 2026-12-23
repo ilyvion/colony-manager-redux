@@ -52,6 +52,7 @@ internal sealed class PawnKindSettings : IExposable
     public MasterMode DefaultTrainerMode = MasterMode.Manual;
 
     public HashSet<TrainableDef> EnabledTrainingTargets = [];
+    internal readonly MissingDefEntries MissingTrainingTargets = new();
 
     private string[] _newCounts = [.. Utilities_Livestock.AgeSexArray.Select(_ => "5")];
     private string[] _newMinimumCounts = CountBuffers(ManagerJob_Livestock.DefaultMinimumCounts);
@@ -98,6 +99,7 @@ internal sealed class PawnKindSettings : IExposable
         DefaultTrainerMode = copyFrom.DefaultTrainerMode;
 
         EnabledTrainingTargets = [.. copyFrom.EnabledTrainingTargets];
+        MissingTrainingTargets.CopyFrom(copyFrom.MissingTrainingTargets);
 
         _newCounts = CountBuffers(DefaultCountTargets);
         _newMinimumCounts = CountBuffers(DefaultMinimumCounts);
@@ -134,6 +136,7 @@ internal sealed class PawnKindSettings : IExposable
         DefaultTrainerMode = old.DefaultTrainerMode;
 
         EnabledTrainingTargets = [.. old.EnabledTrainingTargets];
+        MissingTrainingTargets.CopyFrom(old.MissingTrainingTargets);
 
         _newCounts = CountBuffers(DefaultCountTargets);
     }
@@ -831,7 +834,7 @@ internal sealed class PawnKindSettings : IExposable
             );
         }
 
-        Scribe_Collections.Look(ref EnabledTrainingTargets, "enabledTrainingTargets", LookMode.Def);
+        MissingTrainingTargets.LookSettings(ref EnabledTrainingTargets, "enabledTrainingTargets");
         Scribe_Values.Look(ref DefaultUnassignTraining, "defaultUnassignTraining", false);
         Scribe_Values.Look(ref DefaultTrainYoung, "defaultTrainYoung", false);
 
@@ -894,6 +897,7 @@ internal sealed class ManagerDefaultSettings_Livestock : ManagerDefaultSettings
 {
     private PawnKindSettings defaults;
     private Dictionary<PawnKindDef, PawnKindSettings> overrides = [];
+    private readonly MissingDefEntries _missingOverrides = new();
 
     public ManagerDefaultSettings_Livestock()
     {
@@ -1009,7 +1013,7 @@ internal sealed class ManagerDefaultSettings_Livestock : ManagerDefaultSettings
         base.ExposeData();
 
         Scribe_Deep.Look(ref defaults, "default");
-        Scribe_Collections.Look(ref overrides, "overrides", LookMode.Def, LookMode.Deep);
+        _missingOverrides.LookSettings(ref overrides, "overrides", LookMode.Deep);
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {
@@ -1050,6 +1054,8 @@ internal sealed class ManagerDefaultSettings_Livestock : ManagerDefaultSettings
             migratedOverride.MigrateFrom(legacyOverride, pawnKind);
             overrides[pawnKind] = migratedOverride;
         }
+        // PawnKindSettings reads every value a LegacyPawnKindSettings_Livestock saves.
+        _missingOverrides.CopyFrom(old.MissingOverrides);
 
         return true;
     }

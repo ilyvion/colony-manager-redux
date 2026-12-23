@@ -17,6 +17,7 @@ internal sealed class ManagerSettings_Production : ManagerSettings
     /// <see cref="ManagerJob_Production.ReservedStockOverrides"/>).
     /// </summary>
     public Dictionary<ThingDef, int> ReservedStock = [];
+    private readonly MissingDefEntries _missingReservedStock = new();
 
     // Transient per-row text buffers for the amount fields below, keyed by ThingDef so a
     // partially typed value survives redraws without needing a control-name lookup per row.
@@ -147,7 +148,7 @@ internal sealed class ManagerSettings_Production : ManagerSettings
     {
         base.ExposeData();
 
-        Scribe_Collections.Look(ref ReservedStock, "reservedStock", LookMode.Def, LookMode.Value);
+        _missingReservedStock.LookSettings(ref ReservedStock, "reservedStock", LookMode.Value);
         ReservedStock ??= [];
     }
 }

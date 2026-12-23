@@ -37,6 +37,7 @@ internal sealed class LegacyPawnKindSettings_Livestock : IExposable
     public MasterMode DefaultTrainerMode = MasterMode.Manual;
 
     public HashSet<TrainableDef> EnabledTrainingTargets = [];
+    internal readonly MissingDefEntries MissingTrainingTargets = new();
 
     public LegacyPawnKindSettings_Livestock() { }
 
@@ -70,6 +71,7 @@ internal sealed class LegacyPawnKindSettings_Livestock : IExposable
         DefaultTrainerMode = copyFrom.DefaultTrainerMode;
 
         EnabledTrainingTargets = [.. copyFrom.EnabledTrainingTargets];
+        MissingTrainingTargets.CopyFrom(copyFrom.MissingTrainingTargets);
     }
 
     public void ExposeData()
@@ -111,7 +113,7 @@ internal sealed class LegacyPawnKindSettings_Livestock : IExposable
         );
         Scribe_Values.Look(ref DefaultAvoidCullingNamed, "defaultAvoidCullingNamed", false);
 
-        Scribe_Collections.Look(ref EnabledTrainingTargets, "enabledTrainingTargets", LookMode.Def);
+        MissingTrainingTargets.LookSettings(ref EnabledTrainingTargets, "enabledTrainingTargets");
         Scribe_Values.Look(ref DefaultUnassignTraining, "defaultUnassignTraining", false);
         Scribe_Values.Look(ref DefaultTrainYoung, "defaultTrainYoung", false);
 
@@ -179,6 +181,7 @@ internal sealed class ManagerSettings_Livestock : ManagerSettings
     // internal (not private): read by ManagerDefaultSettings_Livestock.MigrateFrom
     internal LegacyPawnKindSettings_Livestock defaults = new();
     internal Dictionary<PawnKindDef, LegacyPawnKindSettings_Livestock> overrides = [];
+    internal readonly MissingDefEntries MissingOverrides = new();
 
     public override void DoTabContents(Rect rect) { }
 
@@ -187,6 +190,6 @@ internal sealed class ManagerSettings_Livestock : ManagerSettings
         base.ExposeData();
 
         Scribe_Deep.Look(ref defaults, "default");
-        Scribe_Collections.Look(ref overrides, "overrides", LookMode.Def, LookMode.Deep);
+        MissingOverrides.LookSettings(ref overrides, "overrides", LookMode.Deep);
     }
 }
