@@ -171,6 +171,34 @@ internal sealed class DefaultTargetTests
     }
 
     [Test]
+    [WarningsAllowed(RemovedModScaler.Warning)]
+    public static void DefaultTargetsScaledByARemovedModsScalerLoadScaledWithColonistsWithoutErrors()
+    {
+        var saved = new Settings { DefaultTarget = ScaledByMuffalo() };
+        saved.ManagerDefaultSettingsFor<ManagerDefaultSettings>(MiningDef)!.TargetOverride =
+            ScaledByMuffalo();
+        var xml = RemovedModScaler.ReplaceScalersIn(ScribeRoundTrip.Save(saved), expectedCount: 2);
+
+        var loaded = new Settings();
+        var errors = LogCapture.Errors(() => ScribeRoundTrip.Load(xml, loaded));
+
+        Expect.AreEqual("", string.Join("\n", errors));
+        var mining = loaded.ManagerDefaultSettingsFor<ManagerDefaultSettings>(MiningDef)!;
+        Expect.IsNotNull(mining.TargetOverride, "The override was loaded.");
+        foreach (var target in new[] { loaded.DefaultTarget, mining.TargetOverride! })
+        {
+            Expect.AreEqual(Trigger_Threshold.TargetModes.Scaled, target.TargetMode);
+            Expect.AreEqual(42, target.TargetCount);
+            Expect.AreEqual(2.5f, target.TargetPerUnit);
+            Expect.AreEqual(10, target.TargetBase);
+            Expect.ReferencesAreEqual(
+                TargetScalerDefOf.CM_TargetScaler_Colonists,
+                target.Scaler.def
+            );
+        }
+    }
+
+    [Test]
     public static void ResettingAJobTypesDefaultsRemovesItsOverride()
     {
         var settings = new Settings();

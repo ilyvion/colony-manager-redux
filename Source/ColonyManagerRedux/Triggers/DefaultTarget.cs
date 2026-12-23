@@ -224,15 +224,6 @@ public sealed class DefaultTarget : IExposable, IScaledTarget
         Scribe_Values.Look(ref targetCount, "count", InitialTargetCount);
         Scribe_Values.Look(ref targetPerUnit, "targetPerUnit", 1f);
         Scribe_Values.Look(ref targetBase, "targetBase");
-        Scribe_Deep.Look(ref scaler, "targetScaler");
-
-        if (Scribe.mode == LoadSaveMode.LoadingVars && scaler != null && scaler.def == null)
-        {
-            ColonyManagerReduxMod.Instance.LogWarning(
-                "The target scaler of a default target is no longer loaded; "
-                    + "scaling it with colonists instead."
-            );
-            scaler = null;
-        }
+        TargetScaler.Look(ref scaler, () => "a default target");
     }
 }

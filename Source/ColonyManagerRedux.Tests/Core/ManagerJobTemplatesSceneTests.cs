@@ -146,6 +146,37 @@ internal sealed class ManagerJobTemplatesSceneTests
     }
 
     [Test]
+    [WarningsAllowed(LoadingVarsWarning, RemovedModScaler.Warning)]
+    public static void TemplateScaledByARemovedModsScalerLoadsScaledWithColonistsWithoutErrors()
+    {
+        using var scene = new ManagerScene();
+        var name = scene.NewTemplateName();
+        var job = scene.AddJob<TestManagerJobA>();
+        var trigger = new Trigger_Threshold(job);
+        trigger.ScaleWith(TargetScalerDefOf.CM_TargetScaler_Beds);
+        trigger.TargetPerUnit = 3f;
+        job.SetTrigger(trigger);
+        ManagerJobTemplates.SaveTemplate(scene.Manager, name, [job]);
+        var path = ManagerJobTemplates.FilePath(name);
+        File.WriteAllText(path, RemovedModScaler.ReplaceScalersIn(File.ReadAllText(path)));
+
+        List<ManagerJob>? loaded = null;
+        var errors = ManagerScene.CaptureErrors(() =>
+            ManagerJobTemplates.LoadTemplateJobs(scene.Manager, name, jobs => loaded = jobs)
+        );
+
+        Expect.AreEqual("", string.Join("\n", errors));
+        var loadedTrigger = loaded?.Single().Trigger as Trigger_Threshold;
+        Expect.IsNotNull(loadedTrigger);
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Scaled, loadedTrigger!.TargetMode);
+        Expect.AreEqual(3f, loadedTrigger.TargetPerUnit);
+        Expect.ReferencesAreEqual(
+            TargetScalerDefOf.CM_TargetScaler_Colonists,
+            loadedTrigger.Scaler.def
+        );
+    }
+
+    [Test]
     public static void MissingTemplateReportsFileNotFoundWithoutError()
     {
         using var scene = new ManagerScene();

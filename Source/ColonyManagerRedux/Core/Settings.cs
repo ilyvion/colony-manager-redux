@@ -1906,20 +1906,28 @@ public class Settings : ModSettings
 
         foreach (var entry in list.ChildNodes.OfType<XmlElement>().ToList())
         {
-            var className = entry.GetAttribute("Class");
-            if (
-                className.NullOrEmpty()
-                || BackCompatibility.GetBackCompatibleType(typeof(T), className, entry) != null
-            )
+            if (!IsOfUnknownClass<T>(entry))
             {
                 continue;
             }
 
             ColonyManagerReduxMod.Instance.LogVerboseMessage(() =>
-                $"Skipping {label} entry of class {className}, which no active mod defines"
+                $"Skipping {label} entry of class {entry.GetAttribute("Class")}, "
+                + "which no active mod defines"
             );
             _ = list.RemoveChild(entry);
         }
+    }
+
+    /// <summary>
+    /// Gets whether <paramref name="node"/>, a deep-saved <typeparamref name="T"/>, has a
+    /// <c>Class</c> that no loaded assembly defines.
+    /// </summary>
+    internal static bool IsOfUnknownClass<T>(XmlElement node)
+    {
+        var className = node.GetAttribute("Class");
+        return !className.NullOrEmpty()
+            && BackCompatibility.GetBackCompatibleType(typeof(T), className, node) == null;
     }
 
     /// <summary>

@@ -177,4 +177,47 @@ public abstract class TargetScaler : IExposable
     /// Saves and loads the scaler's def. Overrides save their own settings too, and call this.
     /// </summary>
     public virtual void ExposeData() => Scribe_Defs.Look(ref def, "def");
+
+    /// <summary>
+    /// Saves and loads the scaler of a threshold or default target. While loading, a scaler whose
+    /// class or def isn't loaded, such as one from a mod that is no longer active, becomes null
+    /// with a warning.
+    /// </summary>
+    /// <param name="scaler">The scaler to save or load.</param>
+    /// <param name="describeOwner">Names what the scaler belongs to, for the warning.</param>
+    internal static void Look(ref TargetScaler? scaler, Func<string> describeOwner)
+    {
+        const string Label = "targetScaler";
+
+        var isUnknown = false;
+        if (
+            Scribe.mode == LoadSaveMode.LoadingVars
+            && Scribe.loader.curXmlParent?[Label] is { } node
+            && Settings.IsOfUnknownClass<TargetScaler>(node)
+        )
+        {
+            _ = Scribe.loader.curXmlParent.RemoveChild(node);
+            isUnknown = true;
+        }
+
+        Scribe_Deep.Look(ref scaler, Label);
+
+        if (Scribe.mode != LoadSaveMode.LoadingVars)
+        {
+            return;
+        }
+
+        if (scaler is { def: null })
+        {
+            scaler = null;
+            isUnknown = true;
+        }
+        if (isUnknown)
+        {
+            ColonyManagerReduxMod.Instance.LogWarning(
+                $"The target scaler of {describeOwner()} is no longer loaded; "
+                    + "scaling its target with colonists instead."
+            );
+        }
+    }
 }

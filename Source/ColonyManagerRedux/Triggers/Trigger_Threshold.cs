@@ -1467,7 +1467,8 @@ public sealed class Trigger_Threshold : Trigger, IScaledTarget
         Scribe_Values.Look(ref modeName, "targetMode", nameof(TargetModes.Fixed));
         Scribe_Values.Look(ref targetPerUnit, "targetPerUnit", 1f);
         Scribe_Values.Look(ref targetBase, "targetBase");
-        Scribe_Deep.Look(ref scaler, "targetScaler");
+        var scribedScaler = scaler;
+        TargetScaler.Look(ref scribedScaler, () => $"job {Job.GetUniqueLoadID()}");
 
         if (Scribe.mode != LoadSaveMode.LoadingVars)
         {
@@ -1482,15 +1483,8 @@ public sealed class Trigger_Threshold : Trigger, IScaledTarget
             targetPerUnit = legacyPerColonist;
         }
 
-        if (scaler?.def == null)
+        if (scribedScaler == null)
         {
-            if (scaler != null)
-            {
-                ColonyManagerReduxMod.Instance.LogWarning(
-                    $"The target scaler of job {Job.GetUniqueLoadID()} is no longer loaded; "
-                        + "scaling its target with colonists instead."
-                );
-            }
             var colonists = (TargetScaler_Colonists)
                 TargetScalerDefOf.CM_TargetScaler_Colonists.MakeScaler();
             var countsPrisoners = false;
@@ -1499,8 +1493,9 @@ public sealed class Trigger_Threshold : Trigger, IScaledTarget
             Scribe_Values.Look(ref countsGuests, "perColonistCountsGuests");
             colonists.CountsPrisoners = countsPrisoners;
             colonists.CountsGuests = countsGuests;
-            scaler = colonists;
+            scribedScaler = colonists;
         }
+        scaler = scribedScaler;
     }
 
     internal static TargetModes ParseTargetMode(string? name) =>

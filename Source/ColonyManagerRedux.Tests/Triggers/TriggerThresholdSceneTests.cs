@@ -1234,6 +1234,28 @@ internal sealed class TriggerThresholdSceneTests
     }
 
     [Test]
+    [WarningsAllowed(RemovedModScaler.Warning)]
+    public static void TargetScaledByARemovedModsScalerLoadsScaledWithColonistsWithoutErrors()
+    {
+        using var scene = new ManagerScene();
+        var trigger = AddTrigger(scene, out var job);
+        trigger.ScaleWith(TargetScalerDefOf.CM_TargetScaler_Beds);
+        trigger.TargetPerUnit = 2.5f;
+        trigger.TargetBase = 8;
+        var (xml, _) = SaveTriggerJob(scene, trigger, job);
+        var saved = RemovedModScaler.ReplaceScalersIn(xml);
+
+        Trigger_Threshold? loaded = null;
+        var errors = ManagerScene.CaptureErrors(() => loaded = LoadTrigger(scene, saved));
+
+        Expect.AreEqual("", string.Join("\n", errors));
+        Expect.AreEqual(Trigger_Threshold.TargetModes.Scaled, loaded!.TargetMode);
+        Expect.AreEqual(2.5f, loaded.TargetPerUnit);
+        Expect.AreEqual(8, loaded.TargetBase);
+        Expect.ReferencesAreEqual(TargetScalerDefOf.CM_TargetScaler_Colonists, loaded.Scaler.def);
+    }
+
+    [Test]
     public static void JobSavedWithoutATargetModeLoadsWithItsFixedTarget()
     {
         using var scene = new ManagerScene();
