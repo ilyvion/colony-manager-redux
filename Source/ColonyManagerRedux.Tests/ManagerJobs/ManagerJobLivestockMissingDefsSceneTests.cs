@@ -134,26 +134,43 @@ internal sealed class ManagerJobLivestockMissingDefsSceneTests
     }
 
     [Test]
-    public static void LabelsAndTooltipNameTheMissingAnimal()
+    public static void TextsNameTheMissingAnimalInWordsForPlayers()
     {
         using var scene = new ManagerScene();
         var job = LoadJobWithMissingAnimal(scene);
 
         foreach (
-            var label in new[]
+            var text in new[]
             {
                 job.Label,
                 job.FullLabel,
                 ManagerTab_Livestock.GetMasterLabel(job),
+                job.TriggerPawnKind.StatusTooltip,
+                job.CausedException!.Message,
             }
         )
         {
-            Expect.IsTrue(label.Contains(MissingDef, StringComparison.Ordinal), label);
+            Expect.IsTrue(text.Contains(MissingDef, StringComparison.Ordinal), text);
+            Expect.IsFalse(Regex.IsMatch(text, "pawn ?kind", RegexOptions.IgnoreCase), text);
         }
-        Expect.IsTrue(
-            job.TriggerPawnKind.StatusTooltip.Contains("error state", StringComparison.Ordinal)
-        );
         Expect.IsTrue(job.TriggerPawnKind.Counts.All(count => count == 0));
+    }
+
+    [Test]
+    public static void ErrorIsInThePlayersLanguage()
+    {
+        using var scene = new ManagerScene();
+        using var error = new ReplacedTranslation(
+            LanguageData.Keys.Livestock.MissingAnimal.Error,
+            "Replaced error {0}"
+        );
+
+        var job = LoadJobWithMissingAnimal(scene);
+
+        Expect.AreEqual(
+            $"Replaced error {job.TriggerPawnKind.ExpectedPawnKindName}",
+            job.CausedException!.Message
+        );
     }
 
     [Test]

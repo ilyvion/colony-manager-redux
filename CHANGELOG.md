@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Job types you've hidden in the Overview tab and managers you've disabled in the mod settings are now remembered while the mod they came from isn't active.
 - A job's history graph no longer mixes up its lines after you remove a mod that added one to it.
 - The label of the slider for how many logs to keep, in the Logs settings, no longer has its words in the wrong order.
+- The Livestock job's texts about an animal that isn't loaded, and the 'Female' and 'Male' headers of its tables, can now be translated. The texts about a missing animal also explain the problem more clearly.
 
 ## [0.29.0] - 2026-12-23
 

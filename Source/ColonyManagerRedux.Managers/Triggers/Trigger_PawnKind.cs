@@ -12,11 +12,17 @@ internal sealed class Trigger_PawnKind : Trigger
     public int[] CountTargets;
     public PawnKindDef? pawnKind;
 
-    public string ExpectedPawnKindName
-    {
-        get => $"[PawnKindDef was saved as '{ExpectedPawnKindNameRaw ?? "?"}']";
-        private set => ExpectedPawnKindNameRaw = value;
-    }
+    /// <summary>
+    /// The text that stands in for the animal's name when <see cref="pawnKind"/> isn't loaded.
+    /// </summary>
+    public string ExpectedPawnKindName =>
+        ExpectedPawnKindNameRaw is { } savedName
+            ? LanguageData.Livestock.MissingAnimal.Named.Self(savedName)
+            : LanguageData.Livestock.MissingAnimal.Self;
+
+    /// <summary>
+    /// The def name <see cref="pawnKind"/> was saved with, or null if there was none.
+    /// </summary>
     public string? ExpectedPawnKindNameRaw { get; private set; }
 
 #pragma warning disable CS8618 // Set by using class
@@ -171,7 +177,7 @@ internal sealed class Trigger_PawnKind : Trigger
             var subNode = Scribe.loader.curXmlParent["pawnKind"];
             if (subNode != null && subNode.InnerText != null && subNode.InnerText != "null")
             {
-                ExpectedPawnKindName = BackCompatibility.BackCompatibleDefName(
+                ExpectedPawnKindNameRaw = BackCompatibility.BackCompatibleDefName(
                     typeof(PawnKindDef),
                     subNode.InnerText,
                     forDefInjections: false,
@@ -198,8 +204,9 @@ internal sealed class Trigger_PawnKind : Trigger
     {
         if (pawnKind == null)
         {
-            return "This job is in an error state because the game could not find the PawnKindDef it expected for this job. "
-                + "The likeliest causes for this is that the PawnKindDef was renamed by a mod, removed from a mod, or that the mod that added it itself was disabled or removed.";
+            return ExpectedPawnKindNameRaw is { } savedName
+                ? LanguageData.Livestock.MissingAnimal.Named.Tip(savedName)
+                : LanguageData.Livestock.MissingAnimal.Tip;
         }
         var counts = Counts;
         TaggedString Entry(AgeAndSex ageAndSex)

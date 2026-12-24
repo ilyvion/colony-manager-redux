@@ -491,7 +491,7 @@ internal sealed partial class ManagerJob_Livestock
         );
 
         CausedException = new InvalidOperationException(
-            $"Loaded Livestock job without a valid pawn kind: {TriggerPawnKind.ExpectedPawnKindName}"
+            LanguageData.Livestock.MissingAnimal.Error(TriggerPawnKind.ExpectedPawnKindName)
         );
     }
 
@@ -507,11 +507,7 @@ internal sealed partial class ManagerJob_Livestock
     public string FullLabel =>
         _cachedLabel.TryGetValue(out var label)
             ? label
-            : (
-                TriggerPawnKind.pawnKind == null
-                    ? TriggerPawnKind.ExpectedPawnKindName
-                    : _cachedLabel.Value
-            );
+            : (TriggerPawnKind.pawnKind == null ? Label : _cachedLabel.Value);
 
     private string LabelGenerator()
     {
@@ -559,8 +555,9 @@ internal sealed partial class ManagerJob_Livestock
     public override bool IsValid => base.IsValid && Training != null && Trigger != null;
 
     public override string Label =>
-        (TriggerPawnKind.pawnKind?.GetLabelPlural().CapitalizeFirst())
-        ?? TriggerPawnKind.ExpectedPawnKindName;
+        (
+            TriggerPawnKind.pawnKind?.GetLabelPlural() ?? TriggerPawnKind.ExpectedPawnKindName
+        ).CapitalizeFirst();
 
     public override IEnumerable<string> Targets => [];
 

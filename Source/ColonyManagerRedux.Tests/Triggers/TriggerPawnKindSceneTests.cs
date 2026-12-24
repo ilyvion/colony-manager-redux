@@ -147,10 +147,17 @@ internal sealed class TriggerPawnKindSceneTests
         var loaded = LoadPawnKindTrigger(scene, xml);
 
         Expect.IsNull(loaded.pawnKind);
-        Expect.AreEqual(
-            $"[PawnKindDef was saved as '{MissingPawnKindName}']",
-            loaded.ExpectedPawnKindName
+        Expect.AreEqual(MissingPawnKindName, loaded.ExpectedPawnKindNameRaw);
+        using var name = new ReplacedTranslation(
+            LanguageData.Keys.Livestock.MissingAnimal.Named.Self,
+            "Replaced name {0}"
         );
+        using var tip = new ReplacedTranslation(
+            LanguageData.Keys.Livestock.MissingAnimal.Named.Tip,
+            "Replaced tip {0}"
+        );
+        Expect.AreEqual($"Replaced name {MissingPawnKindName}", loaded.ExpectedPawnKindName);
+        Expect.AreEqual($"Replaced tip {MissingPawnKindName}", loaded.StatusTooltip);
     }
 
     [Test]
@@ -163,5 +170,15 @@ internal sealed class TriggerPawnKindSceneTests
 
         Expect.IsNull(loaded.pawnKind);
         Expect.IsNull(loaded.ExpectedPawnKindNameRaw);
+        using var name = new ReplacedTranslation(
+            LanguageData.Keys.Livestock.MissingAnimal.Self,
+            "Replaced name"
+        );
+        using var tip = new ReplacedTranslation(
+            LanguageData.Keys.Livestock.MissingAnimal.Tip,
+            "Replaced tip"
+        );
+        Expect.AreEqual("Replaced name", loaded.ExpectedPawnKindName);
+        Expect.AreEqual("Replaced tip", loaded.StatusTooltip);
     }
 }

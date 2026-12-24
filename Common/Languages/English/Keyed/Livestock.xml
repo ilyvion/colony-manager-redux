@@ -142,6 +142,15 @@
     <!-- params: {0}: type, {1}: pawnKind -->
     <ColonyManagerRedux.Livestock.AnimalsHeader>{0} {1}</ColonyManagerRedux.Livestock.AnimalsHeader>
     <ColonyManagerRedux.Livestock.NoPawnKindSelected>No animal selected</ColonyManagerRedux.Livestock.NoPawnKindSelected>
+    <!-- A job's animal that isn't loaded -->
+    <ColonyManagerRedux.Livestock.MissingAnimal>missing animal</ColonyManagerRedux.Livestock.MissingAnimal>
+    <ColonyManagerRedux.Livestock.MissingAnimal.Tip>This job's animal is missing, and the save doesn't say which animal it was. The job can't be repaired; delete it and make a new one.</ColonyManagerRedux.Livestock.MissingAnimal.Tip>
+    <!-- params: {0}: savedName -->
+    <ColonyManagerRedux.Livestock.MissingAnimal.Named>missing animal ({0})</ColonyManagerRedux.Livestock.MissingAnimal.Named>
+    <!-- params: {0}: savedName -->
+    <ColonyManagerRedux.Livestock.MissingAnimal.Named.Tip>This job's animal ({0}) isn't loaded, most likely because its mod was removed or isn't active. The job does nothing until the animal is back.</ColonyManagerRedux.Livestock.MissingAnimal.Named.Tip>
+    <!-- params: {0}: missingAnimal -->
+    <ColonyManagerRedux.Livestock.MissingAnimal.Error>This job can't be worked on: {0}</ColonyManagerRedux.Livestock.MissingAnimal.Error>
     <ColonyManagerRedux.Livestock.DisabledBecauseCullExcessDisabled>Disabled because excess livestock is not being culled.</ColonyManagerRedux.Livestock.DisabledBecauseCullExcessDisabled>
     <ColonyManagerRedux.Livestock.DisabledBecauseNoTrainingSet>Disabled because no training target is set.</ColonyManagerRedux.Livestock.DisabledBecauseNoTrainingSet>
     <!-- params: {0}: pawnKind -->

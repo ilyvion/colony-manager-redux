@@ -142,7 +142,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
     {
         if (job.TriggerPawnKind.pawnKind == null)
         {
-            return job.TriggerPawnKind.ExpectedPawnKindName;
+            return job.TriggerPawnKind.ExpectedPawnKindName.CapitalizeFirst();
         }
 
         var report = CanBeTrained(
@@ -165,7 +165,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
 #pragma warning disable IDE0072
         job.Trainers switch
         {
-            MasterMode.Specific => job.Trainer?.LabelShort ?? "BUG: INVALID",
+            MasterMode.Specific => job.Trainer?.LabelShort ?? LanguageData.Common.None,
             _ => (string)LanguageData.Livestock.MasterMode(job.Trainers),
         };
 #pragma warning restore IDE0072
@@ -345,7 +345,7 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
 
     protected override void DoJobList(Rect rect) => Tabs.Draw(rect);
 
-    private float DrawAreaRestrictionsSection(ManagerJob_Livestock job, Vector2 pos, float width)
+    internal float DrawAreaRestrictionsSection(ManagerJob_Livestock job, Vector2 pos, float width)
     {
         var start = pos;
 
@@ -391,13 +391,13 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
             // headers
             IlyvionWidgets.Label(
                 areaRects[0, 1],
-                Gender.Female.ToString(),
+                Gender.Female.GetLabel(animal: true).CapitalizeFirst(),
                 TextAnchor.LowerCenter,
                 GameFont.Tiny
             );
             IlyvionWidgets.Label(
                 areaRects[0, 2],
-                Gender.Male.ToString(),
+                Gender.Male.GetLabel(animal: true).CapitalizeFirst(),
                 TextAnchor.LowerCenter,
                 GameFont.Tiny
             );
@@ -1530,13 +1530,13 @@ internal sealed partial class ManagerTab_Livestock(Manager manager)
         // headers
         IlyvionWidgets.Label(
             countRects[0, 1],
-            Gender.Female.ToString(),
+            Gender.Female.GetLabel(animal: true).CapitalizeFirst(),
             TextAnchor.LowerCenter,
             GameFont.Tiny
         );
         IlyvionWidgets.Label(
             countRects[0, 2],
-            Gender.Male.ToString(),
+            Gender.Male.GetLabel(animal: true).CapitalizeFirst(),
             TextAnchor.LowerCenter,
             GameFont.Tiny
         );
