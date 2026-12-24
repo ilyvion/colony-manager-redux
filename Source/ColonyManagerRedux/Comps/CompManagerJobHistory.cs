@@ -24,9 +24,10 @@ public class CompManagerJobHistory : ManagerJobComp
     public History History => history;
 
     /// <inheritdoc/>
-    protected internal override void Initialize() =>
-        // create History tracker
-        history = new History(Props.chapters)
+    protected internal override void Initialize() => history = NewHistory();
+
+    private History NewHistory() =>
+        new(Props.chapters)
         {
             AllowTogglingLegend = Props.allowTogglingLegend,
             DrawInlineLegend = Props.drawInlineLegend,
@@ -221,9 +222,12 @@ public class CompManagerJobHistory : ManagerJobComp
         {
             Scribe_Deep.Look(ref history, "history");
 
-            // The def decides the unit and the chapters, not the save.
-            if (Scribe.mode == LoadSaveMode.LoadingVars && history != null)
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
+                // Scribe loads a history that wasn't saved, or that it can't read, as null.
+                history ??= NewHistory();
+
+                // The def decides the unit and the chapters, not the save.
                 history.YAxisSuffix = Props.yAxisSuffix;
                 history.MatchChaptersTo(Props.chapters);
             }

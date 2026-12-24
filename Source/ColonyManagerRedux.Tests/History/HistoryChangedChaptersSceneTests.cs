@@ -119,6 +119,7 @@ internal sealed class HistoryChangedChaptersSceneTests
 
         Expect.IsNotNull(loaded.Jobs.Single(), "The job loaded");
         var history = CompOf(loaded.Jobs.Single()).History;
+        Expect.IsNotNull(history, "The loaded job's history");
         Expect.AreEqual(Names(defs), Names(history._chapters.Select(c => c.def)));
         Expect.AreEqual(Names(defs), Names(history._chaptersShown.Select(c => c.def)));
         Expect.AreEqual(
@@ -143,6 +144,27 @@ internal sealed class HistoryChangedChaptersSceneTests
     [Test]
     public static void AHistoryWithoutSavedChaptersStartsEmptyAndTheJobIsKept() =>
         ExpectJobSurvivesADamagedHistory("chapters", "", 0, 0, 0);
+
+    // The save of a job whose def had no history comp yet.
+    [Test]
+    public static void AJobSavedWithoutAHistoryStartsAnEmptyOne() =>
+        ExpectJobSurvivesADamagedHistory("history", "", 0, 0, 0);
+
+    [Test]
+    public static void AJobWhoseHistoryWasSavedAsNullStartsAnEmptyOne() =>
+        ExpectJobSurvivesADamagedHistory("history", "<history IsNull=\"True\" />", 0, 0, 0);
+
+    // An abstract class can't be instantiated, which Scribe logs and loads as null.
+    [Test]
+    [ErrorsAllowed("SaveableFromNode exception")]
+    public static void AHistoryThatFailsToLoadStartsEmptyAndTheJobIsKept() =>
+        ExpectJobSurvivesADamagedHistory(
+            "history",
+            "<history Class=\"ColonyManagerRedux.HistoryLabel\" />",
+            0,
+            0,
+            0
+        );
 
     [Test]
     public static void AChapterAddedToAFullHistoryStaysAlignedWithTheOthers()
