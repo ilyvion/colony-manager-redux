@@ -173,6 +173,27 @@ internal sealed class ManagerJobLivestockMissingDefsSceneTests
         );
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public static void ErrorIsExplainedWithoutBlamingAnException(bool suspendedByThePlayer)
+    {
+        using var scene = new ManagerScene();
+
+        var job = LoadJobWithMissingAnimal(scene, suspendedByThePlayer);
+
+        string explanation = LanguageData.Livestock.MissingAnimal.Error(
+            job.TriggerPawnKind.ExpectedPawnKindName
+        );
+        Expect.AreEqual(suspendedByThePlayer, job.IsSuspended);
+        Expect.AreEqual(explanation, job.CausedExceptionText, "The text in the job's tab");
+        Expect.AreEqual(explanation, job.CausedExceptionTooltip, "The tooltip of the job's row");
+        Expect.AreEqual(
+            job.IsSuspendedTooltip,
+            job.IsSuspendedDueToExceptionTooltip,
+            "The tooltip of the suspended stamp"
+        );
+    }
+
     [Test]
     public static IEnumerator TabsDraw()
     {

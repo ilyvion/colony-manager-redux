@@ -67,6 +67,23 @@ internal sealed class ManagerJobCausedExceptionTextTests
     }
 
     [Test]
+    public static void TooltipOnlySaysTheJobIsSuspendedWhenItIs()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddJob<TestManagerJobA>();
+
+        job.CausedException = Thrown();
+        Expect.AreEqual(job.CausedExceptionText, job.CausedExceptionTooltip, "Not suspended");
+
+        job.SuspendForError(Thrown());
+        Expect.AreEqual(
+            LanguageData.Job.CausedException(job.CausedExceptionText).Resolve(),
+            job.CausedExceptionTooltip,
+            "Suspended"
+        );
+    }
+
+    [Test]
     public static void CachingSettingIsRestoredWhenToStringThrows()
     {
         using var restorer = new StateRestorer();

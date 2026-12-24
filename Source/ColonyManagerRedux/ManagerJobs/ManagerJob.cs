@@ -422,13 +422,17 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     public virtual string IsSuspendedTooltip => LanguageData.Job.JobHasBeenSuspendedTooltip;
 
     /// <summary>
-    /// Gets the tooltip text displayed when the manager job has been suspended due to an exception,
-    /// or for going over the time limit.
+    /// Gets the tooltip text displayed when the manager job is suspended and has a
+    /// <see cref="CausedException"/>: an exception it threw, going over the time limit, or a
+    /// <see cref="JobProblemException"/>, which isn't why it is suspended.
     /// </summary>
     public virtual string IsSuspendedDueToExceptionTooltip =>
-        IsSuspendedForTimeLimit
-            ? LanguageData.Job.JobHasBeenSuspendedOverTimeLimitTooltip
-            : LanguageData.Job.JobHasBeenSuspendedDueToExceptionTooltip;
+        CausedException switch
+        {
+            JobTimeLimitException => LanguageData.Job.JobHasBeenSuspendedOverTimeLimitTooltip,
+            JobProblemException => IsSuspendedTooltip,
+            _ => LanguageData.Job.JobHasBeenSuspendedDueToExceptionTooltip,
+        };
 
     /// <summary>
     /// Whether <see cref="CausedException"/> is there because the job went over
@@ -498,7 +502,8 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     public virtual int MaxUpperThreshold { get; } = Constants.DefaultMaxUpperThreshold;
 
     /// <summary>
-    /// Gets or sets the exception that caused this manager job to be suspended, if any.
+    /// Gets or sets the exception that caused this manager job to be suspended, or the
+    /// <see cref="JobProblemException"/> that keeps managers from working on it, if any.
     /// </summary>
     public Exception? CausedException
     {
@@ -511,7 +516,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     }
 
     /// <summary>
-    /// Gets the cached string representation of the exception that caused this manager job to be suspended, if any.
+    /// Gets the cached string representation of <see cref="CausedException"/>, if any.
     /// </summary>
     public string? CausedExceptionText
     {
@@ -532,7 +537,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     /// </summary>
     public string? CausedExceptionTooltip =>
         CausedException == null ? null
-        : IsSuspendedForTimeLimit ? CausedExceptionText
+        : !IsSuspended || CausedException is JobProblemException ? CausedExceptionText
         : LanguageData.Job.CausedException(CausedExceptionText).Resolve();
 
     internal void Initialize()

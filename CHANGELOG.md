@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The label of the slider for how many logs to keep, in the Logs settings, no longer has its words in the wrong order.
 - The Livestock job's texts about an animal that isn't loaded, and the 'Female' and 'Male' headers of its tables, can now be translated. The texts about a missing animal also explain the problem more clearly.
 - A job's history graph keeps each line's own values, and keeps recording, after an update or another mod adds lines to it or changes their order.
+- A Livestock job whose animal came from a removed mod no longer says that it was suspended because of an exception. Its tab and its tooltip in job lists now only explain that the animal is missing.
 
 ## [0.29.0] - 2026-12-23
 

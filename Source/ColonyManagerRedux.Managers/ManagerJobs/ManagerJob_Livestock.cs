@@ -490,7 +490,7 @@ internal sealed partial class ManagerJob_Livestock
                 .ToString()
         );
 
-        CausedException = new InvalidOperationException(
+        CausedException = new JobProblemException(
             LanguageData.Livestock.MissingAnimal.Error(TriggerPawnKind.ExpectedPawnKindName)
         );
     }

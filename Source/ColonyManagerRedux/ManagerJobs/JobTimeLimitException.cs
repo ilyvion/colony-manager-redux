@@ -11,8 +11,4 @@ namespace ColonyManagerRedux;
 /// </summary>
 [SuppressMessage("Design", "CA1032", Justification = "Only made with an explanation")]
 [SuppressMessage("Design", "CA1064", Justification = "Never thrown")]
-internal sealed class JobTimeLimitException(string text) : Exception(text)
-{
-    /// <inheritdoc/>
-    public override string ToString() => Message;
-}
+internal sealed class JobTimeLimitException(string text) : JobProblemException(text);
