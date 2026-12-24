@@ -68,24 +68,84 @@ internal sealed class TriggerThresholdMissingDefsSceneTests
         RemovedMod.ExpectNoProblems(() => Load(scene, xml));
     }
 
+    private static TargetScaler_TamedAnimals AnimalsOf(TestManagerJobA job) =>
+        (TargetScaler_TamedAnimals)TriggerOf(job).Scaler;
+
+    /// <summary>
+    /// Saves a job whose target scales with muffalo, as if their mod had been removed since.
+    /// </summary>
+    private static string SaveScaledByMissingRace(ManagerScene scene)
+    {
+        var trigger = AddTrigger(scene, out var job);
+        trigger.ScaleWith(TargetScalerDefOf.CM_TargetScaler_TamedAnimals);
+        trigger.TargetPerUnit = 4.5f;
+        AnimalsOf(job).SelectRace(PawnKindDefOf.Muffalo.race);
+        return RemovedMod.Rename(Save(scene, job), PawnKindDefOf.Muffalo.race.defName);
+    }
+
     [Test]
     [WarningsAllowed(Warning)]
     public static void AMissingRaceMakesTheTargetScaleWithAllTamedAnimals()
     {
         using var scene = new ManagerScene();
-        var trigger = AddTrigger(scene, out var job);
-        trigger.ScaleWith(TargetScalerDefOf.CM_TargetScaler_TamedAnimals);
-        trigger.TargetPerUnit = 4.5f;
-        ((TargetScaler_TamedAnimals)trigger.Scaler).SelectRace(PawnKindDefOf.Muffalo.race);
-        var xml = RemovedMod.Rename(Save(scene, job), PawnKindDefOf.Muffalo.race.defName);
+        var xml = SaveScaledByMissingRace(scene);
 
-        var loaded = job;
+        TestManagerJobA loaded = null!;
         RemovedMod.ExpectOneWarning(() => loaded = Load(scene, xml), RemovedMod.DefName, Warning);
 
         Expect.AreEqual(4.5f, TriggerOf(loaded).TargetPerUnit);
-        var animals = (TargetScaler_TamedAnimals)TriggerOf(loaded).Scaler;
+        var animals = AnimalsOf(loaded);
         Expect.AreEqual(TargetScaler_TamedAnimals.AnimalSelection.All, animals.Selection);
-        ExpectSavesAndLoadsAgainWithoutProblems(scene, loaded);
+        Expect.AreEqual("tamed animal", animals.UnitLabel);
+        var chicken = scene.SpawnAnimal(
+            PawnKindDef.Named("Chicken"),
+            scene.Cells(1, 1, 30, 34).First(),
+            Faction.OfPlayer
+        );
+        Expect.IsTrue(animals.Counts(chicken), "Any tamed animal counts");
+    }
+
+    [Test]
+    [WarningsAllowed(Warning)]
+    public static void AMissingRaceIsCountedAgainOnceItIsBack()
+    {
+        using var scene = new ManagerScene();
+        var muffalo = PawnKindDefOf.Muffalo.race;
+
+        // Saved twice without the race.
+        var xml = Save(scene, Load(scene, SaveScaledByMissingRace(scene)));
+        xml = Save(scene, Load(scene, xml));
+        xml = RemovedMod.Rename(xml, RemovedMod.DefName, muffalo.defName);
+        TestManagerJobA loaded = null!;
+        RemovedMod.ExpectNoProblems(() => loaded = Load(scene, xml));
+
+        var animals = AnimalsOf(loaded);
+        Expect.AreEqual(TargetScaler_TamedAnimals.AnimalSelection.Race, animals.Selection);
+        Expect.ReferencesAreEqual(muffalo, animals.Race);
+    }
+
+    [Test]
+    [WarningsAllowed(Warning)]
+    public static void AChoiceMadeWhileTheRaceIsMissingIsKept()
+    {
+        using var scene = new ManagerScene();
+        var muffalo = PawnKindDefOf.Muffalo.race;
+        var chicken = PawnKindDef.Named("Chicken").race;
+        var xml = SaveScaledByMissingRace(scene);
+
+        var all = Load(scene, xml);
+        AnimalsOf(all).SelectAll();
+        var allXml = Save(scene, all)
+            .Replace(RemovedMod.DefName, muffalo.defName, StringComparison.Ordinal);
+        RemovedMod.ExpectNoProblems(() => all = Load(scene, allXml));
+        Expect.AreEqual(TargetScaler_TamedAnimals.AnimalSelection.All, AnimalsOf(all).Selection);
+
+        var other = Load(scene, xml);
+        AnimalsOf(other).SelectRace(chicken);
+        var otherXml = Save(scene, other);
+        RemovedMod.ExpectNoProblems(() => other = Load(scene, otherXml));
+        Expect.AreEqual(TargetScaler_TamedAnimals.AnimalSelection.Race, AnimalsOf(other).Selection);
+        Expect.ReferencesAreEqual(chicken, AnimalsOf(other).Race);
     }
 
     // The race stays saved after another choice is made.

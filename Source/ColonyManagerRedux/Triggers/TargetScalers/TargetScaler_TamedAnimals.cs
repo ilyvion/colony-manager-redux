@@ -46,11 +46,15 @@ public sealed class TargetScaler_TamedAnimals : TargetScaler
     private DietCategory diet = DietCategory.Herbivorous;
     private ThingDef? race;
 
+    // the def name the race was saved with, if it isn't loaded
+    private string? missingRaceName;
+
     /// <summary>
-    /// Gets which of the tamed animals count. Set it with <see cref="SelectAll"/>,
-    /// <see cref="SelectDiet"/> or <see cref="SelectRace"/>.
+    /// Gets which of the tamed animals count: all of them while the chosen race isn't loaded. Set
+    /// it with <see cref="SelectAll"/>, <see cref="SelectDiet"/> or <see cref="SelectRace"/>.
     /// </summary>
-    public AnimalSelection Selection => selection;
+    public AnimalSelection Selection =>
+        selection == AnimalSelection.Race && race == null ? AnimalSelection.All : selection;
 
     /// <summary>
     /// Gets the diet counted when <see cref="Selection"/> is <see cref="AnimalSelection.Diet"/>.
@@ -89,6 +93,7 @@ public sealed class TargetScaler_TamedAnimals : TargetScaler
         ArgumentNullException.ThrowIfNull(value);
         selection = AnimalSelection.Race;
         race = value;
+        missingRaceName = null;
         Invalidate();
     }
 
@@ -98,7 +103,7 @@ public sealed class TargetScaler_TamedAnimals : TargetScaler
     public bool Counts(Pawn animal)
     {
         ArgumentNullException.ThrowIfNull(animal);
-        return selection switch
+        return Selection switch
         {
             AnimalSelection.Diet => animal.RaceProps.ResolvedDietCategory == diet,
             AnimalSelection.Race => animal.def == race,
@@ -123,7 +128,7 @@ public sealed class TargetScaler_TamedAnimals : TargetScaler
 
     /// <inheritdoc/>
     public override string UnitLabel =>
-        selection switch
+        Selection switch
         {
             AnimalSelection.Diet => LanguageData.Threshold.Scaled.Animals.DietSingular(diet),
             AnimalSelection.Race when race != null => race.label,
@@ -133,7 +138,7 @@ public sealed class TargetScaler_TamedAnimals : TargetScaler
 
     /// <inheritdoc/>
     public override string UnitLabelPlural =>
-        selection switch
+        Selection switch
         {
             AnimalSelection.Diet => LanguageData.Threshold.Scaled.Animals.DietPlural(diet),
             AnimalSelection.Race when race != null => Find.ActiveLanguageWorker.Pluralize(
@@ -241,21 +246,25 @@ public sealed class TargetScaler_TamedAnimals : TargetScaler
         base.ExposeData();
         Scribe_Values.Look(ref selection, "selection");
         Scribe_Values.Look(ref diet, "diet", DietCategory.Herbivorous);
-        var missingRace = ScribeMissingUtility.LookDefOrMissingName(ref race, "race");
-        if (missingRace != null && selection == AnimalSelection.Race)
+        if (Scribe.mode == LoadSaveMode.Saving && race == null && missingRaceName != null)
+        {
+            // Saved the way the def would be, so the race counts again once it is loaded again.
+            Scribe_Values.Look(ref missingRaceName, "race");
+            return;
+        }
+
+        var missingName = ScribeMissingUtility.LookDefOrMissingName(ref race, "race");
+        if (Scribe.mode != LoadSaveMode.LoadingVars)
+        {
+            return;
+        }
+        missingRaceName = missingName;
+        if (missingRaceName != null && selection == AnimalSelection.Race)
         {
             ColonyManagerReduxMod.Instance.LogWarning(
-                $"The race {missingRace} that a target scales with is no longer loaded; "
-                    + "scaling the target with all tamed animals instead."
+                $"The race {missingRaceName} that a target scales with is no longer loaded; "
+                    + "scaling the target with all tamed animals until it is loaded again."
             );
-        }
-        if (
-            Scribe.mode == LoadSaveMode.PostLoadInit
-            && selection == AnimalSelection.Race
-            && race == null
-        )
-        {
-            selection = AnimalSelection.All;
         }
     }
 }

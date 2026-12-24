@@ -206,6 +206,32 @@ internal sealed class DefaultTargetTests
     }
 
     [Test]
+    [WarningsAllowed("no longer loaded")]
+    public static void DefaultTargetsAndTheirCopiesKeepARaceOfAnInactiveMod()
+    {
+        var saved = new Settings { DefaultTarget = ScaledByMuffalo() };
+        saved.ManagerDefaultSettingsFor<ManagerDefaultSettings>(MiningDef)!.TargetOverride =
+            ScaledByMuffalo();
+        var xml = RemovedMod.Rename(ScribeRoundTrip.Save(saved), MuffaloRace.defName);
+
+        var withoutMod = new Settings();
+        ScribeRoundTrip.Load(xml, withoutMod);
+        withoutMod.DefaultTarget = withoutMod.DefaultTarget.Copy();
+        xml = RemovedMod.Rename(
+            ScribeRoundTrip.Save(withoutMod),
+            RemovedMod.DefName,
+            MuffaloRace.defName
+        );
+        var loaded = new Settings();
+        ScribeRoundTrip.Load(xml, loaded);
+
+        ExpectScaledByMuffalo(loaded.DefaultTarget);
+        ExpectScaledByMuffalo(
+            loaded.ManagerDefaultSettingsFor<ManagerDefaultSettings>(MiningDef)!.TargetOverride!
+        );
+    }
+
+    [Test]
     public static void ResettingAJobTypesDefaultsRemovesItsOverride()
     {
         var settings = new Settings();
