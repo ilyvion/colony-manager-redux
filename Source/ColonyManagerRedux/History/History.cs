@@ -158,10 +158,6 @@ public partial class History : IExposable
     /// </summary>
     internal void MatchChaptersTo(List<ManagerJobHistoryChapterDef> defs)
     {
-        // Scribe loads a missing list, and an entry that it can't read, as null.
-        _chapters ??= [];
-        _ = _chapters.RemoveAll(c => c == null);
-
         if (_chapters.Select(c => c.def).SequenceEqual(defs))
         {
             return;
@@ -308,6 +304,12 @@ public partial class History : IExposable
         // the chapters' positions.
         ScribeMissingUtility.RemoveEntriesOfMissingDef<ManagerJobHistoryChapterDef>("chapters");
         Scribe_Collections.Look(ref _chapters, "chapters", LookMode.Deep);
+        if (Scribe.mode == LoadSaveMode.LoadingVars)
+        {
+            // Scribe loads a missing list, and an entry that it can't read, as null.
+            _chapters ??= [];
+            _ = _chapters.RemoveAll(c => c == null);
+        }
 
         // some post load tweaks
         if (Scribe.mode == LoadSaveMode.PostLoadInit)

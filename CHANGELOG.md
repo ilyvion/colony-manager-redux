@@ -46,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A job's history graph keeps each line's own values, and keeps recording, after an update or another mod adds lines to it or changes their order.
 - A Livestock job whose animal came from a removed mod no longer says that it was suspended because of an exception. Its tab and its tooltip in job lists now only explain that the animal is missing.
 - A job's history graph works again, starting out empty, when an update or another mod gave that kind of job a history after your save was made, or when its saved history can't be read.
+- The Power tab's graphs and the Trading tab's stock graph work again when a save has no history for them, or one that can't be read. What can't be read starts out empty.
 
 ## [0.29.0] - 2026-12-23
 

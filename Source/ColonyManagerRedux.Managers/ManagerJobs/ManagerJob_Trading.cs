@@ -1329,6 +1329,11 @@ internal sealed class ManagerJob_Trading
         if (Manager.ScribeSameGameData)
         {
             Scribe_Deep.Look(ref tradeVolumeHistory, "tradeVolumeHistory");
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                // Null if it wasn't saved or can't be read. PostLoadInit adds the chapters.
+                tradeVolumeHistory ??= NewTradeVolumeHistory();
+            }
         }
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)

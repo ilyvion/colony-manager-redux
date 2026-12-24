@@ -235,22 +235,23 @@ internal sealed class ManagerJob_Power
         cachedBatteryCount = new(() => _batteries.SelectMany(b => b).Count());
         tradingHistory =
             Scribe.mode == LoadSaveMode.Inactive
-                ? new History(
-                    TraderDefs
-                        .Select(def => new ThingDefCount(
-                            def,
-                            manager.map.listerBuildings.AllBuildingsColonistOfDef(def).Count
-                        ))
-                        .ToArray()
-                )
-                {
-                    DrawOptions = false,
-                    DrawInlineLegend = false,
-                    YAxisSuffix = "W",
-                    DrawTargetLine = false,
-                }
+                ? NewTradingHistory([
+                    .. TraderDefs.Select(def => new ThingDefCount(
+                        def,
+                        manager.map.listerBuildings.AllBuildingsColonistOfDef(def).Count
+                    )),
+                ])
                 : null!;
     }
+
+    private static History NewTradingHistory(ThingDefCount[] thingCounts) =>
+        new(thingCounts)
+        {
+            DrawOptions = false,
+            DrawInlineLegend = false,
+            YAxisSuffix = "W",
+            DrawTargetLine = false,
+        };
 
     public override string IsCompletedTooltip =>
         LanguageData.Energy.RecordHistoricalDataDisabled.CapitalizeFirst();
@@ -572,6 +573,11 @@ internal sealed class ManagerJob_Power
         {
             Scribe_Values.Look(ref _autoCreated, "autoCreated");
             Scribe_Deep.Look(ref tradingHistory, "tradingHistory");
+        }
+        if (Scribe.mode == LoadSaveMode.LoadingVars)
+        {
+            // Null if it wasn't saved or can't be read. PostLoadInit adds the chapters.
+            tradingHistory ??= NewTradingHistory([]);
         }
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
