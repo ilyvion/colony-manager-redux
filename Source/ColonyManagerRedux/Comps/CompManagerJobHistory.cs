@@ -221,10 +221,11 @@ public class CompManagerJobHistory : ManagerJobComp
         {
             Scribe_Deep.Look(ref history, "history");
 
-            // The def decides the unit, not the save.
+            // The def decides the unit and the chapters, not the save.
             if (Scribe.mode == LoadSaveMode.LoadingVars && history != null)
             {
                 history.YAxisSuffix = Props.yAxisSuffix;
+                history.MatchChaptersTo(Props.chapters);
             }
         }
     }

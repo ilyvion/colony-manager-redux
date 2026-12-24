@@ -142,23 +142,78 @@ public partial class History : IExposable
 
     internal History(List<ManagerJobHistoryChapterDef> chapters)
     {
-        // create a chapter for each label
-        for (var i = 0; i < chapters.Count; i++)
-        {
-            _chapters.Add(
-                new Chapter(
-                    new ManagerJobHistoryChapterDefLabel(chapters[i]),
-                    EntriesPerInterval,
-                    chapters[i].color
-                )
-                {
-                    def = chapters[i],
-                }
-            );
-        }
+        _chapters.AddRange(chapters.Select(NewChapter));
 
         // show all by default
         _chaptersShown.AddRange(_chapters);
+    }
+
+    private static Chapter NewChapter(ManagerJobHistoryChapterDef def) =>
+        new(new ManagerJobHistoryChapterDefLabel(def), EntriesPerInterval, def.color) { def = def };
+
+    /// <summary>
+    /// Makes the chapters those of <paramref name="defs"/>, in the same order, since values are
+    /// recorded by the chapters' positions. Chapters already there keep their values, new ones
+    /// start with zeros, and those of other defs are removed.
+    /// </summary>
+    internal void MatchChaptersTo(List<ManagerJobHistoryChapterDef> defs)
+    {
+        // Scribe loads a missing list, and an entry that it can't read, as null.
+        _chapters ??= [];
+        _ = _chapters.RemoveAll(c => c == null);
+
+        if (_chapters.Select(c => c.def).SequenceEqual(defs))
+        {
+            return;
+        }
+
+        List<Chapter> unmatched = [.. _chapters];
+        var entryCounts = EntryCounts();
+        List<Chapter> matched = [];
+        foreach (var def in defs)
+        {
+            var index = unmatched.FindIndex(c => c.def == def);
+            if (index >= 0)
+            {
+                matched.Add(unmatched[index]);
+                unmatched.RemoveAt(index);
+            }
+            else
+            {
+                var chapter = NewChapter(def);
+                FillWithZeros(chapter, entryCounts);
+                matched.Add(chapter);
+            }
+        }
+        _chapters = matched;
+
+        _chaptersShown.Clear();
+        _chaptersShown.AddRange(_chapters);
+        graphRenderer = null;
+    }
+
+    /// <summary>
+    /// The number of entries the chapters have for each period, or zeros if there are no chapters.
+    /// </summary>
+    private int[] EntryCounts() =>
+        _chapters.Count > 0
+            ? [.. _chapters[0].counts.Select(c => c.Size)]
+            : new int[Periods.Length];
+
+    /// <summary>
+    /// Fills a new chapter up to <paramref name="entryCounts"/> entries per period, so that it has
+    /// as many as the other chapters in its graph.
+    /// </summary>
+    private static void FillWithZeros(Chapter chapter, int[] entryCounts)
+    {
+        for (var i = 0; i < entryCounts.Length; i++)
+        {
+            // A new chapter's buffers already have a single 0 entry (see Chapter.BuildBuffers).
+            for (var j = 1; j < entryCounts[i]; j++)
+            {
+                chapter.counts[i].PushBack(0);
+            }
+        }
     }
 
     /// <summary>
@@ -780,12 +835,7 @@ public partial class History : IExposable
 
             // create a chapter for each new def
             var currentChapterCount = _chapters.Count;
-            // No surviving chapters to line up with: leave new chapters at their default
-            // (single-entry) buffer length instead of indexing into an empty _chapters list.
-            var currentChapterCountCounts =
-                _chapters.Count > 0
-                    ? [.. _chapters.First().counts.Select(c => c.Size)]
-                    : new int[Periods.Length];
+            var entryCounts = EntryCounts();
             for (var i = 0; i < traderDefs.Count; i++)
             {
                 Chapter chapter = new(
@@ -793,18 +843,7 @@ public partial class History : IExposable
                     EntriesPerInterval,
                     colors[(currentChapterCount + i) % colors.Length]
                 );
-                for (var j = 0; j < currentChapterCountCounts.Length; j++)
-                {
-                    // A new chapter's buffers are already seeded with a single 0 entry (see
-                    // Chapter.BuildBuffers), so start backfilling from 1 to land on exactly
-                    // currentChapterCountCounts[j] total entries, matching the existing
-                    // chapters' buffer length instead of overshooting it by one.
-                    for (var k = 1; k < currentChapterCountCounts[j]; k++)
-                    {
-                        chapter.counts[j].PushBack(0);
-                    }
-                }
-
+                FillWithZeros(chapter, entryCounts);
                 _chapters.Add(chapter);
             }
         }
