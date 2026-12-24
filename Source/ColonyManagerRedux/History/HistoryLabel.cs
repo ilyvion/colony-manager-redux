@@ -128,7 +128,7 @@ public class DefHistoryLabel<T> : HistoryLabel
 /// </summary>
 public class ManagerJobHistoryChapterDefLabel : HistoryLabel
 {
-    private ManagerJobHistoryChapterDef historyChapterDef;
+    private ManagerJobHistoryChapterDef? historyChapterDef;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ManagerJobHistoryChapterDefLabel"/> class with the specified chapter def.
@@ -139,13 +139,10 @@ public class ManagerJobHistoryChapterDefLabel : HistoryLabel
         this.historyChapterDef = historyChapterDef;
     }
 
-#pragma warning disable CS8618 // Used by scribe
     /// <summary>
     /// Initializes a new instance of the <see cref="ManagerJobHistoryChapterDefLabel"/> class for scribing.
     /// </summary>
-    public ManagerJobHistoryChapterDefLabel()
-#pragma warning restore CS8618
-    { }
+    public ManagerJobHistoryChapterDefLabel() { }
 
     /// <summary>
     /// Gets the label string from the ManagerJobHistoryChapterDef.
@@ -156,7 +153,7 @@ public class ManagerJobHistoryChapterDefLabel : HistoryLabel
     /// Exposes data for saving and loading the ManagerJobHistoryChapterDef label.
     /// </summary>
     public override void ExposeData() =>
-        Scribe_Defs.Look(ref historyChapterDef, "historyChapterDef");
+        _ = ScribeMissingUtility.LookDefOrMissingName(ref historyChapterDef, "historyChapterDef");
 }
 
 /// <summary>

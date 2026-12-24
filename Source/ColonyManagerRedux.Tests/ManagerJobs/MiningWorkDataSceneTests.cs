@@ -222,6 +222,76 @@ internal sealed class MiningWorkDataSceneTests
         Expect.ReferencesAreEqual(kept, loaded.Value.DesignationsToAdd.Single().Target.Thing);
     }
 
+    // Def names as they are saved: what a drill is on, a rock's def, and the def of a designation
+    // to add or remove.
+    [TestCase("Steel")]
+    [TestCase("MineableSteel")]
+    [TestCase("Deconstruct")]
+    [TestCase("Haul")]
+    public static void WhatHasAMissingDefIsLeftOutOfThePlan(string missing)
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddMiningJob();
+        _ = job.AllowedMinerals.Add(GoldVein);
+        job.TriggerThreshold.ThresholdFilter.SetAllow(ThingDefOf.Gold, true);
+        var (vein, wall, chunk) = (Vein(scene, 0), Wall(scene, 1), Chunk(scene, 2));
+        var drill = Drill(scene, 3, on: false);
+        var gold = Vein(scene, 4, GoldVein);
+        ILoadReferenceable[] references = [scene.Map, wall, chunk, drill.parent];
+        var data = new MiningWorkData
+        {
+            Kind = MiningWorkKind.AddDesignations,
+            ShouldEnableDrills = true,
+            DrillCandidatesToFlick = [(drill, ThingDefOf.Steel)],
+            HaulDesignationsToRemove = [(Designate(job, chunk, DesignationDefOf.Haul), 1, 2)],
+            DesignationsToAdd =
+            [
+                (vein, DesignationDefOf.Mine, 1, 2),
+                (wall, DesignationDefOf.Deconstruct, 3, 4),
+                (gold, DesignationDefOf.Mine, 5, 6),
+            ],
+        };
+        var xml = RemovedMod.Rename(
+            ScribeRoundTrip.Save(
+                new ScribeRoundTrip.ManagerHarness(
+                    scene.Manager,
+                    new ScribeRoundTrip.DeepHarness<MiningWorkData> { Value = data },
+                    references
+                )
+            ),
+            missing
+        );
+
+        var harness = new ScribeRoundTrip.DeepHarness<MiningWorkData>();
+        RemovedMod.ExpectNoProblems(() =>
+            ScribeRoundTrip.Load(
+                xml,
+                new ScribeRoundTrip.ManagerHarness(scene.Manager, harness, references)
+            )
+        );
+        var loaded = harness.Value!;
+
+        Expect.AreEqual(missing == "Steel" ? 0 : 1, loaded.DrillCandidatesToFlick.Count);
+        Expect.AreEqual(missing == "Haul" ? 0 : 1, loaded.HaulDesignationsToRemove.Count);
+        Expect.AreEqual(
+            missing is "MineableSteel" or "Deconstruct" ? 2 : 3,
+            loaded.DesignationsToAdd.Count
+        );
+
+        RemovedMod.ExpectNoProblems(() =>
+            WorkDataChecks.Execute(
+                job,
+                ManagerScene.NewLog(job),
+                WorkDataChecks.RoundTrip(scene, loaded, wall, chunk, drill.parent),
+                new Boxed<bool>(false)
+            )
+        );
+        Expect.IsNotNull(
+            scene.Map.designationManager.DesignationAt(gold.Position, DesignationDefOf.Mine),
+            "The rest of the plan is carried out"
+        );
+    }
+
     [Test]
     public static void ALoadedRockThatHasBeenMinedIsSkipped()
     {

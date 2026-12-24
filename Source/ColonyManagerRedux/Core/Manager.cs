@@ -213,6 +213,7 @@ public class Manager : MapComponent, ILoadReferenceable
 
         _tmpExposableTabs.AddRange(Tabs.OfType<IExposable>());
         using var _ = new DoOnDispose(_tmpExposableTabs.Clear);
+        Settings.RemoveEntriesOfUnknownClass<IExposable>("tabs");
         Scribe_Collections.Look(ref _tmpExposableTabs, "tabs", LookMode.Deep, this);
         if (Scribe.mode == LoadSaveMode.LoadingVars)
         {

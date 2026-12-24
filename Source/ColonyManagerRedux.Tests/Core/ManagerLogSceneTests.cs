@@ -1,6 +1,7 @@
 // ManagerLogSceneTests.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
+using ColonyManagerRedux.Managers;
 using DevTools.Testing;
 
 namespace ColonyManagerRedux.Tests;
@@ -143,5 +144,97 @@ internal sealed class ManagerLogSceneTests
         Expect.AreEqual(1, loaded.Jobs.Count);
         Expect.IsNotNull(loaded.Log);
         Expect.IsTrue(loaded.Log!.IsForJob(loaded.Jobs[0]));
+    }
+
+    // The log of a job whose mod was removed
+
+    /// <summary>
+    /// Saves a log of a job, for loading without the job.
+    /// </summary>
+    private static string SaveLog(ManagerScene scene, ManagerLog log, params ManagerJob[] jobs) =>
+        ScribeRoundTrip.Save(
+            new ScribeRoundTrip.ManagerHarness(
+                scene.Manager,
+                new ScribeRoundTrip.DeepHarness<ManagerLog> { Value = log },
+                jobs
+            )
+        );
+
+    private static ManagerLog LoadLog(ManagerScene scene, string xml)
+    {
+        var loaded = new ScribeRoundTrip.DeepHarness<ManagerLog>();
+        RemovedMod.ExpectNoProblems(() =>
+            ScribeRoundTrip.Load(xml, new ScribeRoundTrip.ManagerHarness(scene.Manager, loaded))
+        );
+        return loaded.Value!;
+    }
+
+    private static ManagerLog LoadLogOfARemovedMod(ManagerScene scene, out ManagerDef def)
+    {
+        var job = scene.AddMiningJob();
+        def = job.Def;
+        var log = ManagerScene.NewLog(job);
+        log.AddDetail("did a thing");
+        return LoadLog(scene, RemovedMod.Rename(SaveLog(scene, log, job), def.defName));
+    }
+
+    [Test]
+    public static IEnumerator LogOfARemovedModsJobIsKeptAndDraws()
+    {
+        using var scene = new ManagerScene();
+        var log = LoadLogOfARemovedMod(scene, out _);
+
+        Expect.IsFalse(log.HasJob);
+        Expect.AreEqual("did a thing", log.Details.Single().Text);
+        Expect.IsFalse(log.JobLabel.NullOrEmpty());
+        Expect.IsFalse(log.JobLabelCap.NullOrEmpty());
+        Expect.IsFalse(log.LogLabel.NullOrEmpty());
+        Expect.IsNotNull(log.Icon);
+
+        scene.Manager.CompsOfType<IJobLogger>().First().AddLog(log);
+        yield return UiSmoke.DrawManagerTab(
+            scene,
+            scene.Manager.Tabs.OfType<ManagerTab_Logs>().Single(),
+            null,
+            "the Logs tab with a log of a removed mod's job"
+        );
+    }
+
+    [Test]
+    public static void LogOfARemovedModsJobGetsItsManagerBackWithTheMod()
+    {
+        using var scene = new ManagerScene();
+        var log = LoadLogOfARemovedMod(scene, out var def);
+
+        log = LoadLog(scene, SaveLog(scene, log));
+        log = LoadLog(
+            scene,
+            RemovedMod.Rename(SaveLog(scene, log), RemovedMod.DefName, def.defName)
+        );
+
+        Expect.ReferencesAreEqual(def.icon, log.Icon);
+        Expect.AreEqual(def.label, log.JobLabel);
+    }
+
+    // A game that was saved again after loading a log of a removed mod's job has no def for it.
+    [Test]
+    public static void LogSavedWithoutADefHasALabelAndAnIcon()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddMiningJob();
+        var def = $"<originatingDef>{job.Def.defName}</originatingDef>";
+        var xml = SaveLog(scene, ManagerScene.NewLog(job), job);
+        Expect.IsTrue(xml.Contains(def, StringComparison.Ordinal), xml);
+        scene.Manager.JobTracker.Delete(job);
+
+        var log = LoadLog(
+            scene,
+            xml.Replace(def, "", StringComparison.Ordinal)
+                .Replace(job.GetUniqueLoadID(), "null", StringComparison.Ordinal)
+        );
+
+        Expect.IsFalse(log.JobLabel.NullOrEmpty());
+        Expect.IsFalse(log.JobLabelCap.NullOrEmpty());
+        Expect.IsNotNull(log.Icon);
     }
 }

@@ -42,12 +42,13 @@ internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(
     private readonly QuickSearchWidget _quickSearchWidget = new();
     private OverviewGroupMode _groupMode = OverviewGroupMode.None;
     private HashSet<ManagerDef> _hiddenJobTypes = [];
+    private readonly MissingDefEntries _missingHiddenJobTypes = new();
     private HashSet<string> _collapsedGroups = [];
 
     public void ExposeData()
     {
         Scribe_Values.Look(ref _groupMode, "groupMode", OverviewGroupMode.None);
-        Scribe_Collections.Look(ref _hiddenJobTypes, "hiddenJobTypes", LookMode.Def);
+        _missingHiddenJobTypes.Look(ref _hiddenJobTypes, "hiddenJobTypes");
         Scribe_Collections.Look(ref _collapsedGroups, "collapsedGroups", LookMode.Value);
 
         if (Scribe.mode == LoadSaveMode.LoadingVars)

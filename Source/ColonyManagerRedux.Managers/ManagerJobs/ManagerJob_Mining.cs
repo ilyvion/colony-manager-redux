@@ -166,7 +166,7 @@ internal sealed class ManagerJob_Mining
         public void ExposeData()
         {
             Scribe_References.Look(ref _drill, "drill");
-            Scribe_Defs.Look(ref _resource, "resource");
+            _ = ScribeMissingUtility.LookDefOrMissingName(ref _resource, "resource");
         }
     }
 

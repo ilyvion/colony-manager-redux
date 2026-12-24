@@ -128,7 +128,7 @@ internal sealed class SavedDesignation : IExposable
     public void ExposeData()
     {
         Scribe_TargetInfo.Look(ref _target, "target");
-        Scribe_Defs.Look(ref _def, "def");
+        _ = ScribeMissingUtility.LookDefOrMissingName(ref _def, "def");
         Scribe_References.Look(ref _map, "map");
         Scribe_Values.Look(ref Yield, "yield");
         Scribe_Values.Look(ref CountAfter, "countAfter");
@@ -212,8 +212,8 @@ internal sealed class SavedPlannedTarget : IExposable
     {
         Scribe_References.Look(ref _thing, "thing");
         Scribe_Values.Look(ref _cell, "cell", IntVec3.Invalid);
-        Scribe_Defs.Look(ref _thingDef, "thingDef");
-        Scribe_Defs.Look(ref Def, "def");
+        _ = ScribeMissingUtility.LookDefOrMissingName(ref _thingDef, "thingDef");
+        _ = ScribeMissingUtility.LookDefOrMissingName(ref Def, "def");
         Scribe_Values.Look(ref Yield, "yield");
         Scribe_Values.Look(ref CountAfter, "countAfter");
     }

@@ -194,4 +194,19 @@ internal sealed class ManagerJobLivestockAnimalGeneticsDefaultSettingsSceneTests
         Expect.IsFalse(loaded.GeneWeights.ContainsKey(stale));
         ExpectEqualWeights(loaded.GeneWeights);
     }
+
+    [Test]
+    public static void SavedDefaultsWithAGeneThatIsNotLoadedKeepTheOthers()
+    {
+        using var scene = new ManagerScene();
+        var defaults = Defaults();
+        var missing = new StatDef { defName = RemovedMod.DefName };
+        var weight = 1f / (AffectedStats.Count + 1);
+        defaults.GeneWeights = AffectedStats.Append(missing).ToDictionary(s => s, _ => weight);
+
+        var loaded = defaults;
+        RemovedMod.ExpectNoProblems(() => loaded = RoundTripDefaults());
+
+        ExpectEqualWeights(loaded.GeneWeights);
+    }
 }

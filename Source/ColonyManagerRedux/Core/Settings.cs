@@ -363,6 +363,7 @@ public class Settings : ModSettings
 #endif // !v1_5
 
     private HashSet<ManagerDef> _disabledManagers = [];
+    private readonly MissingDefEntries _missingDisabledManagers = new();
 
     /// <summary>
     /// Gets the set of disabled manager definitions.
@@ -1825,7 +1826,7 @@ public class Settings : ModSettings
         Scribe_Collections.Look(ref _managerSettings, "jobSettings", LookMode.Deep);
         RemoveEntriesOfUnknownClass<ManagerDefaultSettings>("jobDefaultSettings");
         Scribe_Collections.Look(ref _managerDefaultSettings, "jobDefaultSettings", LookMode.Deep);
-        Scribe_Collections.Look(ref _disabledManagers, "disabledManagers", LookMode.Def);
+        _missingDisabledManagers.Look(ref _disabledManagers, "disabledManagers");
 
         Scribe_Values.Look(ref _operationsPerTick, "operationsPerTick", 10);
         Scribe_Values.Look(ref _ticksBetweenOperations, "ticksBetweenOperations", 0);
@@ -2096,6 +2097,7 @@ public class Settings : ModSettings
         _daysBeforeShowingCriticalAlert = fresh._daysBeforeShowingCriticalAlert;
 
         _disabledManagers = fresh._disabledManagers;
+        _missingDisabledManagers.CopyFrom(fresh._missingDisabledManagers);
 
         _autoApplyDefaultTemplateOnFirstStation = fresh._autoApplyDefaultTemplateOnFirstStation;
         _defaultTemplateName = fresh._defaultTemplateName;

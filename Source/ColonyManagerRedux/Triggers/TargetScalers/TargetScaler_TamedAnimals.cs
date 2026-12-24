@@ -241,14 +241,20 @@ public sealed class TargetScaler_TamedAnimals : TargetScaler
         base.ExposeData();
         Scribe_Values.Look(ref selection, "selection");
         Scribe_Values.Look(ref diet, "diet", DietCategory.Herbivorous);
-        Scribe_Defs.Look(ref race, "race");
+        var missingRace = ScribeMissingUtility.LookDefOrMissingName(ref race, "race");
+        if (missingRace != null && selection == AnimalSelection.Race)
+        {
+            ColonyManagerReduxMod.Instance.LogWarning(
+                $"The race {missingRace} that a target scales with is no longer loaded; "
+                    + "scaling the target with all tamed animals instead."
+            );
+        }
         if (
             Scribe.mode == LoadSaveMode.PostLoadInit
             && selection == AnimalSelection.Race
             && race == null
         )
         {
-            // The race's mod is gone.
             selection = AnimalSelection.All;
         }
     }

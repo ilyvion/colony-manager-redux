@@ -1425,6 +1425,7 @@ public sealed class Trigger_Threshold : Trigger, IScaledTarget
         ExposeScaledTarget();
         Scribe_Values.Look(ref maxUpperThreshold, "maxUpperThreshold");
         Scribe_Values.Look(ref op, "operator");
+        RemoveMissingDefsFromSavedFilter();
         Scribe_Deep.Look(
             ref thresholdFilter,
             "thresholdFilter",
@@ -1454,6 +1455,41 @@ public sealed class Trigger_Threshold : Trigger, IScaledTarget
                 Job.Manager.map.zoneManager.AllZones.FirstOrDefault(z =>
                     z is Zone_Stockpile && z.label == _stockpile_scribe
                 ) as Zone_Stockpile;
+        }
+    }
+
+    // ThingFilter logs an error for each def that isn't loaded and keeps a null in its place.
+    // Loading its defs here first takes the missing ones out of the XML it loads from.
+    private void RemoveMissingDefsFromSavedFilter()
+    {
+        if (Scribe.mode != LoadSaveMode.LoadingVars || !Scribe.EnterNode("thresholdFilter"))
+        {
+            return;
+        }
+
+        List<string> missing = [];
+        try
+        {
+            HashSet<ThingDef> allowedDefs = [];
+            ScribeMissingUtility.LookLoadedDefs(ref allowedDefs, "allowedDefs", missing.AddRange);
+            List<SpecialThingFilterDef> disallowedFilters = [];
+            ScribeMissingUtility.LookLoadedDefs(
+                ref disallowedFilters,
+                "disallowedSpecialFilters",
+                missing.AddRange
+            );
+        }
+        finally
+        {
+            Scribe.ExitNode();
+        }
+
+        if (missing.Count > 0)
+        {
+            ColonyManagerReduxMod.Instance.LogWarning(
+                $"The threshold of job {Job.GetUniqueLoadID()} no longer uses "
+                    + $"{string.Join(", ", missing)}, no longer loaded."
+            );
         }
     }
 

@@ -89,6 +89,15 @@ internal static class UiSmoke
             scene.Set(() => tab.Selected, v => tab.Selected = v, selected);
         }
 
+        yield return DrawManagerWindow(tab, what);
+    }
+
+    /// <summary>
+    /// Opens the manager window through its main button, which must show <paramref name="tab"/>,
+    /// the current tab, and lets it draw a few frames.
+    /// </summary>
+    public static IEnumerator DrawManagerWindow(ManagerTab tab, string what)
+    {
         var button = DefDatabase<MainButtonDef>.GetNamed("ColonyManagerRedux_Manager");
         yield return DrawWindow(
             button.TabWindow,

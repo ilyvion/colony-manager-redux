@@ -74,6 +74,51 @@ internal sealed class SettingsExposeDataTests
     }
 
     [Test]
+    public static void ADisabledManagerOfAMissingModIsIgnoredAndDisabledAgainOnceTheModIsBack()
+    {
+        var def = DefDatabase<ManagerDef>.GetNamed("CM_HuntingManager");
+        Settings settings = new();
+        void Load(string xml)
+        {
+            RemovedMod.ExpectNoProblems(() => settings = LoadFrom(xml));
+        }
+
+        Load(
+            Document(
+                $"<disabledManagers><li>{RemovedMod.DefName}</li><li>{def.defName}</li></disabledManagers>"
+            )
+        );
+        Expect.That(() => settings.DisabledManagers.SequenceEqual([def]));
+        settings.DisabledManagers.Clear();
+
+        Load(ScribeRoundTrip.Save(settings));
+        Expect.IsEmpty(settings.DisabledManagers);
+
+        Load(
+            RemovedMod.Rename(
+                ScribeRoundTrip.Save(settings),
+                RemovedMod.DefName,
+                "CM_MiningManager"
+            )
+        );
+        Expect.AreEqual("CM_MiningManager", settings.DisabledManagers.Single().defName);
+    }
+
+    [Test]
+    public static void ResettingTheSharedSettingsForgetsADisabledManagerOfAMissingMod()
+    {
+        var settings = LoadFrom(
+            Document($"<disabledManagers><li>{RemovedMod.DefName}</li></disabledManagers>")
+        );
+
+        settings.ResetSharedSettings();
+
+        Expect.IsFalse(
+            ScribeRoundTrip.Save(settings).Contains(RemovedMod.DefName, StringComparison.Ordinal)
+        );
+    }
+
+    [Test]
     public static void LoadDropsZeroDuplicateAndBuiltInCustomUpdateIntervals()
     {
         var settings = LoadFrom(

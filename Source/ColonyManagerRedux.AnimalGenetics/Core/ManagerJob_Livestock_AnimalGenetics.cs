@@ -62,6 +62,8 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
         _values = new(ReconcileGeneWeights(defaults.GeneWeights, AffectedStats));
     }
 
+    private const float WeightSumTolerance = 0.001f;
+
     /// <summary>Every gene weighted equally, summing to 1.</summary>
     internal static Dictionary<TKey, float> InitialGeneWeights<TKey>(
         IReadOnlyCollection<TKey> genes
@@ -71,7 +73,8 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
     /// <summary>
     /// The saved weights limited to <paramref name="genes"/>, with an equal-share weight for each
     /// gene missing from the save, normalized to sum to 1; equal weights when nothing was saved.
-    /// The saved weights unchanged when they already cover exactly <paramref name="genes"/>.
+    /// The saved weights unchanged when they already cover exactly <paramref name="genes"/> and sum
+    /// to 1.
     /// </summary>
     internal static Dictionary<TKey, float> ReconcileGeneWeights<TKey>(
         Dictionary<TKey, float>? saved,
@@ -84,7 +87,11 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
             return InitialGeneWeights(genes);
         }
 
-        if (saved.Count == genes.Count && genes.All(saved.ContainsKey))
+        if (
+            saved.Count == genes.Count
+            && genes.All(saved.ContainsKey)
+            && Math.Abs(saved.Values.Sum() - 1f) < WeightSumTolerance
+        )
         {
             return saved;
         }
@@ -104,7 +111,7 @@ internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
     {
         Scribe_Values.Look(ref _useForTaming, "useAnimalGeneticsForTaming");
         Scribe_Values.Look(ref _useForCulling, "useAnimalGeneticsForCulling");
-        Scribe_Collections.Look(ref _values, "valuesAnimalGenetics", LookMode.Def);
+        ScribeMissingUtility.LookValuesByDef(ref _values, "valuesAnimalGenetics");
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {

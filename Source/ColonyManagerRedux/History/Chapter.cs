@@ -96,6 +96,9 @@ public partial class History
 
         internal GraphSeries? GraphSeries { get; set; }
 
+        /// <summary>The saved name of the chapter's thing def, if that def isn't loaded.</summary>
+        internal string? MissingThingDefName { get; private set; }
+
         public bool HasTargets(Period period) =>
             !targets[(int)period].IsEmpty && targets[(int)period].Any(t => t.target != 0);
 
@@ -107,7 +110,14 @@ public partial class History
             Scribe_Values.Look(ref _lineColor, "lineColor", Color.white);
             Scribe_Values.Look(ref ThingDefCount.count, "count");
             // The owner of the history removes chapters whose def isn't loaded.
-            _ = ScribeMissingUtility.LookDefOrMissingName(ref ThingDefCount.thingDef, "thingDef");
+            var missingThingDef = ScribeMissingUtility.LookDefOrMissingName(
+                ref ThingDefCount.thingDef,
+                "thingDef"
+            );
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                MissingThingDefName = missingThingDef;
+            }
 
             Scribe_Values.Look(ref _observedMax, "observedMax");
             Scribe_Values.Look(ref _specificMax, "specificMax");

@@ -83,16 +83,16 @@ internal sealed class HistoryLabelTests
     }
 
     [Test]
-    [WarningsAllowed("Could not load reference")]
-    [ErrorsAllowed("Could not load reference")]
     public static void ChapterDefLabelLoadedWithAnUnknownDefIsPlaceholder()
     {
         var label = new ManagerJobHistoryChapterDefLabel();
 
-        ScribeRoundTrip.Load(
-            "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
-                + "<root><historyChapterDef>ColonyManagerRedux_NonexistentChapter</historyChapterDef></root>",
-            label
+        RemovedMod.ExpectNoProblems(() =>
+            ScribeRoundTrip.Load(
+                "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+                    + "<root><historyChapterDef>ColonyManagerRedux_NonexistentChapter</historyChapterDef></root>",
+                label
+            )
         );
 
         Expect.AreEqual("<null>", label.Label);

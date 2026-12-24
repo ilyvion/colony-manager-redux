@@ -36,6 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The import window no longer imports jobs it shows as having an error.
 - Trading jobs now keep sell and buy entries for items and categories from a removed mod. Such an entry shows the saved name of what it was for instead of '?', with a warning that it trades nothing, and works again once you add the mod back. This also covers exported jobs, templates and jobs a gravship carries. Entries that already show '?' can't be recovered, and can be deleted.
 - Loading a save after removing a mod no longer logs errors about its items in the Trading tab's stock graph or its buildings in the Power tab's graph.
+- Loading a save after removing a mod no longer logs errors about what is left of it in job thresholds, job history graphs, the Overview tab's hidden job types, managers disabled in the mod settings, manager tabs, unfinished manager work and Animal Genetics' gene weights.
+- Threshold filters no longer keep an empty entry for each item or special filter from a removed mod. A warning in the log names the job and what it lost. Saves already affected by this are repaired when loaded.
+- The Logs tab no longer breaks when it has a log of a job whose manager came from a removed mod. The log is kept with a general icon, and has its own icon and name again once you add the mod back.
+- Job types you've hidden in the Overview tab and managers you've disabled in the mod settings are now remembered while the mod they came from isn't active.
+- A job's history graph no longer mixes up its lines after you remove a mod that added one to it.
 
 ## [0.29.0] - 2026-12-23
 

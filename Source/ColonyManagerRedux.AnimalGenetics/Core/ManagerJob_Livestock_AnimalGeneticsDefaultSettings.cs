@@ -46,7 +46,7 @@ internal sealed class ManagerJob_Livestock_AnimalGeneticsDefaultSettings
     {
         Scribe_Values.Look(ref _useForTaming, "useAnimalGeneticsForTaming");
         Scribe_Values.Look(ref _useForCulling, "useAnimalGeneticsForCulling");
-        Scribe_Collections.Look(ref _values, "valuesAnimalGenetics", LookMode.Def, LookMode.Value);
+        ScribeMissingUtility.LookValuesByDef(ref _values, "valuesAnimalGenetics");
 
         if (Scribe.mode == LoadSaveMode.PostLoadInit)
         {

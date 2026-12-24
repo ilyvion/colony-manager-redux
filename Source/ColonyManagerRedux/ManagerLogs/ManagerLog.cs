@@ -12,7 +12,10 @@ namespace ColonyManagerRedux;
 public class ManagerLog : IExposable
 {
     private ManagerJob? _originatingJob;
-    private ManagerDef _originatingDef;
+
+    // Null if the def isn't loaded, such as that of a mod that is no longer active.
+    private ManagerDef? _originatingDef;
+    private string? _missingDefName;
     private string? _label;
 
     internal bool _workDone;
@@ -54,9 +57,12 @@ public class ManagerLog : IExposable
     }
 
     /// <summary>
-    /// Gets the icon associated with the originating manager definition.
+    /// Gets the icon associated with the originating manager definition, or a general manager icon
+    /// if the definition isn't loaded.
     /// </summary>
-    public Texture2D Icon => _originatingDef.icon;
+    public Texture2D Icon => _originatingDef?.icon ?? Resources.ManagerTab_Gizmo;
+
+    private string MissingDefLabel => _missingDefName ?? "<null>";
 
     /// <summary>
     /// Gets or sets the label for this log entry.
@@ -70,7 +76,8 @@ public class ManagerLog : IExposable
     /// <summary>
     /// Gets the job label (uncapitalized) for this log entry.
     /// </summary>
-    public string JobLabel => _originatingJob?.Label.UncapitalizeFirst() ?? _originatingDef.label;
+    public string JobLabel =>
+        _originatingJob?.Label.UncapitalizeFirst() ?? _originatingDef?.label ?? MissingDefLabel;
 
     /// <summary>
     /// Gets the capitalized job label for this log entry.
@@ -78,7 +85,8 @@ public class ManagerLog : IExposable
     public string JobLabelCap =>
         _label.CapitalizeFirst()
         ?? _originatingJob?.Label.CapitalizeFirst()
-        ?? _originatingDef.LabelCap;
+        ?? (string?)_originatingDef?.LabelCap
+        ?? MissingDefLabel;
 
     /// <summary>
     /// Gets whether this log entry is associated with a valid job.
@@ -121,13 +129,10 @@ public class ManagerLog : IExposable
         }
     }
 
-#pragma warning disable CS8618 // Only for scribing
     /// <summary>
     /// Default constructor for scribing only.
     /// </summary>
-    public ManagerLog()
-#pragma warning restore CS8618
-    { }
+    public ManagerLog() { }
 
     /// <summary>
     /// Creates a new log entry for the specified originating job.
@@ -152,13 +157,36 @@ public class ManagerLog : IExposable
             _originatingJob = null;
         }
 
-        Scribe_Defs.Look(ref _originatingDef, "originatingDef");
-        Scribe_References.Look(ref _originatingJob, "originatingJob");
+        ExposeOriginatingDef();
+        // A job isn't loaded without its def, so a reference to it can't be resolved.
+        if (_missingDefName == null)
+        {
+            Scribe_References.Look(ref _originatingJob, "originatingJob");
+        }
         Scribe_Values.Look(ref _label, "label");
         Scribe_Values.Look(ref _workDone, "workDone");
         Scribe_Values.Look(ref _mapTile, "mapTile");
         Scribe_Values.Look(ref _logTick, "logTick");
         Scribe_Collections.Look(ref _details, "details", LookMode.Deep);
+    }
+
+    // Saves the name of a def that isn't loaded again, so the log has its def back once it is.
+    private void ExposeOriginatingDef()
+    {
+        if (Scribe.mode == LoadSaveMode.Saving && _missingDefName != null)
+        {
+            Scribe_Values.Look(ref _missingDefName, "originatingDef");
+            return;
+        }
+
+        var missing = ScribeMissingUtility.LookDefOrMissingName(
+            ref _originatingDef,
+            "originatingDef"
+        );
+        if (Scribe.mode == LoadSaveMode.LoadingVars)
+        {
+            _missingDefName = missing;
+        }
     }
 
     /// <summary>

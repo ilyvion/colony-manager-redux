@@ -3,6 +3,7 @@
 
 using ColonyManagerRedux.AnimalGenetics.Core;
 using DevTools.Testing;
+using RemovedMod = ColonyManagerRedux.Tests.RemovedMod;
 
 namespace ColonyManagerRedux.AnimalGenetics.Tests;
 
@@ -85,6 +86,27 @@ internal sealed class ManagerJobLivestockAnimalGeneticsScribeTests
 
         Expect.IsFalse(comp.GeneWeights.ContainsKey(stale));
         ExpectEveryAffectedStatWeightedAndSummingToOne(comp.GeneWeights);
+    }
+
+    [TestCase("RemovedMod_Gene")]
+    [TestCase("null")]
+    public static void SaveWithAGeneThatIsNotLoadedKeepsTheProportionsOfTheOthers(string missing)
+    {
+        var first = AffectedStats[0];
+        var rest = 0.5f / (AffectedStats.Count - 1);
+        var saved = ValuesNode(AffectedStats.Select(s => (s, s == first ? 0.4f : rest)));
+        saved = saved
+            .Replace("</keys>", $"<li>{missing}</li></keys>", StringComparison.Ordinal)
+            .Replace("</values>", "<li>0.1</li></values>", StringComparison.Ordinal);
+
+        ManagerJob_Livestock_AnimalGenetics? comp = null;
+        RemovedMod.ExpectNoProblems(() => comp = Load(saved));
+
+        ExpectEveryAffectedStatWeightedAndSummingToOne(comp!.GeneWeights);
+        Expect.AreApproximatelyEqual(0.4f / 0.9f, comp.GeneWeights[first]);
+        RemovedMod.ExpectNoProblems(() =>
+            ScribeRoundTrip.Load(ScribeRoundTrip.Save(new CompHarness(comp)), new CompHarness(comp))
+        );
     }
 
     [Test]

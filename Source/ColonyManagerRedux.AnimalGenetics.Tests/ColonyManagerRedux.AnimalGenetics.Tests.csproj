@@ -64,6 +64,7 @@
             Include="..\ColonyManagerRedux.Tests\Scene\ScribeRoundTrip.cs"
             Link="ScribeRoundTrip.cs"
         />
+        <Compile Include="..\ColonyManagerRedux.Tests\Scene\RemovedMod.cs" Link="RemovedMod.cs" />
         <Compile Include="..\ColonyManagerRedux.Tests\Scene\UiSmoke.cs" Link="UiSmoke.cs" />
         <Publicize Include="Assembly-CSharp:Verse.CrossRefHandler.loadedObjectDirectory" />
         <Publicize Include="Assembly-CSharp:Verse.FogGrid.fogGrid" />

@@ -638,6 +638,16 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
             return;
         }
 
+        // Loaded first, since warnings about the rest of the job's data name the job by it.
+        if (Manager.ScribeSameMapData)
+        {
+            Scribe_Values.Look(ref _loadID, "loadID", 0);
+        }
+        else if (Scribe.mode == LoadSaveMode.LoadingVars)
+        {
+            _loadID = Manager.GetNextManagerJobID();
+        }
+
         Scribe_Deep.Look(ref _trigger, "trigger", this);
         Scribe_Values.Look(ref _updateIntervalScribe, "updateInterval");
         Scribe_Values.Look(ref ShouldCheckReachable, "shouldCheckReachable", true);
@@ -660,20 +670,12 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
         }
         if (Manager.ScribeSameMapData)
         {
-            Scribe_Values.Look(ref _loadID, "loadID", 0);
             Scribe_References.Look(ref _manager, "manager");
 
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 // must be true if it was saved.
                 IsManaged = true;
-            }
-        }
-        else
-        {
-            if (Scribe.mode == LoadSaveMode.LoadingVars)
-            {
-                _loadID = Manager.GetNextManagerJobID();
             }
         }
 

@@ -166,6 +166,45 @@ internal sealed class LivestockWorkDataSceneTests
         Expect.ReferencesAreEqual(kept, loaded.FollowSettingsToSet.Single().Animal);
     }
 
+    [Test]
+    public static void ATrainingWithAMissingDefIsLeftOutOfThePlan()
+    {
+        using var scene = new ManagerScene();
+        var animal = Tame(scene, 0);
+        var saved = ScribeRoundTrip.Save(
+            new ScribeRoundTrip.ManagerHarness(
+                scene.Manager,
+                new ScribeRoundTrip.DeepHarness<LivestockWorkData>
+                {
+                    Value = new()
+                    {
+                        TrainingsToSet =
+                        [
+                            (animal, TrainableDefOf.Tameness, true),
+                            (animal, TrainableDefOf.Obedience, true),
+                        ],
+                    },
+                },
+                scene.Map,
+                animal
+            )
+        );
+        var loaded = new ScribeRoundTrip.DeepHarness<LivestockWorkData>();
+
+        RemovedMod.ExpectNoProblems(() =>
+            ScribeRoundTrip.Load(
+                RemovedMod.Rename(saved, TrainableDefOf.Tameness.defName),
+                new ScribeRoundTrip.ManagerHarness(scene.Manager, loaded, scene.Map, animal)
+            )
+        );
+
+        Expect.AreEqual(
+            (animal, TrainableDefOf.Obedience, true),
+            loaded.Value!.TrainingsToSet.Single()
+        );
+        _ = WorkDataChecks.RoundTrip(scene, loaded.Value, animal);
+    }
+
     // Otherwise the animal would lose its master, or be allowed everywhere.
     [Test]
     [WarningsAllowed("Could not resolve reference")]

@@ -212,7 +212,7 @@ internal partial class ManagerJob_Livestock
         public void ExposeData()
         {
             Scribe_References.Look(ref Animal, "animal");
-            Scribe_Defs.Look(ref Def, "def");
+            _ = ScribeMissingUtility.LookDefOrMissingName(ref Def, "def");
             Scribe_Values.Look(ref Wanted, "wanted");
         }
     }

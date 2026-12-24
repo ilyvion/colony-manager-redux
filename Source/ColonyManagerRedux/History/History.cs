@@ -249,7 +249,9 @@ public partial class History : IExposable
         Scribe_Values.Look(ref _periodShown, "periodShown", Period.Day);
         Scribe_Values.Look(ref _yAxisSuffix, "suffix", "");
 
-        // history chapters
+        // Nothing records values for a chapter whose def isn't loaded, and values are recorded by
+        // the chapters' positions.
+        ScribeMissingUtility.RemoveEntriesOfMissingDef<ManagerJobHistoryChapterDef>("chapters");
         Scribe_Collections.Look(ref _chapters, "chapters", LookMode.Deep);
 
         // some post load tweaks
@@ -764,7 +766,7 @@ public partial class History : IExposable
                 // building that no longer exists. Let's remove it.
                 ColonyManagerReduxMod.Instance.LogWarning(
                     "Removing thingDef chapter "
-                        + chapter.ThingDefCount.thingDef
+                        + (chapter.ThingDefCount.thingDef?.defName ?? chapter.MissingThingDefName)
                         + " because it no longer exists. "
                         + "(Most likely cause: a mod with a building consuming/producing power "
                         + "was removed.)"
