@@ -138,4 +138,61 @@ internal sealed class AlertJobsErroredSceneTests
         Expect.AreEqual(1, Occurrences(text, clickToOpen), text);
         Expect.IsTrue(text.EndsWith(clickToOpen, StringComparison.Ordinal), text);
     }
+
+    private const string Problem = "Its animal is missing";
+
+    [Test]
+    public static void AlertForAJobWithAProblemDoesNotSayItWasSuspended()
+    {
+        using var scene = new ManagerScene();
+        scene.AddJob<TestManagerJobA>().CausedException = new JobProblemException(Problem);
+
+        var alert = ShownAlert(scene);
+
+        var label = alert.GetLabel();
+        Expect.IsFalse(label.Contains("suspended", StringComparison.OrdinalIgnoreCase), label);
+        var text = alert.GetExplanation().RawText;
+        Expect.AreEqual(1, Occurrences(text, "  - "), text);
+        Expect.IsFalse(text.Contains("suspend", StringComparison.OrdinalIgnoreCase), text);
+        Expect.IsFalse(text.Contains("report", StringComparison.OrdinalIgnoreCase), text);
+    }
+
+    [Test]
+    public static void AlertListsErrorsAndJobsWithAProblemSeparately()
+    {
+        using var scene = new ManagerScene();
+        scene.AddJob<TestManagerJobA>().CausedException = new JobProblemException(Problem);
+        scene
+            .AddJob<TestManagerJobB>()
+            .SuspendForError(new InvalidOperationException("Failed on purpose"));
+
+        var alert = ShownAlert(scene);
+
+        Expect.AreEqual(LanguageData.Alerts.JobsErroredLabel.ToString(), alert.GetLabel());
+        var text = alert.GetExplanation().RawText;
+        var sections = text.Split(["please report it"], StringSplitOptions.None);
+        Expect.AreEqual(2, sections.Length, text);
+        Expect.AreEqual(1, Occurrences(sections[0], "  - "), text);
+        Expect.AreEqual(1, Occurrences(sections[1], "  - "), text);
+        Expect.IsFalse(sections[1].Contains("suspend", StringComparison.OrdinalIgnoreCase), text);
+    }
+
+    [Test]
+    [WarningsAllowed(OverLimitLog)]
+    [ErrorsAllowed(OverLimitLog)]
+    public static void AlertForAProblemAndAJobOverTheTimeLimitDoesNotDescribeAnError()
+    {
+        using var scene = new ManagerScene();
+        SuspendForTimeLimit(scene, scene.AddJob<TestManagerJobA>());
+        scene.AddJob<TestManagerJobB>().CausedException = new JobProblemException(Problem);
+
+        var alert = ShownAlert(scene);
+
+        var label = alert.GetLabel();
+        Expect.IsFalse(label.Contains("suspended", StringComparison.OrdinalIgnoreCase), label);
+        var text = alert.GetExplanation().RawText;
+        Expect.AreEqual(2, Occurrences(text, "  - "), text);
+        Expect.IsTrue(text.Contains("time limit", StringComparison.Ordinal), text);
+        Expect.IsFalse(text.Contains("report", StringComparison.OrdinalIgnoreCase), text);
+    }
 }

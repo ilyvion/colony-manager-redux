@@ -240,7 +240,8 @@ internal sealed class Alert_JobsErrored : Alert, IJobStateAlert
     }
 
     /// <summary>
-    /// The jobs that threw an exception, went over the time limit or were loaded with an error.
+    /// The jobs that threw an exception, went over the time limit or have a
+    /// <see cref="JobProblemException"/>.
     /// </summary>
     internal static List<ManagerJob> ErroredJobs(IEnumerable<ManagerJob> jobs) =>
         [.. jobs.Where(j => j.CausedException != null)];
@@ -253,23 +254,46 @@ internal sealed class Alert_JobsErrored : Alert, IJobStateAlert
     public override string GetLabel() =>
         _erroredJobs.Value.All(j => j.IsSuspendedForTimeLimit)
             ? LanguageData.Alerts.JobsOverTimeLimitLabel
-            : LanguageData.Alerts.JobsErroredLabel;
+        : _erroredJobs.Value.All(j => j.CausedException is JobProblemException)
+            ? LanguageData.Alerts.JobsWithProblemLabel
+        : LanguageData.Alerts.JobsErroredLabel;
 
     public override TaggedString GetExplanation()
     {
-        var jobs = _erroredJobs.Value.ToLookup(j => j.IsSuspendedForTimeLimit);
+        var jobs = _erroredJobs.Value.ToLookup(j => KindOf(j.CausedException));
         List<string> paragraphs = [];
-        if (jobs[false].Any())
+        if (jobs[ErrorKind.Error].Any())
         {
-            paragraphs.Add(LanguageData.Alerts.JobsErrored.Self(JobLines(jobs[false])));
+            paragraphs.Add(LanguageData.Alerts.JobsErrored.Self(JobLines(jobs[ErrorKind.Error])));
         }
-        if (jobs[true].Any())
+        if (jobs[ErrorKind.Problem].Any())
         {
-            paragraphs.Add(LanguageData.Alerts.JobsOverTimeLimit(JobLines(jobs[true])));
+            paragraphs.Add(LanguageData.Alerts.JobsWithProblem(JobLines(jobs[ErrorKind.Problem])));
+        }
+        if (jobs[ErrorKind.TimeLimit].Any())
+        {
+            paragraphs.Add(
+                LanguageData.Alerts.JobsOverTimeLimit(JobLines(jobs[ErrorKind.TimeLimit]))
+            );
         }
         paragraphs.Add(LanguageData.Alerts.JobsErrored.ClickToOpen);
         return string.Join("\n\n", paragraphs);
     }
+
+    private enum ErrorKind
+    {
+        Error,
+        Problem,
+        TimeLimit,
+    }
+
+    private static ErrorKind KindOf(Exception? exception) =>
+        exception switch
+        {
+            JobTimeLimitException => ErrorKind.TimeLimit,
+            JobProblemException => ErrorKind.Problem,
+            _ => ErrorKind.Error,
+        };
 
     private static string JobLines(IEnumerable<ManagerJob> jobs) =>
         string.Join(

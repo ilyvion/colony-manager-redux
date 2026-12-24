@@ -29,6 +29,9 @@
     <!-- params: {0}: jobs -->
     <ColonyManagerRedux.Alerts.JobsErrored>These manager jobs ran into an error and have been suspended. They won't do anything until you unsuspend them:\n\n{0}\n\nThe error is shown on each job's tab, and in the log. If it happens again after unsuspending, please report it.</ColonyManagerRedux.Alerts.JobsErrored>
     <ColonyManagerRedux.Alerts.JobsErrored.ClickToOpen>(Click to open the job's tab)</ColonyManagerRedux.Alerts.JobsErrored.ClickToOpen>
+    <ColonyManagerRedux.Alerts.JobsWithProblemLabel>Manager jobs can't be worked on</ColonyManagerRedux.Alerts.JobsWithProblemLabel>
+    <!-- params: {0}: jobs -->
+    <ColonyManagerRedux.Alerts.JobsWithProblem>These manager jobs have a problem that keeps them from being worked on. Managers skip them until it's solved:\n\n{0}\n\nEach job's tab explains what the problem is.</ColonyManagerRedux.Alerts.JobsWithProblem>
     <ColonyManagerRedux.Alerts.JobsOverTimeLimitLabel>Manager jobs suspended for taking too long</ColonyManagerRedux.Alerts.JobsOverTimeLimitLabel>
     <!-- params: {0}: jobs -->
     <ColonyManagerRedux.Alerts.JobsOverTimeLimit>These manager jobs took longer than the time limit twice in a row and have been suspended. They won't do anything until you unsuspend them:\n\n{0}\n\nEach job's tab explains what you can do about it.</ColonyManagerRedux.Alerts.JobsOverTimeLimit>

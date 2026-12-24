@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A job's history graph works again, starting out empty, when an update or another mod gave that kind of job a history after your save was made, or when its saved history can't be read.
 - The Power tab's graphs and the Trading tab's stock graph work again when a save has no history for them, or one that can't be read. What can't be read starts out empty.
 - The target line in history graphs no longer changes one entry too early once a graph has filled up its period.
+- The alert for manager jobs with errors no longer says that a Livestock job whose animal came from a removed mod was suspended, or asks you to report it. It now lists such jobs separately, as jobs that can't be worked on until their problem is solved.
 
 ## [0.29.0] - 2026-12-23
 
