@@ -110,6 +110,41 @@ internal sealed class HistoryChapterTests
         Expect.AreEqual(100, targets[4]);
     }
 
+    // A target that changed with a value evicting an old one was stored one position too early.
+    [Test]
+    public static void TargetChangedOnAFullBufferStartsAtItsOwnValue()
+    {
+        var chapter = NewChapter(4);
+        chapter.Add(10, 50, 0 * interval);
+        chapter.Add(20, 50, 1 * interval);
+        chapter.Add(30, 50, 2 * interval); // buffer full: [0, 10, 20, 30]
+        chapter.Add(40, 100, 3 * interval);
+
+        ExpectSequence([10, 20, 30, 40], chapter.ValuesFor(Period.Day));
+        ExpectSequence([50, 50, 50, 100], chapter.TargetsFor(Period.Day)!);
+
+        chapter.Add(50, 100, 4 * interval);
+
+        ExpectSequence([20, 30, 40, 50], chapter.ValuesFor(Period.Day));
+        ExpectSequence([50, 50, 100, 100], chapter.TargetsFor(Period.Day)!);
+    }
+
+    [Test]
+    public static void TargetsChangingWithEveryValueStayAlignedOnAFullBuffer()
+    {
+        var chapter = NewChapter(4);
+        for (var i = 1; i <= 10; i++)
+        {
+            chapter.Add(i, i * 10, i * interval);
+        }
+
+        ExpectSequence([7, 8, 9, 10], chapter.ValuesFor(Period.Day));
+        ExpectSequence([70, 80, 90, 100], chapter.TargetsFor(Period.Day)!);
+    }
+
+    private static void ExpectSequence(int[] expected, int[] actual) =>
+        Expect.AreEqual(string.Join(", ", expected), string.Join(", ", actual));
+
     // Negating int.MinValue overflows back to int.MinValue.
     [Test]
     public static void ValuesForNegatesTheSmallestIntToTheLargest()

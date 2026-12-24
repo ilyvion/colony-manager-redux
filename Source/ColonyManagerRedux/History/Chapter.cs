@@ -164,10 +164,8 @@ public partial class History
                     var shiftTargets = page.Size == page.Capacity;
                     page.PushBack(newCount);
 
-                    if (pageTarget.Back().target != newTarget)
-                    {
-                        pageTarget.PushBack((page.Size - 1, newTarget));
-                    }
+                    // The new target's position already accounts for the evicted value, so only the targets stored
+                    // before it are shifted.
                     if (shiftTargets)
                     {
                         for (var i = 0; i < pageTarget.Size; i++)
@@ -184,6 +182,10 @@ public partial class History
                             pageTarget.PopFront();
                             pageTarget.PushFront((0, target));
                         }
+                    }
+                    if (pageTarget.Back().target != newTarget)
+                    {
+                        pageTarget.PushBack((page.Size - 1, newTarget));
                     }
                     if (Utilities.SafeAbs(newCount) > _observedMax)
                     {
