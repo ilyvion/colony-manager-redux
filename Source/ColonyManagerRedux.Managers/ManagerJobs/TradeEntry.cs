@@ -8,7 +8,6 @@ namespace ColonyManagerRedux.Managers;
 /// either a specific <see cref="ThingDef"/> or a whole <see cref="ThingCategoryDef"/> (never
 /// both), with the count to sell down to or buy up to.
 /// </summary>
-[HotSwappable]
 public sealed class TradeEntry : IExposable
 {
     private ThingDef? _thing;

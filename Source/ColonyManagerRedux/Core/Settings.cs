@@ -15,7 +15,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Stores and manages all mod settings for Colony Manager Redux, including general, threshold, alert, and performance settings.
 /// </summary>
-[HotSwappable]
 [StaticConstructorOnStartup]
 public class Settings : ModSettings
 {

@@ -16,7 +16,6 @@ namespace ColonyManagerRedux.Managers;
 /// negotiating. If there turns out to be nothing to trade, or the trade falls through, the player
 /// is told so, and the trader counts as dealt with for the rest of their visit.
 /// </remarks>
-[HotSwappable]
 internal sealed class JobDriver_Trading : JobDriver
 {
     /// <summary>How long the pawn negotiates at the trader before the trade is made.</summary>

@@ -7,7 +7,6 @@ using Verse.AI;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 [CoroutineSettingsType]
 internal sealed class ManagerJob_Hunting
     : ManagerJob_Designating<
@@ -69,7 +68,6 @@ internal sealed class ManagerJob_Hunting
         }
     }
 
-    [HotSwappable]
     [CoroutineSettingsType]
     public sealed class History : HistoryWorker<ManagerJob_Hunting>
     {

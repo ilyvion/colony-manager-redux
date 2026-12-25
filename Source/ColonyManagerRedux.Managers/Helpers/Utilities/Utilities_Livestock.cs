@@ -52,7 +52,6 @@ internal enum MasterMode
     Specific = 64,
 }
 
-[HotSwappable]
 internal static class Utilities_Livestock
 {
     public static AgeAndSex[] AgeSexArray = Enum.GetValues<AgeAndSex>();

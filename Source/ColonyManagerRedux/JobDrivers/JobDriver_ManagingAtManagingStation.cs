@@ -6,7 +6,6 @@ using Verse.AI;
 
 namespace ColonyManagerRedux;
 
-[HotSwappable]
 internal sealed class JobDriver_ManagingAtManagingStation : JobDriver
 {
     // The fraction of workNeeded reserved for the gather phase; the execute phase may only

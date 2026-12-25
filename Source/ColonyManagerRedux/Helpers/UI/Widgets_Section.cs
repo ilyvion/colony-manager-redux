@@ -11,7 +11,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Provides UI helpers for drawing sectioned panels with headers, scrolling, and dynamic sizing.
 /// </summary>
-[HotSwappable]
 public static class Widgets_Section
 {
     private static readonly Dictionary<string, ScrollViewStatus> _columnScrollViewStatuses = [];

@@ -7,7 +7,6 @@ namespace ColonyManagerRedux;
 /// Base class for a manager's default job settings, rendered in the Job Defaults tab's
 /// right-hand panel for the selected job type.
 /// </summary>
-[HotSwappable]
 public abstract class ManagerDefaultSettings : IExposable, IManagerDefOwnedSettings
 {
 #pragma warning disable CS8618 // Set by ManagerDefMaker

@@ -5,7 +5,6 @@ using DevTools.Testing;
 
 namespace ColonyManagerRedux.Tests;
 
-[HotSwappable]
 [TestFixture(TestType.MainMenu)]
 internal sealed class DateExtensionsTests
 {

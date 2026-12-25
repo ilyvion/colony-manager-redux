@@ -11,7 +11,6 @@ namespace ColonyManagerRedux;
 /// The main manager component for Colony Manager Redux, responsible for managing jobs,
 /// tabs, and map-specific state.
 /// </summary>
-[HotSwappable]
 public class Manager : MapComponent, ILoadReferenceable
 {
     private readonly List<ManagerTab> _tabs;

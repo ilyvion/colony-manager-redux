@@ -12,7 +12,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Provides UI helpers for selecting and displaying stockpiles in the manager interface.
 /// </summary>
-[HotSwappable]
 public static class StockpileGUI
 {
     /// <summary>

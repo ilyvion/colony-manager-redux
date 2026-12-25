@@ -11,7 +11,6 @@ namespace ColonyManagerRedux.Managers;
 /// values moved to <see cref="ManagerDefaultSettings_Mining"/>, for
 /// <see cref="ManagerDefaultSettings_Mining.MigrateFrom"/> to read from.
 /// </summary>
-[HotSwappable]
 internal sealed class ManagerSettings_Mining : ManagerSettings
 {
     public bool DefaultSyncFilterAndAllowed = true;

@@ -4,7 +4,6 @@
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class Trigger_PawnKind : Trigger
 {
     private readonly CachedValue<string> _cachedTooltip;

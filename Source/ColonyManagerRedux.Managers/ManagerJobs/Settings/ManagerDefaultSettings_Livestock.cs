@@ -9,7 +9,6 @@ using TabRecord = Verse.TabRecord;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class PawnKindSettings : IExposable
 {
     private PawnKindDef? _def;
@@ -892,7 +891,6 @@ internal sealed class PawnKindSettings : IExposable
     }
 }
 
-[HotSwappable]
 internal sealed class ManagerDefaultSettings_Livestock : ManagerDefaultSettings
 {
     private PawnKindSettings defaults;

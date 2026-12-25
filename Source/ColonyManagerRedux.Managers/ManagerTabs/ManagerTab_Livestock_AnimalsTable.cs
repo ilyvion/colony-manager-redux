@@ -11,7 +11,6 @@ namespace ColonyManagerRedux.Managers;
 
 internal partial class ManagerTab_Livestock
 {
-    [HotSwappable]
     public abstract class PawnColumnWorker_Livestock : PawnColumnWorker
     {
 #pragma warning disable CS8618
@@ -47,7 +46,6 @@ internal partial class ManagerTab_Livestock
         }
     }
 
-    [HotSwappable]
     public sealed class PawnColumnWorker_LifeStage : RimWorld.PawnColumnWorker_LifeStage
     {
         public override void DoHeader(Rect rect, PawnTable table) =>
@@ -79,7 +77,6 @@ internal partial class ManagerTab_Livestock
             LanguageData.Livestock.AgeHeader + "\n\n" + base.GetHeaderTip(table);
     }
 
-    [HotSwappable]
     public sealed class PawnColumnWorker_ExpectedMeatYield : PawnColumnWorker
     {
         public override void DoCell(Rect rect, Pawn pawn, PawnTable table)
@@ -110,7 +107,6 @@ internal partial class ManagerTab_Livestock
     }
 
     // TODO: Generalize over comp
-    [HotSwappable]
     public sealed class PawnColumnWorker_MilkProgress : PawnColumnWorker_Livestock
     {
         public override void DoCell(Rect rect, Pawn pawn, PawnTable table)
@@ -146,7 +142,6 @@ internal partial class ManagerTab_Livestock
             );
     }
 
-    [HotSwappable]
     public sealed class PawnColumnWorker_ShearProgress : PawnColumnWorker_Livestock
     {
         public override void DoCell(Rect rect, Pawn pawn, PawnTable table)
@@ -182,7 +177,6 @@ internal partial class ManagerTab_Livestock
             );
     }
 
-    [HotSwappable]
     public sealed class PawnColumnWorker_Tame : PawnColumnWorker_Livestock
     {
         public override bool VisibleCurrently => IsCurrentTableWildTable;
@@ -205,7 +199,6 @@ internal partial class ManagerTab_Livestock
         }
     }
 
-    [HotSwappable]
     public sealed class PawnColumnWorker_Cull : PawnColumnWorker_Livestock
     {
         public override bool VisibleCurrently =>

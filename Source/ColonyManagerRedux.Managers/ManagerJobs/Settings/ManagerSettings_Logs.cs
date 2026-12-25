@@ -5,7 +5,6 @@ using static ColonyManagerRedux.Constants;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class ManagerSettings_Logs : ManagerSettings
 {
     public int KeepLogCount = 100;

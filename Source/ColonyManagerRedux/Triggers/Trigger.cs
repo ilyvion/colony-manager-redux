@@ -7,7 +7,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Base class for triggers that determine whether a manager job should be active based on custom conditions.
 /// </summary>
-[HotSwappable]
 public abstract class Trigger(ManagerJob job) : IExposable
 {
     private ManagerJob _job = job;

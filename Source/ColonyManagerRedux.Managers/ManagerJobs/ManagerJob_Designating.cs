@@ -84,7 +84,6 @@ internal abstract class DesignatingWorkData<TTarget>
 /// as arguments, so each job calls them from its own <see cref="CoroutineSettingsMethodAttribute"/>
 /// methods and keeps its own coroutine settings.
 /// </remarks>
-[HotSwappable]
 internal abstract class ManagerJob_Designating<TDefaultSettings, TWorkData, TTarget>(
     Manager manager
 ) : ManagerJob<ManagerSettings, TDefaultSettings, TWorkData>(manager)

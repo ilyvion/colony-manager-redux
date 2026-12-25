@@ -70,7 +70,6 @@ internal sealed class Alert_NoManager : Alert, IJobStateAlert
     }
 }
 
-[HotSwappable]
 internal sealed class Alert_JobsNotUpdating : Alert, IJobStateAlert
 {
     public void InvalidateCache() => _mostOutdatedJobTicksPerMap.Invalidate();
@@ -222,7 +221,6 @@ internal sealed class Alert_JobsNotUpdating : Alert, IJobStateAlert
     }
 }
 
-[HotSwappable]
 internal sealed class Alert_JobsErrored : Alert, IJobStateAlert
 {
     public void InvalidateCache() => _erroredJobs.Invalidate();
@@ -322,7 +320,6 @@ internal sealed class Alert_JobsErrored : Alert, IJobStateAlert
     }
 }
 
-[HotSwappable]
 internal sealed class Alert_NoTable : Alert
 {
     private readonly CachedValue<List<Map>> _affectedMaps;

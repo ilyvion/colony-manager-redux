@@ -22,7 +22,6 @@ internal class HourTick(Color? color = null, float length = .2f, float thickness
     public float Thickness { get; } = thickness;
 }
 
-[HotSwappable]
 internal static class Clock
 {
     public static void Draw(Rect canvas, params ClockHandle[] clockHandles) =>

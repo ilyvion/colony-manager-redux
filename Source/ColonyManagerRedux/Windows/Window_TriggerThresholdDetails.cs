@@ -9,7 +9,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// A window for configuring the details of a threshold trigger, including filter, stockpile, and operator.
 /// </summary>
-[HotSwappable]
 public class WindowTriggerThresholdDetails(Trigger_Threshold trigger) : Window
 {
     private const string TargetCountControlName = "WindowTriggerThresholdDetails_TargetCount";

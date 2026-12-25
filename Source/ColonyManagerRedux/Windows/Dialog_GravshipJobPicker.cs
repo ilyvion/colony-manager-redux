@@ -13,7 +13,6 @@ namespace ColonyManagerRedux;
 /// landing gravship's manager jobs to keep, when both already have jobs configured. Reached from
 /// <see cref="Dialog_GravshipJobConflict"/>'s "choose individually" option.
 /// </summary>
-[HotSwappable]
 internal sealed class Dialog_GravshipJobPicker(
     List<ManagerJob> localJobs,
     List<ManagerJob> gravshipJobs,

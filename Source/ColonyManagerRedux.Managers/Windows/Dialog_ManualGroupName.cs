@@ -5,7 +5,6 @@ using ilyvion.Laboratory.UI;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class Dialog_ManualGroupName : Window
 {
     private const int MaxNameLength = 28;

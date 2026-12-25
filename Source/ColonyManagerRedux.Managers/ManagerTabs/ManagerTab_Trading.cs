@@ -14,7 +14,6 @@ namespace ColonyManagerRedux.Managers;
 /// <see cref="ManagerTab_Power"/>, so this tab always shows and edits that one job directly
 /// rather than offering a job list/"new job" button.
 /// </summary>
-[HotSwappable]
 internal sealed class ManagerTab_Trading(Manager manager) : ManagerTab<ManagerJob_Trading>(manager)
 {
     protected override bool CreateNewSelectedJobOnMake => false;

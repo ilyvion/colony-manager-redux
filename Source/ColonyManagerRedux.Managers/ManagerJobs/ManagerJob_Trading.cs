@@ -18,7 +18,6 @@ public enum TradeMode
     PreTrade,
 }
 
-[HotSwappable]
 [CoroutineSettingsType]
 internal sealed class ManagerJob_Trading
     : ManagerJob<
@@ -43,7 +42,6 @@ internal sealed class ManagerJob_Trading
     /// items" chapter set (via the custom <see cref="tradeVolumeHistory"/> field, mirroring
     /// <see cref="ManagerJob_Power"/>'s own custom <c>tradingHistory</c> field).
     /// </summary>
-    [HotSwappable]
     [CoroutineSettingsType]
     public sealed class HistoryWorker : HistoryWorker<ManagerJob_Trading>
     {

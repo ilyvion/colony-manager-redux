@@ -8,7 +8,6 @@ using static ColonyManagerRedux.Constants;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed partial class ManagerTab_Mining(Manager manager)
     : ManagerTab<ManagerJob_Mining>(manager)
 {

@@ -11,7 +11,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Main tab window for the Colony Manager, handling tab navigation and rendering.
 /// </summary>
-[HotSwappable]
 public sealed class MainTabWindow_Manager : MainTabWindow
 {
     [AllowNull]

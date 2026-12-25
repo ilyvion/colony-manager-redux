@@ -8,7 +8,6 @@ using Verse.Sound;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 [CoroutineSettingsType]
 internal sealed partial class ManagerJob_Livestock
     : ManagerJob<

@@ -17,7 +17,6 @@ namespace ColonyManagerRedux;
 /// Initializes a new instance of the <see cref="JobTracker"/> class for the specified manager.
 /// </remarks>
 /// <param name="manager">The manager instance this job tracker is associated with.</param>
-[HotSwappable]
 public class JobTracker(Manager manager) : IExposable
 {
     private readonly Manager _manager = manager;

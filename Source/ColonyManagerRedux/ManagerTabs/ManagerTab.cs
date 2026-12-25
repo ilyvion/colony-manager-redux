@@ -290,7 +290,6 @@ public abstract class ManagerTab<T>(Manager manager) : ManagerTab(manager)
 /// Base class for all manager tabs in the Colony Manager Redux mod.
 /// </summary>
 /// <param name="manager">The manager instance associated with this tab.</param>
-[HotSwappable]
 public abstract class ManagerTab(Manager manager)
 #pragma warning restore CS8618
 {

@@ -6,7 +6,6 @@ using ilyvion.Laboratory.UI;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed partial class ManagerTab_ImportExport(Manager manager) : ManagerTab(manager)
 {
     private static readonly Color DefaultFileTextColor = new(1f, 1f, 0.6f);

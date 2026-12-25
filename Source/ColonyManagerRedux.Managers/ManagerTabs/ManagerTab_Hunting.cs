@@ -8,7 +8,6 @@ using static ColonyManagerRedux.Managers.ManagerJob_Hunting;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class ManagerTab_Hunting(Manager manager) : ManagerTab<ManagerJob_Hunting>(manager)
 {
     public ManagerJob_Hunting SelectedHuntingJob => SelectedJob!;

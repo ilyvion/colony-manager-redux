@@ -7,7 +7,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Special building with blinking LED texture/glower logic and automatic job execution for the AI manager station.
 /// </summary>
-[HotSwappable]
 public class Building_AIManager : Building
 {
     private readonly Color[] _colors =

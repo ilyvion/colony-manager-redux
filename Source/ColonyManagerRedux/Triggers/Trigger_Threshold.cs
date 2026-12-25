@@ -12,7 +12,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Represents a trigger that activates based on a threshold value for a product or resource.
 /// </summary>
-[HotSwappable]
 public sealed class Trigger_Threshold : Trigger, IScaledTarget
 {
     /// <summary>

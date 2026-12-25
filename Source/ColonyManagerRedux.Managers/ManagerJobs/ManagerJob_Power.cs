@@ -6,7 +6,6 @@ using ilyvion.Laboratory.Extensions;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 [CoroutineSettingsType]
 internal sealed class ManagerJob_Power
     : ManagerJob<ManagerSettings_Power, ManagerJob_Power.PowerWorkData>
@@ -28,7 +27,6 @@ internal sealed class ManagerJob_Power
     /// </summary>
     internal sealed class PowerWorkData;
 
-    [HotSwappable]
     [CoroutineSettingsType]
     public sealed class HistoryWorker : HistoryWorker<ManagerJob_Power>
     {

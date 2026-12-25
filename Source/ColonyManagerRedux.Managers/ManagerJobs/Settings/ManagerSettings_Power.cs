@@ -5,7 +5,6 @@ using static ColonyManagerRedux.Constants;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class ManagerSettings_Power : ManagerSettings
 {
     public bool AutoSuspendOnNonHomeMaps = true;

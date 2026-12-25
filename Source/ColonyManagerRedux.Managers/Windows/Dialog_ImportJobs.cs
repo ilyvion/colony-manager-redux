@@ -5,7 +5,6 @@ using ilyvion.Laboratory.UI;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class Dialog_ImportJobs : Window
 {
     private readonly Manager _manager;

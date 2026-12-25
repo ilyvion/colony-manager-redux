@@ -10,7 +10,6 @@ using static ColonyManagerRedux.Constants;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class ManagerTab_Production(Manager manager)
     : ManagerTab<ManagerJob_Production>(manager)
 {

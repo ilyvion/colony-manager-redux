@@ -5,7 +5,6 @@ using static ColonyManagerRedux.Constants;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class ManagerDefaultSettings_Forestry : ManagerDefaultSettings
 {
     public bool DefaultSyncFilterAndAllowed = true;

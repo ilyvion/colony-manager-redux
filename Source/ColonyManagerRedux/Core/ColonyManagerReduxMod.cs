@@ -25,9 +25,3 @@ public partial class ColonyManagerReduxMod
         base.LogDebug(() => $"[Debug] {produceMsg()}");
     }
 }
-
-/// <summary>
-/// Indicates that a class or struct supports hot swapping at runtime.
-/// </summary>
-[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct)]
-public sealed class HotSwappableAttribute : Attribute { }

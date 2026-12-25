@@ -10,7 +10,6 @@ using static ColonyManagerRedux.Utilities;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed partial class ManagerTab_Livestock(Manager manager)
     : ManagerTab<ManagerJob_Livestock>(manager)
 {

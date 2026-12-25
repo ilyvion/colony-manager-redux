@@ -7,7 +7,6 @@ using Verse.AI;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 [CoroutineSettingsType]
 internal sealed class ManagerJob_Foraging
     : ManagerJob_Designating<

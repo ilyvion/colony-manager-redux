@@ -9,7 +9,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Provides UI helpers for selecting and displaying allowed areas in the manager interface.
 /// </summary>
-[HotSwappable]
 public static class AreaAllowedGUI
 {
     /// <summary>

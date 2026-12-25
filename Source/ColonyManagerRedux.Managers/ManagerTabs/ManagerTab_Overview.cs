@@ -8,7 +8,6 @@ using static ColonyManagerRedux.Constants;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed partial class ManagerTab_Overview(Manager manager) : ManagerTab(manager), IExposable
 {
     public const float OverviewWidthRatio = .6f;

@@ -9,7 +9,6 @@ namespace ColonyManagerRedux;
 
 public partial class History
 {
-    [HotSwappable]
     internal sealed class Chapter : IExposable
     {
         public ManagerJobHistoryChapterDef? def;

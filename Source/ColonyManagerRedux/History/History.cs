@@ -11,7 +11,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Stores and manages historical data for manager jobs, including plotting and update logic.
 /// </summary>
-[HotSwappable]
 public partial class History : IExposable
 {
     /// <summary>

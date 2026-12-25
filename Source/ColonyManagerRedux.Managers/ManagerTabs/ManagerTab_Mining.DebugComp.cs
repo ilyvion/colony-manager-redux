@@ -6,7 +6,6 @@ namespace ColonyManagerRedux.Managers;
 
 internal partial class ManagerTab_Mining
 {
-    [HotSwappable]
     public sealed class DebugComp : ManagerComp
     {
         private (IntVec3 source, IntVec3 target) debugPath;

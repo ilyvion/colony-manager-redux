@@ -3,7 +3,6 @@
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class Alert_AutoslaughterOverlap : Alert
 {
     private readonly CachedValue<List<ManagerJob_Livestock>> _overlappingJobs;

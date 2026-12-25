@@ -6,7 +6,6 @@ using TabRecord = Verse.TabRecord;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class ManagerDefaultSettings_Production : ManagerDefaultSettings
 {
     /// <summary>

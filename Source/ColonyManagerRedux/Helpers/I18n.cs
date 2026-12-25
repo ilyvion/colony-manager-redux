@@ -7,7 +7,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Provides internationalization helpers for translating and formatting strings in the manager UI.
 /// </summary>
-[HotSwappable]
 public static class I18n
 {
     /// <summary>

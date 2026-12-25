@@ -9,7 +9,6 @@ namespace ColonyManagerRedux;
 /// parent job type's <see cref="ManagerDefaultSettings"/>, and drawn as a section of its own in
 /// the Job Defaults tab.
 /// </summary>
-[HotSwappable]
 public abstract class ManagerJobCompDefaultSettings : IExposable
 {
 #pragma warning disable CS8618 // Set by ManagerDefaultSettings when made or loaded

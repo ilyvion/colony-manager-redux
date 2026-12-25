@@ -3,7 +3,6 @@
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal static class Utilities_ResourceSync
 {
     /// <summary>

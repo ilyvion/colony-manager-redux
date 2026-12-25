@@ -9,7 +9,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Represents an update interval for manager jobs, including its tick value and display label.
 /// </summary>
-[HotSwappable]
 public class UpdateInterval
 {
     private readonly Func<string> _label;

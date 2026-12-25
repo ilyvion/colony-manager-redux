@@ -10,7 +10,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Renders a detailed legend for history graphs, allowing customization of icon, count, info, and max marker display.
 /// </summary>
-[HotSwappable]
 public class DetailedLegendRenderer : IExposable
 {
     // Settings for detailed legend

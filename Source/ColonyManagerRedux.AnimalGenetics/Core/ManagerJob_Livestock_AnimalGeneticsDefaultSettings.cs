@@ -9,7 +9,6 @@ namespace ColonyManagerRedux.AnimalGenetics.Core;
 /// The Animal Genetics taming and culling overrides and gene bias weights new Livestock jobs
 /// start with.
 /// </summary>
-[HotSwappable]
 internal sealed class ManagerJob_Livestock_AnimalGeneticsDefaultSettings
     : ManagerJobCompDefaultSettings
 {

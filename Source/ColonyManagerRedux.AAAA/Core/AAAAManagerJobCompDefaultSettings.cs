@@ -7,7 +7,6 @@ namespace ColonyManagerRedux.AAAA.Core;
 /// Whether new jobs of a job type start with AAAA evacuation turned on, for each of its area
 /// fields.
 /// </summary>
-[HotSwappable]
 internal sealed class AAAAManagerJobCompDefaultSettings : ManagerJobCompDefaultSettings
 {
     internal new CompProperties_AAAAManagerJob Props => (CompProperties_AAAAManagerJob)base.Props;

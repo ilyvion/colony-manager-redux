@@ -11,7 +11,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Provides utility methods for the Colony Manager Redux mod.
 /// </summary>
-[HotSwappable]
 [CoroutineSettingsType]
 #pragma warning disable CA1724 // Name lookup finds this type before the UnityEngine.InputSystem.Utilities namespace.
 public static class Utilities

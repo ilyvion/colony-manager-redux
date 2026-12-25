@@ -7,7 +7,6 @@ using static ColonyManagerRedux.Constants;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class ManagerTab_Power(Manager manager)
     : ManagerTab<ManagerJob_Power, ManagerSettings_Power>(manager)
 {

@@ -8,7 +8,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Represents a log entry for a manager job, including details, date, and job association.
 /// </summary>
-[HotSwappable]
 public class ManagerLog : IExposable
 {
     private ManagerJob? _originatingJob;

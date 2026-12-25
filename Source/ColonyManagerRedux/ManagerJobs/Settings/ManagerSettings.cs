@@ -8,7 +8,6 @@ namespace ColonyManagerRedux;
 /// <summary>
 /// Base class for manager job settings tabs, providing serialization and UI logic.
 /// </summary>
-[HotSwappable]
 public abstract class ManagerSettings : Tab, IExposable, IManagerDefOwnedSettings
 {
 #pragma warning disable CS8618 // Set by ManagerDefMaker

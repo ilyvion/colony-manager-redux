@@ -3,7 +3,6 @@
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 [CoroutineSettingsType]
 internal sealed class ManagerJob_Production
     : ManagerJob<

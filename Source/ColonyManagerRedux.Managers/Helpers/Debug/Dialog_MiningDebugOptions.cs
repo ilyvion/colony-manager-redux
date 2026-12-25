@@ -7,7 +7,6 @@ using Verse.AI;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class Dialog_MiningDebugOptions(ManagerJob_Mining job) : Dialog_DebugOptionLister
 {
     private readonly ManagerJob_Mining job = job;

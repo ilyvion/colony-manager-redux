@@ -13,7 +13,6 @@ namespace ColonyManagerRedux;
 /// Represents a manager job with specific settings of type <typeparamref name="TSettings"/>.
 /// </summary>
 /// <typeparam name="TSettings">The type of settings associated with this manager job.</typeparam>
-[HotSwappable]
 public abstract class ManagerJob<TSettings>(Manager manager) : ManagerJob(manager)
     where TSettings : ManagerSettings
 {
@@ -38,7 +37,6 @@ public abstract class ManagerJob<TSettings>(Manager manager) : ManagerJob(manage
 /// </summary>
 /// <typeparam name="TSettings">The type of settings associated with this manager job.</typeparam>
 /// <typeparam name="TWorkData">The type used to carry the gather phase's decisions to the execute phase.</typeparam>
-[HotSwappable]
 public abstract class ManagerJob<TSettings, TWorkData>(Manager manager)
     : ManagerJob<TSettings>(manager)
     where TSettings : ManagerSettings
@@ -120,7 +118,6 @@ public abstract class ManagerJob<TSettings, TWorkData>(Manager manager)
 /// The type of default settings associated with this manager job's job type.
 /// </typeparam>
 /// <typeparam name="TWorkData">The type used to carry the gather phase's decisions to the execute phase.</typeparam>
-[HotSwappable]
 #pragma warning disable CA1005 // Three type parameters are needed to expose both settings kinds
 public abstract class ManagerJob<TSettings, TDefaultSettings, TWorkData>(Manager manager)
     : ManagerJob<TSettings, TWorkData>(manager)
@@ -145,7 +142,6 @@ public abstract class ManagerJob<TSettings, TDefaultSettings, TWorkData>(Manager
 /// Represents a base class for all manager jobs, providing core functionality for job management,
 /// serialization, and interaction with the manager system.
 /// </summary>
-[HotSwappable]
 [CoroutineSettingsType]
 public abstract class ManagerJob : ILoadReferenceable, IExposable
 {

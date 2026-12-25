@@ -8,7 +8,6 @@ using ilyvion.Laboratory.UI;
 
 namespace ColonyManagerRedux.AnimalGenetics.Core;
 
-[HotSwappable]
 internal sealed class ManagerJob_Livestock_AnimalGenetics : ManagerJobComp
 {
     private bool _useForCulling;

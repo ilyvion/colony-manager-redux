@@ -9,7 +9,6 @@ namespace ColonyManagerRedux.Managers;
 /// values moved to <see cref="ManagerDefaultSettings_Foraging"/>, for
 /// <see cref="ManagerDefaultSettings_Foraging.MigrateFrom"/> to read from.
 /// </summary>
-[HotSwappable]
 internal sealed class ManagerSettings_Foraging : ManagerSettings
 {
     public bool DefaultSyncFilterAndAllowed = true;

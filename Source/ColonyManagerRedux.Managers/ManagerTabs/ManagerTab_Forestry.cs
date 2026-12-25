@@ -8,7 +8,6 @@ using static ColonyManagerRedux.Managers.ManagerJob_Forestry;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class ManagerTab_Forestry(Manager manager)
     : ManagerTab<ManagerJob_Forestry>(manager)
 {

@@ -5,7 +5,6 @@ using static ColonyManagerRedux.Managers.ManagerJob_Livestock;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class LegacyPawnKindSettings_Livestock : IExposable
 {
     private PawnKindDef? _def;
@@ -175,7 +174,6 @@ internal sealed class LegacyPawnKindSettings_Livestock : IExposable
 /// job values moved to <see cref="ManagerDefaultSettings_Livestock"/>, for
 /// <see cref="ManagerDefaultSettings_Livestock.MigrateFrom"/> to read from.
 /// </summary>
-[HotSwappable]
 internal sealed class ManagerSettings_Livestock : ManagerSettings
 {
     // internal (not private): read by ManagerDefaultSettings_Livestock.MigrateFrom

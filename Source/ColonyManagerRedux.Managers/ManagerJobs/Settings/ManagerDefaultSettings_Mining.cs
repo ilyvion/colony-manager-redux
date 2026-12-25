@@ -6,7 +6,6 @@ using Task = ColonyManagerRedux.Managers.ManagerJob_Mining.Task;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class ManagerDefaultSettings_Mining : ManagerDefaultSettings
 {
     public bool DefaultSyncFilterAndAllowed = true;

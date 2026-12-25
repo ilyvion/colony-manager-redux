@@ -7,7 +7,6 @@ using static ColonyManagerRedux.Constants;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed partial class ManagerTab_Logs(Manager manager)
     : ManagerTab<ManagerJob, ManagerSettings_Logs>(manager)
 {

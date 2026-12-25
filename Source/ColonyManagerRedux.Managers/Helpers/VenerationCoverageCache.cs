@@ -7,7 +7,6 @@ namespace ColonyManagerRedux.Managers;
 /// Works out how many colonists venerate an animal, from a snapshot of the colonists' distinct
 /// ideos taken at most once per frame.
 /// </summary>
-[HotSwappable]
 internal sealed class VenerationCoverageCache(
     Func<IEnumerable<Ideo?>> colonistIdeos,
     Func<Ideo, ThingDef, bool> venerates

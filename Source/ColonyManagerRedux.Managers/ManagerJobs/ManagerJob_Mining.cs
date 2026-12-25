@@ -8,7 +8,6 @@ using Verse.AI;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 [CoroutineSettingsType]
 internal sealed class ManagerJob_Mining
     : ManagerJob<ManagerSettings, ManagerDefaultSettings_Mining, ManagerJob_Mining.MiningWorkData>,

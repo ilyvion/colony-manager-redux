@@ -6,7 +6,6 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal static class Utilities_Plants
 {
     public static IEnumerable<ThingDef> GetForestryPlants(Map? map, bool clearArea)

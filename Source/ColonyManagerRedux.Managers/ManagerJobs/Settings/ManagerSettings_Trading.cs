@@ -6,7 +6,6 @@ using static ColonyManagerRedux.Constants;
 
 namespace ColonyManagerRedux.Managers;
 
-[HotSwappable]
 internal sealed class ManagerSettings_Trading : ManagerSettings
 {
     internal const int DefaultRefusedCommsRetryHours = 1;

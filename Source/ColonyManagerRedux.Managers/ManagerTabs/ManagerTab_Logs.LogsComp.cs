@@ -7,7 +7,6 @@ namespace ColonyManagerRedux.Managers;
 
 internal partial class ManagerTab_Logs
 {
-    [HotSwappable]
     public sealed class LogsComp : ManagerComp, IJobLogger
     {
         // This is set by Initialize immediately after the comp is instantiated

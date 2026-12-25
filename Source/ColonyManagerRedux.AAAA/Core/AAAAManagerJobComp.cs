@@ -7,7 +7,6 @@ using seekiworks_AllowedAreaAutomaticAdapter;
 
 namespace ColonyManagerRedux.AAAA.Core;
 
-[HotSwappable]
 internal sealed class AAAAManagerJobComp : ManagerJobComp
 {
     private new CompProperties_AAAAManagerJob Props => (CompProperties_AAAAManagerJob)base.Props;
@@ -164,7 +163,6 @@ internal sealed class AAAAManagerJobComp : ManagerJobComp
     }
 }
 
-[HotSwappable]
 internal sealed class AAAAManagerJobCompField(
     ManagerJob parent,
     AAAAManagerJobCompFieldProperties props

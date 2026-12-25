@@ -16,7 +16,6 @@ internal partial class ManagerTab_Overview
 #pragma warning restore CS8618
     }
 
-    [HotSwappable]
     public sealed class PawnColumnWorker_Label : RimWorld.PawnColumnWorker_Label
     {
 #pragma warning disable CS8618
@@ -68,7 +67,6 @@ internal partial class ManagerTab_Overview
         public override int GetMinCellHeight(Pawn pawn) => (int)lastCellRect.height;
     }
 
-    [HotSwappable]
     public sealed class PawnColumnWorker_CurrentActivity : PawnColumnWorker_Overview
     {
         public override void DoCell(Rect rect, Pawn pawn, PawnTable table)
@@ -107,7 +105,6 @@ internal partial class ManagerTab_Overview
         public override int GetMinCellHeight(Pawn pawn) => (int)(2 * Text.LineHeight);
     }
 
-    [HotSwappable]
     public sealed class PawnColumnWorker_WorkPriorities : PawnColumnWorker_Overview
     {
         public override void DoCell(Rect rect, Pawn pawn, PawnTable table)
