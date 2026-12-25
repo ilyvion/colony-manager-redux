@@ -20,4 +20,4 @@ Whenever a change adds, changes or removes something mod authors use to build a 
 - Changed feature: update its description and examples to match.
 - Removed feature: remove it from its page, or delete the page if nothing is left on it.
 
-Don't commit or push wiki changes; tell the user they're in the wiki repo for review. When producing a commit message, also produce one for the Wiki if it was edited during the session.
+Don't commit wiki changes on your own. When the user asks to commit, include the wiki changes made in this session in the same `commit.sh` call (it makes one commit per repository). Push the wiki only when asked.
