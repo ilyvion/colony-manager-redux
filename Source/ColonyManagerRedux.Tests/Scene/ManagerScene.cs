@@ -396,6 +396,9 @@ internal sealed class ManagerScene : TestScene
     /// <summary>Runs <paramref name="action"/> and returns the errors it logged.</summary>
     public static List<string> CaptureErrors(Action action) => LogCapture.Errors(action);
 
+    /// <summary>The pool removes its maps when the fixture's tests are done.</summary>
+    protected override bool OutlivesScene(Map map) => ExtraMapPool.Owns(map);
+
     protected override void CleanUp()
     {
         Manager.JobTracker.CancelRun("the test is over");

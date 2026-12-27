@@ -45,6 +45,9 @@ internal static class ExtraMapPool
         return generated;
     }
 
+    /// <summary>Whether <paramref name="map"/> is one of the pool's.</summary>
+    public static bool Owns(Map map) => maps.Contains(map);
+
     /// <summary>Makes <paramref name="map"/> a camp that later tests of the fixture can take.</summary>
     public static void Release(Map map)
     {
