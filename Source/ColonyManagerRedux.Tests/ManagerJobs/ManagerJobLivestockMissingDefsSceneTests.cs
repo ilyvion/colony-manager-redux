@@ -156,6 +156,28 @@ internal sealed class ManagerJobLivestockMissingDefsSceneTests
         Expect.IsTrue(job.TriggerPawnKind.Counts.All(count => count == 0));
     }
 
+    // Past bug: the job's label had a second line of counts, which were all 0, so the alert showed
+    // the reason after them instead of after the job's name.
+    [Test]
+    public static void AlertShowsTheReasonRightAfterTheJobsName()
+    {
+        using var scene = new ManagerScene();
+        var job = LoadJobWithMissingAnimal(scene);
+        var settings = ColonyManagerReduxMod.Settings;
+        AlertMapsSceneTests.ShowAlert(
+            scene,
+            () => settings.ShowJobsErroredAlert,
+            v => settings.ShowJobsErroredAlert = v
+        );
+        var alert = new Alert_JobsErrored();
+        Expect.IsTrue(alert.GetReport().active);
+
+        var text = alert.GetExplanation().RawText;
+
+        var expected = $"  - {job.Label} ({job.TriggerPawnKind.StatusTooltip})";
+        Expect.IsTrue(text.Contains(expected, StringComparison.Ordinal), text);
+    }
+
     [Test]
     public static void ErrorIsInThePlayersLanguage()
     {

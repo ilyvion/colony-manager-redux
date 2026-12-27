@@ -143,11 +143,12 @@ public sealed class DefaultTarget : IExposable, IScaledTarget
             return pos.y - start.y;
         }
 
-        inset.y = pos.y;
+        const float RowGap = Margin;
+        inset.y = pos.y + RowGap;
         fields.Draw(new Rect(inset.x, inset.y, insetWidth, ListEntryHeight), this, labelWidth);
-        inset.y += ListEntryHeight;
+        inset.y += ListEntryHeight + RowGap;
 
-        Scaler.DrawConfig(ref inset, insetWidth, ListEntryHeight, 0f, labelWidth, manager);
+        Scaler.DrawConfig(ref inset, insetWidth, ListEntryHeight, RowGap, labelWidth, manager);
 
         if (manager != null)
         {

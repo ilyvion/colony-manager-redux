@@ -626,7 +626,7 @@ public class JobTracker(Manager manager) : IExposable
             string jobLogLabel = null!;
             try
             {
-                jobLogLabel = job.Tab.GetMainLabel(job) + " (" + job.Tab.GetSubLabel(job) + ")";
+                jobLogLabel = job.Tab.GetOneLineLabel(job);
             }
             catch (Exception err)
             {

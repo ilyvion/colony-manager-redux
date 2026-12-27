@@ -729,6 +729,18 @@ public abstract class ManagerTab(Manager manager)
     public virtual string GetSubLabel(ManagerJob job) => job.TargetsLabel;
 
     /// <summary>
+    /// Gets the job's label on one line, for a list or a log: the first line of its main label,
+    /// followed by its sub label in parentheses if that has only one line.
+    /// </summary>
+    internal string GetOneLineLabel(ManagerJob job)
+    {
+        var mainLabel = GetMainLabel(job).Split('\n')[0];
+        return GetSubLabel(job).Split('\n') is [var subLabel]
+            ? $"{mainLabel} ({subLabel})"
+            : mainLabel;
+    }
+
+    /// <summary>
     /// Draws the overview details for the specified manager job in the given rectangle.
     /// </summary>
     /// <param name="job">The manager job for which to draw the overview details.</param>

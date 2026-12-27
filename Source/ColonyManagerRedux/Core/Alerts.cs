@@ -303,7 +303,7 @@ internal sealed class Alert_JobsErrored : Alert, IJobStateAlert
     {
         try
         {
-            return job.Tab.GetMainLabel(job) + " (" + job.Tab.GetSubLabel(job) + ")";
+            return job.Tab.GetOneLineLabel(job);
         }
         catch (Exception)
         {

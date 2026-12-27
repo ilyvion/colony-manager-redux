@@ -62,6 +62,7 @@
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Trading.PruneSuppression" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Forestry.PlanClearAreaDesignations" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Production.ExecuteJobDataCoroutine" />
+        <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerJob_Production._missingRecipeName" />
         <Publicize Include="Assembly-CSharp:RimWorld.CompFlickable.wantSwitchOn" />
         <Publicize Include="Assembly-CSharp:RimWorld.Building_GravEngine.allConnectedSubstructure" />
         <Publicize Include="Assembly-CSharp:RimWorld.Building_GravEngine.substructureDirty" />

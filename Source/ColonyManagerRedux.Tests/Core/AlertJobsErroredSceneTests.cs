@@ -1,6 +1,7 @@
 // AlertJobsErroredSceneTests.cs
 // Copyright (c) 2026 Alexander Krivács Schrøder
 
+using ColonyManagerRedux.Managers;
 using DevTools.Testing;
 
 namespace ColonyManagerRedux.Tests;
@@ -112,6 +113,48 @@ internal sealed class AlertJobsErroredSceneTests
         Expect.AreEqual(1, Occurrences(text, "  - "), text);
         Expect.IsTrue(text.Contains("please report it", StringComparison.Ordinal), text);
         Expect.IsFalse(text.Contains("time limit", StringComparison.Ordinal), text);
+    }
+
+    // Past bug: the alert listed a Livestock job with its lines of animal counts.
+    [Test]
+    public static void AlertListsALivestockJobInOneLine()
+    {
+        using var scene = new ManagerScene();
+        var job = ManagerJobLivestockSceneTests.NewJob(scene);
+        job.SuspendForError(new InvalidOperationException("Failed on purpose"));
+
+        var text = ShownAlert(scene).GetExplanation().RawText;
+
+        Expect.IsTrue(text.Contains($"\n  - {job.Label}\n\n", StringComparison.Ordinal), text);
+    }
+
+    private static string? _gatherLogLabel;
+
+    private static void RecordLogLabel(ManagerLog jobLog) => _gatherLogLabel = jobLog.LogLabel;
+
+    // Past bug: the log of a Livestock job that failed before it had set a label of its own had
+    // lines of animal counts in its label.
+    [Test]
+    public static void TheLogOfALivestockJobStartsWithAOneLineLabel()
+    {
+        using var scene = new ManagerScene();
+        var job = ManagerJobLivestockSceneTests.NewJob(scene);
+        using var hook = new ScopedMethodHook(
+            AccessTools.Method(
+                typeof(ManagerJob_Livestock),
+                "GatherJobDataCoroutine",
+                [
+                    typeof(ManagerLog),
+                    typeof(ilyvion.Laboratory.AnyBoxed<ManagerJob_Livestock.LivestockWorkData>),
+                ]
+            ),
+            prefix: new HarmonyMethod(typeof(AlertJobsErroredSceneTests), nameof(RecordLogLabel))
+        );
+        _gatherLogLabel = null;
+
+        scene.RunJob(job);
+
+        Expect.AreEqual(job.Label, _gatherLogLabel);
     }
 
     [Test]

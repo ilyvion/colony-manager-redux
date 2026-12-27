@@ -335,4 +335,55 @@ internal sealed class ManagerJobProductionMissingDefsSceneTests
         Expect.AreEqual(0, added);
         ExpectOneWarning(problems, MissingDef);
     }
+
+    private static readonly List<string> _tooltips = [];
+
+    private static void RecordTooltip(TipSignal tip)
+    {
+        if (tip.text != null)
+        {
+            _tooltips.Add(tip.text);
+        }
+    }
+
+    // Past bug: the tooltip was the end of the log's sentence, "its recipe X is no longer loaded".
+    [Test]
+    public static IEnumerator TheImportWindowExplainsAMissingRecipeInAFullSentence()
+    {
+        using var scene = new ManagerScene();
+        var job = AddJob(scene, null!);
+        job._missingRecipeName = MissingDef;
+        Expect.IsFalse(job.IsValid);
+        var dialog = new Dialog_ImportJobs(scene.Manager, [job]);
+        using var hook = new ScopedMethodHook(
+            AccessTools.Method(
+                typeof(TooltipHandler),
+                nameof(TooltipHandler.TipRegion),
+                [typeof(Rect), typeof(TipSignal)]
+            ),
+            prefix: new HarmonyMethod(
+                typeof(ManagerJobProductionMissingDefsSceneTests),
+                nameof(RecordTooltip)
+            )
+        );
+        _tooltips.Clear();
+
+        yield return UiSmoke.DrawWindow(
+            dialog,
+            () => Find.WindowStack.Add(dialog),
+            "the import window"
+        );
+
+        var tooltip = _tooltips.Find(t => t.Contains(MissingDef, StringComparison.Ordinal));
+        Expect.IsNotNull(tooltip, string.Join(" | ", _tooltips.Distinct()));
+        Expect.IsTrue(
+            tooltip != null && char.IsUpper(tooltip[0]) && tooltip.EndsWith('.'),
+            $"'{tooltip}' is a full sentence"
+        );
+        Expect.AreEqual(
+            LanguageData.Production.MissingRecipe(MissingDef).ToString(),
+            tooltip,
+            "The tooltip is translated"
+        );
+    }
 }

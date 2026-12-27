@@ -134,6 +134,85 @@ internal sealed class DefaultTargetTests
         );
     }
 
+    private static readonly List<Rect> _rows = [];
+
+    private static void RecordRow(Rect rect) => _rows.Add(rect);
+
+    private static ScopedMethodHook RecordRowsOf(
+        Type type,
+        string method,
+        params Type[] parameters
+    ) =>
+        new(
+            AccessTools.Method(type, method, parameters),
+            prefix: new HarmonyMethod(typeof(DefaultTargetTests), nameof(RecordRow))
+        );
+
+    // Past bug: the menu buttons and fields of a scaled target touched each other.
+    [TestCase("CM_TargetScaler_Colonists")]
+    [TestCase("CM_TargetScaler_TamedAnimals")]
+    [TestCase("CM_TargetScaler_Beds")]
+    public static IEnumerator TheRowsOfAScaledTargetAreApartAndWithinItsHeight(string scaler)
+    {
+        var target = new DefaultTarget();
+        target.ScaleWith(DefDatabase<TargetScalerDef>.GetNamed(scaler));
+        var fields = new ScaledTargetFields("DefaultTargetTests");
+        using var menus = RecordRowsOf(
+            typeof(TargetScaler),
+            nameof(TargetScaler.DrawMenuRow),
+            typeof(Rect),
+            typeof(float),
+            typeof(string),
+            typeof(string),
+            typeof(string)
+        );
+        using var fieldRows = RecordRowsOf(
+            typeof(ScaledTargetFields),
+            nameof(ScaledTargetFields.Draw),
+            typeof(Rect),
+            typeof(IScaledTarget),
+            typeof(float)
+        );
+        using var toggles = RecordRowsOf(
+            typeof(Utilities),
+            nameof(Utilities.DrawToggle),
+            typeof(Rect),
+            typeof(string),
+            typeof(TipSignal),
+            typeof(bool).MakeByRefType(),
+            typeof(bool),
+            typeof(float),
+            typeof(float),
+            typeof(GameFont),
+            typeof(bool),
+            typeof(bool)
+        );
+        var bottom = 0f;
+
+        yield return UiSmoke.Draw(
+            rect =>
+            {
+                _rows.Clear();
+                bottom = rect.y + target.Draw(rect.position, rect.width, fields);
+            },
+            $"a default target scaling with {scaler}"
+        );
+
+        Expect.AreEqual(2 + target.Scaler.ConfigRows, _rows.Count);
+        for (var i = 1; i < _rows.Count; i++)
+        {
+            Expect.IsTrue(
+                _rows[i].y > _rows[i - 1].yMax,
+                $"row {i} starts at {_rows[i].y}, below the end of the one above it "
+                    + $"at {_rows[i - 1].yMax}"
+            );
+        }
+        Expect.IsTrue(
+            bottom >= _rows[^1].yMax,
+            $"the height drawn ends at {bottom}, the last row at {_rows[^1].yMax}"
+        );
+    }
+
     [Test]
     public static void AJobTypeWithoutAnOverrideUsesTheSharedTarget()
     {

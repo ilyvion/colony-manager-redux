@@ -333,6 +333,12 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     public virtual string? InvalidReason => null;
 
     /// <summary>
+    /// Gets why this manager job isn't valid, for the player: full sentences in their language,
+    /// shown as the job's tooltip in the import window. <see cref="InvalidReason"/> by default.
+    /// </summary>
+    public virtual string? InvalidTooltip => InvalidReason;
+
+    /// <summary>
     /// Gets the display label for this manager job.
     /// </summary>
     public virtual string Label => _def.label.CapitalizeFirst();

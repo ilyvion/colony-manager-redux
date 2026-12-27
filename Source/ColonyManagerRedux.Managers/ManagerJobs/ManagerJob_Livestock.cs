@@ -503,10 +503,11 @@ internal sealed partial class ManagerJob_Livestock
 
     public List<Designation> Designations => [.. _designations];
 
-    public string FullLabel =>
-        _cachedLabel.TryGetValue(out var label)
-            ? label
-            : (TriggerPawnKind.pawnKind == null ? Label : _cachedLabel.Value);
+    /// <summary>
+    /// The job's label with a second line of its animal's counts, or only the label if the animal
+    /// isn't loaded.
+    /// </summary>
+    public string FullLabel => TriggerPawnKind.pawnKind == null ? Label : _cachedLabel.Value;
 
     private string LabelGenerator()
     {

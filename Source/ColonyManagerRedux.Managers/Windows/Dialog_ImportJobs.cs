@@ -59,7 +59,7 @@ internal sealed class Dialog_ImportJobs : Window
 
             if (!job.IsValid)
             {
-                cur = DrawInvalidJob(scrollView, cur, job, job.InvalidReason ?? "");
+                cur = DrawInvalidJob(scrollView, cur, job, job.InvalidTooltip ?? "");
                 continue;
             }
 

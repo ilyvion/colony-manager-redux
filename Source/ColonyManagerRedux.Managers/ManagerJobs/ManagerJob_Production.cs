@@ -1451,10 +1451,17 @@ internal sealed class ManagerJob_Production
     // The saved name of the recipe, if it isn't loaded.
     private string? _missingRecipeName;
 
+    private bool IsRecipeMissing => base.IsValid && Recipe == null && _missingRecipeName != null;
+
     public override string? InvalidReason =>
-        base.IsValid && Recipe == null && _missingRecipeName != null
+        IsRecipeMissing
             ? $"its recipe {_missingRecipeName} is no longer loaded"
             : base.InvalidReason;
+
+    public override string? InvalidTooltip =>
+        IsRecipeMissing
+            ? LanguageData.Production.MissingRecipe(_missingRecipeName)
+            : base.InvalidTooltip;
 
     public override IEnumerable<string> Targets => Recipe != null ? [Recipe.LabelCap] : [];
 
