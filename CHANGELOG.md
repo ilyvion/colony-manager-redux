@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Production now has a page in the Job Defaults tab. It can give new Production jobs a default target of their own instead of the shared one, and can give specific recipes their own default targets. A new job starts with its recipe's target; switching an existing job to another recipe keeps the job's target.
 - The Logs settings have a 'Show logs with no work done' checkbox. Turn it off to hide the logs of manager jobs that had nothing to do.
 
+### Changed
+
+- For mod authors: ColonyManagerRedux.HotSwappableAttribute is obsolete and will be removed in 0.35.0. Mods that use it keep working until then. Declare an attribute with that name in your own mod instead; HotSwap finds it by name.
+
 ### Fixed
 
 - Livestock job logs now name a culled animal the right way around, such as 'adult female Muffalo' instead of 'Muffalo adult female'.
