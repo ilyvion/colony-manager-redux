@@ -147,6 +147,8 @@
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_ImportExport._jobs" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.ManagerTab_ImportExport._selectedJobs" />
         <Publicize Include="ColonyManagerRedux.Managers:ColonyManagerRedux.Managers.Dialog_ImportJobs.OnAccept" />
+        <Publicize Include="Assembly-CSharp:Verse.Mod.modSettings" />
+        <Publicize Include="Assembly-CSharp:Verse.LoadedModManager.GetSettingsFilename" />
         <ProjectReference
             Include="$(ProjectDependenciesBasePath)\Third-Party\DevTools\DevTools\DevTools.csproj"
             AdditionalProperties="RimWorldVersion=$(RimWorldVersion);OutDir=$(MSBuildThisFileDirectory)..\..\$(RimWorldVersion)\Assemblies\"
