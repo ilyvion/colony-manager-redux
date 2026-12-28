@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The list of available recipes in the Production tab now shows each recipe's icon, the same one as in a work table's 'Add bill' menu. Recipes without an icon there, such as 'Make any stone blocks', show one of the things they can make.
+
 ## [0.30.0] - 2026-12-27
 
 ### Dependencies

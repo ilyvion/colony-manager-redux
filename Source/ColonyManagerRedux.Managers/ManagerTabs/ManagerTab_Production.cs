@@ -220,6 +220,30 @@ internal sealed class ManagerTab_Production(Manager manager)
         return $"{recipe.LabelCap}\n<i>{workstations}</i>";
     }
 
+    // RecipeProductResolvers.RepresentativeThingDef fills a new ThingFilter on every call, which is
+    // too expensive to do for each recipe row on every GUI event.
+    private readonly Dictionary<RecipeDef, Def?> _recipeIconDefs = [];
+
+    private Def? IconDefFor(RecipeDef recipe)
+    {
+        if (!_recipeIconDefs.TryGetValue(recipe, out var iconDef))
+        {
+            iconDef = PickIconDef(recipe);
+            _recipeIconDefs[recipe] = iconDef;
+        }
+        return iconDef;
+    }
+
+    // Mirrors the icon pick of vanilla's 'Add bill' menu and Dialog_BillConfig
+    // (RecipeDef.UIIconThing/UIIcon), so a recipe has the same icon here as there; e.g. butchery
+    // recipes set uiIconThing explicitly (to a nice cut of meat), since their ProducedThingDef is
+    // null. Only recipes with neither (mostly other category-based resolvers, like
+    // stonecutting/smelting) fall back to the resolver's own representative def.
+    internal static Def? PickIconDef(RecipeDef recipe) =>
+        recipe.UIIconThing != null || recipe.UIIcon != null
+            ? recipe
+            : RecipeProductResolvers.RepresentativeThingDef(recipe);
+
     private void DrawRecipeRow(
         ScrollViewScope scrollView,
         RecipeDef recipe,
@@ -236,12 +260,24 @@ internal sealed class ManagerTab_Production(Manager manager)
             (r, ref c, width) =>
             {
                 var labelText = BuildRecipeRowLabel(r);
-                var labelWidth = width - (2 * Margin);
+                // Reserved even for a recipe without an icon, so that all labels line up.
+                const float iconSpace = LargeIconSize + Margin;
+                var labelWidth = width - (2 * Margin) - iconSpace;
                 var labelHeight = Mathf.Max(
                     RecipeRowHeight,
                     Text.CalcHeight(labelText, labelWidth)
                 );
-                var labelRect = new Rect(c.x + Margin, c.y, labelWidth, labelHeight);
+                if (IconDefFor(r) is { } iconDef)
+                {
+                    var iconRect = new Rect(
+                        c.x + Margin,
+                        c.y + ((labelHeight - LargeIconSize) / 2f),
+                        LargeIconSize,
+                        LargeIconSize
+                    );
+                    Widgets.DefIcon(iconRect, iconDef);
+                }
+                var labelRect = new Rect(c.x + Margin + iconSpace, c.y, labelWidth, labelHeight);
                 IlyvionWidgets.Label(labelRect, labelText, TextAnchor.MiddleLeft);
                 c.y += labelHeight;
             }
@@ -475,16 +511,7 @@ internal sealed class ManagerTab_Production(Manager manager)
         var start = pos;
         var recipe = job.Recipe!;
 
-        // Mirrors Dialog_BillConfig's own icon pick (RecipeDef.UIIconThing/UIIcon) so the icon
-        // shown here matches what players already see in the bill dialog; e.g. butchery recipes
-        // set uiIconThing explicitly (to a nice cut of meat) rather than leaving it to fall back
-        // to ProducedThingDef, which is null for them anyway. Only recipes with neither (mostly
-        // other category-based resolvers, like stonecutting/smelting) fall back to the
-        // resolver's own representative def.
-        Def? iconDef =
-            recipe.UIIconThing != null || recipe.UIIcon != null
-                ? recipe
-                : RecipeProductResolvers.RepresentativeThingDef(recipe);
+        var iconDef = IconDefFor(recipe);
         if (iconDef != null)
         {
             var iconRect = new Rect(pos.x, pos.y, RecipeRowHeight, RecipeRowHeight);

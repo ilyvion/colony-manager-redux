@@ -25,6 +25,51 @@ internal sealed class ManagerTabProductionSceneTests
         Expect.IsFalse(ReferenceEquals(first, tab.WorkbenchGroups));
     }
 
+    private static readonly HashSet<Def> _iconsDrawn = [];
+
+    private static void RecordDefIcon(Def def) => _iconsDrawn.Add(def);
+
+    [Test]
+    public static IEnumerator AvailableRecipesDrawTheirIcons()
+    {
+        using var scene = new ManagerScene();
+        _ = scene.SpawnBuilding(
+            DefDatabase<ThingDef>.GetNamed("ElectricStove"),
+            scene.Cells(1, 1, offsetX: -12, offsetZ: -12).First()
+        );
+        _ = scene.SpawnBuilding(
+            DefDatabase<ThingDef>.GetNamed("TableStonecutter"),
+            scene.Cells(1, 1, offsetX: -12, offsetZ: -6).First()
+        );
+        var simpleMeal = DefDatabase<RecipeDef>.GetNamed("CookMealSimple");
+        var anyStoneBlocks = DefDatabase<RecipeDef>.GetNamed("Make_StoneBlocksAny");
+
+        // Vanilla has an icon for the meal, but none for a recipe that can make any stone block.
+        Expect.AreEqual<Def?>(simpleMeal, ManagerTab_Production.PickIconDef(simpleMeal));
+        var anyStoneBlocksIcon = ManagerTab_Production.PickIconDef(anyStoneBlocks);
+        Expect.IsTrue(
+            anyStoneBlocksIcon is ThingDef block
+                && block.IsWithinCategory(ThingCategoryDefOf.StoneBlocks),
+            $"the icon for any stone blocks is {anyStoneBlocksIcon}"
+        );
+
+        var tab = scene.Manager.Tabs.OfType<ManagerTab_Production>().Single();
+        using var hook = new ScopedMethodHook(
+            AccessTools.Method(typeof(Widgets), nameof(Widgets.DefIcon))!,
+            prefix: new HarmonyMethod(typeof(ManagerTabProductionSceneTests), nameof(RecordDefIcon))
+        );
+        _iconsDrawn.Clear();
+        tab.Tabs.ShowAvailable();
+        yield return UiSmoke.DrawManagerTab(scene, tab, null, "the Production tab (Available)");
+        tab.Tabs.ShowJobList();
+
+        Expect.IsTrue(_iconsDrawn.Contains(simpleMeal), "drew the icon of a simple meal");
+        Expect.IsTrue(
+            _iconsDrawn.Contains(anyStoneBlocksIcon!),
+            "drew an icon for any stone blocks"
+        );
+    }
+
     // Regression guard: the label isn't clickable, but its tooltip used to say 'Click to open
     // threshold details.'.
     [Test]
