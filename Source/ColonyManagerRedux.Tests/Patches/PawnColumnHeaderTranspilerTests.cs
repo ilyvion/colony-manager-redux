@@ -16,19 +16,19 @@ internal sealed class PawnColumnHeaderTranspilerTests
     private static readonly MethodInfo DoHeader = AccessTools.Method(
         typeof(PawnColumnWorker),
         nameof(PawnColumnWorker.DoHeader)
-    );
+    )!;
 
     private static readonly MethodInfo WidgetsLabel = AccessTools.Method(
         typeof(Widgets),
         nameof(Widgets.Label),
         [typeof(Rect), typeof(string)]
-    );
+    )!;
 
     private static readonly MethodInfo GuiDrawTexture = AccessTools.Method(
         typeof(GUI),
         nameof(GUI.DrawTexture),
         [typeof(Rect), typeof(Texture)]
-    );
+    )!;
 
     private static List<CodeInstruction> Original() =>
         PatchProcessor.GetOriginalInstructions(DoHeader);

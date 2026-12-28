@@ -822,7 +822,7 @@ internal sealed class AAAAManagerJobCompSceneTests
         var fieldInfo = AccessTools.Field(
             typeof(ManagerJob_Livestock),
             nameof(ManagerJob_Livestock.RestrictToArea)
-        );
+        )!;
 
         Expect.ReferencesAreEqual(
             AAAAManagerJobCompField.GetBooleanFieldRef(fieldInfo),
@@ -840,8 +840,8 @@ internal sealed class AAAAManagerJobCompSceneTests
         foreach (
             var method in new[]
             {
-                AccessTools.Method(typeof(Watcher), nameof(Watcher.AllowedAreaChangeDangerMode)),
-                AccessTools.Method(typeof(Watcher), nameof(Watcher.AllowedAreaChangeNormalMode)),
+                AccessTools.Method(typeof(Watcher), nameof(Watcher.AllowedAreaChangeDangerMode))!,
+                AccessTools.Method(typeof(Watcher), nameof(Watcher.AllowedAreaChangeNormalMode))!,
             }
         )
         {

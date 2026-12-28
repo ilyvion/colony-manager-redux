@@ -32,7 +32,7 @@ internal sealed class MineableChunkHaulPatchTests
 
         Expect.IsNotNull(info, "patch info");
         Expect.IsTrue(
-            info.Postfixes.Any(p =>
+            info!.Postfixes.Any(p =>
                 p.owner == ColonyManagerReduxMod.PackageId
                 && p.PatchMethod.DeclaringType
                     == typeof(RimWorld_Mineable_TrySpawnYield_ForbidIfNecessary)
@@ -57,7 +57,7 @@ internal sealed class MineableChunkHaulSceneTests
         typeof(ManagerJob_Mining),
         "AddDesignation",
         [typeof(Designation)]
-    );
+    )!;
 
     private static ManagerJob_Mining NewJob(ManagerScene scene, bool haul = true)
     {

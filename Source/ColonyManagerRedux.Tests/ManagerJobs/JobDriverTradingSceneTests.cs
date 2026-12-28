@@ -731,7 +731,7 @@ internal sealed class JobDriverTradingSceneTests
         {
             Refusing.UnionWith(ships);
             _ = _harmony.Patch(
-                AccessTools.Method(typeof(TradeShip), nameof(TradeShip.TryOpenComms)),
+                AccessTools.Method(typeof(TradeShip), nameof(TradeShip.TryOpenComms))!,
                 prefix: new HarmonyMethod(typeof(RefusedComms), nameof(Prefix))
             );
         }
@@ -1156,7 +1156,7 @@ internal sealed class JobDriverTradingSceneTests
         public RefusedTradeDeal()
         {
             _ = _harmony.Patch(
-                AccessTools.Method(typeof(TradeDeal), nameof(TradeDeal.TryExecute)),
+                AccessTools.Method(typeof(TradeDeal), nameof(TradeDeal.TryExecute))!,
                 prefix: new HarmonyMethod(typeof(RefusedTradeDeal), nameof(Prefix))
             );
         }

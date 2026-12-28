@@ -54,16 +54,17 @@ public static class PawnColumnWorkerDoHeaderExtensions
 [HarmonyPatch(typeof(PawnColumnWorker), nameof(PawnColumnWorker.DoHeader))]
 internal static class RimWorld_PawnColumnWorker_DoHeader
 {
-    private static readonly MethodInfo Widgets_Label_MethodInfo = AccessTools.Method(
+    private static readonly MethodInfo? Widgets_Label_MethodInfo = AccessTools.Method(
         typeof(Widgets),
         nameof(Widgets.Label),
         [typeof(Rect), typeof(string)]
     );
 
-    private static readonly MethodInfo Action_Invoke = AccessTools.Method(
-        typeof(Action<Rect, string, PawnTable, PawnColumnWorker>),
-        nameof(Action.Invoke)
-    );
+    private static readonly MethodInfo Action_Invoke =
+        AccessTools.Method(
+            typeof(Action<Rect, string, PawnTable, PawnColumnWorker>),
+            nameof(Action.Invoke)
+        ) ?? throw new MissingMethodException(nameof(Action), nameof(Action.Invoke));
 
     internal static IEnumerable<CodeInstruction> LabelTranspiler(
         IEnumerable<CodeInstruction> instructions,
@@ -128,16 +129,17 @@ internal static class RimWorld_PawnColumnWorker_DoHeader
         _ = Transpiler(null!, null!);
     }
 
-    private static readonly MethodInfo GUI_DrawTexture_MethodInfo = AccessTools.Method(
+    private static readonly MethodInfo? GUI_DrawTexture_MethodInfo = AccessTools.Method(
         typeof(GUI),
         nameof(GUI.DrawTexture),
         [typeof(Rect), typeof(Texture)]
     );
 
-    private static readonly MethodInfo Action_Invoke2 = AccessTools.Method(
-        typeof(Action<Rect, Texture, PawnTable, PawnColumnWorker>),
-        nameof(Action.Invoke)
-    );
+    private static readonly MethodInfo Action_Invoke2 =
+        AccessTools.Method(
+            typeof(Action<Rect, Texture, PawnTable, PawnColumnWorker>),
+            nameof(Action.Invoke)
+        ) ?? throw new MissingMethodException(nameof(Action), nameof(Action.Invoke));
 
     internal static IEnumerable<CodeInstruction> IconTranspiler(
         IEnumerable<CodeInstruction> instructions,

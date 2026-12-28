@@ -60,10 +60,10 @@ internal sealed class TestRunKnowledgeTests
         var save = AccessTools.Method(
             typeof(PlayerKnowledgeDatabase),
             nameof(PlayerKnowledgeDatabase.Save)
-        );
+        )!;
 
         var guards = Harmony
-            .GetPatchInfo(save)
+            .GetPatchInfo(save)!
             .Prefixes.Count(patch =>
                 patch.PatchMethod.DeclaringType?.Name == nameof(TestRunKnowledge)
             );

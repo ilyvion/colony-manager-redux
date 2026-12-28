@@ -39,22 +39,22 @@ internal static class RimWorld_BillProduction_DoConfigInterface
             overrideSize
         );
 
-    private static readonly MethodInfo ButtonTextMethod = AccessTools.Method(
+    private static readonly MethodInfo? ButtonTextMethod = AccessTools.Method(
         typeof(WidgetRow),
         nameof(WidgetRow.ButtonText)
     );
 
-    private static readonly MethodInfo ButtonIconMethod = AccessTools.Method(
+    private static readonly MethodInfo? ButtonIconMethod = AccessTools.Method(
         typeof(WidgetRow),
         nameof(WidgetRow.ButtonIcon)
     );
 
-    private static readonly MethodInfo OurButtonText = AccessTools.Method(
+    private static readonly MethodInfo? OurButtonText = AccessTools.Method(
         typeof(RimWorld_BillProduction_DoConfigInterface),
         nameof(RedirectedButtonText)
     );
 
-    private static readonly MethodInfo OurButtonIcon = AccessTools.Method(
+    private static readonly MethodInfo? OurButtonIcon = AccessTools.Method(
         typeof(RimWorld_BillProduction_DoConfigInterface),
         nameof(RedirectedButtonIcon)
     );

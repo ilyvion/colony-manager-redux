@@ -12,7 +12,7 @@ internal sealed class NiceBillTabPatchesTests
 {
     private static List<CodeInstruction> CurrentInstructions(string methodName) =>
         PatchProcessor.GetCurrentInstructions(
-            AccessTools.Method(typeof(TabBillsDrawer), methodName)
+            AccessTools.Method(typeof(TabBillsDrawer), methodName)!
         );
 
     [Test]

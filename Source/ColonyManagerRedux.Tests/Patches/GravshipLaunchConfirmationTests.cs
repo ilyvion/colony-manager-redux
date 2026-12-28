@@ -18,7 +18,7 @@ internal sealed class GravshipLaunchConfirmationTests
     private static readonly MethodInfo PreLaunchConfirmation = AccessTools.Method(
         typeof(GravshipUtility),
         nameof(GravshipUtility.PreLaunchConfirmation)
-    );
+    )!;
 
     private static List<CodeInstruction> Original() =>
         PatchProcessor.GetOriginalInstructions(PreLaunchConfirmation);

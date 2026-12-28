@@ -20,12 +20,12 @@ internal sealed class ManagedBillControlTranspilerTests
     private static readonly MethodInfo DoInterface = AccessTools.Method(
         typeof(Bill),
         nameof(Bill.DoInterface)
-    );
+    )!;
 
     private static readonly MethodInfo DoConfigInterface = AccessTools.Method(
         typeof(Bill_Production),
         "DoConfigInterface"
-    );
+    )!;
 
     private static readonly MethodInfo[] DoInterfaceTargets =
     [
@@ -33,7 +33,7 @@ internal sealed class ManagedBillControlTranspilerTests
             typeof(Widgets),
             nameof(Widgets.ButtonImage),
             [typeof(Rect), typeof(Texture2D), typeof(Color), typeof(bool), typeof(string)]
-        ),
+        )!,
         AccessTools.Method(
             typeof(Widgets),
             nameof(Widgets.ButtonImage),
@@ -45,23 +45,23 @@ internal sealed class ManagedBillControlTranspilerTests
                 typeof(bool),
                 typeof(string),
             ]
-        ),
+        )!,
         AccessTools.Method(
             typeof(Widgets),
             nameof(Widgets.ButtonImageFitted),
             [typeof(Rect), typeof(Texture2D), typeof(Color)]
-        ),
+        )!,
         AccessTools.Method(
             typeof(TooltipHandler),
             nameof(TooltipHandler.TipRegionByKey),
             [typeof(Rect), typeof(string)]
-        ),
+        )!,
     ];
 
     private static readonly MethodInfo[] DoConfigInterfaceTargets =
     [
-        AccessTools.Method(typeof(WidgetRow), nameof(WidgetRow.ButtonText)),
-        AccessTools.Method(typeof(WidgetRow), nameof(WidgetRow.ButtonIcon)),
+        AccessTools.Method(typeof(WidgetRow), nameof(WidgetRow.ButtonText))!,
+        AccessTools.Method(typeof(WidgetRow), nameof(WidgetRow.ButtonIcon))!,
     ];
 
     private static List<CodeInstruction> Original(MethodInfo method) =>

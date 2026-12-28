@@ -6,6 +6,10 @@
     <PropertyGroup>
         <VersionPrefix>0.30.0</VersionPrefix>
     </PropertyGroup>
+    <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) And $([MSBuild]::VersionLessThan('$(RimWorldVersion)', '1.7'))">
+        <!-- Harmony has nullable annotations only on 1.7, so a '!' that 1.7 needs looks unnecessary here -->
+        <NoWarn>$(NoWarn);IDE0370</NoWarn>
+    </PropertyGroup>
     <PropertyGroup>
         <!-- Semicolon-separated key prefixes the generated LanguageData class leaves out -->
         <LanguageDataStripPrefixes>ColonyManagerRedux.</LanguageDataStripPrefixes>

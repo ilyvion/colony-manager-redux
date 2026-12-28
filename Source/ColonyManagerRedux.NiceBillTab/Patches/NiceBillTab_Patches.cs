@@ -32,7 +32,7 @@ internal static class NiceBillTab_Patches
 [HarmonyPatch(typeof(TabBillsDrawer), nameof(TabBillsDrawer.DrawBillQueue))]
 internal static class NiceBillTab_TabBillsDrawer_DrawBillQueue
 {
-    internal static readonly MethodInfo DrawBillPreviewMethod = AccessTools.Method(
+    internal static readonly MethodInfo? DrawBillPreviewMethod = AccessTools.Method(
         typeof(TabBillsDrawer),
         nameof(TabBillsDrawer.DrawBillPreview)
     );
@@ -41,27 +41,23 @@ internal static class NiceBillTab_TabBillsDrawer_DrawBillQueue
         (Func<List<FloatMenuOption>, bool>)GenCollection.Any
     ).Method;
 
-    internal static readonly MethodInfo CanPasteIntoMethod = AccessTools.Method(
+    internal static readonly MethodInfo? CanPasteIntoMethod = AccessTools.Method(
         typeof(BetterWorkbenchesIntegration),
         nameof(BetterWorkbenchesIntegration.CanPasteInto),
         [typeof(Bill_Production)]
     );
 
-    internal static readonly MethodInfo OurDrawBillPreview = AccessTools.Method(
-        typeof(NiceBillTab_TabBillsDrawer_DrawBillQueue),
-        nameof(DrawBillPreview)
-    );
+    internal static readonly MethodInfo OurDrawBillPreview = (
+        (Func<Rect, Bill, bool, TabBillsDrawer.BillStatus, bool, bool, float>)DrawBillPreview
+    ).Method;
 
-    internal static readonly MethodInfo OurAny = AccessTools.Method(
-        typeof(NiceBillTab_TabBillsDrawer_DrawBillQueue),
-        nameof(AnyBillMenuOption)
-    );
+    internal static readonly MethodInfo OurAny = (
+        (Func<List<FloatMenuOption>, bool>)AnyBillMenuOption
+    ).Method;
 
-    internal static readonly MethodInfo OurCanPasteInto = AccessTools.Method(
-        typeof(NiceBillTab_TabBillsDrawer_DrawBillQueue),
-        nameof(CanPasteIntoUnlessManaged),
-        [typeof(Bill_Production)]
-    );
+    internal static readonly MethodInfo OurCanPasteInto = (
+        (Func<Bill_Production, bool>)CanPasteIntoUnlessManaged
+    ).Method;
 
     private static float DrawBillPreview(
         Rect recipePreviewRect,
@@ -133,12 +129,12 @@ internal static class NiceBillTab_TabBillsDrawer_DrawBillQueue
         var foundCanPasteInto = false;
         foreach (var instruction in instructions)
         {
-            if (instruction.Calls(DrawBillPreviewMethod))
+            if (DrawBillPreviewMethod != null && instruction.Calls(DrawBillPreviewMethod))
             {
                 instruction.operand = OurDrawBillPreview;
                 foundDrawBillPreview = true;
             }
-            else if (instruction.Calls(CanPasteIntoMethod))
+            else if (CanPasteIntoMethod != null && instruction.Calls(CanPasteIntoMethod))
             {
                 instruction.operand = OurCanPasteInto;
                 foundCanPasteInto = true;
@@ -182,15 +178,14 @@ internal static class NiceBillTab_TabBillsDrawer_DrawBillQueue
 [HarmonyPatch(typeof(TabBillsDrawer), nameof(TabBillsDrawer.DrawIngredients))]
 internal static class NiceBillTab_TabBillsDrawer_DrawIngredients
 {
-    internal static readonly FieldInfo SelectedBillField = AccessTools.Field(
+    internal static readonly FieldInfo? SelectedBillField = AccessTools.Field(
         typeof(RecipeSelection),
         nameof(RecipeSelection.SelectedBill)
     );
 
-    internal static readonly MethodInfo OurSelectedBill = AccessTools.Method(
-        typeof(NiceBillTab_TabBillsDrawer_DrawIngredients),
-        nameof(UnmanagedSelectedBill)
-    );
+    internal static readonly MethodInfo OurSelectedBill = (
+        (Func<RecipeSelection, Bill?>)UnmanagedSelectedBill
+    ).Method;
 
     internal static Bill? UnmanagedSelectedBill(RecipeSelection selection) =>
         ManagerJob_Production.FindManagingJob(selection.SelectedBill) == null
@@ -204,7 +199,7 @@ internal static class NiceBillTab_TabBillsDrawer_DrawIngredients
         var found = false;
         foreach (var instruction in instructions)
         {
-            if (instruction.LoadsField(SelectedBillField))
+            if (SelectedBillField != null && instruction.LoadsField(SelectedBillField))
             {
                 instruction.opcode = OpCodes.Call;
                 instruction.operand = OurSelectedBill;
@@ -232,15 +227,16 @@ internal static class NiceBillTab_TabBillsDrawer_DrawRecipeInfo
 {
     // Resolved through the declaring type, since a getter looked up through a derived type
     // doesn't compare equal to the call site's (BuildableDef declares it on 1.7).
-    internal static readonly MethodInfo MadeFromStuffGetter = AccessTools.PropertyGetter(
-        AccessTools.Property(typeof(ThingDef), nameof(ThingDef.MadeFromStuff)).DeclaringType,
-        nameof(ThingDef.MadeFromStuff)
-    );
+    internal static readonly MethodInfo? MadeFromStuffGetter = AccessTools
+        .Property(typeof(ThingDef), nameof(ThingDef.MadeFromStuff))
+        ?.DeclaringType
+        is { } declaringType
+        ? AccessTools.PropertyGetter(declaringType, nameof(ThingDef.MadeFromStuff))
+        : null;
 
-    internal static readonly MethodInfo OurMadeFromStuff = AccessTools.Method(
-        typeof(NiceBillTab_TabBillsDrawer_DrawRecipeInfo),
-        nameof(MadeFromStuffUnlessManaged)
-    );
+    internal static readonly MethodInfo OurMadeFromStuff = (
+        (Func<ThingDef, RecipeSelection, bool>)MadeFromStuffUnlessManaged
+    ).Method;
 
     internal static bool MadeFromStuffUnlessManaged(ThingDef def, RecipeSelection selection) =>
         def.MadeFromStuff && ManagerJob_Production.FindManagingJob(selection.SelectedBill) == null;
@@ -252,7 +248,7 @@ internal static class NiceBillTab_TabBillsDrawer_DrawRecipeInfo
         var found = false;
         foreach (var instruction in instructions)
         {
-            if (instruction.Calls(MadeFromStuffGetter))
+            if (MadeFromStuffGetter != null && instruction.Calls(MadeFromStuffGetter))
             {
                 // DrawRecipeInfo(Rect rect, RecipeSelection selection, bool showScrollbar)
                 yield return new CodeInstruction(OpCodes.Ldarg_1).WithLabels(

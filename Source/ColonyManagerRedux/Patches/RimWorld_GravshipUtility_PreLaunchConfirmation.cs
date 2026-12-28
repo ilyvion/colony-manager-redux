@@ -9,16 +9,15 @@ namespace ColonyManagerRedux;
 [HarmonyPatch(typeof(GravshipUtility), nameof(GravshipUtility.PreLaunchConfirmation))]
 internal static class RimWorld_GravshipUtility_PreLaunchConfirmation
 {
-    private static readonly MethodInfo Find_WindowStack_MethodInfo = AccessTools.PropertyGetter(
+    private static readonly MethodInfo? Find_WindowStack_MethodInfo = AccessTools.PropertyGetter(
         typeof(Find),
         nameof(Find.WindowStack)
     );
 
-    private static readonly MethodInfo _methodAddColonyManagerReduxLaunchConfirmationText =
-        AccessTools.Method(
-            typeof(RimWorld_GravshipUtility_PreLaunchConfirmation),
-            nameof(AddColonyManagerReduxLaunchConfirmationText)
-        );
+    private static readonly MethodInfo _methodAddColonyManagerReduxLaunchConfirmationText = (
+        (Func<TaggedString, Building_GravEngine, TaggedString>)
+            AddColonyManagerReduxLaunchConfirmationText
+    ).Method;
 
     private static TaggedString AddColonyManagerReduxLaunchConfirmationText(
         TaggedString text,

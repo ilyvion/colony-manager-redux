@@ -46,7 +46,7 @@ internal sealed class EndlessGrowthPatchesTests
     public static void CheckMaxLevelIsPatched()
     {
         var info = Harmony.GetPatchInfo(
-            AccessTools.Method(typeof(CommonPatches), nameof(CommonPatches.CheckMaxLevel))
+            AccessTools.Method(typeof(CommonPatches), nameof(CommonPatches.CheckMaxLevel))!
         );
 
         Expect.IsNotNull(info);

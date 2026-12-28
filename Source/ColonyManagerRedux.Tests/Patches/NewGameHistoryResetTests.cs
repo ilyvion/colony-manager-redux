@@ -35,7 +35,7 @@ internal sealed class NewGameHistoryResetTests
 
     private static void ExpectPrefixInstalled(string gameMethod, Type patchClass)
     {
-        var info = Harmony.GetPatchInfo(AccessTools.Method(typeof(Game), gameMethod));
+        var info = Harmony.GetPatchInfo(AccessTools.Method(typeof(Game), gameMethod)!);
         Expect.IsTrue(
             info != null && info.Prefixes.Any(p => p.PatchMethod.DeclaringType == patchClass),
             $"{patchClass.Name} prefix installed on Game.{gameMethod}"

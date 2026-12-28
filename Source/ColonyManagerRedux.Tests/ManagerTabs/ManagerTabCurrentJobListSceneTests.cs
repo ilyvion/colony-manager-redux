@@ -24,7 +24,7 @@ internal sealed class ManagerTabCurrentJobListSceneTests
         {
             Captured = null;
             _ = _harmony.Patch(
-                AccessTools.Method(typeof(ManagerTab), "DoJobList"),
+                AccessTools.Method(typeof(ManagerTab), "DoJobList")!,
                 prefix: new HarmonyMethod(typeof(JobListRectCapture), nameof(Prefix))
             );
         }

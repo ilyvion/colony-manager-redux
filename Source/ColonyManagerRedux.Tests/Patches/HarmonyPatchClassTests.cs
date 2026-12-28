@@ -101,7 +101,8 @@ internal sealed class HarmonyPatchClassTests
             .GetAllPatchedMethods()
             .Select(Harmony.GetPatchInfo)
             .SelectMany(info =>
-                info.Prefixes.Concat(info.Postfixes)
+                info!
+                    .Prefixes.Concat(info.Postfixes)
                     .Concat(info.Transpilers)
                     .Concat(info.Finalizers)
             )

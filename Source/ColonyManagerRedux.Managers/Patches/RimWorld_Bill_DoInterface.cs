@@ -90,24 +90,24 @@ internal static class RimWorld_Bill_DoInterface
         }
     }
 
-    private static readonly MethodInfo TipRegionByKeyMethod = AccessTools.Method(
+    private static readonly MethodInfo? TipRegionByKeyMethod = AccessTools.Method(
         typeof(TooltipHandler),
         nameof(TooltipHandler.TipRegionByKey),
         [typeof(Rect), typeof(string)]
     );
 
-    private static readonly MethodInfo OurTipRegionByKey = AccessTools.Method(
+    private static readonly MethodInfo? OurTipRegionByKey = AccessTools.Method(
         typeof(RimWorld_Bill_DoInterface),
         nameof(RedirectedTipRegionByKey)
     );
 
-    private static readonly MethodInfo ButtonImage3 = AccessTools.Method(
+    private static readonly MethodInfo? ButtonImage3 = AccessTools.Method(
         typeof(Widgets),
         nameof(Widgets.ButtonImage),
         [typeof(Rect), typeof(Texture2D), typeof(Color), typeof(bool), typeof(string)]
     );
 
-    private static readonly MethodInfo ButtonImage4 = AccessTools.Method(
+    private static readonly MethodInfo? ButtonImage4 = AccessTools.Method(
         typeof(Widgets),
         nameof(Widgets.ButtonImage),
         [
@@ -120,19 +120,19 @@ internal static class RimWorld_Bill_DoInterface
         ]
     );
 
-    private static readonly MethodInfo ButtonImageFittedMethod = AccessTools.Method(
+    private static readonly MethodInfo? ButtonImageFittedMethod = AccessTools.Method(
         typeof(Widgets),
         nameof(Widgets.ButtonImageFitted),
         [typeof(Rect), typeof(Texture2D), typeof(Color)]
     );
 
-    private static readonly MethodInfo OurButtonImage3 = AccessTools.Method(
+    private static readonly MethodInfo? OurButtonImage3 = AccessTools.Method(
         typeof(RimWorld_Bill_DoInterface),
         nameof(RedirectedButtonImage),
         [typeof(Rect), typeof(Texture2D), typeof(Color), typeof(bool), typeof(string)]
     );
 
-    private static readonly MethodInfo OurButtonImage4 = AccessTools.Method(
+    private static readonly MethodInfo? OurButtonImage4 = AccessTools.Method(
         typeof(RimWorld_Bill_DoInterface),
         nameof(RedirectedButtonImage),
         [
@@ -145,7 +145,7 @@ internal static class RimWorld_Bill_DoInterface
         ]
     );
 
-    private static readonly MethodInfo OurButtonImageFitted = AccessTools.Method(
+    private static readonly MethodInfo? OurButtonImageFitted = AccessTools.Method(
         typeof(RimWorld_Bill_DoInterface),
         nameof(RedirectedButtonImageFitted)
     );
