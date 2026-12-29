@@ -1,5 +1,5 @@
 // Verse_Game_LoadGame.cs
-// Copyright (c) 2024–2026 Alexander Krivács Schrøder
+// Copyright (c) 2026 Alexander Krivács Schrøder
 
 namespace ColonyManagerRedux;
 

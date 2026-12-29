@@ -1,5 +1,5 @@
 // RimWorld_GravshipUtility_PreLaunchConfirmation.cs
-// Copyright (c) 2025 Alexander Krivács Schrøder
+// Copyright (c) 2025–2026 Alexander Krivács Schrøder
 
 #if !v1_5
 using System.Reflection.Emit;

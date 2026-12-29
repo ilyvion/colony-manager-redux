@@ -1,5 +1,5 @@
 // PathFinder.cs
-// Copyright (c) 2025 Alexander Krivács Schrøder
+// Copyright (c) 2025–2026 Alexander Krivács Schrøder
 
 using Verse.AI;
 
