@@ -71,6 +71,110 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
             $"{what}: {string.Join(", ", actual)}"
         );
 
+    // Locked to map
+
+    private static void SetNewJobsLocked(ManagerScene scene, bool locked)
+    {
+        var settings = ColonyManagerReduxMod.Settings;
+        scene.Set(
+            () => settings.NewJobsShouldBeResourceLocked,
+            v => settings.NewJobsShouldBeResourceLocked = v,
+            locked
+        );
+    }
+
+    /// <summary>
+    /// Saves a new job, whose locks have the value of the mod setting for new jobs, and loads it
+    /// after that setting has changed. A lock that equals the setting was once left out of the
+    /// save, so it loaded as the setting's new value.
+    /// </summary>
+    private static T LoadNewJobAfterSettingChanged<T>(
+        ManagerScene scene,
+        string managerDefName,
+        bool locked
+    )
+        where T : ManagerJob
+    {
+        SetNewJobsLocked(scene, locked);
+        var job = scene.AddJob<T>(managerDefName);
+        var xml = ScribeRoundTrip.Save(
+            new ScribeRoundTrip.ManagerHarness(
+                scene.Manager,
+                new ScribeRoundTrip.JobListHarness(scene.Manager, [job])
+            )
+        );
+
+        SetNewJobsLocked(scene, !locked);
+        var loaded = new ScribeRoundTrip.JobListHarness(scene.Manager);
+        ScribeRoundTrip.Load(xml, new ScribeRoundTrip.ManagerHarness(scene.Manager, loaded));
+        return (T)loaded.Jobs.Single();
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public static void HuntingJobKeepsItsLockWhenTheSettingForNewJobsChanges(bool locked)
+    {
+        using var scene = new ManagerScene();
+        var loaded = LoadNewJobAfterSettingChanged<ManagerJob_Hunting>(
+            scene,
+            "CM_HuntingManager",
+            locked
+        );
+        Expect.AreEqual(locked, loaded.AnimalsLockedToMap);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public static void ForestryJobKeepsItsLockWhenTheSettingForNewJobsChanges(bool locked)
+    {
+        using var scene = new ManagerScene();
+        var loaded = LoadNewJobAfterSettingChanged<ManagerJob_Forestry>(
+            scene,
+            "CM_ForestryManager",
+            locked
+        );
+        Expect.AreEqual(locked, loaded.PlantsLockedToMap);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public static void ForagingJobKeepsItsLockWhenTheSettingForNewJobsChanges(bool locked)
+    {
+        using var scene = new ManagerScene();
+        var loaded = LoadNewJobAfterSettingChanged<ManagerJob_Foraging>(
+            scene,
+            "CM_ForagingManager",
+            locked
+        );
+        Expect.AreEqual(locked, loaded.PlantsLockedToMap);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public static void MiningJobKeepsItsMineralLockWhenTheSettingForNewJobsChanges(bool locked)
+    {
+        using var scene = new ManagerScene();
+        var loaded = LoadNewJobAfterSettingChanged<ManagerJob_Mining>(
+            scene,
+            "CM_MiningManager",
+            locked
+        );
+        Expect.AreEqual(locked, loaded.MineralsLockedToMap);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public static void MiningJobKeepsItsBuildingLockWhenTheSettingForNewJobsChanges(bool locked)
+    {
+        using var scene = new ManagerScene();
+        var loaded = LoadNewJobAfterSettingChanged<ManagerJob_Mining>(
+            scene,
+            "CM_MiningManager",
+            locked
+        );
+        Expect.AreEqual(locked, loaded.BuildingsLockedToMap);
+    }
+
     // Hunting
 
     private static ManagerJob_Hunting HuntingJob(ManagerScene scene, Area huntingGrounds)

@@ -343,7 +343,9 @@ internal sealed class ManagerJob_Forestry
         Scribe_Values.Look(
             ref _plantsLockedToMap,
             "plantsLockedToMap",
-            ColonyManagerReduxMod.Settings.NewJobsShouldBeResourceLocked
+            ColonyManagerReduxMod.Settings.NewJobsShouldBeResourceLocked,
+            // The setting can have another value when the job is loaded.
+            forceSave: true
         );
         Scribe_Values.Look(ref InvertLoggingArea, "invertLoggingArea");
 

@@ -478,7 +478,9 @@ internal sealed class ManagerJob_Hunting
         Scribe_Values.Look(
             ref _animalsLockedToMap,
             "animalsLockedToMap",
-            ColonyManagerReduxMod.Settings.NewJobsShouldBeResourceLocked
+            ColonyManagerReduxMod.Settings.NewJobsShouldBeResourceLocked,
+            // The setting can have another value when the job is loaded.
+            forceSave: true
         );
         Scribe_Values.Look(ref InvertHuntingGrounds, "invertHuntingGrounds");
 

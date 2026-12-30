@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Foraging jobs now remember that 'Synchronize threshold' is turned off. It was turned back on when you loaded a save, and in exported jobs and job templates.
+- Hunting, forestry, foraging and mining jobs now keep their own choice of whether to list only what is on the map. It could change when you loaded a save, imported a job or applied a job template after changing the 'New jobs should be resource locked' mod setting. Jobs saved before this update can still follow the setting the first time you load them.
 
 ## [0.30.0] - 2026-12-27
 

@@ -842,15 +842,18 @@ internal sealed class ManagerJob_Mining
 
         Utilities.Scribe_AllowedDefs(ref AllowedMinerals, "allowedMinerals", this);
         Utilities.Scribe_AllowedDefs(ref AllowedBuildings, "allowedBuildings", this);
+        // The setting can have another value when the job is loaded.
         Scribe_Values.Look(
             ref _mineralsLockedToMap,
             "mineralsLockedToMap",
-            ColonyManagerReduxMod.Settings.NewJobsShouldBeResourceLocked
+            ColonyManagerReduxMod.Settings.NewJobsShouldBeResourceLocked,
+            forceSave: true
         );
         Scribe_Values.Look(
             ref _buildingsLockedToMap,
             "buildingsLockedToMap",
-            ColonyManagerReduxMod.Settings.NewJobsShouldBeResourceLocked
+            ColonyManagerReduxMod.Settings.NewJobsShouldBeResourceLocked,
+            forceSave: true
         );
         if (ShouldResetLockedToMapCaches(Scribe.mode))
         {
