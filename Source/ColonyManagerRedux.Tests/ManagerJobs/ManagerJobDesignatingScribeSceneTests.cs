@@ -260,6 +260,7 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
     )
     {
         ExpectSet([Berry], actual.AllowedPlants, "The allowed plants");
+        Expect.IsFalse(actual.SyncFilterAndAllowed);
         Expect.AreEqual(expected.PlantsLockedToMap, actual.PlantsLockedToMap);
         Expect.AreEqual(expected.ForceFullyMature, actual.ForceFullyMature);
         Expect.ReferencesAreEqual(expected.ForagingArea, actual.ForagingArea);

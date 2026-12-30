@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The list of available recipes in the Production tab now shows each recipe's icon, the same one as in a work table's 'Add bill' menu. Recipes without an icon there, such as 'Make any stone blocks', show one of the things they can make.
 
+### Fixed
+
+- Foraging jobs now remember that 'Synchronize threshold' is turned off. It was turned back on when you loaded a save, and in exported jobs and job templates.
+
 ## [0.30.0] - 2026-12-27
 
 ### Dependencies
