@@ -148,8 +148,8 @@ internal sealed class ManagerTab_Production(Manager manager)
         [
             .. recipes
                 .SelectMany(recipe =>
-                    recipe
-                        .AllRecipeUsers.Where(builtWorkTableDefs.Contains)
+                    WorkbenchesFor(recipe)
+                        .Where(builtWorkTableDefs.Contains)
                         .Select(workbench => (Workbench: workbench, Recipe: recipe))
                 )
                 .GroupBy(pair => pair.Workbench)
@@ -212,13 +212,17 @@ internal sealed class ManagerTab_Production(Manager manager)
         cur.y += headerRect.height;
     }
 
+    // AllRecipeUsers repeats a workbench that a def both inherits and lists itself in recipeUsers.
+    private static IEnumerable<ThingDef> WorkbenchesFor(RecipeDef recipe) =>
+        recipe.AllRecipeUsers.Distinct();
+
+    private static string WorkbenchNames(RecipeDef recipe) =>
+        WorkbenchesFor(recipe).Select(td => td.LabelCap.ToString()).ToCommaList();
+
     // Kept generic-free and free of GUI/game-state dependencies so it can be unit tested
     // directly, same as GroupRecipesByWorkbench above.
-    internal static string BuildRecipeRowLabel(RecipeDef recipe)
-    {
-        var workstations = recipe.AllRecipeUsers.Select(td => td.LabelCap.ToString()).ToCommaList();
-        return $"{recipe.LabelCap}\n<i>{workstations}</i>";
-    }
+    internal static string BuildRecipeRowLabel(RecipeDef recipe) =>
+        $"{recipe.LabelCap}\n<i>{WorkbenchNames(recipe)}</i>";
 
     // RecipeProductResolvers.RepresentativeThingDef fills a new ThingFilter on every call, which is
     // too expensive to do for each recipe row on every GUI event.
@@ -636,7 +640,7 @@ internal sealed class ManagerTab_Production(Manager manager)
     // Selecting an option is just job.Recipe = candidate — the setter already tears down and
     // reseeds everything recipe-derived (see ManagerJob_Production.Recipe's setter), leaving
     // the trigger's identity/history and all bill-config settings untouched.
-    private static List<FloatMenuOption> BuildRecipeSwapOptions(
+    internal static List<FloatMenuOption> BuildRecipeSwapOptions(
         ManagerJob_Production job,
         List<RecipeDef> candidates
     )
@@ -650,12 +654,9 @@ internal sealed class ManagerTab_Production(Manager manager)
         )
         {
             var candidateLocal = candidate;
-            var workstations = candidateLocal
-                .AllRecipeUsers.Select(td => td.LabelCap.ToString())
-                .ToCommaList();
             opts.Add(
                 new FloatMenuOption(
-                    $"{candidateLocal.LabelCap} ({workstations})",
+                    $"{candidateLocal.LabelCap} ({WorkbenchNames(candidateLocal)})",
                     () => job.Recipe = candidateLocal
                 )
             );

@@ -135,6 +135,55 @@ internal sealed class ManagerTabProductionTests
         Expect.AreEqual("Test Recipe\n<i>Table A, Table B</i>", label);
     }
 
+    // A def's own recipeUsers are added to the ones it inherits, so the game's list can hold the
+    // same workbench more than once, as tribalwear's does with the tailor benches.
+    private static RecipeDef RecipeListingAWorkbenchTwice(ThingDef twice, ThingDef once) =>
+        new()
+        {
+            defName = "CMR_TestRepeatedWorkbenchRecipe",
+            label = "Test Recipe",
+            recipeUsers = [twice, twice, once],
+        };
+
+    [Test]
+    public static void BuildRecipeRowLabelNamesARepeatedWorkbenchOnce()
+    {
+        var tableA = new ThingDef { defName = "CMR_TestRepeatedLabelA", label = "Table A" };
+        var tableB = new ThingDef { defName = "CMR_TestRepeatedLabelB", label = "Table B" };
+
+        var label = BuildRecipeRowLabel(RecipeListingAWorkbenchTwice(tableA, tableB));
+
+        Expect.AreEqual("Test Recipe\n<i>Table A, Table B</i>", label);
+    }
+
+    [Test]
+    public static void BuildRecipeSwapOptionsNamesARepeatedWorkbenchOnce()
+    {
+        var tableA = new ThingDef { defName = "CMR_TestRepeatedSwapA", label = "Table A" };
+        var tableB = new ThingDef { defName = "CMR_TestRepeatedSwapB", label = "Table B" };
+
+        // The job is only used when an option is chosen.
+        var options = BuildRecipeSwapOptions(null!, [RecipeListingAWorkbenchTwice(tableA, tableB)]);
+
+        Expect.AreEqual("Test Recipe (Table A, Table B)", options.Single().Label);
+    }
+
+    [Test]
+    public static void GroupRecipesByWorkbenchListsARecipeOnceUnderARepeatedWorkbench()
+    {
+        var tableA = new ThingDef { defName = "CMR_TestRepeatedGroupA", label = "Table A" };
+        var tableB = new ThingDef { defName = "CMR_TestRepeatedGroupB", label = "Table B" };
+
+        var groups = GroupRecipesByWorkbench(
+            [RecipeListingAWorkbenchTwice(tableA, tableB)],
+            [tableA, tableB]
+        );
+
+        Expect.AreEqual(2, groups.Count);
+        Expect.AreEqual(1, groups[0].Recipes.Count);
+        Expect.AreEqual(1, groups[1].Recipes.Count);
+    }
+
     private static ThingFilter FilterAllowing(params ThingDef[] defs)
     {
         var filter = new ThingFilter();

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hunting, forestry, foraging and mining jobs now keep their own choice of whether to list only what is on the map. It could change when you loaded a save, imported a job or applied a job template after changing the 'New jobs should be resource locked' mod setting. Jobs saved before this update can still follow the setting the first time you load them.
 - Mining jobs now remember, when you load a save, that you last changed the threshold filter and not the allowed list. With 'Synchronize threshold' on, turning on 'Deconstruct buildings' after loading didn't allow the buildings that contain the resources in the filter.
 - Changing the 'Default update interval' mod setting now only affects new jobs. It also changed the interval of jobs made since you last loaded a save, if you hadn't chosen an interval for them.
+- The Production tab no longer lists the same workbench more than once for a recipe. 'Make tribalwear', for example, named both tailor benches twice, and was listed twice under each of them with 'Group by workbench' on.
 
 ## [0.30.0] - 2026-12-27
 
