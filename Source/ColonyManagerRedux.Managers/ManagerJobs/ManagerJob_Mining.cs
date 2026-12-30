@@ -865,6 +865,7 @@ internal sealed class ManagerJob_Mining
             AllMinerals = null;
             AllDeconstructibleBuildings = null;
         }
+        Scribe_Values.Look(ref Sync, "sync", Utilities.SyncDirection.AllowedToFilter);
         Scribe_Values.Look(ref SyncFilterAndAllowed, "syncFilterAndAllowed", true);
         Scribe_Values.Look(ref CountChunkProducts, "countChunkProducts", true);
         Scribe_Values.Look(ref HaulMapChunks, "haulMapChunks", true);

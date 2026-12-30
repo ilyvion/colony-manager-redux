@@ -181,6 +181,7 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
     {
         var job = scene.AddJob<ManagerJob_Hunting>("CM_HuntingManager");
         job.SyncFilterAndAllowed = false;
+        job.Sync = Utilities.SyncDirection.FilterToAllowed;
         job.AnimalsLockedToMap = !job.AnimalsLockedToMap;
         job.AllowedAnimals.Clear();
         _ = job.AllowedAnimals.Add(Muffalo);
@@ -205,6 +206,7 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
         Expect.AreEqual(ManagerJob_Hunting.HuntingTargetResource.Leather, actual.TargetResource);
         ExpectSet([Boomalope], actual._allowedAnimalsLeather, "The allowed leather animals");
         Expect.IsFalse(actual.SyncFilterAndAllowed);
+        Expect.AreEqual(Utilities.SyncDirection.FilterToAllowed, actual.Sync);
         Expect.AreEqual(expected.AnimalsLockedToMap, actual.AnimalsLockedToMap);
         Expect.IsFalse(actual.UnforbidCorpses);
         Expect.IsFalse(actual.UnforbidAllCorpses);
@@ -260,6 +262,7 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
     {
         var job = scene.AddJob<ManagerJob_Forestry>("CM_ForestryManager");
         job.SyncFilterAndAllowed = false;
+        job.Sync = Utilities.SyncDirection.FilterToAllowed;
         job.PlantsLockedToMap = !job.PlantsLockedToMap;
         job.Type = ManagerJob_Forestry.ForestryJobType.ClearArea;
         job.AllowedTrees.Clear();
@@ -281,6 +284,7 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
         Expect.AreEqual(ManagerJob_Forestry.ForestryJobType.ClearArea, actual.Type);
         ExpectSet([Oak, Poplar], actual.AllowedTrees, "The allowed trees");
         Expect.IsFalse(actual.SyncFilterAndAllowed);
+        Expect.AreEqual(Utilities.SyncDirection.FilterToAllowed, actual.Sync);
         Expect.AreEqual(expected.PlantsLockedToMap, actual.PlantsLockedToMap);
         Expect.IsTrue(actual.AllowSaplings);
         Expect.ReferencesAreEqual(expected.LoggingArea, actual.LoggingArea);
@@ -348,6 +352,7 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
     {
         var job = scene.AddJob<ManagerJob_Foraging>("CM_ForagingManager");
         job.SyncFilterAndAllowed = false;
+        job.Sync = Utilities.SyncDirection.FilterToAllowed;
         job.PlantsLockedToMap = !job.PlantsLockedToMap;
         job.AllowedPlants.Clear();
         _ = job.AllowedPlants.Add(Berry);
@@ -365,6 +370,7 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
     {
         ExpectSet([Berry], actual.AllowedPlants, "The allowed plants");
         Expect.IsFalse(actual.SyncFilterAndAllowed);
+        Expect.AreEqual(Utilities.SyncDirection.FilterToAllowed, actual.Sync);
         Expect.AreEqual(expected.PlantsLockedToMap, actual.PlantsLockedToMap);
         Expect.AreEqual(expected.ForceFullyMature, actual.ForceFullyMature);
         Expect.ReferencesAreEqual(expected.ForagingArea, actual.ForagingArea);
@@ -417,6 +423,7 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
     {
         var job = scene.AddJob<ManagerJob_Mining>("CM_MiningManager");
         job.SyncFilterAndAllowed = false;
+        job.Sync = Utilities.SyncDirection.FilterToAllowed;
         job.MineralsLockedToMap = !job.MineralsLockedToMap;
         job.BuildingsLockedToMap = !job.BuildingsLockedToMap;
         job.AllowedMinerals.Clear();
@@ -450,6 +457,7 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
         ExpectSet([SceneJobs.SteelVein], actual.AllowedMinerals, "The allowed minerals");
         ExpectSet([ThingDefOf.Wall], actual.AllowedBuildings, "The allowed buildings");
         Expect.IsFalse(actual.SyncFilterAndAllowed);
+        Expect.AreEqual(Utilities.SyncDirection.FilterToAllowed, actual.Sync);
         Expect.AreEqual(expected.MineralsLockedToMap, actual.MineralsLockedToMap);
         Expect.AreEqual(expected.BuildingsLockedToMap, actual.BuildingsLockedToMap);
         Expect.IsFalse(actual.CountChunkProducts);
@@ -495,6 +503,32 @@ internal sealed class ManagerJobDesignatingScribeSceneTests
 
         ExpectSameMiningSettings(job, loaded);
         Expect.ReferencesAreEqual(designation, loaded.Designations.Single());
+    }
+
+    /// <summary>
+    /// The direction of the synchronization was once left out of the save, so turning on
+    /// deconstruction after loading allowed no buildings.
+    /// </summary>
+    [Test]
+    public static void MiningJobSyncedFromTheFilterAllowsBuildingsWhenDeconstructionIsTurnedOnAfterLoading()
+    {
+        using var scene = new ManagerScene();
+        var job = scene.AddMiningJob();
+        job.BuildingsLockedToMap = false;
+        job.DeconstructBuildings = false;
+        job.SyncFilterAndAllowed = true;
+        job.Sync = Utilities.SyncDirection.FilterToAllowed;
+        job.TriggerThreshold.ThresholdFilter.SetAllow(ThingDefOf.Steel, true);
+        job.AllowedBuildings.Clear();
+        var steelBuilding = job.AllDeconstructibleBuildings.First(b =>
+            ManagerJob_Mining.GetMaterialsInBuilding(b).Contains(ThingDefOf.Steel)
+        );
+
+        var loaded = RoundTrip(scene, job);
+        Expect.IsEmpty(loaded.AllowedBuildings);
+        loaded.DeconstructBuildings = true;
+
+        Expect.IsTrue(loaded.AllowedBuildings.Contains(steelBuilding));
     }
 
     [Test]

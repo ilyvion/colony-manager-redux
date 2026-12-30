@@ -337,6 +337,7 @@ internal sealed class ManagerJob_Forestry
 
         // settings, references first!
         Utilities.Scribe_AllowedDefs(ref AllowedTrees, "allowedTrees", this);
+        Scribe_Values.Look(ref Sync, "sync", Utilities.SyncDirection.AllowedToFilter);
         Scribe_Values.Look(ref SyncFilterAndAllowed, "syncFilterAndAllowed", true);
         Scribe_Values.Look(ref _type, "type", ForestryJobType.Logging);
         Scribe_Values.Look(ref AllowSaplings, "allowSaplings");
