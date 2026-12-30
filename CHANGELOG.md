@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-30
+
 ### Changed
 
 - The list of available recipes in the Production tab now shows each recipe's icon, the same one as in a work table's 'Add bill' menu. Recipes without an icon there, such as 'Make any stone blocks', show one of the things they can make.
@@ -1072,7 +1074,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Various caches used game-specific values that would persist between saves/loads and even different games that led to various odd/hard to understand bugs. These caches have been made to be per-game instance instead.
 - Properly handle areas that are in use being deleted by setting them to null/unrestricted.
 
-[Unreleased]: https://github.com/ilyvion/colony-manager-redux/compare/v0.30.0...HEAD
+[Unreleased]: https://github.com/ilyvion/colony-manager-redux/compare/v0.31.0...HEAD
+[0.31.0]: https://github.com/ilyvion/colony-manager-redux/compare/v0.30.0..v0.31.0
 [0.30.0]: https://github.com/ilyvion/colony-manager-redux/compare/v0.29.0..v0.30.0
 [0.29.0]: https://github.com/ilyvion/colony-manager-redux/compare/v0.28.1..v0.29.0
 [0.28.1]: https://github.com/ilyvion/colony-manager-redux/compare/v0.28.0..v0.28.1
