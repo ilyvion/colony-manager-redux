@@ -876,13 +876,14 @@ public class Settings : ModSettings
 
         // labels
         Text.Anchor = TextAnchor.MiddleLeft;
-        Widgets.Label(rect.TrimLeft(Margin), LanguageData.ManagerDefaultUpdateInterval);
+        Widgets.Label(rect.TrimLeft(Margin), LanguageData.ManagerDefaultUpdateInterval.Self);
         Text.Anchor = TextAnchor.MiddleRight;
         Widgets.Label(rect.TrimRight(Margin), DefaultUpdateInterval.Label);
         Text.Anchor = TextAnchor.UpperLeft;
 
         // interaction
         Widgets.DrawHighlightIfMouseover(rect);
+        TooltipHandler.TipRegion(rect, LanguageData.ManagerDefaultUpdateInterval.Tip);
         if (Widgets.ButtonInvisible(rect))
         {
             var options = new List<FloatMenuOption>();

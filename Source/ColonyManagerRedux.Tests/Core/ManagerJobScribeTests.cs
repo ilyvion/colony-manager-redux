@@ -235,6 +235,38 @@ internal sealed class ManagerJobScribeTests
         );
     }
 
+    /// <summary>
+    /// The default interval is only for new jobs: a job whose interval was never chosen keeps the
+    /// one it was made with, whether or not it has been saved and loaded since.
+    /// </summary>
+    [Test]
+    public static void ChangingTheDefaultIntervalLeavesExistingJobsAlone()
+    {
+        using var scene = new ManagerScene();
+        var settings = ColonyManagerReduxMod.Settings;
+        var original = settings.DefaultUpdateIntervalTicks;
+        var changed = Utilities.UpdateIntervalOptions.First(i => i.Ticks != original).Ticks;
+        var job = MakeJob(scene);
+        var xml = ScribeRoundTrip.Save(
+            new ScribeRoundTrip.ManagerHarness(
+                scene.Manager,
+                new ScribeRoundTrip.JobListHarness(scene.Manager, [job])
+            )
+        );
+
+        scene.Set(
+            () => settings.DefaultUpdateIntervalTicks,
+            v => settings.DefaultUpdateIntervalTicks = v,
+            changed
+        );
+        var loaded = new ScribeRoundTrip.JobListHarness(scene.Manager);
+        ScribeRoundTrip.Load(xml, new ScribeRoundTrip.ManagerHarness(scene.Manager, loaded));
+
+        Expect.AreEqual(original, loaded.Jobs.Single().UpdateInterval.Ticks);
+        Expect.AreEqual(original, job.UpdateInterval.Ticks);
+        Expect.AreEqual(changed, MakeJob(scene).UpdateInterval.Ticks);
+    }
+
     [Test]
     public static void CustomIntervalRemovedFromSettingsIsKeptByJobsUsingIt()
     {

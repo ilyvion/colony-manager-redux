@@ -240,7 +240,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
         set => _runsOverTimeLimit = value;
     }
 
-    private UpdateInterval? _updateInterval;
+    private UpdateInterval _updateInterval;
     private int _updateIntervalScribe;
 
     private int _loadID = -1;
@@ -287,6 +287,7 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
         var settings = ColonyManagerReduxMod.Settings;
         ShouldCheckReachable = settings.DefaultShouldCheckReachable;
         UsePathBasedDistance = settings.DefaultUsePathBasedDistance;
+        _updateInterval = settings.DefaultUpdateInterval;
         if (!settings.NewJobsAreImmediatelyOutdated)
         {
             // set last updated to current time
@@ -485,11 +486,12 @@ public abstract class ManagerJob : ILoadReferenceable, IExposable
     public void Notify_TargetsChanged() => _cachedTargetsLabel?.Invalidate();
 
     /// <summary>
-    /// Gets or sets the update interval for this manager job.
+    /// Gets or sets the update interval for this manager job. A new job starts with
+    /// <see cref="Settings.DefaultUpdateInterval"/>.
     /// </summary>
     public virtual UpdateInterval UpdateInterval
     {
-        get => _updateInterval ?? ColonyManagerReduxMod.Settings.DefaultUpdateInterval;
+        get => _updateInterval;
         set => _updateInterval = value;
     }
 

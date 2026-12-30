@@ -4,6 +4,7 @@
     <ColonyManagerRedux.JobDefaultsTabLabel>Job Defaults</ColonyManagerRedux.JobDefaultsTabLabel>
     <ColonyManagerRedux.GeneralSettingsTabLabel>General</ColonyManagerRedux.GeneralSettingsTabLabel>
     <ColonyManagerRedux.ManagerDefaultUpdateInterval>Default update interval</ColonyManagerRedux.ManagerDefaultUpdateInterval>
+    <ColonyManagerRedux.ManagerDefaultUpdateInterval.Tip>The update interval new jobs start with. Changing it doesn't affect existing jobs.</ColonyManagerRedux.ManagerDefaultUpdateInterval.Tip>
     <ColonyManagerRedux.NewJobsAreImmediatelyOutdated>New jobs should be immediately handled</ColonyManagerRedux.NewJobsAreImmediatelyOutdated>
     <ColonyManagerRedux.NewJobsAreImmediatelyOutdated.Tip>When this setting is enabled, a newly created manager job will immediately require a manager to go deal with it. Otherwise, the job will start out as updated and not be worked on until its update interval elapses for the first time.</ColonyManagerRedux.NewJobsAreImmediatelyOutdated.Tip>
     <ColonyManagerRedux.RecordHistoricalData>Record historical data</ColonyManagerRedux.RecordHistoricalData>
