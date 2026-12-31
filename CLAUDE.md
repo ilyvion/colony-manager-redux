@@ -1,1 +1,1 @@
-../rimworld-utils/CLAUDE.md
+../rimworld-utils/CLAUDE.shared.md
