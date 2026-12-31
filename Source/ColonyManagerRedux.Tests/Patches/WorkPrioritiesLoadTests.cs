@@ -42,38 +42,177 @@ internal sealed class WorkPrioritiesLoadTests
         return [.. pawn.workSettings.priorities.values];
     }
 
-    private static List<int> SaveAndLoad(Pawn pawn, int? removedIndex)
+    /// <summary>
+    /// The element that marks a saved priority list as having a <c>ManagedTrading</c> entry. Saves
+    /// made before the mod wrote it don't have it.
+    /// </summary>
+    private const string MarkerName = "ColonyManagerRedux_HasTradingWorkType";
+
+    private static WorkTypeDef LastWorkType => DefDatabase<WorkTypeDef>.AllDefsListForReading[^1];
+
+    private static List<string> RunningModIds =>
+        [.. LoadedModManager.RunningMods.Select(m => m.PackageId)];
+
+    /// <summary>
+    /// Saves the pawn's work settings, lets <paramref name="edit"/> change the saved XML of them,
+    /// and loads the result as part of a save made with the mods in <paramref name="savedModIds"/>.
+    /// </summary>
+    private static List<int> SaveAndLoad(
+        Pawn pawn,
+        List<string>? savedModIds,
+        Action<XElement> edit
+    )
     {
         var xml = ScribeRoundTrip.Save(
             new ScribeRoundTrip.DeepHarness<Pawn_WorkSettings>(pawn) { Value = pawn.workSettings }
         );
-        if (removedIndex is int index)
-        {
-            var document = XDocument.Parse(xml.TrimStart('\uFEFF'));
-            document
-                .Descendants("priorities")
-                .Single()
-                .Element("vals")!
-                .Elements()
-                .ElementAt(index)
-                .Remove();
-            xml = document.ToString();
-        }
+        var document = XDocument.Parse(xml.TrimStart('\uFEFF'));
+        edit(document.Descendants("priorities").Single().Parent!);
 
+        using var restorer = new StateRestorer();
+        restorer.Set(
+            () => ScribeMetaHeaderUtility.loadedModIdsList,
+            v => ScribeMetaHeaderUtility.loadedModIdsList = v,
+            savedModIds!
+        );
         var loaded = new ScribeRoundTrip.DeepHarness<Pawn_WorkSettings>(pawn);
-        ScribeRoundTrip.Load(xml, loaded);
+        ScribeRoundTrip.Load(document.ToString(), loaded);
         return [.. loaded.Value!.priorities.values];
     }
 
-    [Test]
-    public static void SaveWithoutTradingWorkTypeLoadsEveryPriorityOntoItsOwnWorkType()
+    private static void RemoveEntry(XElement workSettings, WorkTypeDef workType) =>
+        workSettings
+            .Element("priorities")!
+            .Element("vals")!
+            .Elements()
+            .ElementAt(workType.index)
+            .Remove();
+
+    private static void RemoveMarker(XElement workSettings) =>
+        workSettings.Element(MarkerName)?.Remove();
+
+    private static void SaveWithoutTradingLoadsCorrectly(List<string>? savedModIds)
     {
         using var scene = new ManagerScene();
         var pawn = SpawnPawn(scene);
         var expected = AssignPriorities(pawn);
         expected[Trading.index] = 0;
 
-        var loaded = SaveAndLoad(pawn, Trading.index);
+        var loaded = SaveAndLoad(
+            pawn,
+            savedModIds,
+            workSettings =>
+            {
+                RemoveMarker(workSettings);
+                RemoveEntry(workSettings, Trading);
+            }
+        );
+
+        Expect.That(() => loaded.SequenceEqual(expected));
+    }
+
+    [Test]
+    public static void SaveWithoutTradingWorkTypeLoadsEveryPriorityOntoItsOwnWorkType() =>
+        SaveWithoutTradingLoadsCorrectly(RunningModIds);
+
+    [Test]
+    public static void SaveWithoutTradingWorkTypeAndUnknownModsLoadsEveryPriorityOntoItsOwnWorkType() =>
+        SaveWithoutTradingLoadsCorrectly(null);
+
+    /// <summary>
+    /// A mod's package id has a <c>_steam</c> suffix only while a local copy of it is installed
+    /// too, so it can differ between the save and the running game.
+    /// </summary>
+    [Test]
+    public static void SteamSuffixInTheSavedModListDoesNotMakeAModCountAsAdded() =>
+        SaveWithoutTradingLoadsCorrectly([
+            .. RunningModIds.Select(id =>
+                id.EndsWith("_steam", StringComparison.Ordinal)
+                    ? id[..^"_steam".Length]
+                    : id + "_steam"
+            ),
+        ]);
+
+    /// <summary>
+    /// Such a save has one work type fewer than the game too, which used to be taken for a save
+    /// without the trading work type.
+    /// </summary>
+    [Test]
+    public static void SaveFromBeforeAnotherModAddedOneWorkTypeKeepsPriorities()
+    {
+        using var scene = new ManagerScene();
+        var pawn = SpawnPawn(scene);
+        var expected = AssignPriorities(pawn);
+        expected[LastWorkType.index] = 0;
+
+        // Makes the last work type the only one of a mod that the save doesn't list.
+        var addedMod = LoadedModManager.RunningMods.First(m =>
+            !DefDatabase<WorkTypeDef>.AllDefs.Any(w => w.modContentPack == m)
+        );
+        using var restorer = new StateRestorer();
+        var lastWorkType = LastWorkType;
+        restorer.Set(
+            () => lastWorkType.modContentPack,
+            v => lastWorkType.modContentPack = v,
+            addedMod
+        );
+
+        var loaded = SaveAndLoad(
+            pawn,
+            [.. RunningModIds.Where(id => id != addedMod.PackageId)],
+            workSettings =>
+            {
+                RemoveMarker(workSettings);
+                RemoveEntry(workSettings, lastWorkType);
+            }
+        );
+
+        Expect.That(() => loaded.SequenceEqual(expected));
+    }
+
+    /// <summary>
+    /// An update of a mod that the save already lists can add a work type, which only the marker
+    /// tells from a save without the trading work type.
+    /// </summary>
+    [Test]
+    public static void SaveMarkedAsHavingTheTradingWorkTypeKeepsPriorities()
+    {
+        using var scene = new ManagerScene();
+        var pawn = SpawnPawn(scene);
+        var expected = AssignPriorities(pawn);
+        expected[LastWorkType.index] = 0;
+
+        var loaded = SaveAndLoad(
+            pawn,
+            RunningModIds,
+            workSettings => RemoveEntry(workSettings, LastWorkType)
+        );
+
+        Expect.That(() => loaded.SequenceEqual(expected));
+    }
+
+    /// <summary>
+    /// The Keyed Job Priorities mod saves priorities by def name and marks the list with this
+    /// attribute, so the number of saved entries says nothing about their positions.
+    /// </summary>
+    [Test]
+    public static void PrioritiesSavedByDefNameAreLeftAlone()
+    {
+        using var scene = new ManagerScene();
+        var pawn = SpawnPawn(scene);
+        var expected = AssignPriorities(pawn);
+        expected[LastWorkType.index] = 0;
+
+        var loaded = SaveAndLoad(
+            pawn,
+            RunningModIds,
+            workSettings =>
+            {
+                RemoveMarker(workSettings);
+                RemoveEntry(workSettings, LastWorkType);
+                workSettings.Element("priorities")!.SetAttributeValue("IsKeyed", "true");
+            }
+        );
 
         Expect.That(() => loaded.SequenceEqual(expected));
     }
@@ -116,6 +255,39 @@ internal sealed class WorkPrioritiesLoadTests
         }
     }
 
+    /// <summary>
+    /// What loading a save that already had the trading entry gave when a mod had added one work
+    /// type: a second, disabled trading entry, and the last entry dropped.
+    /// </summary>
+    [Test]
+    public static void RepairSecondTradingEntryUndoesTheShiftFromAnAddedWorkType()
+    {
+        using var scene = new ManagerScene();
+        var pawn = SpawnPawn(scene);
+        var expected = AssignPriorities(pawn);
+        expected[LastWorkType.index] = 0;
+
+        var values = pawn.workSettings.priorities.values;
+        values.Insert(Trading.index, 0);
+        values.RemoveLast();
+
+        Expect.AreEqual(1, TradingWorkTypePriorities.RepairSecondTradingEntry([pawn]));
+
+        Expect.That(() => values.SequenceEqual(expected));
+    }
+
+    [Test]
+    public static void RepairSecondTradingEntrySkipsPawnsThatTrade()
+    {
+        using var scene = new ManagerScene();
+        var pawn = SpawnPawn(scene);
+        var expected = AssignPriorities(pawn);
+
+        Expect.AreEqual(0, TradingWorkTypePriorities.RepairSecondTradingEntry([pawn]));
+
+        Expect.That(() => pawn.workSettings.priorities.values.SequenceEqual(expected));
+    }
+
     [Test]
     public static void SaveWithTradingWorkTypeLoadsUnchanged()
     {
@@ -123,7 +295,7 @@ internal sealed class WorkPrioritiesLoadTests
         var pawn = SpawnPawn(scene);
         var expected = AssignPriorities(pawn);
 
-        var loaded = SaveAndLoad(pawn, null);
+        var loaded = SaveAndLoad(pawn, RunningModIds, _ => { });
 
         Expect.That(() => loaded.SequenceEqual(expected));
     }

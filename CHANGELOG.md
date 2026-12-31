@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Adding a mod with exactly one new work type to a save that already had the 'trade' work type no longer mixes up the colonists' work priorities. Saves made with version 0.26.1 or later were taken for older ones without 'trade', so everyone's 'trade' priority was turned off, and every work type after it got the priority of the one before it. If you already saved a game after this happened, use the new 'Repair priorities mixed up by an added mod' button in the mod settings (shown while a game is loaded). Use it only once, and only on such a save.
+
 ## [0.31.0] - 2026-12-30
 
 ### Changed

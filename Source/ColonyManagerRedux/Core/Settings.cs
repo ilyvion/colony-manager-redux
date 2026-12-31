@@ -965,35 +965,62 @@ public class Settings : ModSettings
     {
         var start = pos;
 
-        string text = LanguageData.ManagerSettings.WorkPriorityRepair.Explanation;
-        var textHeight = Text.CalcHeight(text, width - (2 * Margin));
-        Widgets.Label(new Rect(pos.x + Margin, pos.y, width - (2 * Margin), textHeight), text);
+        DrawWorkPriorityRepairOption(
+            ref pos,
+            width,
+            LanguageData.ManagerSettings.WorkPriorityRepair.Explanation,
+            LanguageData.ManagerSettings.WorkPriorityRepair.Button,
+            LanguageData.ManagerSettings.WorkPriorityRepair.Confirm,
+            TradingWorkTypePriorities.Repair
+        );
+        pos.y += Margin;
+        DrawWorkPriorityRepairOption(
+            ref pos,
+            width,
+            LanguageData.ManagerSettings.WorkPriorityRepair.AddedMod.Explanation,
+            LanguageData.ManagerSettings.WorkPriorityRepair.AddedMod.Button,
+            LanguageData.ManagerSettings.WorkPriorityRepair.AddedMod.Confirm,
+            TradingWorkTypePriorities.RepairSecondTradingEntry
+        );
+
+        return pos.y - start.y;
+    }
+
+    private static void DrawWorkPriorityRepairOption(
+        ref Vector2 pos,
+        float width,
+        string explanation,
+        string buttonLabel,
+        TaggedString confirmation,
+        Func<IEnumerable<Pawn>, int> repair
+    )
+    {
+        var textHeight = Text.CalcHeight(explanation, width - (2 * Margin));
+        Widgets.Label(
+            new Rect(pos.x + Margin, pos.y, width - (2 * Margin), textHeight),
+            explanation
+        );
         pos.y += textHeight + Margin;
 
         var buttonRect = new Rect(pos.x + Margin, pos.y, width - (2 * Margin), ListEntryHeight);
         pos.y += ListEntryHeight + Margin;
-        if (Widgets.ButtonText(buttonRect, LanguageData.ManagerSettings.WorkPriorityRepair.Button))
+        if (Widgets.ButtonText(buttonRect, buttonLabel))
         {
             Find.WindowStack.Add(
                 Dialog_MessageBox.CreateConfirmation(
-                    LanguageData.ManagerSettings.WorkPriorityRepair.Confirm,
+                    confirmation,
                     () =>
-                    {
-                        var repaired = TradingWorkTypePriorities.Repair(
-                            TradingWorkTypePriorities.AllPawnsInGame
-                        );
                         Messages.Message(
-                            LanguageData.ManagerSettings.WorkPriorityRepair.Done(repaired),
+                            LanguageData.ManagerSettings.WorkPriorityRepair.Done(
+                                repair(TradingWorkTypePriorities.AllPawnsInGame)
+                            ),
                             MessageTypeDefOf.PositiveEvent,
                             false
-                        );
-                    },
+                        ),
                     true
                 )
             );
         }
-
-        return pos.y - start.y;
     }
 
     private static float DrawIntegrations(Vector2 pos, float width)
