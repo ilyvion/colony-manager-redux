@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.1] - 2027-01-01
+
 ### Fixed
 
 - Adding a mod with exactly one new work type to a save that already had the 'trade' work type no longer mixes up the colonists' work priorities. Saves made with version 0.26.1 or later were taken for older ones without 'trade', so everyone's 'trade' priority was turned off, and every work type after it got the priority of the one before it. If you already saved a game after this happened, use the new 'Repair priorities mixed up by an added mod' button in the mod settings (shown while a game is loaded). Use it only once, and only on such a save.
@@ -1078,7 +1080,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Various caches used game-specific values that would persist between saves/loads and even different games that led to various odd/hard to understand bugs. These caches have been made to be per-game instance instead.
 - Properly handle areas that are in use being deleted by setting them to null/unrestricted.
 
-[Unreleased]: https://github.com/ilyvion/colony-manager-redux/compare/v0.31.0...HEAD
+[Unreleased]: https://github.com/ilyvion/colony-manager-redux/compare/v0.31.1...HEAD
+[0.31.1]: https://github.com/ilyvion/colony-manager-redux/compare/v0.31.0..v0.31.1
 [0.31.0]: https://github.com/ilyvion/colony-manager-redux/compare/v0.30.0..v0.31.0
 [0.30.0]: https://github.com/ilyvion/colony-manager-redux/compare/v0.29.0..v0.30.0
 [0.29.0]: https://github.com/ilyvion/colony-manager-redux/compare/v0.28.1..v0.29.0

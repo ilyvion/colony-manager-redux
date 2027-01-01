@@ -4,7 +4,7 @@
     </PropertyGroup>
     <Import Project="..\rimworld-utils\Common.props" />
     <PropertyGroup>
-        <VersionPrefix>0.31.0</VersionPrefix>
+        <VersionPrefix>0.31.1</VersionPrefix>
     </PropertyGroup>
     <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) And $([MSBuild]::VersionLessThan('$(RimWorldVersion)', '1.7'))">
         <!-- Harmony has nullable annotations only on 1.7, so a '!' that 1.7 needs looks unnecessary here -->
